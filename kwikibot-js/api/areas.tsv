@@ -80,6 +80,9 @@ AbuseFilterOrder	client
 AbuseFilterProperty	client
 AbuseFiltersOptions	client
 AbuseFilterState	client
+AbuseLogEntry	client
+AbuseLogOptions	client
+AbuseLogProperty	client
 AllCategoriesOptions	client
 AllFileUsagesOptions	client
 AllPagesOptions	client

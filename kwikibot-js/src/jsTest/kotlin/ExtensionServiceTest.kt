@@ -275,6 +275,88 @@ class ExtensionServiceTest {
     }
 
     @Test
+    fun `abuseLog sends its options`() = runWiki { extensions ->
+        mock.canned["paraminfo"] = """{"paraminfo":{"modules":[]}}"""
+        mock.canned["abuselog"] = ABUSE_LOG
+
+        val _ =
+            extensions
+                .abuseLog(
+                    optionsOf(
+                        "filters" to arrayOf("global-12"),
+                        "user" to "Alice",
+                        "page" to "Volcano",
+                        "order" to "oldest-first",
+                        "start" to Date("2026-08-31T00:00:00Z"),
+                        "end" to Date("2026-09-01T00:00:00Z"),
+                        "properties" to arrayOf("page", "details"),
+                        "limit" to 2,
+                    )
+                )
+                .take()
+
+        val sent = mock.requests.last { it["list"] == "abuselog" }
+        listOf(
+            sent["aflfilter"],
+            sent["afluser"],
+            sent["afltitle"],
+            sent["afldir"],
+            sent["aflstart"],
+            sent["aflend"],
+            sent["aflprop"],
+            sent["afllimit"],
+        ) shouldBe
+            listOf(
+                "global-12",
+                "Alice",
+                "Volcano",
+                "newer",
+                "2026-08-31T00:00:00Z",
+                "2026-09-01T00:00:00Z",
+                "title|details|ids",
+                "2",
+            )
+        val _ = extensions.abuseLog().take()
+        mock.requests.last { it["list"] == "abuselog" }["aflprop"] shouldBe
+            "ids|filter|user|title|action|result|timestamp|hidden|revid"
+        shouldThrow<IllegalArgumentException> {
+                extensions.abuseLog(optionsOf("properties" to arrayOf("all")))
+            }
+            .message shouldContain "properties"
+    }
+
+    @Test
+    fun `abuseLog reads each entry and what is withheld is null`() = runWiki { extensions ->
+        mock.canned["paraminfo"] = """{"paraminfo":{"modules":[]}}"""
+        mock.canned["abuselog"] = ABUSE_LOG
+
+        val (caught, withheld) = extensions.abuseLog().take()
+
+        listOf(
+            caught.id,
+            caught.filterId,
+            caught.filter,
+            caught.user,
+            caught.page,
+            caught.action,
+            caught.revision,
+            caught.hidden,
+            caught.wiki,
+        ) shouldBe listOf(41.0, "global-12", "Spam", "Alice", "Volcano", "edit", 9001.0, true, null)
+        caught.result.toList() shouldBe listOf("disallow")
+        caught.timestamp?.getTime() shouldBe Date("2026-08-31T21:43:26Z").getTime()
+        JSON.stringify(caught.details) shouldBe """{"user_name":"Alice","added_lines":["lava"]}"""
+        listOf(
+            withheld.filterId,
+            withheld.revision,
+            withheld.details,
+            withheld.hidden,
+            withheld.page,
+        ) shouldBe listOf(null, null, null, null, null)
+        withheld.result.toList() shouldBe emptyList()
+    }
+
+    @Test
     fun `newPages sends its filters and reads each page`() = runWiki { extensions ->
         mock.canned["pagetriagelist"] =
             """{"pagetriagelist":{"pages":[{"pageid":"1","title":"Volcano","user_name":"Alice",
@@ -349,3 +431,9 @@ class ExtensionServiceTest {
 
     private fun String.prefixed(): String = "\"$this"
 }
+
+private const val ABUSE_LOG =
+    """{"query":{"abuselog":[{"id":41,"filter_id":"global-12","filter":"Spam","user":"Alice","ns":0,
+       "title":"Volcano","action":"edit","result":"disallow","timestamp":"2026-08-31T21:43:26Z",
+       "revid":9001,"details":{"user_name":"Alice","added_lines":["lava"]},"hidden":true},
+       {"id":40,"filter_id":"","revid":"","details":[]}]}}"""

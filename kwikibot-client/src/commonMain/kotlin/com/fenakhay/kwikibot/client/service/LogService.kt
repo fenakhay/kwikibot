@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.Flow
 @MediaWikiParameter("query+logevents", "ledir")
 @MediaWikiParameter("query+recentchanges", "rcdir")
 @MediaWikiParameter("query+watchlist", "wldir")
+@MediaWikiParameter("query+abuselog", "afldir")
 public enum class TimeOrder(internal val apiValue: String) {
     /** Newest first, which is what a log page shows. */
     NEWEST_FIRST("older"),

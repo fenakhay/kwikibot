@@ -7,6 +7,7 @@ import com.fenakhay.kwikibot.bindings.openWiki
 import com.fenakhay.kwikibot.client.Wiki
 import com.fenakhay.kwikibot.client.service.AbuseFilterOrder
 import com.fenakhay.kwikibot.client.service.AbuseFilterProperty
+import com.fenakhay.kwikibot.client.service.AbuseLogProperty
 import com.fenakhay.kwikibot.client.service.CategoryMemberType
 import com.fenakhay.kwikibot.client.service.CategorySort
 import com.fenakhay.kwikibot.client.service.FileService
@@ -794,6 +795,47 @@ class ServiceDefaultsTest {
                     listOf("enabled"),
                     listOf(AbuseFilterProperty.ID),
                     AbuseFilterOrder.entries.last(),
+                    9,
+                )
+            },
+            Case(
+                "abuseLog, nothing given",
+                listOf(
+                    "abuseLog",
+                    emptySet<String>(),
+                    null,
+                    null,
+                    TimeOrder.NEWEST_FIRST,
+                    null,
+                    null,
+                    AbuseLogProperty.DEFAULT,
+                    null,
+                ),
+            ) {
+                abuseLogWithDefaults()
+            },
+            Case(
+                "abuseLog, everything given",
+                listOf(
+                    "abuseLog",
+                    setOf("12"),
+                    "A",
+                    volcano,
+                    TimeOrder.OLDEST_FIRST,
+                    start,
+                    end,
+                    setOf(AbuseLogProperty.DETAILS),
+                    9,
+                ),
+            ) {
+                abuseLogWithDefaults(
+                    listOf("12"),
+                    "A",
+                    "Volcano",
+                    TimeOrder.OLDEST_FIRST,
+                    start,
+                    end,
+                    listOf(AbuseLogProperty.DETAILS),
                     9,
                 )
             },

@@ -46,6 +46,18 @@ internal class Capabilities(
         resolved[choice] ?: negotiate(choice).also { resolved[choice] = it }
     }
 
+    /**
+     * Whether this wiki lists [value] among the values [parameter] takes, and has not deprecated it.
+     *
+     * For a value only some wikis offer, such as one only the central wiki of a family has. A wiki that does
+     * not list the parameter's values, or cannot be asked, is taken not to offer it, so it is not sent a
+     * value it would warn about.
+     */
+    suspend fun accepts(parameter: Wire.Parameter, value: String): Boolean = mutex.withLock {
+        val accepted = accepted(parameter) ?: return@withLock false
+        value in accepted.values && value !in accepted.deprecated
+    }
+
     private suspend fun negotiate(choice: Wire.Choice): List<String> {
         val accepted = accepted(choice.parameter) ?: return choice.preferred
 

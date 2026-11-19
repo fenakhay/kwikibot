@@ -123,6 +123,26 @@ class CapabilitiesTest {
     }
 
     @Test
+    fun `a value only some wikis offer is sent only where the wiki lists it and has not deprecated it`() =
+        runTest {
+            val logProps = Wire.Parameter("query+abuselog", "aflprop")
+            val offering = capabilities {
+                respondJson(module("abuselog", "query+abuselog", "afl", "prop", listOf("ids", "wiki")))
+            }
+            val deprecating = capabilities {
+                respondJson(
+                    module("abuselog", "query+abuselog", "afl", "prop", listOf("ids", "wiki"), listOf("wiki"))
+                )
+            }
+            val silent = capabilities { respondJson("""{"paraminfo":{"modules":[]}}""") }
+
+            offering.accepts(logProps, "wiki") shouldBe true
+            offering.accepts(logProps, "details") shouldBe false
+            deprecating.accepts(logProps, "wiki") shouldBe false
+            silent.accepts(logProps, "wiki") shouldBe false
+        }
+
+    @Test
     fun `every registered module is described in one request and each answer is kept`() = runTest {
         val asked = mutableListOf<String>()
         val capabilities = capabilities { request ->

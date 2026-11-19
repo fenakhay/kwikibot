@@ -2,10 +2,12 @@ package com.fenakhay.kwikibot.client
 
 import com.fenakhay.kwikibot.client.internal.wire.MediaWikiBehaviour
 import com.fenakhay.kwikibot.client.service.AbuseFilterProperty
+import com.fenakhay.kwikibot.client.service.AbuseLogProperty
 import com.fenakhay.kwikibot.client.service.EmailOutcome
 import com.fenakhay.kwikibot.client.service.ExtensionService
 import com.fenakhay.kwikibot.client.service.ParseProperty
 import com.fenakhay.kwikibot.client.service.PreferenceKind
+import com.fenakhay.kwikibot.client.service.TimeOrder
 import com.fenakhay.kwikibot.client.service.UndeliverableReason
 import com.fenakhay.kwikibot.client.service.WatchMode
 import com.fenakhay.kwikibot.model.WikiError
@@ -25,11 +27,13 @@ import com.fenakhay.kwikibot.protocol.ApiWarningListener
 import com.fenakhay.kwikibot.testkit.FailOnDeprecation
 import com.fenakhay.kwikibot.wikitext.Wikitext
 import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.longs.shouldBeLessThan
 import io.kotest.matchers.maps.shouldNotContainKey
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.ktor.client.plugins.HttpSend
 import io.ktor.client.plugins.plugin
@@ -97,6 +101,7 @@ class LocalWikiTest {
         botName: String = environment("KWIKI_MEDIAWIKI_BOT") ?: "kwikibot",
         botPassword: String =
             environment("KWIKI_MEDIAWIKI_BOT_PASSWORD") ?: "kwikibotkwikibotkwikibotkwikibot",
+        anonymous: Boolean = false,
         block: suspend (Wiki) -> Unit,
     ): Unit = runBlocking {
         val url = URI(System.getenv("KWIKI_MEDIAWIKI"))
@@ -115,11 +120,15 @@ class LocalWikiTest {
             )
         // The defaults are the ones .github/mediawiki/start.sh sets up.
         val credentials =
-            Credentials.BotPassword(
-                account = environment("KWIKI_MEDIAWIKI_ACCOUNT") ?: "Admin",
-                botName = botName,
-                password = botPassword,
-            )
+            if (anonymous) {
+                Credentials.Anonymous
+            } else {
+                Credentials.BotPassword(
+                    account = environment("KWIKI_MEDIAWIKI_ACCOUNT") ?: "Admin",
+                    botName = botName,
+                    password = botPassword,
+                )
+            }
 
         WikiClient(config, credentials).use { client -> block(client.wiki(endpoint)) }
     }
@@ -239,6 +248,67 @@ class LocalWikiTest {
             asked.containsAll(listOf("status", "private", "protected")) shouldBe true
         }
     }
+
+    /**
+     * `.github/mediawiki/start.sh` defines a filter, [ABUSE_FILTER], that does nothing but log an edit adding
+     * `kwikibot-abuse-log`.
+     */
+    @Test
+    fun `an edit a filter caught is read back from the abuse log with what the filter saw`(): Unit =
+        onLocalWiki { wiki ->
+            assumeTrue(wiki.extensions.has(ExtensionService.ABUSE_FILTER), "AbuseFilter is not installed")
+            val filter = wiki.extensions.abuseFilters().toList().single { it.description == ABUSE_FILTER }
+            val page = wiki.ref("Kwikibot abuse log ${UUID.randomUUID()}")
+
+            val saved =
+                wiki.pages
+                    .edit(page) {
+                        text = "Lava, kwikibot-abuse-log."
+                        summary = "kwikibot local test"
+                        watchlist = WatchMode.NO_CHANGE
+                    }
+                    .shouldBeInstanceOf<EditOutcome.Saved>()
+
+            val entry =
+                wiki.extensions
+                    .abuseLog(
+                        filters = setOf(filter.id.toString()),
+                        page = page,
+                        properties = AbuseLogProperty.entries.toSet(),
+                    )
+                    .toList()
+                    .single()
+
+            entry.filterId shouldBe filter.id.toString()
+            entry.filter shouldBe ABUSE_FILTER
+            entry.user shouldBe "Admin"
+            entry.page?.title shouldBe page.title
+            entry.action shouldBe "edit"
+            entry.result shouldBe emptyList()
+            entry.revision shouldBe saved.revision
+            (entry.hidden == true) shouldBe false
+            entry.wiki shouldBe null
+            entry.details.shouldNotBeNull()["added_lines"].toString() shouldContain "kwikibot-abuse-log"
+            val caught = entry.timestamp.shouldNotBeNull()
+            wiki.extensions
+                .abuseLog(user = "Admin", order = TimeOrder.OLDEST_FIRST, start = caught, end = caught)
+                .toList()
+                .map { it.id } shouldContain entry.id
+        }
+
+    @Test
+    fun `an account that may not see the details of the abuse log is told which right it lacks`(): Unit =
+        onLocalWiki(anonymous = true) { wiki ->
+            assumeTrue(wiki.extensions.has(ExtensionService.ABUSE_FILTER), "AbuseFilter is not installed")
+
+            shouldThrow<WikiError.Auth.MissingRight> {
+                    wiki.extensions.abuseLog(properties = setOf(AbuseLogProperty.DETAILS)).toList()
+                }
+                .right shouldBe "abusefilter-log-detail"
+            wiki.extensions.abuseLog(limit = 5).toList().all {
+                it.filterId == null && it.revision == null
+            } shouldBe true
+        }
 
     @Test
     fun `an update never creates a page and a creation never overwrites one`(): Unit = onLocalWiki { wiki ->
@@ -537,5 +607,8 @@ class LocalWikiTest {
     private companion object {
         /** A file every MediaWiki serves, at the address the wiki reaches itself by inside its container. */
         const val COPY_SOURCE = "http://localhost/resources/assets/mediawiki.png"
+
+        /** The description of the filter `.github/mediawiki/start.sh` defines. */
+        const val ABUSE_FILTER = "kwikibot abuse log test"
     }
 }

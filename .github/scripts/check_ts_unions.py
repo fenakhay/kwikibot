@@ -30,6 +30,7 @@ ENUMS: dict[str, tuple[str, str]] = {
     "DumpProblem": ("kwikibot-client", "Code"),
     "AbuseFilterOrder": ("kwikibot-client", "AbuseFilterOrder"),
     "AbuseFilterProperty": ("kwikibot-client", "AbuseFilterProperty"),
+    "AbuseLogProperty": ("kwikibot-client", "AbuseLogProperty"),
     "NewPagesOrder": ("kwikibot-client", "NewPagesOrder"),
     "TriageStatus": ("kwikibot-client", "TriageStatus"),
     "CategoryMemberType": ("kwikibot-client", "CategoryMemberType"),

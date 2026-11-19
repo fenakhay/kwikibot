@@ -7427,6 +7427,46 @@ export declare interface AbuseFiltersOptions {
     readonly limit?: Nullable<number>;
 }
 /**
+ * The options of `abuseLog`.
+ */
+export declare interface AbuseLogOptions {
+    /**
+     * Only entries of these filters, by id: `"12"`, or `"global-12"` for a filter the central wiki defines
+     * for every wiki. Every filter unless given.
+     */
+    readonly filters?: Nullable<Array<string>>;
+    /**
+     * Only entries of this account or IP address.
+     */
+    readonly user?: Nullable<string>;
+    /**
+     * Only entries about this page.
+     */
+    readonly page?: Nullable<string>;
+    /**
+     * `"newest-first"`, the default, or `"oldest-first"`.
+     */
+    readonly order?: Nullable<TimeOrder>;
+    /**
+     * Where in time to begin.
+     */
+    readonly start?: Nullable<Date>;
+    /**
+     * Where in time to stop.
+     */
+    readonly end?: Nullable<Date>;
+    /**
+     * What to read about each, from `"ids"`, always read, `"filter"`, `"user"`, `"page"`, `"action"`,
+     * `"details"`, `"result"`, `"timestamp"`, `"hidden"` and `"revision"`. All but `"details"` unless given,
+     * which needs the `abusefilter-log-detail` right.
+     */
+    readonly properties?: Nullable<Array<AbuseLogProperty>>;
+    /**
+     * How many to give before stopping.
+     */
+    readonly limit?: Nullable<number>;
+}
+/**
  * The options of `globalUser`.
  */
 export declare interface GlobalUserOptions {
@@ -7558,6 +7598,12 @@ export declare class ExtensionService {
      * The abuse filters the wiki defines, from AbuseFilter. Needs the `abusefilter-view` right.
      */
     abuseFilters(options?: Nullable<AbuseFiltersOptions>): AsyncIterable<AbuseFilter>;
+    /**
+     * What the abuse filters caught, newest first unless told, from AbuseFilter's log. Needs the
+     * `abusefilter-log` right. What this account may not see of an entry is `null`, and an entry hidden from
+     * it is left out.
+     */
+    abuseLog(options?: Nullable<AbuseLogOptions>): AsyncIterable<AbuseLogEntry>;
     /**
      * The pages in the new pages feed, from PageTriage: the list a patrolling bot works through.
      */
@@ -7901,6 +7947,67 @@ export declare namespace AbuseFilter {
     /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
     namespace $metadata$ {
         const constructor: abstract new () => AbuseFilter;
+    }
+}
+/**
+ * One action an abuse filter matched: what was asked for, and what this account may see.
+ */
+export declare class AbuseLogEntry {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The entry's own number.
+     */
+    get id(): number;
+    /**
+     * The filter that matched, such as `"12"` or `"global-12"`, or `null`.
+     */
+    get filterId(): Nullable<string>;
+    /**
+     * The public description of that filter, or `null`.
+     */
+    get filter(): Nullable<string>;
+    /**
+     * Who took the action, an account or an IP address, or `null`.
+     */
+    get user(): Nullable<string>;
+    /**
+     * The title of the page the action was on, or `null`.
+     */
+    get page(): Nullable<string>;
+    /**
+     * What was attempted, such as `"edit"` or `"move"`, or `null`.
+     */
+    get action(): Nullable<string>;
+    /**
+     * What the filter did, such as `"warn"` or `"disallow"`, empty when it only logged.
+     */
+    get result(): Array<string>;
+    /**
+     * When the action was attempted, or `null`.
+     */
+    get timestamp(): Nullable<Date>;
+    /**
+     * The revision the action saved, or `null`.
+     */
+    get revision(): Nullable<number>;
+    /**
+     * Every variable the filter saw, by name, when `"details"` was asked for and may be seen, or `null`.
+     */
+    get details(): Nullable<Record<string, JsonValue>>;
+    /**
+     * Whether the entry has been hidden, when `"hidden"` was asked for, or `null`.
+     */
+    get hidden(): Nullable<boolean>;
+    /**
+     * The database name of the wiki the action was on, which only a central wiki reports, or `null`.
+     */
+    get wiki(): Nullable<string>;
+}
+export declare namespace AbuseLogEntry {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => AbuseLogEntry;
     }
 }
 /**
@@ -11841,6 +11948,7 @@ export type DataValueKind = "text" | "entity-ref" | "time" | "quantity" | "globe
 export type AbuseFilterState = "enabled" | "deleted" | "private" | "protected" | "suppressed";
 export type AbuseFilterProperty = "id" | "description" | "pattern" | "actions" | "hits" | "comments" | "last-editor" | "last-edit-time" | "flags" | "status" | "private" | "protected" | "suppressed";
 export type AbuseFilterOrder = "lowest-id-first" | "highest-id-first";
+export type AbuseLogProperty = "ids" | "filter" | "user" | "page" | "action" | "details" | "result" | "timestamp" | "hidden" | "revision";
 export type NewPagesReviewed = "unreviewed" | "reviewed" | "all";
 export type NewPagesOrder = "newest-first" | "oldest-first" | "newest-review-first" | "oldest-review-first";
 export type TriageStatus = "unreviewed" | "reviewed" | "patrolled" | "autopatrolled";

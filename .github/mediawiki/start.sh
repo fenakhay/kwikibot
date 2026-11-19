@@ -27,6 +27,40 @@ no_mail_bot="nomail"
 no_mail_password="nomailnomailnomailnomailnomailno"
 mailbox="Mailbox"
 mailbox_password="kwikibot-mailbox-password"
+abuse_filter="kwikibot abuse log test"
+abuse_filter_rule='added_lines irlike "kwikibot-abuse-log"'
+
+define_abuse_filter() {
+    docker exec "$name" test -d extensions/AbuseFilter || return 0
+
+    local jar login_token login edit_token filters
+    jar=$(mktemp)
+    login_token=$(curl --silent --fail --cookie-jar "$jar" \
+        "$server/api.php?action=query&meta=tokens&type=login&format=json" \
+        | sed -n 's/.*"logintoken":"\([^"]*\)".*/\1/p' | sed 's/\\\\/\\/g')
+    login=$(curl --silent --fail --cookie "$jar" --cookie-jar "$jar" "$server/api.php" \
+        --data "action=clientlogin&format=json" --data-urlencode "username=$admin" \
+        --data-urlencode "password=$admin_password" --data-urlencode "logintoken=$login_token" \
+        --data-urlencode "loginreturnurl=$server/")
+    if [[ "$login" != *'"PASS"'* ]]; then
+        echo "Could not log in as $admin to define the abuse filter: $login" >&2
+        exit 1
+    fi
+    edit_token=$(curl --silent --fail --cookie "$jar" --cookie-jar "$jar" \
+        "$server/index.php?title=Special:AbuseFilter/new" \
+        | sed -n 's/.*<input[^>]*value="\([^"]*\)"[^>]*name="wpEditToken".*/\1/p' | head -n 1)
+    curl --silent --fail --cookie "$jar" --cookie-jar "$jar" --output /dev/null \
+        "$server/index.php?title=Special:AbuseFilter/new" --data-urlencode "wpEditToken=$edit_token" \
+        --data-urlencode "wpFilterDescription=$abuse_filter" --data-urlencode "wpFilterRules=$abuse_filter_rule" \
+        --data "wpFilterEnabled=1"
+    rm -f "$jar"
+
+    filters=$(curl --silent --fail "$server/api.php?action=query&list=abusefilters&abfprop=description&format=json")
+    if [[ "$filters" != *"\"$abuse_filter\""* ]]; then
+        echo "Could not define the abuse filter \"$abuse_filter\"" >&2
+        exit 1
+    fi
+}
 
 echo "Starting mediawiki:$tag on $server"
 docker rm -f "$name" >/dev/null 2>&1 || true
@@ -81,6 +115,7 @@ docker exec "$name" apache2ctl -k graceful >/dev/null 2>&1
 
 for _ in $(seq 30); do
     if curl --silent --fail "$server/api.php?action=query&meta=siteinfo&format=json" | grep -q generator; then
+        define_abuse_filter
         version=$(curl --silent "$server/api.php?action=query&meta=siteinfo&format=json&formatversion=2" \
             | sed -n 's/.*"generator":"\([^"]*\)".*/\1/p')
         echo "Ready: $version at $server, logging in as $admin@$bot_name"

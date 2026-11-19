@@ -135,6 +135,30 @@ final enum class com.fenakhay.kwikibot.client.service/AbuseFilterProperty : kotl
     }
 }
 
+final enum class com.fenakhay.kwikibot.client.service/AbuseLogProperty : kotlin/Enum<com.fenakhay.kwikibot.client.service/AbuseLogProperty> { // com.fenakhay.kwikibot.client.service/AbuseLogProperty|null[0]
+    enum entry ACTION // com.fenakhay.kwikibot.client.service/AbuseLogProperty.ACTION|null[0]
+    enum entry DETAILS // com.fenakhay.kwikibot.client.service/AbuseLogProperty.DETAILS|null[0]
+    enum entry FILTER // com.fenakhay.kwikibot.client.service/AbuseLogProperty.FILTER|null[0]
+    enum entry HIDDEN // com.fenakhay.kwikibot.client.service/AbuseLogProperty.HIDDEN|null[0]
+    enum entry IDS // com.fenakhay.kwikibot.client.service/AbuseLogProperty.IDS|null[0]
+    enum entry PAGE // com.fenakhay.kwikibot.client.service/AbuseLogProperty.PAGE|null[0]
+    enum entry RESULT // com.fenakhay.kwikibot.client.service/AbuseLogProperty.RESULT|null[0]
+    enum entry REVISION // com.fenakhay.kwikibot.client.service/AbuseLogProperty.REVISION|null[0]
+    enum entry TIMESTAMP // com.fenakhay.kwikibot.client.service/AbuseLogProperty.TIMESTAMP|null[0]
+    enum entry USER // com.fenakhay.kwikibot.client.service/AbuseLogProperty.USER|null[0]
+
+    final val entries // com.fenakhay.kwikibot.client.service/AbuseLogProperty.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<com.fenakhay.kwikibot.client.service/AbuseLogProperty> // com.fenakhay.kwikibot.client.service/AbuseLogProperty.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): com.fenakhay.kwikibot.client.service/AbuseLogProperty // com.fenakhay.kwikibot.client.service/AbuseLogProperty.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<com.fenakhay.kwikibot.client.service/AbuseLogProperty> // com.fenakhay.kwikibot.client.service/AbuseLogProperty.values|values#static(){}[0]
+
+    final object Companion { // com.fenakhay.kwikibot.client.service/AbuseLogProperty.Companion|null[0]
+        final val DEFAULT // com.fenakhay.kwikibot.client.service/AbuseLogProperty.Companion.DEFAULT|{}DEFAULT[0]
+            final fun <get-DEFAULT>(): kotlin.collections/Set<com.fenakhay.kwikibot.client.service/AbuseLogProperty> // com.fenakhay.kwikibot.client.service/AbuseLogProperty.Companion.DEFAULT.<get-DEFAULT>|<get-DEFAULT>(){}[0]
+    }
+}
+
 final enum class com.fenakhay.kwikibot.client.service/CategoryMemberType : kotlin/Enum<com.fenakhay.kwikibot.client.service/CategoryMemberType> { // com.fenakhay.kwikibot.client.service/CategoryMemberType|null[0]
     enum entry FILE // com.fenakhay.kwikibot.client.service/CategoryMemberType.FILE|null[0]
     enum entry PAGE // com.fenakhay.kwikibot.client.service/CategoryMemberType.PAGE|null[0]
@@ -393,6 +417,7 @@ abstract interface com.fenakhay.kwikibot.client.service/ExtensionService { // co
     abstract suspend fun shortenUrl(kotlin/String): kotlin/String // com.fenakhay.kwikibot.client.service/ExtensionService.shortenUrl|shortenUrl(kotlin.String){}[0]
     abstract suspend fun thank(com.fenakhay.kwikibot.model/RevisionId, kotlin/String = ...) // com.fenakhay.kwikibot.client.service/ExtensionService.thank|thank(com.fenakhay.kwikibot.model.RevisionId;kotlin.String){}[0]
     abstract suspend fun wikibaseItems(kotlin.collections/Collection<com.fenakhay.kwikibot.model.page/PageRef>): kotlin.collections/Map<com.fenakhay.kwikibot.model.page/PageRef, kotlin/String> // com.fenakhay.kwikibot.client.service/ExtensionService.wikibaseItems|wikibaseItems(kotlin.collections.Collection<com.fenakhay.kwikibot.model.page.PageRef>){}[0]
+    open fun abuseLog(kotlin.collections/Set<kotlin/String> = ..., kotlin/String? = ..., com.fenakhay.kwikibot.model.page/PageRef? = ..., com.fenakhay.kwikibot.client.service/TimeOrder = ..., kotlin.time/Instant? = ..., kotlin.time/Instant? = ..., kotlin.collections/Set<com.fenakhay.kwikibot.client.service/AbuseLogProperty> = ..., kotlin/Int? = ...): kotlinx.coroutines.flow/Flow<com.fenakhay.kwikibot.client.model/AbuseLogEntry> // com.fenakhay.kwikibot.client.service/ExtensionService.abuseLog|abuseLog(kotlin.collections.Set<kotlin.String>;kotlin.String?;com.fenakhay.kwikibot.model.page.PageRef?;com.fenakhay.kwikibot.client.service.TimeOrder;kotlin.time.Instant?;kotlin.time.Instant?;kotlin.collections.Set<com.fenakhay.kwikibot.client.service.AbuseLogProperty>;kotlin.Int?){}[0]
     open suspend fun globalUser(kotlin/String? = ..., kotlin.collections/Set<com.fenakhay.kwikibot.client.service/GlobalUserProperty> = ...): com.fenakhay.kwikibot.client.model/GlobalUserInfo? // com.fenakhay.kwikibot.client.service/ExtensionService.globalUser|globalUser(kotlin.String?;kotlin.collections.Set<com.fenakhay.kwikibot.client.service.GlobalUserProperty>){}[0]
 
     final object Companion { // com.fenakhay.kwikibot.client.service/ExtensionService.Companion|null[0]
@@ -865,6 +890,52 @@ final class com.fenakhay.kwikibot.client.model/AbuseFilterFlags { // com.fenakha
     final fun equals(kotlin/Any?): kotlin/Boolean // com.fenakhay.kwikibot.client.model/AbuseFilterFlags.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // com.fenakhay.kwikibot.client.model/AbuseFilterFlags.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // com.fenakhay.kwikibot.client.model/AbuseFilterFlags.toString|toString(){}[0]
+}
+
+final class com.fenakhay.kwikibot.client.model/AbuseLogEntry { // com.fenakhay.kwikibot.client.model/AbuseLogEntry|null[0]
+    constructor <init>(kotlin/Long, kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., com.fenakhay.kwikibot.model.page/PageRef? = ..., kotlin/String? = ..., kotlin.collections/List<kotlin/String> = ..., kotlin.time/Instant? = ..., com.fenakhay.kwikibot.model/RevisionId? = ..., kotlinx.serialization.json/JsonObject? = ..., kotlin/Boolean? = ..., com.fenakhay.kwikibot.model.page/WikiId? = ...) // com.fenakhay.kwikibot.client.model/AbuseLogEntry.<init>|<init>(kotlin.Long;kotlin.String?;kotlin.String?;kotlin.String?;com.fenakhay.kwikibot.model.page.PageRef?;kotlin.String?;kotlin.collections.List<kotlin.String>;kotlin.time.Instant?;com.fenakhay.kwikibot.model.RevisionId?;kotlinx.serialization.json.JsonObject?;kotlin.Boolean?;com.fenakhay.kwikibot.model.page.WikiId?){}[0]
+
+    final val action // com.fenakhay.kwikibot.client.model/AbuseLogEntry.action|{}action[0]
+        final fun <get-action>(): kotlin/String? // com.fenakhay.kwikibot.client.model/AbuseLogEntry.action.<get-action>|<get-action>(){}[0]
+    final val details // com.fenakhay.kwikibot.client.model/AbuseLogEntry.details|{}details[0]
+        final fun <get-details>(): kotlinx.serialization.json/JsonObject? // com.fenakhay.kwikibot.client.model/AbuseLogEntry.details.<get-details>|<get-details>(){}[0]
+    final val filter // com.fenakhay.kwikibot.client.model/AbuseLogEntry.filter|{}filter[0]
+        final fun <get-filter>(): kotlin/String? // com.fenakhay.kwikibot.client.model/AbuseLogEntry.filter.<get-filter>|<get-filter>(){}[0]
+    final val filterId // com.fenakhay.kwikibot.client.model/AbuseLogEntry.filterId|{}filterId[0]
+        final fun <get-filterId>(): kotlin/String? // com.fenakhay.kwikibot.client.model/AbuseLogEntry.filterId.<get-filterId>|<get-filterId>(){}[0]
+    final val hidden // com.fenakhay.kwikibot.client.model/AbuseLogEntry.hidden|{}hidden[0]
+        final fun <get-hidden>(): kotlin/Boolean? // com.fenakhay.kwikibot.client.model/AbuseLogEntry.hidden.<get-hidden>|<get-hidden>(){}[0]
+    final val id // com.fenakhay.kwikibot.client.model/AbuseLogEntry.id|{}id[0]
+        final fun <get-id>(): kotlin/Long // com.fenakhay.kwikibot.client.model/AbuseLogEntry.id.<get-id>|<get-id>(){}[0]
+    final val page // com.fenakhay.kwikibot.client.model/AbuseLogEntry.page|{}page[0]
+        final fun <get-page>(): com.fenakhay.kwikibot.model.page/PageRef? // com.fenakhay.kwikibot.client.model/AbuseLogEntry.page.<get-page>|<get-page>(){}[0]
+    final val result // com.fenakhay.kwikibot.client.model/AbuseLogEntry.result|{}result[0]
+        final fun <get-result>(): kotlin.collections/List<kotlin/String> // com.fenakhay.kwikibot.client.model/AbuseLogEntry.result.<get-result>|<get-result>(){}[0]
+    final val revision // com.fenakhay.kwikibot.client.model/AbuseLogEntry.revision|{}revision[0]
+        final fun <get-revision>(): com.fenakhay.kwikibot.model/RevisionId? // com.fenakhay.kwikibot.client.model/AbuseLogEntry.revision.<get-revision>|<get-revision>(){}[0]
+    final val timestamp // com.fenakhay.kwikibot.client.model/AbuseLogEntry.timestamp|{}timestamp[0]
+        final fun <get-timestamp>(): kotlin.time/Instant? // com.fenakhay.kwikibot.client.model/AbuseLogEntry.timestamp.<get-timestamp>|<get-timestamp>(){}[0]
+    final val user // com.fenakhay.kwikibot.client.model/AbuseLogEntry.user|{}user[0]
+        final fun <get-user>(): kotlin/String? // com.fenakhay.kwikibot.client.model/AbuseLogEntry.user.<get-user>|<get-user>(){}[0]
+    final val wiki // com.fenakhay.kwikibot.client.model/AbuseLogEntry.wiki|{}wiki[0]
+        final fun <get-wiki>(): com.fenakhay.kwikibot.model.page/WikiId? // com.fenakhay.kwikibot.client.model/AbuseLogEntry.wiki.<get-wiki>|<get-wiki>(){}[0]
+
+    final fun component1(): kotlin/Long // com.fenakhay.kwikibot.client.model/AbuseLogEntry.component1|component1(){}[0]
+    final fun component10(): kotlinx.serialization.json/JsonObject? // com.fenakhay.kwikibot.client.model/AbuseLogEntry.component10|component10(){}[0]
+    final fun component11(): kotlin/Boolean? // com.fenakhay.kwikibot.client.model/AbuseLogEntry.component11|component11(){}[0]
+    final fun component12(): com.fenakhay.kwikibot.model.page/WikiId? // com.fenakhay.kwikibot.client.model/AbuseLogEntry.component12|component12(){}[0]
+    final fun component2(): kotlin/String? // com.fenakhay.kwikibot.client.model/AbuseLogEntry.component2|component2(){}[0]
+    final fun component3(): kotlin/String? // com.fenakhay.kwikibot.client.model/AbuseLogEntry.component3|component3(){}[0]
+    final fun component4(): kotlin/String? // com.fenakhay.kwikibot.client.model/AbuseLogEntry.component4|component4(){}[0]
+    final fun component5(): com.fenakhay.kwikibot.model.page/PageRef? // com.fenakhay.kwikibot.client.model/AbuseLogEntry.component5|component5(){}[0]
+    final fun component6(): kotlin/String? // com.fenakhay.kwikibot.client.model/AbuseLogEntry.component6|component6(){}[0]
+    final fun component7(): kotlin.collections/List<kotlin/String> // com.fenakhay.kwikibot.client.model/AbuseLogEntry.component7|component7(){}[0]
+    final fun component8(): kotlin.time/Instant? // com.fenakhay.kwikibot.client.model/AbuseLogEntry.component8|component8(){}[0]
+    final fun component9(): com.fenakhay.kwikibot.model/RevisionId? // com.fenakhay.kwikibot.client.model/AbuseLogEntry.component9|component9(){}[0]
+    final fun copy(kotlin/Long = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., com.fenakhay.kwikibot.model.page/PageRef? = ..., kotlin/String? = ..., kotlin.collections/List<kotlin/String> = ..., kotlin.time/Instant? = ..., com.fenakhay.kwikibot.model/RevisionId? = ..., kotlinx.serialization.json/JsonObject? = ..., kotlin/Boolean? = ..., com.fenakhay.kwikibot.model.page/WikiId? = ...): com.fenakhay.kwikibot.client.model/AbuseLogEntry // com.fenakhay.kwikibot.client.model/AbuseLogEntry.copy|copy(kotlin.Long;kotlin.String?;kotlin.String?;kotlin.String?;com.fenakhay.kwikibot.model.page.PageRef?;kotlin.String?;kotlin.collections.List<kotlin.String>;kotlin.time.Instant?;com.fenakhay.kwikibot.model.RevisionId?;kotlinx.serialization.json.JsonObject?;kotlin.Boolean?;com.fenakhay.kwikibot.model.page.WikiId?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.fenakhay.kwikibot.client.model/AbuseLogEntry.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.fenakhay.kwikibot.client.model/AbuseLogEntry.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.fenakhay.kwikibot.client.model/AbuseLogEntry.toString|toString(){}[0]
 }
 
 final class com.fenakhay.kwikibot.client.model/Coordinate { // com.fenakhay.kwikibot.client.model/Coordinate|null[0]

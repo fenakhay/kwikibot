@@ -6,16 +6,20 @@ import com.fenakhay.kwikibot.bindings.common.Setting
 import com.fenakhay.kwikibot.bindings.common.resolve
 import com.fenakhay.kwikibot.client.Wiki
 import com.fenakhay.kwikibot.client.model.AbuseFilter
+import com.fenakhay.kwikibot.client.model.AbuseLogEntry
 import com.fenakhay.kwikibot.client.model.GlobalUserInfo
 import com.fenakhay.kwikibot.client.model.Notification
 import com.fenakhay.kwikibot.client.model.TriagePage
 import com.fenakhay.kwikibot.client.model.TriageStats
 import com.fenakhay.kwikibot.client.service.AbuseFilterOrder
 import com.fenakhay.kwikibot.client.service.AbuseFilterProperty
+import com.fenakhay.kwikibot.client.service.AbuseLogProperty
 import com.fenakhay.kwikibot.client.service.GlobalUserProperty
 import com.fenakhay.kwikibot.client.service.NewPagesOrder
+import com.fenakhay.kwikibot.client.service.TimeOrder
 import com.fenakhay.kwikibot.model.RevisionId
 import com.fenakhay.kwikibot.model.page.PageRef
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
 
 private const val DEFAULT_RADIUS = 1000
@@ -69,6 +73,29 @@ public fun Wiki.abuseFiltersWithDefaults(
         optionSetOf(show),
         properties?.toSet() ?: AbuseFilterProperty.DEFAULT,
         order ?: AbuseFilterOrder.LOWEST_ID_FIRST,
+        limit,
+    )
+
+/** What the abuse filters caught: by every filter, newest first, with the usual properties unless told. */
+@Suppress("LongParameterList")
+public fun Wiki.abuseLogWithDefaults(
+    filters: Collection<String>? = null,
+    user: String? = null,
+    page: String? = null,
+    order: TimeOrder? = null,
+    start: Instant? = null,
+    end: Instant? = null,
+    properties: Collection<AbuseLogProperty>? = null,
+    limit: Int? = null,
+): Flow<AbuseLogEntry> =
+    extensions.abuseLog(
+        filters?.toSet().orEmpty(),
+        user,
+        page?.let { ref(it) },
+        order ?: TimeOrder.NEWEST_FIRST,
+        start,
+        end,
+        properties?.toSet() ?: AbuseLogProperty.DEFAULT,
         limit,
     )
 

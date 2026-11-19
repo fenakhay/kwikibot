@@ -115,6 +115,7 @@ tasks
             export type AbuseFilterState = "enabled" | "deleted" | "private" | "protected" | "suppressed";
             export type AbuseFilterProperty = "id" | "description" | "pattern" | "actions" | "hits" | "comments" | "last-editor" | "last-edit-time" | "flags" | "status" | "private" | "protected" | "suppressed";
             export type AbuseFilterOrder = "lowest-id-first" | "highest-id-first";
+            export type AbuseLogProperty = "ids" | "filter" | "user" | "page" | "action" | "details" | "result" | "timestamp" | "hidden" | "revision";
             export type NewPagesReviewed = "unreviewed" | "reviewed" | "all";
             export type NewPagesOrder = "newest-first" | "oldest-first" | "newest-review-first" | "oldest-review-first";
             export type TriageStatus = "unreviewed" | "reviewed" | "patrolled" | "autopatrolled";

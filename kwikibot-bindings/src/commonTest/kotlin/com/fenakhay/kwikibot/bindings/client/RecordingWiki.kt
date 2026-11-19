@@ -3,12 +3,14 @@ package com.fenakhay.kwikibot.bindings.client
 import com.fenakhay.kwikibot.bindings.Calls
 import com.fenakhay.kwikibot.client.Wiki
 import com.fenakhay.kwikibot.client.model.AbuseFilter
+import com.fenakhay.kwikibot.client.model.AbuseLogEntry
 import com.fenakhay.kwikibot.client.model.GlobalUserInfo
 import com.fenakhay.kwikibot.client.model.Notification
 import com.fenakhay.kwikibot.client.model.TriagePage
 import com.fenakhay.kwikibot.client.model.TriageStats
 import com.fenakhay.kwikibot.client.service.AbuseFilterOrder
 import com.fenakhay.kwikibot.client.service.AbuseFilterProperty
+import com.fenakhay.kwikibot.client.service.AbuseLogProperty
 import com.fenakhay.kwikibot.client.service.CategoryMemberType
 import com.fenakhay.kwikibot.client.service.CategorySort
 import com.fenakhay.kwikibot.client.service.EditBuilder
@@ -543,6 +545,17 @@ class RecordingWiki(
             order: AbuseFilterOrder,
             limit: Int?,
         ): Flow<AbuseFilter> = heard("abuseFilters", show, properties, order, limit)
+
+        override fun abuseLog(
+            filters: Set<String>,
+            user: String?,
+            page: PageRef?,
+            order: TimeOrder,
+            start: Instant?,
+            end: Instant?,
+            properties: Set<AbuseLogProperty>,
+            limit: Int?,
+        ): Flow<AbuseLogEntry> = heard("abuseLog", filters, user, page, order, start, end, properties, limit)
 
         override fun newPages(
             namespace: Namespace,

@@ -7,6 +7,9 @@ import {
   type AbuseFilterProperty,
   type AbuseFiltersOptions,
   type AbuseFilterState,
+  AbuseLogEntry,
+  type AbuseLogOptions,
+  type AbuseLogProperty,
   Coordinate,
   ExtensionService,
   FlaggedInfo,
@@ -22,6 +25,7 @@ import {
   Notification,
   PageCoordinates,
   PageValue,
+  type TimeOrder,
   TriageBacklog,
   TriagePage,
   TriageStats,
@@ -137,6 +141,30 @@ const answers: Record<string, Answer> = {
       ],
     },
   },
+  abuselog: (params): JsonValue =>
+    params.aflstart === "2026-08-31T00:00:00Z" && params.continue === undefined
+      ? {
+          continue: { aflstart: "2026-08-31T21:00:00Z", continue: "-||" },
+          query: {
+            abuselog: [
+              {
+                id: 41,
+                filter_id: "3",
+                filter: "Page blanking",
+                user: "Alice",
+                ns: 0,
+                title: "Volcano",
+                action: "edit",
+                result: "warn,tag",
+                timestamp: "2026-08-31T21:43:26Z",
+                revid: 9001,
+                details: { user_name: "Alice", added_lines: ["lava"] },
+                hidden: false,
+              },
+            ],
+          },
+        }
+      : { query: { abuselog: [{ id: 40, filter_id: "", revid: "", details: [], result: "" }] } },
   pagetriagelist: {
     pagetriagelist: {
       pages: [
@@ -392,6 +420,82 @@ async function listsFilters(extensions: ExtensionService, site: FakeSite): Promi
   assert.equal(last(site, "list", "abusefilters").abfdir, "newer");
   assert.equal((await collect(extensions.abuseFilters())).length, 2);
   assert.equal((await collect(extensions.abuseFilters(null))).length, 2);
+}
+
+async function readsTheAbuseLog(extensions: ExtensionService, site: FakeSite): Promise<void> {
+  const everything: Record<AbuseLogProperty, true> = {
+    ids: true,
+    filter: true,
+    user: true,
+    page: true,
+    action: true,
+    details: true,
+    result: true,
+    timestamp: true,
+    hidden: true,
+    revision: true,
+  };
+  const properties = Object.keys(everything).filter((key): key is AbuseLogProperty => key in everything);
+  const order: TimeOrder = "oldest-first";
+  const options: AbuseLogOptions = {
+    filters: ["3", "global-12"],
+    user: "Alice",
+    page: "Volcano",
+    order,
+    start: new Date("2026-08-31T00:00:00Z"),
+    end: new Date("2026-09-01T00:00:00Z"),
+    properties,
+    limit: 5,
+  };
+  const entries = await collect(extensions.abuseLog(options));
+  const sent = site.requests.filter((request) => request.list === "abuselog");
+  const first = sent[0];
+  assert.ok(first != null && sent.length === 2);
+  assert.equal(first.aflfilter, "3|global-12");
+  assert.equal(first.afluser, "Alice");
+  assert.equal(first.afltitle, "Volcano");
+  assert.equal(first.afldir, "newer");
+  assert.equal(first.aflend, "2026-09-01T00:00:00Z");
+  assert.equal(first.aflprop, "ids|filter|user|title|action|details|result|timestamp|hidden|revid");
+  assert.equal(first.afllimit, "5");
+  assert.equal(sent[1]?.aflstart, "2026-08-31T21:00:00Z");
+
+  const caught: AbuseLogEntry | undefined = entries[0];
+  const withheld = entries[1];
+  assert.ok(caught instanceof AbuseLogEntry && withheld != null && entries.length === 2);
+  assert.equal(caught.id, 41);
+  assert.equal(caught.filterId, "3");
+  assert.equal(caught.filter, "Page blanking");
+  assert.equal(caught.user, "Alice");
+  assert.equal(caught.page, "Volcano");
+  assert.equal(caught.action, "edit");
+  assert.deepEqual(assertArray(caught.result), ["warn", "tag"]);
+  assert.equal(assertDate(caught.timestamp).getTime(), WHEN);
+  assert.equal(caught.revision, 9001);
+  const details: Record<string, JsonValue> | null | undefined = caught.details;
+  assert.ok(details != null);
+  assert.deepEqual(assertRecord(details), { user_name: "Alice", added_lines: ["lava"] });
+  assert.equal(caught.hidden, false);
+  assertNone(caught.wiki);
+
+  assert.equal(withheld.id, 40);
+  assertNone(withheld.filterId);
+  assertNone(withheld.filter);
+  assertNone(withheld.user);
+  assertNone(withheld.page);
+  assertNone(withheld.action);
+  assert.deepEqual(assertArray(withheld.result), []);
+  assertNone(withheld.timestamp);
+  assertNone(withheld.revision);
+  assertNone(withheld.details);
+  assertNone(withheld.hidden);
+
+  assert.equal((await collect(extensions.abuseLog())).length, 1);
+  const plain = last(site, "list", "abuselog");
+  assert.equal(plain.afldir, "older");
+  assert.equal(plain.aflprop, "ids|filter|user|title|action|result|timestamp|hidden|revid");
+  assert.equal((await collect(extensions.abuseLog(null))).length, 1);
+  assert.throws(() => extensions.abuseLog({ properties: ["everything" as AbuseLogProperty] }), /properties/);
 }
 
 async function patrolsNewPages(extensions: ExtensionService, site: FakeSite): Promise<void> {
@@ -651,6 +755,7 @@ await withWiki(
     await writes(extensions, site);
     await readsReviews(extensions);
     await listsFilters(extensions, site);
+    await readsTheAbuseLog(extensions, site);
     await patrolsNewPages(extensions, site);
     await measuresTheBacklog(extensions, site);
     await readsGlobalAccounts(extensions, site);
@@ -676,6 +781,7 @@ await withWiki(new FakeSite(), async (wiki) => {
   await assert.rejects(extensions.flagged(["Volcano"]), /FlaggedRevs/);
   await assert.rejects(extensions.review(1), /FlaggedRevs/);
   await assert.rejects(collect(extensions.abuseFilters()), /Abuse Filter/);
+  await assert.rejects(collect(extensions.abuseLog()), /Abuse Filter/);
   await assert.rejects(collect(extensions.newPages()), /PageTriage/);
   await assert.rejects(extensions.newPageStats(), /PageTriage/);
   await assert.rejects(extensions.globalUser(), /CentralAuth/);

@@ -6,6 +6,7 @@ import com.fenakhay.kwikibot.client.internal.wire.Registry
 import com.fenakhay.kwikibot.client.internal.wire.Wire
 import com.fenakhay.kwikibot.client.model.AbuseFilter
 import com.fenakhay.kwikibot.client.model.AbuseFilterFlags
+import com.fenakhay.kwikibot.client.model.AbuseLogEntry
 import com.fenakhay.kwikibot.client.model.Coordinate
 import com.fenakhay.kwikibot.client.model.FlaggedInfo
 import com.fenakhay.kwikibot.client.model.GlobalUserInfo
@@ -19,9 +20,12 @@ import com.fenakhay.kwikibot.client.model.TriageStatus
 import com.fenakhay.kwikibot.client.requireExtension
 import com.fenakhay.kwikibot.client.service.AbuseFilterOrder
 import com.fenakhay.kwikibot.client.service.AbuseFilterProperty
+import com.fenakhay.kwikibot.client.service.AbuseLogProperty
 import com.fenakhay.kwikibot.client.service.ExtensionService
 import com.fenakhay.kwikibot.client.service.GlobalUserProperty
 import com.fenakhay.kwikibot.client.service.NewPagesOrder
+import com.fenakhay.kwikibot.client.service.TimeOrder
+import com.fenakhay.kwikibot.model.MwTimestamp
 import com.fenakhay.kwikibot.model.RevisionId
 import com.fenakhay.kwikibot.model.WikiError
 import com.fenakhay.kwikibot.model.page.PageRef
@@ -50,7 +54,9 @@ import com.fenakhay.kwikibot.protocol.decode.string
 import com.fenakhay.kwikibot.protocol.decode.strings
 import com.fenakhay.kwikibot.protocol.decode.time
 import com.fenakhay.kwikibot.protocol.throwOnError
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
@@ -316,6 +322,43 @@ internal class ApiExtensionService(
         emitAll(filters.limitedTo(limit))
     }
 
+    override fun abuseLog(
+        filters: Set<String>,
+        user: String?,
+        page: PageRef?,
+        order: TimeOrder,
+        start: Instant?,
+        end: Instant?,
+        properties: Set<AbuseLogProperty>,
+        limit: Int?,
+    ): Flow<AbuseLogEntry> = flow {
+        requireExtension(ExtensionService.ABUSE_FILTER)
+
+        val asked = properties + AbuseLogProperty.IDS
+        val central = listOf(CENTRAL_WIKI).filter { capabilities.accepts(ABUSE_LOG_PROPERTIES, it) }
+        val entries =
+            continuation
+                .list(
+                    ApiRequest.of(
+                        "query",
+                        "list" to "abuselog",
+                        "aflfilter" to filters.takeIf { it.isNotEmpty() }?.joinToString("|"),
+                        "afluser" to user,
+                        "afltitle" to page?.let { namespaces.format(it.title) },
+                        "afldir" to order.apiValue,
+                        "aflstart" to start?.let { MwTimestamp.format(it) },
+                        "aflend" to end?.let { MwTimestamp.format(it) },
+                        "aflprop" to (asked.map { it.apiValue } + central).joinToString("|"),
+                        "afllimit" to limitParam(limit),
+                    ),
+                    "abuselog",
+                )
+                .map(::decodeAbuseLogEntry)
+                .catch { failure -> throw abuseLogRefusal(failure, AbuseLogProperty.DETAILS in asked) }
+
+        emitAll(entries.limitedTo(limit))
+    }
+
     override fun newPages(
         namespace: Namespace,
         reviewed: Boolean?,
@@ -489,6 +532,35 @@ internal class ApiExtensionService(
             redacted = REDACTIONS.filterKeys { entry.lenientFlag(it) }.values.toSet(),
         )
 
+    private fun decodeAbuseLogEntry(entry: JsonObject) =
+        AbuseLogEntry(
+            id = entry.long("id") ?: 0L,
+            filterId = entry.string("filter_id")?.takeIf { it.isNotEmpty() },
+            filter = entry.string("filter"),
+            user = entry.string("user"),
+            page = decoder.refOf(entry),
+            action = entry.string("action"),
+            result = entry.string("result").orEmpty().split(',').filter { it.isNotEmpty() },
+            timestamp = entry.time("timestamp"),
+            revision = entry.long("revid")?.let(::RevisionId),
+            details = entry.obj("details"),
+            hidden = entry.takeIf { "hidden" in it }?.lenientFlag("hidden"),
+            wiki = entry.string("wiki")?.takeIf { it.isNotBlank() }?.let(::WikiId),
+        )
+
+    /**
+     * What a refused abuse log comes to: the right the account lacks, when that is why.
+     *
+     * The wiki refuses with a bare `permissiondenied` both an account without `abusefilter-log`, and one
+     * asking for the details without `abusefilter-log-detail`, so the account's rights are asked for, and
+     * only after the refusal. A refusal for another reason, such as a private filter, stays what it was.
+     */
+    private suspend fun abuseLogRefusal(failure: Throwable, details: Boolean): Throwable {
+        if (failure !is WikiError.Auth.PermissionDenied) return failure
+        val rights = listOfNotNull(VIEW_LOG, VIEW_LOG_DETAILS.takeIf { details })
+        return rights.firstOrNull { transport.lacksRight(it) }?.let(WikiError.Auth::MissingRight) ?: failure
+    }
+
     /** An array of names from MediaWiki 1.47 (T435835), and one comma-separated string before it. */
     private fun JsonObject.actions(): List<String> =
         array("actions")?.strings() ?: string("actions").orEmpty().split(',').filter { it.isNotEmpty() }
@@ -603,6 +675,18 @@ internal class ApiExtensionService(
 
         /** The most pages `pagetriagelist` returns to one request. */
         const val MAX_TRIAGE_BATCH = 200
+
+        /** What the abuse log is read through. */
+        val ABUSE_LOG_PROPERTIES = Wire.Parameter("query+abuselog", "aflprop")
+
+        /** The property only the central wiki of a family offers: the wiki each entry is from. */
+        const val CENTRAL_WIKI = "wiki"
+
+        /** The right to read the abuse log at all. */
+        const val VIEW_LOG = "abusefilter-log"
+
+        /** The right to read the variables each entry of the abuse log records. */
+        const val VIEW_LOG_DETAILS = "abusefilter-log-detail"
 
         /** The marker AbuseFilter sets in place of each property it withholds. */
         val REDACTIONS =

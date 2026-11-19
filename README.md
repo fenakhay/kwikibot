@@ -388,7 +388,10 @@ under the new name to a wiki that knows it and under the old name to one that do
 `requireRight`, `requireExtension` and `requireVersion` fail at the start of a run instead of
 halfway through. The extension services (GeoData, PageImages, TextExtracts, Linter, Echo, Thanks,
 FlaggedRevs, AbuseFilter, PageTriage, ProofreadPage, CentralAuth and the rest) refuse when their
-extension is absent.
+extension is absent. `abuseLog` reads what AbuseFilter's filters caught, by filter, a global one as
+`global-12`, by account, page and time: which filter, who, what they tried and what the filter did. What the
+account may not see of an entry is `null`, and `AbuseLogProperty.DETAILS`, every variable the filter saw,
+needs `abusefilter-log-detail`, which an account without it is told as `WikiError.Auth.MissingRight`.
 
 ## Wikitext
 

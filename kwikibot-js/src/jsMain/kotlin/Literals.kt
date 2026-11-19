@@ -97,6 +97,9 @@ public external interface AbuseFilterProperty
 /** `"lowest-id-first"` or `"highest-id-first"`. */
 public external interface AbuseFilterOrder
 
+/** What can be read about an abuse log entry. */
+public external interface AbuseLogProperty
+
 /** `"unreviewed"`, `"reviewed"` or `"all"`. */
 public external interface NewPagesReviewed
 

@@ -2,6 +2,7 @@ package com.fenakhay.kwikibot.client.service
 
 import com.fenakhay.kwikibot.client.internal.wire.MediaWikiParameter
 import com.fenakhay.kwikibot.client.model.AbuseFilter
+import com.fenakhay.kwikibot.client.model.AbuseLogEntry
 import com.fenakhay.kwikibot.client.model.Coordinate
 import com.fenakhay.kwikibot.client.model.FlaggedInfo
 import com.fenakhay.kwikibot.client.model.GlobalUserInfo
@@ -14,6 +15,7 @@ import com.fenakhay.kwikibot.model.WikiError
 import com.fenakhay.kwikibot.model.page.PageRef
 import com.fenakhay.kwikibot.model.title.Namespace
 import com.fenakhay.kwikibot.protocol.decode.OptionSet
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -145,6 +147,44 @@ public interface ExtensionService {
         order: AbuseFilterOrder = AbuseFilterOrder.LOWEST_ID_FIRST,
         limit: Int? = null,
     ): Flow<AbuseFilter>
+
+    /**
+     * What abuse filters caught, newest first, from AbuseFilter's log. Needs the `abusefilter-log` right.
+     *
+     * Each entry is one action a filter matched: which filter, who, on what page, what they tried, and what
+     * the filter did about it. What this account may not see comes back missing rather than refused: an entry
+     * of a filter whose details it may not see has no filter id, revision or [AbuseLogEntry.details], and an
+     * entry hidden from it is left out.
+     *
+     * @param filters only entries of these filters, by id: `"12"`, or `"global-12"` for a filter the central
+     *   wiki defines for every wiki. A filter that does not exist draws a warning, not a refusal.
+     * @param user only entries of this account or IP address.
+     * @param page only entries about this page.
+     * @param order newest first by default.
+     * @param start where in time to begin.
+     * @param end where in time to stop.
+     * @param properties what to read about each entry. Its id is read whether or not it is asked for.
+     *   [AbuseLogProperty.DETAILS] needs the `abusefilter-log-detail` right.
+     * @param limit how many to return, or `null` for all of them.
+     * @throws WikiError.Configuration.MissingExtension if AbuseFilter is not installed, when the flow is
+     *   collected.
+     * @throws WikiError.Auth.MissingRight when the account lacks `abusefilter-log`, or asks for
+     *   [AbuseLogProperty.DETAILS] without `abusefilter-log-detail`, when the flow is collected.
+     * @throws WikiError.Auth.PermissionDenied when [filters] names a private or protected filter whose log
+     *   this account may not read, when the flow is collected.
+     * @throws UnsupportedOperationException from an implementation that cannot read the abuse log.
+     */
+    public fun abuseLog(
+        filters: Set<String> = emptySet(),
+        user: String? = null,
+        page: PageRef? = null,
+        order: TimeOrder = TimeOrder.NEWEST_FIRST,
+        start: Instant? = null,
+        end: Instant? = null,
+        properties: Set<AbuseLogProperty> = AbuseLogProperty.DEFAULT,
+        limit: Int? = null,
+    ): Flow<AbuseLogEntry> =
+        throw UnsupportedOperationException("this ExtensionService cannot read the abuse log")
 
     /**
      * Pages in the new pages feed, from PageTriage.
@@ -333,6 +373,50 @@ public enum class AbuseFilterProperty(internal val apiValue: String) {
     public companion object {
         /** What the wiki reads when not told, which is enough to list the filters and what they do. */
         public val DEFAULT: Set<AbuseFilterProperty> = setOf(ID, DESCRIPTION, ACTIONS, FLAGS)
+    }
+}
+
+/** What to read about an abuse log entry, named as `list=abuselog` names it. */
+@MediaWikiParameter("query+abuselog", "aflprop")
+public enum class AbuseLogProperty(internal val apiValue: String) {
+    /** The entry's own number, and the id of the filter that matched. Always read. */
+    IDS("ids"),
+
+    /** The public description of the filter that matched. */
+    FILTER("filter"),
+
+    /** Who took the action, an account or an IP address. */
+    USER("user"),
+
+    /** The page the action was on. */
+    PAGE("title"),
+
+    /** What was attempted: `edit`, `move`, `upload`, `createaccount`. */
+    ACTION("action"),
+
+    /**
+     * Every variable the filter saw, such as `added_lines` and `user_name`. Needs the
+     * `abusefilter-log-detail` right, and withheld from an entry of a filter whose details the account may
+     * not see.
+     */
+    DETAILS("details"),
+
+    /** What the filter did: `warn`, `disallow`, `tag`, or nothing when it only logged. */
+    RESULT("result"),
+
+    /** When the action was attempted. */
+    TIMESTAMP("timestamp"),
+
+    /** Whether the entry has been hidden, which only an account that may see hidden entries is shown. */
+    HIDDEN("hidden"),
+
+    /** The revision the action saved, for an action that went through and saved one. */
+    REVISION("revid");
+
+    /** The groupings worth asking for as a set. */
+    public companion object {
+        /** Everything but [DETAILS], which needs a right of its own and is the bulk of each entry. */
+        public val DEFAULT: Set<AbuseLogProperty> = entries.toSet() - DETAILS
     }
 }
 

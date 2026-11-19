@@ -224,6 +224,15 @@ const global = await wiki.extensions.globalUser("Example", { properties: ["group
 console.log(global?.home, global?.merged.length);
 ```
 
+`extensions.abuseLog` walks what AbuseFilter's filters caught, newest first, and what the account may not see
+of an entry is `null`:
+
+```js
+for await (const hit of wiki.extensions.abuseLog({ filters: ["12", "global-3"], limit: 50 })) {
+  console.log(hit.filterId, hit.user, hit.page, hit.action, hit.result);
+}
+```
+
 Page views come from Wikimedia's pageviews API, for Wikimedia's wikis from July 2015. A page or a period with
 no data is an empty array, and `ofPages` counts a wiki's own pages, a few at a time, one request each:
 

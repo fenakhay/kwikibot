@@ -1,4 +1,5 @@
 import com.fenakhay.kwikibot.bindings.client.abuseFiltersWithDefaults
+import com.fenakhay.kwikibot.bindings.client.abuseLogWithDefaults
 import com.fenakhay.kwikibot.bindings.client.extractsWithDefaults
 import com.fenakhay.kwikibot.bindings.client.globalUserWithDefaults
 import com.fenakhay.kwikibot.bindings.client.nearbyWithDefaults
@@ -14,6 +15,7 @@ import com.fenakhay.kwikibot.bindings.common.enumArgument
 import com.fenakhay.kwikibot.client.Wiki as ClientWiki
 import com.fenakhay.kwikibot.client.model.AbuseFilter as ClientAbuseFilter
 import com.fenakhay.kwikibot.client.model.AbuseFilterFlags as ClientAbuseFilterFlags
+import com.fenakhay.kwikibot.client.model.AbuseLogEntry as ClientAbuseLogEntry
 import com.fenakhay.kwikibot.client.model.Coordinate as ClientCoordinate
 import com.fenakhay.kwikibot.client.model.FlaggedInfo as ClientFlaggedInfo
 import com.fenakhay.kwikibot.client.model.GlobalUserInfo as ClientGlobalUserInfo
@@ -25,9 +27,11 @@ import com.fenakhay.kwikibot.client.model.TriagePage as ClientTriagePage
 import com.fenakhay.kwikibot.client.model.TriageStats as ClientTriageStats
 import com.fenakhay.kwikibot.client.service.AbuseFilterOrder as ClientAbuseFilterOrder
 import com.fenakhay.kwikibot.client.service.AbuseFilterProperty as ClientAbuseFilterProperty
+import com.fenakhay.kwikibot.client.service.AbuseLogProperty as ClientAbuseLogProperty
 import com.fenakhay.kwikibot.client.service.ExtensionService as ClientExtensionService
 import com.fenakhay.kwikibot.client.service.GlobalUserProperty as ClientGlobalUserProperty
 import com.fenakhay.kwikibot.client.service.NewPagesOrder as ClientNewPagesOrder
+import com.fenakhay.kwikibot.client.service.TimeOrder as ClientTimeOrder
 import com.fenakhay.kwikibot.model.page.PageRef
 import kotlin.js.Date
 import kotlin.js.Promise
@@ -52,6 +56,41 @@ public external interface AbuseFiltersOptions {
 
     /** `"lowest-id-first"`, the default, or `"highest-id-first"`. */
     public val order: AbuseFilterOrder?
+
+    /** How many to give before stopping. */
+    public val limit: Int?
+}
+
+/** The options of `abuseLog`. */
+@JsExport
+public external interface AbuseLogOptions {
+    /**
+     * Only entries of these filters, by id: `"12"`, or `"global-12"` for a filter the central wiki defines
+     * for every wiki. Every filter unless given.
+     */
+    public val filters: Array<String>?
+
+    /** Only entries of this account or IP address. */
+    public val user: String?
+
+    /** Only entries about this page. */
+    public val page: String?
+
+    /** `"newest-first"`, the default, or `"oldest-first"`. */
+    public val order: TimeOrder?
+
+    /** Where in time to begin. */
+    public val start: Date?
+
+    /** Where in time to stop. */
+    public val end: Date?
+
+    /**
+     * What to read about each, from `"ids"`, always read, `"filter"`, `"user"`, `"page"`, `"action"`,
+     * `"details"`, `"result"`, `"timestamp"`, `"hidden"` and `"revision"`. All but `"details"` unless given,
+     * which needs the `abusefilter-log-detail` right.
+     */
+    public val properties: Array<AbuseLogProperty>?
 
     /** How many to give before stopping. */
     public val limit: Int?
@@ -274,6 +313,27 @@ internal constructor(private val wiki: ClientWiki, private val scope: CoroutineS
         )
     }
         .toAsyncIterable(scope, ::AbuseFilter)
+
+    /**
+     * What the abuse filters caught, newest first unless told, from AbuseFilter's log. Needs the
+     * `abusefilter-log` right. What this account may not see of an entry is `null`, and an entry hidden from
+     * it is left out.
+     */
+    public fun abuseLog(options: AbuseLogOptions? = null): AsyncIterable<AbuseLogEntry> = listing {
+        wiki.abuseLogWithDefaults(
+            options?.filters?.asList(),
+            options?.user,
+            options?.page,
+            enumOf<ClientTimeOrder>("order", options?.order),
+            options?.start?.let(::instantOf),
+            options?.end?.let(::instantOf),
+            options?.properties?.map {
+                enumArgument<ClientAbuseLogProperty>("properties", it.unsafeCast<String>())
+            },
+            options?.limit,
+        )
+    }
+        .toAsyncIterable(scope) { AbuseLogEntry(it, wiki) }
 
     /** The pages in the new pages feed, from PageTriage: the list a patrolling bot works through. */
     public fun newPages(options: NewPagesOptions? = null): AsyncIterable<TriagePage> = listing {
@@ -529,6 +589,60 @@ public class AbuseFilter internal constructor(private val filter: ClientAbuseFil
     /** The properties asked for that the wiki withheld from this account, as `properties` names them. */
     public val redacted: Array<AbuseFilterProperty>
         get() = filter.redacted.map { it.argumentName().unsafeCast<AbuseFilterProperty>() }.toTypedArray()
+}
+
+/** One action an abuse filter matched: what was asked for, and what this account may see. */
+@JsExport
+public class AbuseLogEntry
+internal constructor(private val entry: ClientAbuseLogEntry, private val site: ClientWiki) {
+
+    /** The entry's own number. */
+    public val id: Double
+        get() = entry.id.toDouble()
+
+    /** The filter that matched, such as `"12"` or `"global-12"`, or `null`. */
+    public val filterId: String?
+        get() = entry.filterId
+
+    /** The public description of that filter, or `null`. */
+    public val filter: String?
+        get() = entry.filter
+
+    /** Who took the action, an account or an IP address, or `null`. */
+    public val user: String?
+        get() = entry.user
+
+    /** The title of the page the action was on, or `null`. */
+    public val page: String?
+        get() = entry.page?.let(site::titleOf)
+
+    /** What was attempted, such as `"edit"` or `"move"`, or `null`. */
+    public val action: String?
+        get() = entry.action
+
+    /** What the filter did, such as `"warn"` or `"disallow"`, empty when it only logged. */
+    public val result: Array<String>
+        get() = entry.result.toTypedArray()
+
+    /** When the action was attempted, or `null`. */
+    public val timestamp: Date?
+        get() = entry.timestamp?.let(::dateOf)
+
+    /** The revision the action saved, or `null`. */
+    public val revision: Double?
+        get() = entry.revision?.value?.toDouble()
+
+    /** Every variable the filter saw, by name, when `"details"` was asked for and may be seen, or `null`. */
+    public val details: Record<String, JsonValue>?
+        get() = entry.details?.let(::plainOf)
+
+    /** Whether the entry has been hidden, when `"hidden"` was asked for, or `null`. */
+    public val hidden: Boolean?
+        get() = entry.hidden
+
+    /** The database name of the wiki the action was on, which only a central wiki reports, or `null`. */
+    public val wiki: String?
+        get() = entry.wiki?.dbName
 }
 
 /** One page in the new pages feed. */
