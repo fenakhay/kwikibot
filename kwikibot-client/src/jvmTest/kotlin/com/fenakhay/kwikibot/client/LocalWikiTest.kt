@@ -539,10 +539,15 @@ class LocalWikiTest {
     fun `a last chunk whose answer was lost starts the upload again`(): Unit =
         uploadLosingAnswerTo(multipartRequest = 3)
 
-    /** Uploads a file in three chunks, the wiki storing the given request but its answer never arriving. */
+    /**
+     * Uploads a file in three chunks, the wiki storing the given request but its answer never arriving.
+     *
+     * The image is noise no earlier run drew, so running the tests again on the same wiki is not refused as a
+     * duplicate of the last upload.
+     */
     private fun uploadLosingAnswerTo(multipartRequest: Int): Unit = runBlocking {
         val image = BufferedImage(1200, 1200, BufferedImage.TYPE_INT_RGB)
-        val noise = Random(multipartRequest)
+        val noise = Random(UUID.randomUUID().mostSignificantBits)
         for (x in 0 until image.width) for (y in 0 until image.height) image.setRGB(x, y, noise.nextInt())
         val file = Files.createTempFile("kwikibot-upload", ".png")
         Files.write(file, ByteArrayOutputStream().also { ImageIO.write(image, "png", it) }.toByteArray())

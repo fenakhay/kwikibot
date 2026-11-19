@@ -56,8 +56,8 @@ class RealPageRoundTripTest {
     private fun String.around(index: Int): String =
         substring((index - CONTEXT).coerceAtLeast(0), (index + CONTEXT).coerceAtMost(length))
             .replace("\\", "\\\\")
-            .replace("\n", "\n")
-            .replace("\t", "\t")
+            .replace("\n", "\\n")
+            .replace("\t", "\\t")
 
     private companion object {
         const val CONTEXT = 40
