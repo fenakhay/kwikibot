@@ -178,6 +178,173 @@ class EntityServiceTest {
     }
 
     @Test
+    fun `a lexeme's lemmas language and category go in the edit and a new lexeme needs all three`() =
+        runWiki { entities ->
+            mock.canned["wbeditentity"] =
+                """{"entity":{"type":"lexeme","id":"L7","lastrevid":3},"success":1}"""
+
+            entities
+                .create(
+                    literal("lexeme"),
+                    optionsOf(
+                        "lemmas" to recordOf("en" to "lava"),
+                        "lexemeLanguage" to "Q1860",
+                        "lexicalCategory" to "Q1084",
+                    ),
+                )
+                .await()
+                .id shouldBe "L7"
+            val data = JSON.parse<dynamic>(last("wbeditentity").getValue("data"))
+            (data.lemmas.en.value.unsafeCast<Any?>()) shouldBe "lava"
+            (data.language.unsafeCast<Any?>()) shouldBe "Q1860"
+            (data.lexicalCategory.unsafeCast<Any?>()) shouldBe "Q1084"
+            last("wbeditentity")["new"] shouldBe "lexeme"
+
+            val writes = mock.requests.count { it["action"] == "wbeditentity" }
+            shouldThrow<IllegalArgumentException> {
+                    entities
+                        .create(literal("lexeme"), optionsOf("lemmas" to recordOf("en" to "lava")))
+                        .await()
+                }
+                .message shouldBe "a new lexeme needs a language"
+            shouldThrow<IllegalArgumentException> {
+                entities.edit("Q7", optionsOf("lexicalCategory" to "Q1084")).await()
+            }
+            mock.requests.count { it["action"] == "wbeditentity" } shouldBe writes
+        }
+
+    @Test
+    fun `forms are added edited and removed with what each module takes`() = runWiki { entities ->
+        mock.canned["wbladdform"] =
+            """{"lastrevid":12,"success":1,"form":{"id":"L7-F2",
+            "representations":{"en":{"language":"en","value":"lavas"}},"grammaticalFeatures":["Q146786"],
+            "claims":[]}}"""
+        mock.canned["wbleditformelements"] = mock.canned.getValue("wbladdform")
+        mock.canned["wblremoveform"] = """{"lastrevid":14,"success":1}"""
+
+        val added =
+            entities
+                .addForm(
+                    "L7",
+                    recordOf("en" to "lavas"),
+                    optionsOf(
+                        "grammaticalFeatures" to arrayOf("Q146786"),
+                        "statements" to recordOf("P18" to arrayOf(claim(noValueSnak("P18")))),
+                        "baseRevision" to 11.0,
+                    ),
+                )
+                .await()
+        listOf(added.form.id, added.revision, added.form.grammaticalFeatures.toList()) shouldBe
+            listOf("L7-F2", 12.0, listOf("Q146786"))
+        added.form.representations.toMap().getValue("en").value shouldBe "lavas"
+        val sent = last("wbladdform")
+        listOf(sent["lexemeId"], sent["baserevid"], sent["bot"], sent["summary"]) shouldBe
+            listOf("L7", "11", "1", null)
+        val data = JSON.parse<dynamic>(sent.getValue("data"))
+        (data.representations.en.value.unsafeCast<Any?>()) shouldBe "lavas"
+        (data.grammaticalFeatures[0].unsafeCast<Any?>()) shouldBe "Q146786"
+        (data.claims.P18[0].mainsnak.snaktype.unsafeCast<Any?>()) shouldBe "novalue"
+
+        entities.addForm("L7", recordOf("en" to "lavas")).await().revision shouldBe 12.0
+        JSON.stringify(JSON.parse<dynamic>(last("wbladdform").getValue("data"))) shouldBe
+            """{"representations":{"en":{"language":"en","value":"lavas"}}}"""
+
+        entities
+            .editForm(
+                "L7-F2",
+                optionsOf(
+                    "representations" to recordOf("en" to "lavas"),
+                    "grammaticalFeatures" to arrayOf<String>(),
+                    "removeRepresentations" to arrayOf("en-gb"),
+                    "baseRevision" to 12.0,
+                ),
+            )
+            .await()
+            .form
+            .id shouldBe "L7-F2"
+        val edited = last("wbleditformelements")
+        listOf(edited["formId"], edited["baserevid"]) shouldBe listOf("L7-F2", "12")
+        JSON.stringify(JSON.parse<dynamic>(edited.getValue("data"))) shouldBe
+            """{"representations":{"en":{"language":"en","value":"lavas"},""" +
+                """"en-gb":{"language":"en-gb","remove":""}},"grammaticalFeatures":[]}"""
+        entities.editForm("L7-F2", optionsOf("removeRepresentations" to arrayOf("en"))).await()
+        JSON.stringify(JSON.parse<dynamic>(last("wbleditformelements").getValue("data"))) shouldBe
+            """{"representations":{"en":{"language":"en","remove":""}}}"""
+
+        entities.removeForm("L7-F2", 13.0).await() shouldBe 14.0
+        listOf(last("wblremoveform")["id"], last("wblremoveform")["baserevid"]) shouldBe listOf("L7-F2", "13")
+        entities.removeForm("L7-F2").await() shouldBe 14.0
+        last("wblremoveform")["baserevid"] shouldBe null
+    }
+
+    @Test
+    fun `senses are added edited and removed with what each module takes`() = runWiki { entities ->
+        mock.canned["wbladdsense"] =
+            """{"lastrevid":15,"success":1,"sense":{"id":"L7-S1",
+            "glosses":{"en":{"language":"en","value":"molten rock"}},"claims":[]}}"""
+        mock.canned["wbleditsenseelements"] = mock.canned.getValue("wbladdsense")
+        mock.canned["wblremovesense"] = """{"lastrevid":16,"success":1}"""
+
+        val added =
+            entities
+                .addSense(
+                    "L7",
+                    recordOf("en" to "molten rock"),
+                    optionsOf(
+                        "statements" to recordOf("P18" to arrayOf(claim(noValueSnak("P18")))),
+                        "baseRevision" to 14.0,
+                    ),
+                )
+                .await()
+        listOf(added.sense.id, added.revision) shouldBe listOf("L7-S1", 15.0)
+        added.sense.glosses.toMap().getValue("en").value shouldBe "molten rock"
+        val sent = last("wbladdsense")
+        listOf(sent["lexemeId"], sent["baserevid"]) shouldBe listOf("L7", "14")
+        (JSON.parse<dynamic>(sent.getValue("data"))
+            .claims
+            .P18[0]
+            .mainsnak
+            .property
+            .unsafeCast<Any?>()) shouldBe "P18"
+        entities.addSense("L7", recordOf("en" to "molten rock")).await().revision shouldBe 15.0
+
+        entities
+            .editSense(
+                "L7-S1",
+                optionsOf(
+                    "glosses" to recordOf("en" to "molten rock"),
+                    "removeGlosses" to arrayOf("de"),
+                    "baseRevision" to 15.0,
+                ),
+            )
+            .await()
+            .sense
+            .id shouldBe "L7-S1"
+        val edited = last("wbleditsenseelements")
+        listOf(edited["senseId"], edited["baserevid"]) shouldBe listOf("L7-S1", "15")
+        JSON.stringify(JSON.parse<dynamic>(edited.getValue("data"))) shouldBe
+            """{"glosses":{"en":{"language":"en","value":"molten rock"},""" +
+                """"de":{"language":"de","remove":""}}}"""
+        entities.editSense("L7-S1", optionsOf("glosses" to recordOf("en" to "lava"))).await()
+
+        entities.removeSense("L7-S1", 16.0).await() shouldBe 16.0
+        listOf(last("wblremovesense")["id"], last("wblremovesense")["baserevid"]) shouldBe
+            listOf("L7-S1", "16")
+        entities.removeSense("L7-S1").await() shouldBe 16.0
+    }
+
+    @Test
+    fun `a wiki without WikibaseLexeme rejects saying the extension is missing`() = runWiki { entities ->
+        mock.canned["wbladdsense"] =
+            """{"errors":[{"code":"badvalue","module":"main","text":"Unrecognized value."}]}"""
+
+        val failure = shouldThrow<Throwable> { entities.addSense("L7", recordOf("en" to "x")).await() }
+
+        describeError(failure)?.kind shouldBe "missing-extension"
+        describeError(failure)?.extension shouldBe "WikibaseLexeme"
+    }
+
+    @Test
     fun `the batch size is what the repository takes and a kind is read off an id`() = runTest {
         ENTITY_BATCH_SIZE shouldBe 50
         listOf("Q1", "P1", "L1", "L1-F1", "L1-S1", "M1", "X1").map(::entityKind) shouldBe

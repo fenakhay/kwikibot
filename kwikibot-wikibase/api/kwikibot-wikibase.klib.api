@@ -31,6 +31,12 @@ abstract interface com.fenakhay.kwikibot.wikibase/EntityService { // com.fenakha
     abstract suspend fun removeStatements(kotlin.collections/Collection<kotlin/String>, kotlin/String = ..., kotlin/Long? = ...) // com.fenakhay.kwikibot.wikibase/EntityService.removeStatements|removeStatements(kotlin.collections.Collection<kotlin.String>;kotlin.String;kotlin.Long?){}[0]
     abstract suspend fun search(kotlin/String, kotlin/String = ..., com.fenakhay.kwikibot.wikibase.value/EntityId.Kind = ..., kotlin/Int = ...): kotlin.collections/List<com.fenakhay.kwikibot.wikibase/EntityMatch> // com.fenakhay.kwikibot.wikibase/EntityService.search|search(kotlin.String;kotlin.String;com.fenakhay.kwikibot.wikibase.value.EntityId.Kind;kotlin.Int){}[0]
     abstract suspend fun setStatement(com.fenakhay.kwikibot.wikibase.value/EntityId, com.fenakhay.kwikibot.wikibase.value/Statement, kotlin/String = ..., kotlin/Long? = ...): com.fenakhay.kwikibot.wikibase.value/Statement // com.fenakhay.kwikibot.wikibase/EntityService.setStatement|setStatement(com.fenakhay.kwikibot.wikibase.value.EntityId;com.fenakhay.kwikibot.wikibase.value.Statement;kotlin.String;kotlin.Long?){}[0]
+    open suspend fun addForm(com.fenakhay.kwikibot.wikibase.value/EntityId, kotlin.collections/Map<kotlin/String, kotlin/String>, kotlin.collections/List<com.fenakhay.kwikibot.wikibase.value/EntityId> = ..., kotlin.collections/Map<com.fenakhay.kwikibot.wikibase.value/EntityId, kotlin.collections/List<com.fenakhay.kwikibot.wikibase.value/Statement>> = ..., kotlin/Long? = ...): com.fenakhay.kwikibot.wikibase/SavedForm // com.fenakhay.kwikibot.wikibase/EntityService.addForm|addForm(com.fenakhay.kwikibot.wikibase.value.EntityId;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.collections.List<com.fenakhay.kwikibot.wikibase.value.EntityId>;kotlin.collections.Map<com.fenakhay.kwikibot.wikibase.value.EntityId,kotlin.collections.List<com.fenakhay.kwikibot.wikibase.value.Statement>>;kotlin.Long?){}[0]
+    open suspend fun addSense(com.fenakhay.kwikibot.wikibase.value/EntityId, kotlin.collections/Map<kotlin/String, kotlin/String>, kotlin.collections/Map<com.fenakhay.kwikibot.wikibase.value/EntityId, kotlin.collections/List<com.fenakhay.kwikibot.wikibase.value/Statement>> = ..., kotlin/Long? = ...): com.fenakhay.kwikibot.wikibase/SavedSense // com.fenakhay.kwikibot.wikibase/EntityService.addSense|addSense(com.fenakhay.kwikibot.wikibase.value.EntityId;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.collections.Map<com.fenakhay.kwikibot.wikibase.value.EntityId,kotlin.collections.List<com.fenakhay.kwikibot.wikibase.value.Statement>>;kotlin.Long?){}[0]
+    open suspend fun editForm(com.fenakhay.kwikibot.wikibase.value/EntityId, kotlin.collections/Map<kotlin/String, kotlin/String> = ..., kotlin.collections/List<com.fenakhay.kwikibot.wikibase.value/EntityId>? = ..., kotlin.collections/Set<kotlin/String> = ..., kotlin/Long? = ...): com.fenakhay.kwikibot.wikibase/SavedForm // com.fenakhay.kwikibot.wikibase/EntityService.editForm|editForm(com.fenakhay.kwikibot.wikibase.value.EntityId;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.collections.List<com.fenakhay.kwikibot.wikibase.value.EntityId>?;kotlin.collections.Set<kotlin.String>;kotlin.Long?){}[0]
+    open suspend fun editSense(com.fenakhay.kwikibot.wikibase.value/EntityId, kotlin.collections/Map<kotlin/String, kotlin/String> = ..., kotlin.collections/Set<kotlin/String> = ..., kotlin/Long? = ...): com.fenakhay.kwikibot.wikibase/SavedSense // com.fenakhay.kwikibot.wikibase/EntityService.editSense|editSense(com.fenakhay.kwikibot.wikibase.value.EntityId;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.collections.Set<kotlin.String>;kotlin.Long?){}[0]
+    open suspend fun removeForm(com.fenakhay.kwikibot.wikibase.value/EntityId, kotlin/Long? = ...): kotlin/Long // com.fenakhay.kwikibot.wikibase/EntityService.removeForm|removeForm(com.fenakhay.kwikibot.wikibase.value.EntityId;kotlin.Long?){}[0]
+    open suspend fun removeSense(com.fenakhay.kwikibot.wikibase.value/EntityId, kotlin/Long? = ...): kotlin/Long // com.fenakhay.kwikibot.wikibase/EntityService.removeSense|removeSense(com.fenakhay.kwikibot.wikibase.value.EntityId;kotlin.Long?){}[0]
 
     final object Companion { // com.fenakhay.kwikibot.wikibase/EntityService.Companion|null[0]
         final const val BATCH_SIZE // com.fenakhay.kwikibot.wikibase/EntityService.Companion.BATCH_SIZE|{}BATCH_SIZE[0]
@@ -535,6 +541,15 @@ final class com.fenakhay.kwikibot.wikibase/EntityEdit { // com.fenakhay.kwikibot
     final var labels // com.fenakhay.kwikibot.wikibase/EntityEdit.labels|{}labels[0]
         final fun <get-labels>(): kotlin.collections/Map<kotlin/String, kotlin/String> // com.fenakhay.kwikibot.wikibase/EntityEdit.labels.<get-labels>|<get-labels>(){}[0]
         final fun <set-labels>(kotlin.collections/Map<kotlin/String, kotlin/String>) // com.fenakhay.kwikibot.wikibase/EntityEdit.labels.<set-labels>|<set-labels>(kotlin.collections.Map<kotlin.String,kotlin.String>){}[0]
+    final var lemmas // com.fenakhay.kwikibot.wikibase/EntityEdit.lemmas|{}lemmas[0]
+        final fun <get-lemmas>(): kotlin.collections/Map<kotlin/String, kotlin/String> // com.fenakhay.kwikibot.wikibase/EntityEdit.lemmas.<get-lemmas>|<get-lemmas>(){}[0]
+        final fun <set-lemmas>(kotlin.collections/Map<kotlin/String, kotlin/String>) // com.fenakhay.kwikibot.wikibase/EntityEdit.lemmas.<set-lemmas>|<set-lemmas>(kotlin.collections.Map<kotlin.String,kotlin.String>){}[0]
+    final var lexemeLanguage // com.fenakhay.kwikibot.wikibase/EntityEdit.lexemeLanguage|{}lexemeLanguage[0]
+        final fun <get-lexemeLanguage>(): com.fenakhay.kwikibot.wikibase.value/EntityId? // com.fenakhay.kwikibot.wikibase/EntityEdit.lexemeLanguage.<get-lexemeLanguage>|<get-lexemeLanguage>(){}[0]
+        final fun <set-lexemeLanguage>(com.fenakhay.kwikibot.wikibase.value/EntityId?) // com.fenakhay.kwikibot.wikibase/EntityEdit.lexemeLanguage.<set-lexemeLanguage>|<set-lexemeLanguage>(com.fenakhay.kwikibot.wikibase.value.EntityId?){}[0]
+    final var lexicalCategory // com.fenakhay.kwikibot.wikibase/EntityEdit.lexicalCategory|{}lexicalCategory[0]
+        final fun <get-lexicalCategory>(): com.fenakhay.kwikibot.wikibase.value/EntityId? // com.fenakhay.kwikibot.wikibase/EntityEdit.lexicalCategory.<get-lexicalCategory>|<get-lexicalCategory>(){}[0]
+        final fun <set-lexicalCategory>(com.fenakhay.kwikibot.wikibase.value/EntityId?) // com.fenakhay.kwikibot.wikibase/EntityEdit.lexicalCategory.<set-lexicalCategory>|<set-lexicalCategory>(com.fenakhay.kwikibot.wikibase.value.EntityId?){}[0]
     final var siteLinks // com.fenakhay.kwikibot.wikibase/EntityEdit.siteLinks|{}siteLinks[0]
         final fun <get-siteLinks>(): kotlin.collections/Map<kotlin/String, com.fenakhay.kwikibot.wikibase.entity/SiteLink> // com.fenakhay.kwikibot.wikibase/EntityEdit.siteLinks.<get-siteLinks>|<get-siteLinks>(){}[0]
         final fun <set-siteLinks>(kotlin.collections/Map<kotlin/String, com.fenakhay.kwikibot.wikibase.entity/SiteLink>) // com.fenakhay.kwikibot.wikibase/EntityEdit.siteLinks.<set-siteLinks>|<set-siteLinks>(kotlin.collections.Map<kotlin.String,com.fenakhay.kwikibot.wikibase.entity.SiteLink>){}[0]
@@ -563,6 +578,38 @@ final class com.fenakhay.kwikibot.wikibase/EntityMatch { // com.fenakhay.kwikibo
     final fun equals(kotlin/Any?): kotlin/Boolean // com.fenakhay.kwikibot.wikibase/EntityMatch.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // com.fenakhay.kwikibot.wikibase/EntityMatch.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // com.fenakhay.kwikibot.wikibase/EntityMatch.toString|toString(){}[0]
+}
+
+final class com.fenakhay.kwikibot.wikibase/SavedForm { // com.fenakhay.kwikibot.wikibase/SavedForm|null[0]
+    constructor <init>(com.fenakhay.kwikibot.wikibase.entity/Entity.Form, kotlin/Long) // com.fenakhay.kwikibot.wikibase/SavedForm.<init>|<init>(com.fenakhay.kwikibot.wikibase.entity.Entity.Form;kotlin.Long){}[0]
+
+    final val form // com.fenakhay.kwikibot.wikibase/SavedForm.form|{}form[0]
+        final fun <get-form>(): com.fenakhay.kwikibot.wikibase.entity/Entity.Form // com.fenakhay.kwikibot.wikibase/SavedForm.form.<get-form>|<get-form>(){}[0]
+    final val revision // com.fenakhay.kwikibot.wikibase/SavedForm.revision|{}revision[0]
+        final fun <get-revision>(): kotlin/Long // com.fenakhay.kwikibot.wikibase/SavedForm.revision.<get-revision>|<get-revision>(){}[0]
+
+    final fun component1(): com.fenakhay.kwikibot.wikibase.entity/Entity.Form // com.fenakhay.kwikibot.wikibase/SavedForm.component1|component1(){}[0]
+    final fun component2(): kotlin/Long // com.fenakhay.kwikibot.wikibase/SavedForm.component2|component2(){}[0]
+    final fun copy(com.fenakhay.kwikibot.wikibase.entity/Entity.Form = ..., kotlin/Long = ...): com.fenakhay.kwikibot.wikibase/SavedForm // com.fenakhay.kwikibot.wikibase/SavedForm.copy|copy(com.fenakhay.kwikibot.wikibase.entity.Entity.Form;kotlin.Long){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.fenakhay.kwikibot.wikibase/SavedForm.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.fenakhay.kwikibot.wikibase/SavedForm.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.fenakhay.kwikibot.wikibase/SavedForm.toString|toString(){}[0]
+}
+
+final class com.fenakhay.kwikibot.wikibase/SavedSense { // com.fenakhay.kwikibot.wikibase/SavedSense|null[0]
+    constructor <init>(com.fenakhay.kwikibot.wikibase.entity/Entity.Sense, kotlin/Long) // com.fenakhay.kwikibot.wikibase/SavedSense.<init>|<init>(com.fenakhay.kwikibot.wikibase.entity.Entity.Sense;kotlin.Long){}[0]
+
+    final val revision // com.fenakhay.kwikibot.wikibase/SavedSense.revision|{}revision[0]
+        final fun <get-revision>(): kotlin/Long // com.fenakhay.kwikibot.wikibase/SavedSense.revision.<get-revision>|<get-revision>(){}[0]
+    final val sense // com.fenakhay.kwikibot.wikibase/SavedSense.sense|{}sense[0]
+        final fun <get-sense>(): com.fenakhay.kwikibot.wikibase.entity/Entity.Sense // com.fenakhay.kwikibot.wikibase/SavedSense.sense.<get-sense>|<get-sense>(){}[0]
+
+    final fun component1(): com.fenakhay.kwikibot.wikibase.entity/Entity.Sense // com.fenakhay.kwikibot.wikibase/SavedSense.component1|component1(){}[0]
+    final fun component2(): kotlin/Long // com.fenakhay.kwikibot.wikibase/SavedSense.component2|component2(){}[0]
+    final fun copy(com.fenakhay.kwikibot.wikibase.entity/Entity.Sense = ..., kotlin/Long = ...): com.fenakhay.kwikibot.wikibase/SavedSense // com.fenakhay.kwikibot.wikibase/SavedSense.copy|copy(com.fenakhay.kwikibot.wikibase.entity.Entity.Sense;kotlin.Long){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.fenakhay.kwikibot.wikibase/SavedSense.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.fenakhay.kwikibot.wikibase/SavedSense.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.fenakhay.kwikibot.wikibase/SavedSense.toString|toString(){}[0]
 }
 
 final value class com.fenakhay.kwikibot.wikibase.value/EntityId { // com.fenakhay.kwikibot.wikibase.value/EntityId|null[0]

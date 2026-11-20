@@ -1,10 +1,16 @@
 import com.fenakhay.kwikibot.bindings.common.argumentName
 import com.fenakhay.kwikibot.bindings.common.enumArgument
+import com.fenakhay.kwikibot.bindings.wikibase.addFormWithDefaults
+import com.fenakhay.kwikibot.bindings.wikibase.addSenseWithDefaults
+import com.fenakhay.kwikibot.bindings.wikibase.editFormWithDefaults
+import com.fenakhay.kwikibot.bindings.wikibase.editSenseWithDefaults
 import com.fenakhay.kwikibot.bindings.wikibase.mergeItemsWithDefaults
 import com.fenakhay.kwikibot.client.Wiki as ClientWiki
 import com.fenakhay.kwikibot.wikibase.EntityEdit
 import com.fenakhay.kwikibot.wikibase.EntityMatch as ClientEntityMatch
 import com.fenakhay.kwikibot.wikibase.EntityService as ClientEntityService
+import com.fenakhay.kwikibot.wikibase.SavedForm as ClientSavedForm
+import com.fenakhay.kwikibot.wikibase.SavedSense as ClientSavedSense
 import com.fenakhay.kwikibot.wikibase.value.EntityId
 import com.fenakhay.kwikibot.wikibase.wikibase
 import kotlin.js.Promise
@@ -49,6 +55,93 @@ public external interface EntityEditOptions {
 
     /** Replace the entity with what this edit sets, deleting everything else on it. `false` unless given. */
     public val clear: Boolean?
+
+    /** A lexeme's lemmas to set, by language code. Only a lexeme has them, and a blank one rejects. */
+    public val lemmas: Record<String, String>?
+
+    /** The item for the language a lexeme's word belongs to, such as `"Q1860"`. Only a lexeme has one. */
+    public val lexemeLanguage: String?
+
+    /** The item for a lexeme's part of speech, such as `"Q1084"`. Only a lexeme has one. */
+    public val lexicalCategory: String?
+}
+
+/** The options of `addForm`. */
+@JsExport
+public external interface AddFormOptions {
+    /** The items that make it this form, such as plural or genitive. None unless given. */
+    public val grammaticalFeatures: Array<String>?
+
+    /** Statements about the form, by property, none of them with an id. None unless given. */
+    public val statements: Record<String, Array<Claim>>?
+
+    /** The revision of the lexeme the form was computed from, so the repository can detect a conflict. */
+    public val baseRevision: Double?
+}
+
+/** The options of `editForm`. What is left out is left alone. */
+@JsExport
+public external interface EditFormOptions {
+    /** Spellings to set, by language code. */
+    public val representations: Record<String, String>?
+
+    /** The form's grammatical features in full, replacing its own. */
+    public val grammaticalFeatures: Array<String>?
+
+    /** The languages whose spelling to remove. */
+    public val removeRepresentations: Array<String>?
+
+    /** The revision of the lexeme the change was computed from, so the repository can detect a conflict. */
+    public val baseRevision: Double?
+}
+
+/** The options of `addSense`. */
+@JsExport
+public external interface AddSenseOptions {
+    /** Statements about the sense, by property, none of them with an id. None unless given. */
+    public val statements: Record<String, Array<Claim>>?
+
+    /** The revision of the lexeme the sense was computed from, so the repository can detect a conflict. */
+    public val baseRevision: Double?
+}
+
+/** The options of `editSense`. What is left out is left alone. */
+@JsExport
+public external interface EditSenseOptions {
+    /** Glosses to set, by language code. */
+    public val glosses: Record<String, String>?
+
+    /** The languages whose gloss to remove. */
+    public val removeGlosses: Array<String>?
+
+    /** The revision of the lexeme the change was computed from, so the repository can detect a conflict. */
+    public val baseRevision: Double?
+}
+
+/** A lexeme's form as a write saved it, with the revision the write made. */
+@JsExport
+public class SavedForm internal constructor(private val saved: ClientSavedForm) {
+
+    /** The form as the repository has it now, its id included. */
+    public val form: LexemeForm
+        get() = LexemeForm(saved.form)
+
+    /** The lexeme's revision after the write, for the next write's `baseRevision`. */
+    public val revision: Double
+        get() = saved.revision.toDouble()
+}
+
+/** A lexeme's sense as a write saved it, with the revision the write made. */
+@JsExport
+public class SavedSense internal constructor(private val saved: ClientSavedSense) {
+
+    /** The sense as the repository has it now, its id included. */
+    public val sense: LexemeSense
+        get() = LexemeSense(saved.sense)
+
+    /** The lexeme's revision after the write, for the next write's `baseRevision`. */
+    public val revision: Double
+        get() = saved.revision.toDouble()
 }
 
 /** Reading and writing a Wikibase repository's entities. Reached as `wiki.entities`. */
@@ -104,7 +197,12 @@ internal constructor(private val wiki: ClientWiki, private val scope: CoroutineS
             .toTypedArray()
     }
 
-    /** Applies [options] to the existing entity [id], and answers with it as saved. */
+    /**
+     * Applies [options] to the existing entity [id], and answers with it as saved.
+     *
+     * Lemmas, a language or a lexical category on an entity that is not a lexeme reject before anything is
+     * sent.
+     */
     public fun edit(id: String, options: EntityEditOptions): Promise<Entity> = scope.promise {
         Entity(entities.edit(EntityId(id)) { apply(options) })
     }
@@ -112,6 +210,9 @@ internal constructor(private val wiki: ClientWiki, private val scope: CoroutineS
     /**
      * Creates an entity of [kind] with what [options] sets, and answers with it. [kind] is `"item"`,
      * `"property"`, `"lexeme"`, `"form"`, `"sense"` or `"mediainfo"`.
+     *
+     * A lexeme needs `lemmas`, `lexemeLanguage` and `lexicalCategory`, and without any of them rejects before
+     * anything is sent.
      */
     public fun create(kind: NewEntityKind, options: EntityEditOptions): Promise<Entity> = scope.promise {
         Entity(entities.create(entityKindOf(kind.unsafeCast<String>())) { apply(options) })
@@ -172,6 +273,86 @@ internal constructor(private val wiki: ClientWiki, private val scope: CoroutineS
         scope.promise {
             entities.parseValues(dataType, values.toList()).map(::DataValue).toTypedArray()
         }
+
+    /**
+     * Adds a form spelled [representations], by language code, to the lexeme [lexeme], and answers with it
+     * and the lexeme's new revision. Rejects with `"missing-extension"` on a wiki without WikibaseLexeme, and
+     * before sending anything when there is nothing to add or a representation is blank.
+     */
+    public fun addForm(
+        lexeme: String,
+        representations: Record<String, String>,
+        options: AddFormOptions? = null,
+    ): Promise<SavedForm> = scope.promise {
+        val saved =
+            entities.addFormWithDefaults(
+                lexeme,
+                representations.toMap(),
+                options?.grammaticalFeatures?.asList(),
+                options?.statements?.let(::statementsOf),
+                options?.baseRevision?.toLong(),
+            )
+        SavedForm(saved)
+    }
+
+    /**
+     * Changes the form [form], such as `"L1-F2"`, as [options] says, and answers with it. Representations
+     * merge, while grammatical features given replace the form's own.
+     */
+    public fun editForm(form: String, options: EditFormOptions): Promise<SavedForm> = scope.promise {
+        val saved =
+            entities.editFormWithDefaults(
+                form,
+                options.representations?.toMap(),
+                options.grammaticalFeatures?.asList(),
+                options.removeRepresentations?.asList(),
+                options.baseRevision?.toLong(),
+            )
+        SavedForm(saved)
+    }
+
+    /** Removes the form [form] from its lexeme, and answers with the lexeme's new revision. */
+    public fun removeForm(form: String, baseRevision: Double? = null): Promise<Double> = scope.promise {
+        entities.removeForm(EntityId(form), baseRevision?.toLong()).toDouble()
+    }
+
+    /**
+     * Adds a sense meaning [glosses], by language code, to the lexeme [lexeme], and answers with it and the
+     * lexeme's new revision.
+     */
+    public fun addSense(
+        lexeme: String,
+        glosses: Record<String, String>,
+        options: AddSenseOptions? = null,
+    ): Promise<SavedSense> = scope.promise {
+        val saved =
+            entities.addSenseWithDefaults(
+                lexeme,
+                glosses.toMap(),
+                options?.statements?.let(::statementsOf),
+                options?.baseRevision?.toLong(),
+            )
+        SavedSense(saved)
+    }
+
+    /**
+     * Changes the glosses of the sense [sense], such as `"L1-S1"`, as [options] says, and answers with it.
+     */
+    public fun editSense(sense: String, options: EditSenseOptions): Promise<SavedSense> = scope.promise {
+        val saved =
+            entities.editSenseWithDefaults(
+                sense,
+                options.glosses?.toMap(),
+                options.removeGlosses?.asList(),
+                options.baseRevision?.toLong(),
+            )
+        SavedSense(saved)
+    }
+
+    /** Removes the sense [sense] from its lexeme, and answers with the lexeme's new revision. */
+    public fun removeSense(sense: String, baseRevision: Double? = null): Promise<Double> = scope.promise {
+        entities.removeSense(EntityId(sense), baseRevision?.toLong()).toDouble()
+    }
 }
 
 /** One entity found for a page, with the title it was asked for. */
@@ -218,4 +399,7 @@ private fun EntityEdit.apply(options: EntityEditOptions) {
     options.bot?.let { bot = it }
     options.baseRevision?.let { baseRevision = it.toLong() }
     options.clear?.let { clear = it }
+    options.lemmas?.let { lemmas = it.toMap() }
+    options.lexemeLanguage?.let { lexemeLanguage = EntityId(it) }
+    options.lexicalCategory?.let { lexicalCategory = EntityId(it) }
 }

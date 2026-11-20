@@ -384,7 +384,17 @@ class EntityServiceTest {
                     EntityId.Kind.SENSE,
                     EntityId.Kind.MEDIA_INFO,
                 )
-                .forEach { kind -> service.create(kind) { labels = mapOf("en" to "x") } }
+                .forEach { kind ->
+                    service.create(kind) {
+                        if (kind == EntityId.Kind.LEXEME) {
+                            lemmas = mapOf("en" to "x")
+                            lexemeLanguage = EntityId("Q1860")
+                            lexicalCategory = EntityId("Q1084")
+                        } else {
+                            labels = mapOf("en" to "x")
+                        }
+                    }
+                }
             assertFailsWith<IllegalArgumentException> { service.create(EntityId.Kind.UNKNOWN) {} }
 
             created shouldBe listOf("property", "lexeme", "form", "sense", "mediainfo")

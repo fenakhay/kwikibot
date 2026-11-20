@@ -3671,6 +3671,128 @@ export declare interface EntityEditOptions {
      * Replace the entity with what this edit sets, deleting everything else on it. `false` unless given.
      */
     readonly clear?: Nullable<boolean>;
+    /**
+     * A lexeme's lemmas to set, by language code. Only a lexeme has them, and a blank one rejects.
+     */
+    readonly lemmas?: Nullable<Record<string, string>>;
+    /**
+     * The item for the language a lexeme's word belongs to, such as `"Q1860"`. Only a lexeme has one.
+     */
+    readonly lexemeLanguage?: Nullable<string>;
+    /**
+     * The item for a lexeme's part of speech, such as `"Q1084"`. Only a lexeme has one.
+     */
+    readonly lexicalCategory?: Nullable<string>;
+}
+/**
+ * The options of `addForm`.
+ */
+export declare interface AddFormOptions {
+    /**
+     * The items that make it this form, such as plural or genitive. None unless given.
+     */
+    readonly grammaticalFeatures?: Nullable<Array<string>>;
+    /**
+     * Statements about the form, by property, none of them with an id. None unless given.
+     */
+    readonly statements?: Nullable<Record<string, Array<Claim>>>;
+    /**
+     * The revision of the lexeme the form was computed from, so the repository can detect a conflict.
+     */
+    readonly baseRevision?: Nullable<number>;
+}
+/**
+ * The options of `editForm`. What is left out is left alone.
+ */
+export declare interface EditFormOptions {
+    /**
+     * Spellings to set, by language code.
+     */
+    readonly representations?: Nullable<Record<string, string>>;
+    /**
+     * The form's grammatical features in full, replacing its own.
+     */
+    readonly grammaticalFeatures?: Nullable<Array<string>>;
+    /**
+     * The languages whose spelling to remove.
+     */
+    readonly removeRepresentations?: Nullable<Array<string>>;
+    /**
+     * The revision of the lexeme the change was computed from, so the repository can detect a conflict.
+     */
+    readonly baseRevision?: Nullable<number>;
+}
+/**
+ * The options of `addSense`.
+ */
+export declare interface AddSenseOptions {
+    /**
+     * Statements about the sense, by property, none of them with an id. None unless given.
+     */
+    readonly statements?: Nullable<Record<string, Array<Claim>>>;
+    /**
+     * The revision of the lexeme the sense was computed from, so the repository can detect a conflict.
+     */
+    readonly baseRevision?: Nullable<number>;
+}
+/**
+ * The options of `editSense`. What is left out is left alone.
+ */
+export declare interface EditSenseOptions {
+    /**
+     * Glosses to set, by language code.
+     */
+    readonly glosses?: Nullable<Record<string, string>>;
+    /**
+     * The languages whose gloss to remove.
+     */
+    readonly removeGlosses?: Nullable<Array<string>>;
+    /**
+     * The revision of the lexeme the change was computed from, so the repository can detect a conflict.
+     */
+    readonly baseRevision?: Nullable<number>;
+}
+/**
+ * A lexeme's form as a write saved it, with the revision the write made.
+ */
+export declare class SavedForm {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The form as the repository has it now, its id included.
+     */
+    get form(): LexemeForm;
+    /**
+     * The lexeme's revision after the write, for the next write's `baseRevision`.
+     */
+    get revision(): number;
+}
+export declare namespace SavedForm {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => SavedForm;
+    }
+}
+/**
+ * A lexeme's sense as a write saved it, with the revision the write made.
+ */
+export declare class SavedSense {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The sense as the repository has it now, its id included.
+     */
+    get sense(): LexemeSense;
+    /**
+     * The lexeme's revision after the write, for the next write's `baseRevision`.
+     */
+    get revision(): number;
+}
+export declare namespace SavedSense {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => SavedSense;
+    }
 }
 /**
  * Reading and writing a Wikibase repository's entities. Reached as `wiki.entities`.
@@ -3700,11 +3822,17 @@ export declare class EntityService {
     search(query: string, language?: string, kind?: EntitySearchKind, limit?: number): Promise<Array<EntityMatch>>;
     /**
      * Applies [options] to the existing entity [id], and answers with it as saved.
+     * 
+     * Lemmas, a language or a lexical category on an entity that is not a lexeme reject before anything is
+     * sent.
      */
     edit(id: string, options: EntityEditOptions): Promise<Entity>;
     /**
      * Creates an entity of [kind] with what [options] sets, and answers with it. [kind] is `"item"`,
      * `"property"`, `"lexeme"`, `"form"`, `"sense"` or `"mediainfo"`.
+     * 
+     * A lexeme needs `lemmas`, `lexemeLanguage` and `lexicalCategory`, and without any of them rejects before
+     * anything is sent.
      */
     create(kind: NewEntityKind, options: EntityEditOptions): Promise<Entity>;
     /**
@@ -3735,6 +3863,34 @@ export declare class EntityService {
      * `"time"`, `"globe-coordinate"`, `"quantity"`.
      */
     parseValues(dataType: string, values: Array<string>): Promise<Array<DataValue>>;
+    /**
+     * Adds a form spelled [representations], by language code, to the lexeme [lexeme], and answers with it
+     * and the lexeme's new revision. Rejects with `"missing-extension"` on a wiki without WikibaseLexeme, and
+     * before sending anything when there is nothing to add or a representation is blank.
+     */
+    addForm(lexeme: string, representations: Record<string, string>, options?: Nullable<AddFormOptions>): Promise<SavedForm>;
+    /**
+     * Changes the form [form], such as `"L1-F2"`, as [options] says, and answers with it. Representations
+     * merge, while grammatical features given replace the form's own.
+     */
+    editForm(form: string, options: EditFormOptions): Promise<SavedForm>;
+    /**
+     * Removes the form [form] from its lexeme, and answers with the lexeme's new revision.
+     */
+    removeForm(form: string, baseRevision?: Nullable<number>): Promise<number>;
+    /**
+     * Adds a sense meaning [glosses], by language code, to the lexeme [lexeme], and answers with it and the
+     * lexeme's new revision.
+     */
+    addSense(lexeme: string, glosses: Record<string, string>, options?: Nullable<AddSenseOptions>): Promise<SavedSense>;
+    /**
+     * Changes the glosses of the sense [sense], such as `"L1-S1"`, as [options] says, and answers with it.
+     */
+    editSense(sense: string, options: EditSenseOptions): Promise<SavedSense>;
+    /**
+     * Removes the sense [sense] from its lexeme, and answers with the lexeme's new revision.
+     */
+    removeSense(sense: string, baseRevision?: Nullable<number>): Promise<number>;
 }
 export declare namespace EntityService {
     /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */

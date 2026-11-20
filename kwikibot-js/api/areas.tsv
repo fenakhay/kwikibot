@@ -467,6 +467,8 @@ TitleKind	titles
 TitleOptions	titles
 TitleProblem	titles
 wikimediaEndpoint	titles
+AddFormOptions	wikibase
+AddSenseOptions	wikibase
 claim	wikibase
 Claim	wikibase
 ClaimOptions	wikibase
@@ -478,6 +480,8 @@ decodeDataValue	wikibase
 decodeEntities	wikibase
 decodeEntity	wikibase
 decodeSnak	wikibase
+EditFormOptions	wikibase
+EditSenseOptions	wikibase
 encodeAliases	wikibase
 encodeClaim	wikibase
 encodeClaims	wikibase
@@ -508,6 +512,8 @@ NewEntityKind	wikibase
 noValueSnak	wikibase
 quantityValue	wikibase
 Reference	wikibase
+SavedForm	wikibase
+SavedSense	wikibase
 Snak	wikibase
 SnakKind	wikibase
 someValueSnak	wikibase

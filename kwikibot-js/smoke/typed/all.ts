@@ -7,6 +7,7 @@ const PROGRAMS = [
   "meta_render",
   "extensions",
   "wikibase",
+  "lexemes",
   "wikitext",
   "tables",
   "titles_model",

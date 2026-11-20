@@ -703,6 +703,28 @@ Items, properties, lexemes and MediaInfo arrive as a sealed `Entity`, with state
 `novalue` and `somevalue` distinct. A data value survives a round trip even when its type is one
 this library has never heard of, so an edit preserves what it did not touch.
 
+Lexemes are written as well as read:
+
+```kotlin
+val repository = wikidata.wikibase()
+val word = repository.create(EntityId.Kind.LEXEME) {
+    lemmas = mapOf("en" to "volcano")
+    lexemeLanguage = EntityId("Q1860")
+    lexicalCategory = EntityId("Q1084")
+}
+val plural = repository.addForm(word.id, mapOf("en" to "volcanoes"), listOf(EntityId("Q146786")))
+val sense = repository.addSense(word.id, mapOf("en" to "a vent in a planet's crust"), baseRevision = plural.revision)
+repository.setStatement(sense.sense.id, statement, baseRevision = sense.revision)
+```
+
+`editForm` and `editSense` set and remove representations and glosses by language, and `removeForm` and
+`removeSense` answer the lexeme's new revision. Each write takes the revision it was computed from, so a
+conflicting edit is refused as `editconflict` rather than overwritten; WikibaseLexeme takes no summary for
+them and writes its own. A blank lemma, representation or gloss is refused before it is sent, as are lexeme
+parts on an item and a new lexeme without all three. A wiki without WikibaseLexeme raises
+`WikiError.Configuration.MissingExtension`. A statement on a form or a sense goes through `setStatement` with
+the form's or sense's id, and a new one is given an id of its own, which `wbsetclaim` requires.
+
 ```kotlin
 WikiHttpClient.create().use { http ->
     val sparql = SparqlClient(http, config.userAgent)

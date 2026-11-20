@@ -9,6 +9,7 @@ import com.fenakhay.kwikibot.net.transport.ApiRequest
 import com.fenakhay.kwikibot.net.transport.MediaWikiTransport
 import com.fenakhay.kwikibot.protocol.ApiFailure
 import com.fenakhay.kwikibot.protocol.decode.array
+import com.fenakhay.kwikibot.protocol.decode.long
 import com.fenakhay.kwikibot.protocol.decode.obj
 import com.fenakhay.kwikibot.protocol.decode.objects
 import com.fenakhay.kwikibot.protocol.decode.string
@@ -19,8 +20,14 @@ import com.fenakhay.kwikibot.wikibase.entity.SiteLink
 import com.fenakhay.kwikibot.wikibase.value.DataValue
 import com.fenakhay.kwikibot.wikibase.value.EntityId
 import com.fenakhay.kwikibot.wikibase.value.Statement
+import kotlin.uuid.Uuid
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.add
+import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonObject
 
 /** One hit from an entity search: enough to choose between candidates, not the whole entity. */
 public data class EntityMatch(
@@ -30,6 +37,22 @@ public data class EntityMatch(
     val label: String?,
     /** Its description, which is what usually separates two candidates. */
     val description: String?,
+)
+
+/** A lexeme's form as a write saved it, with the revision the write made. */
+public data class SavedForm(
+    /** The form as the repository has it now, its id included. */
+    val form: Entity.Form,
+    /** The lexeme's revision after the write, for the next write's base revision. */
+    val revision: Long,
+)
+
+/** A lexeme's sense as a write saved it, with the revision the write made. */
+public data class SavedSense(
+    /** The sense as the repository has it now, its id included. */
+    val sense: Entity.Sense,
+    /** The lexeme's revision after the write, for the next write's base revision. */
+    val revision: Long,
 )
 
 /**
@@ -76,21 +99,33 @@ public interface EntityService {
      * Applies an edit to an existing entity and returns it as saved.
      *
      * Only what the block sets is touched; everything else on the entity is left alone unless
-     * [EntityEdit.clear] says otherwise.
+     * [EntityEdit.clear] says otherwise. Lemmas, a language or a lexical category set on an entity that is
+     * not a lexeme are refused with an [IllegalArgumentException] before anything is sent.
      */
     public suspend fun edit(id: EntityId, block: EntityEdit.() -> Unit): Entity
 
-    /** Creates a new entity of [kind] and returns it. */
+    /**
+     * Creates a new entity of [kind] and returns it.
+     *
+     * A lexeme cannot exist without its lemmas, its language and its lexical category, so creating one
+     * without all three is refused with an [IllegalArgumentException] before anything is sent.
+     */
     public suspend fun create(kind: EntityId.Kind, block: EntityEdit.() -> Unit): Entity
 
     /**
      * Adds a statement, or replaces the one whose [Statement.id] it carries.
      *
-     * @param target the entity to change.
+     * `wbsetclaim` finds the entity to change from the statement's id alone, and refuses a statement without
+     * one, so a new statement is given an id made of [target] and a random UUID, as Wikibase makes them. A
+     * lexeme's form or sense is a target like any other: `L1-F2` gives `L1-F2$` and a UUID.
+     *
+     * @param target the entity to change, which may be a form or a sense.
      * @param statement the statement to add or replace.
      * @param summary the edit summary.
      * @param baseRevision the revision the statement was computed from, so the repository can detect a
      *   conflicting edit. Leaving it unset means "save regardless".
+     * @throws IllegalArgumentException when the statement's id belongs to an entity other than [target],
+     *   since saving it would change that entity instead.
      */
     public suspend fun setStatement(
         target: EntityId,
@@ -145,6 +180,127 @@ public interface EntityService {
      */
     public suspend fun parseValues(dataType: String, values: List<String>): List<DataValue>
 
+    /**
+     * Adds a form to a lexeme, through `wbladdform`, and returns it with the id the repository gave it.
+     *
+     * The lexeme modules take no edit summary: the repository writes its own from what changed. A wiki
+     * without WikibaseLexeme raises [WikiError.Configuration.MissingExtension].
+     *
+     * @param lexeme the lexeme to add the form to.
+     * @param representations how the form is spelled, by language code. A blank one is refused before
+     *   anything is sent, since the repository trims it to nothing and refuses it.
+     * @param grammaticalFeatures the items that make it this form: plural, genitive, past participle.
+     * @param statements statements about the form, which cannot carry ids, as the form has none yet.
+     * @param baseRevision the revision of the lexeme the form was computed from, so the repository can detect
+     *   a conflicting edit. Leaving it unset means "save regardless".
+     * @throws IllegalArgumentException when [lexeme] is not a lexeme, when there is nothing to add, or for a
+     *   blank representation, a feature that is not an item, or a statement with an id.
+     * @throws WikiError.Api with the code `not-found` for a lexeme that does not exist, `editconflict` when
+     *   [baseRevision] is not the latest and the change cannot be merged, or `bad-request`,
+     *   `unprocessable-request`, `inconsistent-language` or `not-recognized-language` for data it refuses.
+     * @throws UnsupportedOperationException from an implementation that cannot edit lexemes.
+     */
+    public suspend fun addForm(
+        lexeme: EntityId,
+        representations: Map<String, String>,
+        grammaticalFeatures: List<EntityId> = emptyList(),
+        statements: Map<EntityId, List<Statement>> = emptyMap(),
+        baseRevision: Long? = null,
+    ): SavedForm = throw UnsupportedOperationException("this EntityService cannot edit lexemes")
+
+    /**
+     * Changes a form's representations and grammatical features, through `wbleditformelements`.
+     *
+     * Representations merge: the languages given are set, those in [removeRepresentations] removed, and the
+     * rest left alone. Grammatical features do not: a list replaces the form's own, and `null` leaves them.
+     * Statements on a form are changed with [setStatement] and [removeStatements], given the form's id.
+     *
+     * @param form the form to change, `L1-F2`.
+     * @param representations spellings to set, by language code.
+     * @param grammaticalFeatures the form's features in full, or `null` to leave them alone.
+     * @param removeRepresentations the languages whose spelling to remove.
+     * @param baseRevision the revision of the lexeme the change was computed from.
+     * @throws IllegalArgumentException when [form] is not a form, when nothing would change, when a language
+     *   is both set and removed, or for a blank representation or a feature that is not an item.
+     * @throws WikiError.Api with the code `not-found` for a form that does not exist, `editconflict` for a
+     *   conflict, or one of the codes [addForm] names for data the repository refuses.
+     * @throws UnsupportedOperationException from an implementation that cannot edit lexemes.
+     */
+    public suspend fun editForm(
+        form: EntityId,
+        representations: Map<String, String> = emptyMap(),
+        grammaticalFeatures: List<EntityId>? = null,
+        removeRepresentations: Set<String> = emptySet(),
+        baseRevision: Long? = null,
+    ): SavedForm = throw UnsupportedOperationException("this EntityService cannot edit lexemes")
+
+    /**
+     * Removes a form from its lexeme, through `wblremoveform`, and returns the lexeme's new revision.
+     *
+     * @param form the form to remove, `L1-F2`.
+     * @param baseRevision the revision of the lexeme the removal was decided on.
+     * @throws IllegalArgumentException when [form] is not a form.
+     * @throws WikiError.Api with the code `not-found` for a form that does not exist, or `editconflict`.
+     * @throws UnsupportedOperationException from an implementation that cannot edit lexemes.
+     */
+    public suspend fun removeForm(form: EntityId, baseRevision: Long? = null): Long =
+        throw UnsupportedOperationException("this EntityService cannot edit lexemes")
+
+    /**
+     * Adds a sense to a lexeme, through `wbladdsense`, and returns it with the id the repository gave it.
+     *
+     * @param lexeme the lexeme to add the sense to.
+     * @param glosses what the sense means, by language code. A blank one is refused before anything is sent.
+     * @param statements statements about the sense, which cannot carry ids, as the sense has none yet.
+     * @param baseRevision the revision of the lexeme the sense was computed from.
+     * @throws IllegalArgumentException when [lexeme] is not a lexeme, when there is nothing to add, or for a
+     *   blank gloss or a statement with an id.
+     * @throws WikiError.Api with the code `not-found` for a lexeme that does not exist, `editconflict` for a
+     *   conflict, or one of the codes [addForm] names for data the repository refuses.
+     * @throws UnsupportedOperationException from an implementation that cannot edit lexemes.
+     */
+    public suspend fun addSense(
+        lexeme: EntityId,
+        glosses: Map<String, String>,
+        statements: Map<EntityId, List<Statement>> = emptyMap(),
+        baseRevision: Long? = null,
+    ): SavedSense = throw UnsupportedOperationException("this EntityService cannot edit lexemes")
+
+    /**
+     * Changes a sense's glosses, through `wbleditsenseelements`.
+     *
+     * Glosses merge as a form's representations do: the languages given are set, those in [removeGlosses]
+     * removed, and the rest left alone.
+     *
+     * @param sense the sense to change, `L1-S1`.
+     * @param glosses glosses to set, by language code.
+     * @param removeGlosses the languages whose gloss to remove.
+     * @param baseRevision the revision of the lexeme the change was computed from.
+     * @throws IllegalArgumentException when [sense] is not a sense, when nothing would change, when a
+     *   language is both set and removed, or for a blank gloss.
+     * @throws WikiError.Api with the code `not-found` for a sense that does not exist, `editconflict` for a
+     *   conflict, or one of the codes [addForm] names for data the repository refuses.
+     * @throws UnsupportedOperationException from an implementation that cannot edit lexemes.
+     */
+    public suspend fun editSense(
+        sense: EntityId,
+        glosses: Map<String, String> = emptyMap(),
+        removeGlosses: Set<String> = emptySet(),
+        baseRevision: Long? = null,
+    ): SavedSense = throw UnsupportedOperationException("this EntityService cannot edit lexemes")
+
+    /**
+     * Removes a sense from its lexeme, through `wblremovesense`, and returns the lexeme's new revision.
+     *
+     * @param sense the sense to remove, `L1-S1`.
+     * @param baseRevision the revision of the lexeme the removal was decided on.
+     * @throws IllegalArgumentException when [sense] is not a sense.
+     * @throws WikiError.Api with the code `not-found` for a sense that does not exist, or `editconflict`.
+     * @throws UnsupportedOperationException from an implementation that cannot edit lexemes.
+     */
+    public suspend fun removeSense(sense: EntityId, baseRevision: Long? = null): Long =
+        throw UnsupportedOperationException("this EntityService cannot edit lexemes")
+
     /** The batch size the repository enforces. */
     public companion object {
         /** What `wbgetentities` accepts in one request. */
@@ -179,6 +335,19 @@ public class EntityEdit {
 
     /** Statements to add or replace, grouped by property. */
     public var statements: Map<EntityId, List<Statement>> = emptyMap()
+
+    /**
+     * Lemmas to set, by language code. Only a lexeme has them.
+     *
+     * A blank lemma is refused, since Wikibase trims it to nothing and reads that as removing the lemma.
+     */
+    public var lemmas: Map<String, String> = emptyMap()
+
+    /** The item for the language a lexeme's word belongs to, `Q1860` for English. Only a lexeme has one. */
+    public var lexemeLanguage: EntityId? = null
+
+    /** The item for a lexeme's part of speech, `Q1084` for a noun. Only a lexeme has one. */
+    public var lexicalCategory: EntityId? = null
 
     /** The edit summary. Wikibase prepends its own auto-summary to it. */
     public var summary: String = ""
@@ -219,6 +388,32 @@ public class EntityEdit {
         if (statements.isNotEmpty()) {
             put("claims", EntityEncoder.encodeStatements(statements))
         }
+        if (lemmas.isNotEmpty()) {
+            put("lemmas", EntityEncoder.encodeLanguageValues(lemmas.toLanguageValues()))
+        }
+        lexemeLanguage?.let { put("language", it.value) }
+        lexicalCategory?.let { put("lexicalCategory", it.value) }
+    }
+
+    /**
+     * Refuses what an entity of [kind] cannot take, before anything is sent.
+     *
+     * Only a lexeme has lemmas, a language and a lexical category, and a new one needs all three. Each of the
+     * two is an item, which `wbeditentity` checks only after it has read the lexeme.
+     */
+    internal fun requireFits(kind: EntityId.Kind, creating: Boolean) {
+        val lexemeParts = lemmas.isNotEmpty() || lexemeLanguage != null || lexicalCategory != null
+        require(kind == EntityId.Kind.LEXEME || !lexemeParts) {
+            "only a lexeme has lemmas, a language and a lexical category, and $kind is not one"
+        }
+        if (kind == EntityId.Kind.LEXEME && creating) {
+            require(lemmas.isNotEmpty()) { "a new lexeme needs lemmas" }
+            require(lexemeLanguage != null) { "a new lexeme needs a language" }
+            require(lexicalCategory != null) { "a new lexeme needs a lexical category" }
+        }
+        requireTerms(lemmas, "lemma")
+        lexemeLanguage?.let { requireItem(it, "a lexeme's language") }
+        lexicalCategory?.let { requireItem(it, "a lexical category") }
     }
 
     private fun Map<String, String>.toLanguageValues(): Map<String, LanguageValue> =
@@ -335,6 +530,7 @@ internal class ApiEntityService(
 
     override suspend fun edit(id: EntityId, block: EntityEdit.() -> Unit): Entity {
         val builder = EntityEdit().apply(block)
+        builder.requireFits(id.kind, creating = false)
         return editEntity(builder) { put("id", id.value) }
     }
 
@@ -342,6 +538,7 @@ internal class ApiEntityService(
         val builder = EntityEdit().apply(block)
         val type = kind.entityType
         require(type != "unknown") { "cannot create an entity of kind $kind" }
+        builder.requireFits(kind, creating = true)
         return editEntity(builder) { put("new", type) }
     }
 
@@ -351,9 +548,14 @@ internal class ApiEntityService(
         summary: String,
         baseRevision: Long?,
     ): Statement {
+        val owner = statement.id?.substringBefore(GUID_SEPARATOR)
+        require(owner == null || owner.equals(target.value, ignoreCase = true)) {
+            "statement ${statement.id} belongs to $owner, not to ${target.value}"
+        }
+        val identified = statement.id?.let { statement } ?: statement.copy(id = newStatementId(target))
         val response =
             write("wbsetclaim") {
-                put("claim", EntityEncoder.encodeStatement(statement).toString())
+                put("claim", EntityEncoder.encodeStatement(identified).toString())
                 put("summary", summary)
                 put("bot", "1")
                 baseRevision?.let { put("baserevid", it.toString()) }
@@ -435,6 +637,138 @@ internal class ApiEntityService(
         return response.array("results").objects().map { EntityDecoder.decodeValue(it) }
     }
 
+    override suspend fun addForm(
+        lexeme: EntityId,
+        representations: Map<String, String>,
+        grammaticalFeatures: List<EntityId>,
+        statements: Map<EntityId, List<Statement>>,
+        baseRevision: Long?,
+    ): SavedForm {
+        requireKind(lexeme, EntityId.Kind.LEXEME)
+        requireNewStatements(statements, "form")
+        val data = buildJsonObject {
+            if (representations.isNotEmpty()) {
+                put("representations", terms(representations, emptySet(), "representation"))
+            }
+            if (grammaticalFeatures.isNotEmpty()) put("grammaticalFeatures", features(grammaticalFeatures))
+            if (statements.isNotEmpty()) put("claims", EntityEncoder.encodeStatements(statements))
+        }
+        require(data.isNotEmpty()) {
+            "a new form needs a representation, a grammatical feature or a statement"
+        }
+        val response = lexemeWrite("wbladdform", "lexemeId" to lexeme, data, baseRevision)
+        return savedForm(response, "wbladdform")
+    }
+
+    override suspend fun editForm(
+        form: EntityId,
+        representations: Map<String, String>,
+        grammaticalFeatures: List<EntityId>?,
+        removeRepresentations: Set<String>,
+        baseRevision: Long?,
+    ): SavedForm {
+        requireKind(form, EntityId.Kind.FORM)
+        val data = buildJsonObject {
+            if (representations.isNotEmpty() || removeRepresentations.isNotEmpty()) {
+                put("representations", terms(representations, removeRepresentations, "representation"))
+            }
+            grammaticalFeatures?.let { put("grammaticalFeatures", features(it)) }
+        }
+        require(data.isNotEmpty()) { "an edit of ${form.value} has to change something" }
+        val response = lexemeWrite("wbleditformelements", "formId" to form, data, baseRevision)
+        return savedForm(response, "wbleditformelements")
+    }
+
+    override suspend fun removeForm(form: EntityId, baseRevision: Long?): Long {
+        requireKind(form, EntityId.Kind.FORM)
+        val response = lexemeWrite("wblremoveform", "id" to form, data = null, baseRevision)
+        return revisionOf(response, "wblremoveform")
+    }
+
+    override suspend fun addSense(
+        lexeme: EntityId,
+        glosses: Map<String, String>,
+        statements: Map<EntityId, List<Statement>>,
+        baseRevision: Long?,
+    ): SavedSense {
+        requireKind(lexeme, EntityId.Kind.LEXEME)
+        requireNewStatements(statements, "sense")
+        val data = buildJsonObject {
+            if (glosses.isNotEmpty()) put("glosses", terms(glosses, emptySet(), "gloss"))
+            if (statements.isNotEmpty()) put("claims", EntityEncoder.encodeStatements(statements))
+        }
+        require(data.isNotEmpty()) { "a new sense needs a gloss or a statement" }
+        val response = lexemeWrite("wbladdsense", "lexemeId" to lexeme, data, baseRevision)
+        return savedSense(response, "wbladdsense")
+    }
+
+    override suspend fun editSense(
+        sense: EntityId,
+        glosses: Map<String, String>,
+        removeGlosses: Set<String>,
+        baseRevision: Long?,
+    ): SavedSense {
+        requireKind(sense, EntityId.Kind.SENSE)
+        require(glosses.isNotEmpty() || removeGlosses.isNotEmpty()) {
+            "an edit of ${sense.value} has to change something"
+        }
+        val data = buildJsonObject { put("glosses", terms(glosses, removeGlosses, "gloss")) }
+        val response = lexemeWrite("wbleditsenseelements", "senseId" to sense, data, baseRevision)
+        return savedSense(response, "wbleditsenseelements")
+    }
+
+    override suspend fun removeSense(sense: EntityId, baseRevision: Long?): Long {
+        requireKind(sense, EntityId.Kind.SENSE)
+        val response = lexemeWrite("wblremovesense", "id" to sense, data = null, baseRevision)
+        return revisionOf(response, "wblremovesense")
+    }
+
+    /**
+     * Runs one write to a WikibaseLexeme module.
+     *
+     * These modules take the entity under a name of their own, the change as JSON in `data`, and no summary.
+     * A wiki without the extension answers that it does not know the action, which is raised as the missing
+     * extension it is; a refusal on protection grounds is raised as a denied permission, as it would be for
+     * any other write.
+     */
+    private suspend fun lexemeWrite(
+        action: String,
+        target: Pair<String, EntityId>,
+        data: JsonObject?,
+        baseRevision: Long?,
+    ): JsonObject =
+        write(action, ::lexemeError) {
+            put(target.first, target.second.value)
+            data?.let { put("data", it.toString()) }
+            put("bot", "1")
+            baseRevision?.let { put("baserevid", it.toString()) }
+        }
+
+    private fun lexemeError(failure: ApiFailure): WikiError =
+        when {
+            failure.code == UNKNOWN_ACTION || (failure.code == BAD_VALUE && failure.module == MAIN_MODULE) ->
+                WikiError.Configuration.MissingExtension(LEXEME_EXTENSION)
+
+            failure.code in PROTECTED -> WikiError.Auth.PermissionDenied(failure.text)
+
+            else -> failure.toWikiError()
+        }
+
+    private fun savedForm(response: JsonObject, action: String): SavedForm {
+        val form = response.obj("form") ?: throw WikiError.Api("noform", "$action returned no form", action)
+        return SavedForm(EntityDecoder.decodeForm(form), revisionOf(response, action))
+    }
+
+    private fun savedSense(response: JsonObject, action: String): SavedSense {
+        val sense =
+            response.obj("sense") ?: throw WikiError.Api("nosense", "$action returned no sense", action)
+        return SavedSense(EntityDecoder.decodeSense(sense), revisionOf(response, action))
+    }
+
+    private fun revisionOf(response: JsonObject, action: String): Long =
+        response.long("lastrevid")
+            ?: throw WikiError.Api("norevision", "$action returned no revision", action)
+
     private suspend fun editEntity(
         edit: EntityEdit,
         target: MutableMap<String, String>.() -> Unit,
@@ -462,6 +796,7 @@ internal class ApiEntityService(
     /** Runs one write, refreshing the token if the repository rejects it. */
     private suspend fun write(
         action: String,
+        error: (ApiFailure) -> WikiError = ApiFailure::toWikiError,
         params: MutableMap<String, String>.() -> Unit,
     ): JsonObject = tokens.withFreshToken { token ->
         val response =
@@ -481,12 +816,87 @@ internal class ApiEntityService(
         // raised here for withFreshToken to see it and retry.
         ApiFailure.from(response)?.let { failure ->
             if (failure.code == BAD_TOKEN) throw WikiError.Auth.BadToken(TokenStore.CSRF)
-            throw failure.toWikiError()
+            throw error(failure)
         }
         response
     }
 
     private companion object {
         const val BAD_TOKEN = "badtoken"
+
+        /** What MediaWiki answers for an action it does not have, with the parameter's module, `main`. */
+        const val BAD_VALUE = "badvalue"
+        const val MAIN_MODULE = "main"
+
+        /** What MediaWiki before 1.35 answered for an action it does not have. */
+        const val UNKNOWN_ACTION = "unknown_action"
+
+        const val LEXEME_EXTENSION = "WikibaseLexeme"
+
+        /** The codes MediaWiki gives a write refused because the page is protected. */
+        val PROTECTED = setOf("protectedpage", "cascadeprotected", "protectednamespace", "cantedit")
     }
+}
+
+/** The character between the entity and the UUID in a statement's id. */
+private const val GUID_SEPARATOR = '$'
+
+/** A new statement's id on [target], an entity id and a random UUID, as Wikibase makes them. */
+private fun newStatementId(target: EntityId): String = "${target.value}$GUID_SEPARATOR${Uuid.random()}"
+
+private fun requireKind(id: EntityId, kind: EntityId.Kind) {
+    require(id.kind == kind) { "${id.value} is not a ${kind.entityType}" }
+}
+
+private fun requireItem(id: EntityId, what: String) {
+    require(id.kind == EntityId.Kind.ITEM) { "$what has to be an item, and ${id.value} is not one" }
+}
+
+/**
+ * Refuses blank text in [values].
+ *
+ * The lexeme modules trim every term to its NFC form first and then refuse it as empty, or, for a lemma, read
+ * the emptiness as a removal, so a blank term is never what was meant.
+ */
+private fun requireTerms(values: Map<String, String>, what: String) {
+    values.forEach { [language, text] ->
+        require(text.isNotBlank()) { "a $what cannot be blank, and the one in '$language' is" }
+    }
+}
+
+/** Refuses statements with ids for a form or sense that has none yet, and so no ids to give them. */
+private fun requireNewStatements(statements: Map<EntityId, List<Statement>>, what: String) {
+    val identified = statements.values.flatten().mapNotNull { it.id }
+    require(identified.isEmpty()) {
+        "the statements on a new $what cannot have ids, and ${identified.joinToString()} do"
+    }
+}
+
+/**
+ * Representations or glosses as the lexeme modules take them: `{language, value}` to set a language, and
+ * `{language, remove}` to remove it, keyed by the language, which has to match.
+ */
+private fun terms(values: Map<String, String>, removed: Set<String>, what: String): JsonObject {
+    requireTerms(values, what)
+    val both = values.keys intersect removed
+    require(both.isEmpty()) { "a $what cannot be both set and removed in ${both.joinToString()}" }
+    return buildJsonObject {
+        values.forEach { [language, text] ->
+            putJsonObject(language) {
+                put("language", language)
+                put("value", text)
+            }
+        }
+        removed.forEach { language ->
+            putJsonObject(language) {
+                put("language", language)
+                put("remove", "")
+            }
+        }
+    }
+}
+
+private fun features(items: List<EntityId>): JsonArray {
+    items.forEach { requireItem(it, "a grammatical feature") }
+    return buildJsonArray { items.forEach { add(it.value) } }
 }

@@ -113,7 +113,8 @@ public object EntityDecoder {
     public fun redirectTarget(json: JsonObject): EntityId? =
         json.obj("redirects")?.string("to")?.let { EntityId(it) }
 
-    private fun decodeForm(json: JsonObject) =
+    /** Decodes one form, as a lexeme lists it and as `wbladdform` and `wbleditformelements` answer it. */
+    internal fun decodeForm(json: JsonObject): Entity.Form =
         Entity.Form(
             id = EntityId(json.string("id") ?: throw missing("form id")),
             representations = json.languageValues("representations"),
@@ -121,7 +122,8 @@ public object EntityDecoder {
             statements = json.statements(),
         )
 
-    private fun decodeSense(json: JsonObject) =
+    /** Decodes one sense, as a lexeme lists it and as `wbladdsense` and `wbleditsenseelements` answer it. */
+    internal fun decodeSense(json: JsonObject): Entity.Sense =
         Entity.Sense(
             id = EntityId(json.string("id") ?: throw missing("sense id")),
             glosses = json.languageValues("glosses"),

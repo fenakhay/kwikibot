@@ -177,6 +177,26 @@ metrics.observe(fleet);
 const text = metrics.prometheusText();
 ```
 
+`wiki.entities` writes Wikidata lexemes as well as items: lemmas, a language and a lexical category on
+`create` and `edit`, and forms and senses through their own calls, each answering the lexeme's new revision
+for the next write's `baseRevision`:
+
+```js
+import { connect } from "kwikibot";
+import { claim, noValueSnak } from "kwikibot/wikibase";
+
+const repository = (await connect("www.wikidata.org", contact, login)).entities;
+const word = await repository.create("lexeme", {
+  lemmas: { en: "volcano" },
+  lexemeLanguage: "Q1860",
+  lexicalCategory: "Q1084",
+});
+const plural = await repository.addForm(word.id, { en: "volcanoes" }, { grammaticalFeatures: ["Q146786"] });
+await repository.editForm(plural.form.id, { removeRepresentations: ["en-gb"], baseRevision: plural.revision });
+const sense = await repository.addSense(word.id, { en: "a vent in a planet's crust" });
+await repository.setStatement(sense.sense.id, claim(noValueSnak("P5137")));
+```
+
 To test a bot without a wiki, `createFakeWiki` makes one in memory. It is a `Wiki`, so `botRun` and the rest
 work on it, and its `FakePageService` reads back what was saved. What the fake does not implement rejects
 saying so, such as `lists`, rather than answering with nothing; `globalThis.fetch` stubbed, in Node or in a

@@ -16,6 +16,9 @@ public final class com/fenakhay/kwikibot/wikibase/EntityEdit {
 	public final fun getClear ()Z
 	public final fun getDescriptions ()Ljava/util/Map;
 	public final fun getLabels ()Ljava/util/Map;
+	public final fun getLemmas ()Ljava/util/Map;
+	public final fun getLexemeLanguage-btrJMg4 ()Ljava/lang/String;
+	public final fun getLexicalCategory-btrJMg4 ()Ljava/lang/String;
 	public final fun getSiteLinks ()Ljava/util/Map;
 	public final fun getStatements ()Ljava/util/Map;
 	public final fun getSummary ()Ljava/lang/String;
@@ -25,6 +28,9 @@ public final class com/fenakhay/kwikibot/wikibase/EntityEdit {
 	public final fun setClear (Z)V
 	public final fun setDescriptions (Ljava/util/Map;)V
 	public final fun setLabels (Ljava/util/Map;)V
+	public final fun setLemmas (Ljava/util/Map;)V
+	public final fun setLexemeLanguage-gKbcXgw (Ljava/lang/String;)V
+	public final fun setLexicalCategory-gKbcXgw (Ljava/lang/String;)V
 	public final fun setSiteLinks (Ljava/util/Map;)V
 	public final fun setStatements (Ljava/util/Map;)V
 	public final fun setSummary (Ljava/lang/String;)V
@@ -60,8 +66,16 @@ public abstract interface class com/fenakhay/kwikibot/wikibase/EntityService {
 	public static final field BATCH_SIZE I
 	public static final field Companion Lcom/fenakhay/kwikibot/wikibase/EntityService$Companion;
 	public static final field SEARCH_LIMIT I
+	public fun addForm-U5LOFtA (Ljava/lang/String;Ljava/util/Map;Ljava/util/List;Ljava/util/Map;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun addForm-U5LOFtA$default (Lcom/fenakhay/kwikibot/wikibase/EntityService;Ljava/lang/String;Ljava/util/Map;Ljava/util/List;Ljava/util/Map;Ljava/lang/Long;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public fun addSense-zzfbN0o (Ljava/lang/String;Ljava/util/Map;Ljava/util/Map;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun addSense-zzfbN0o$default (Lcom/fenakhay/kwikibot/wikibase/EntityService;Ljava/lang/String;Ljava/util/Map;Ljava/util/Map;Ljava/lang/Long;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public abstract fun create (Lcom/fenakhay/kwikibot/wikibase/value/EntityId$Kind;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun edit-7qx0Lf8 (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun editForm-U5LOFtA (Ljava/lang/String;Ljava/util/Map;Ljava/util/List;Ljava/util/Set;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun editForm-U5LOFtA$default (Lcom/fenakhay/kwikibot/wikibase/EntityService;Ljava/lang/String;Ljava/util/Map;Ljava/util/List;Ljava/util/Set;Ljava/lang/Long;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public fun editSense-zzfbN0o (Ljava/lang/String;Ljava/util/Map;Ljava/util/Set;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun editSense-zzfbN0o$default (Lcom/fenakhay/kwikibot/wikibase/EntityService;Ljava/lang/String;Ljava/util/Map;Ljava/util/Set;Ljava/lang/Long;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public abstract fun entities (Ljava/util/Collection;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun entity-pBM8b_E (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun forPages (Ljava/lang/String;Ljava/util/Collection;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -71,6 +85,10 @@ public abstract interface class com/fenakhay/kwikibot/wikibase/EntityService {
 	public static synthetic fun mergeLexemes-0JGDaOk$default (Lcom/fenakhay/kwikibot/wikibase/EntityService;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public abstract fun parseValues (Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun redirect-_QS0QjY (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun removeForm-7qx0Lf8 (Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun removeForm-7qx0Lf8$default (Lcom/fenakhay/kwikibot/wikibase/EntityService;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public fun removeSense-7qx0Lf8 (Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun removeSense-7qx0Lf8$default (Lcom/fenakhay/kwikibot/wikibase/EntityService;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public abstract fun removeStatements (Ljava/util/Collection;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun removeStatements$default (Lcom/fenakhay/kwikibot/wikibase/EntityService;Ljava/util/Collection;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public abstract fun search (Ljava/lang/String;Ljava/lang/String;Lcom/fenakhay/kwikibot/wikibase/value/EntityId$Kind;ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -85,8 +103,20 @@ public final class com/fenakhay/kwikibot/wikibase/EntityService$Companion {
 }
 
 public final class com/fenakhay/kwikibot/wikibase/EntityService$DefaultImpls {
+	public static fun addForm-U5LOFtA (Lcom/fenakhay/kwikibot/wikibase/EntityService;Ljava/lang/String;Ljava/util/Map;Ljava/util/List;Ljava/util/Map;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun addForm-U5LOFtA$default (Lcom/fenakhay/kwikibot/wikibase/EntityService;Ljava/lang/String;Ljava/util/Map;Ljava/util/List;Ljava/util/Map;Ljava/lang/Long;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static fun addSense-zzfbN0o (Lcom/fenakhay/kwikibot/wikibase/EntityService;Ljava/lang/String;Ljava/util/Map;Ljava/util/Map;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun addSense-zzfbN0o$default (Lcom/fenakhay/kwikibot/wikibase/EntityService;Ljava/lang/String;Ljava/util/Map;Ljava/util/Map;Ljava/lang/Long;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static fun editForm-U5LOFtA (Lcom/fenakhay/kwikibot/wikibase/EntityService;Ljava/lang/String;Ljava/util/Map;Ljava/util/List;Ljava/util/Set;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun editForm-U5LOFtA$default (Lcom/fenakhay/kwikibot/wikibase/EntityService;Ljava/lang/String;Ljava/util/Map;Ljava/util/List;Ljava/util/Set;Ljava/lang/Long;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static fun editSense-zzfbN0o (Lcom/fenakhay/kwikibot/wikibase/EntityService;Ljava/lang/String;Ljava/util/Map;Ljava/util/Set;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun editSense-zzfbN0o$default (Lcom/fenakhay/kwikibot/wikibase/EntityService;Ljava/lang/String;Ljava/util/Map;Ljava/util/Set;Ljava/lang/Long;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static synthetic fun mergeItems-pA6cv2w$default (Lcom/fenakhay/kwikibot/wikibase/EntityService;Ljava/lang/String;Ljava/lang/String;Ljava/util/Set;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static synthetic fun mergeLexemes-0JGDaOk$default (Lcom/fenakhay/kwikibot/wikibase/EntityService;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static fun removeForm-7qx0Lf8 (Lcom/fenakhay/kwikibot/wikibase/EntityService;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun removeForm-7qx0Lf8$default (Lcom/fenakhay/kwikibot/wikibase/EntityService;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static fun removeSense-7qx0Lf8 (Lcom/fenakhay/kwikibot/wikibase/EntityService;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun removeSense-7qx0Lf8$default (Lcom/fenakhay/kwikibot/wikibase/EntityService;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static synthetic fun removeStatements$default (Lcom/fenakhay/kwikibot/wikibase/EntityService;Ljava/util/Collection;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static synthetic fun search$default (Lcom/fenakhay/kwikibot/wikibase/EntityService;Ljava/lang/String;Ljava/lang/String;Lcom/fenakhay/kwikibot/wikibase/value/EntityId$Kind;ILkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static synthetic fun setStatement-zzfbN0o$default (Lcom/fenakhay/kwikibot/wikibase/EntityService;Ljava/lang/String;Lcom/fenakhay/kwikibot/wikibase/value/Statement;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
@@ -94,6 +124,32 @@ public final class com/fenakhay/kwikibot/wikibase/EntityService$DefaultImpls {
 
 public final class com/fenakhay/kwikibot/wikibase/EntityServiceKt {
 	public static final fun wikibase (Lcom/fenakhay/kwikibot/client/Wiki;)Lcom/fenakhay/kwikibot/wikibase/EntityService;
+}
+
+public final class com/fenakhay/kwikibot/wikibase/SavedForm {
+	public fun <init> (Lcom/fenakhay/kwikibot/wikibase/entity/Entity$Form;J)V
+	public final fun component1 ()Lcom/fenakhay/kwikibot/wikibase/entity/Entity$Form;
+	public final fun component2 ()J
+	public final fun copy (Lcom/fenakhay/kwikibot/wikibase/entity/Entity$Form;J)Lcom/fenakhay/kwikibot/wikibase/SavedForm;
+	public static synthetic fun copy$default (Lcom/fenakhay/kwikibot/wikibase/SavedForm;Lcom/fenakhay/kwikibot/wikibase/entity/Entity$Form;JILjava/lang/Object;)Lcom/fenakhay/kwikibot/wikibase/SavedForm;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getForm ()Lcom/fenakhay/kwikibot/wikibase/entity/Entity$Form;
+	public final fun getRevision ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/fenakhay/kwikibot/wikibase/SavedSense {
+	public fun <init> (Lcom/fenakhay/kwikibot/wikibase/entity/Entity$Sense;J)V
+	public final fun component1 ()Lcom/fenakhay/kwikibot/wikibase/entity/Entity$Sense;
+	public final fun component2 ()J
+	public final fun copy (Lcom/fenakhay/kwikibot/wikibase/entity/Entity$Sense;J)Lcom/fenakhay/kwikibot/wikibase/SavedSense;
+	public static synthetic fun copy$default (Lcom/fenakhay/kwikibot/wikibase/SavedSense;Lcom/fenakhay/kwikibot/wikibase/entity/Entity$Sense;JILjava/lang/Object;)Lcom/fenakhay/kwikibot/wikibase/SavedSense;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getRevision ()J
+	public final fun getSense ()Lcom/fenakhay/kwikibot/wikibase/entity/Entity$Sense;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public abstract interface class com/fenakhay/kwikibot/wikibase/entity/Entity {
