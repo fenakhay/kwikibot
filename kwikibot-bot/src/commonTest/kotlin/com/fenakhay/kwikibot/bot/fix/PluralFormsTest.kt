@@ -11,7 +11,7 @@ class PluralFormsTest {
 
     @Test
     fun `every rule CLDR ships reads as a condition`() {
-        CARDINAL_RULES.values.flatten().forEach { (_, condition) -> PluralCondition.parse(condition) }
+        CARDINAL_RULES.values.flatten().forEach { [_, condition] -> PluralCondition.parse(condition) }
     }
 
     @Test

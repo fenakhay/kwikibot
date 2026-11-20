@@ -59,7 +59,7 @@ public fun Flow<PageRef>.withContent(
                 fetches.close()
             }
 
-            for ((refs, fetch) in fetches) {
+            for ([refs, fetch] in fetches) {
                 emitBatch(refs, fetch.await())
                 permits.release()
             }

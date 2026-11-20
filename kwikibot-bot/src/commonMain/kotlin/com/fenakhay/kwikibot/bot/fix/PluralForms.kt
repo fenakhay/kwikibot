@@ -21,8 +21,8 @@ internal object PluralForms {
 
     /** Each language's conditions, parsed once and in CLDR's order of categories. */
     private val CONDITIONS: Map<String, List<PluralCondition>> by lazy {
-        CARDINAL_RULES.mapValues { (_, rules) ->
-            rules.map { (_, condition) -> PluralCondition.parse(condition) }
+        CARDINAL_RULES.mapValues { [_, rules] ->
+            rules.map { [_, condition] -> PluralCondition.parse(condition) }
         }
     }
 

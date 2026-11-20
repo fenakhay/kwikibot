@@ -11,7 +11,7 @@ public fun decodeEntity(json: Record<String, JsonValue>): Entity =
 public fun decodeEntities(response: Record<String, JsonValue>): Record<String, Entity> =
     EntityDecoder.decodeAll(jsonObjectOf(response))
         .entries
-        .associate { (id, entity) -> id.value to entity }
+        .associate { [id, entity] -> id.value to entity }
         .toRecord(::Entity)
 
 /** The entity a `wbgetentities` entry redirects to, or `null` when it is not a redirect. */
@@ -47,7 +47,7 @@ public fun encodeLanguageValues(values: Record<String, LanguageValue>): Record<S
 /** [values], by language, as an `aliases` block of `wbeditentity`'s data. */
 @JsExport
 public fun encodeAliases(values: Record<String, Array<LanguageValue>>): Record<String, JsonValue> =
-    plainOf(EntityEncoder.encodeAliases(values.toMap().mapValues { (_, list) -> list.map { it.parsed() } }))
+    plainOf(EntityEncoder.encodeAliases(values.toMap().mapValues { [_, list] -> list.map { it.parsed() } }))
 
 /** [links], by wiki database name, as a `sitelinks` block of `wbeditentity`'s data. */
 @JsExport

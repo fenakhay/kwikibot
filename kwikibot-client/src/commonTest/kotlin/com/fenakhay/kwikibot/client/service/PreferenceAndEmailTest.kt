@@ -190,7 +190,7 @@ class PreferenceAndEmailTest {
         service.resetPreferences()
         service.resetPreferences(setOf(PreferenceKind.USERJS, PreferenceKind.REGISTERED_MULTISELECT))
 
-        val (all, some) = transport.writes()
+        val [all, some] = transport.writes()
         all.params shouldBe
             mapOf("action" to "options", "reset" to "1", "assert" to "user", "token" to "TOKEN")
         some.params["resetkinds"] shouldBe "userjs|registered-multiselect"
@@ -205,7 +205,7 @@ class PreferenceAndEmailTest {
         service.email("Mailbox", "Hello", "Body") shouldBe EmailOutcome.Sent
         service.email("Mailbox", "Hello", "Body", ccMe = true) shouldBe EmailOutcome.Sent
 
-        val (plain, copied) = transport.writes()
+        val [plain, copied] = transport.writes()
         plain.params shouldBe
             mapOf(
                 "action" to "emailuser",
@@ -239,7 +239,7 @@ class PreferenceAndEmailTest {
                 "nowikiemail" to UndeliverableReason.NOT_ACCEPTED,
             )
 
-        for ((code, reason) in cases) {
+        for ([code, reason] in cases) {
             users(answer(failure(code, "Not this one."))).email("Someone", "Hello", "Body") shouldBe
                 EmailOutcome.Undeliverable(reason, code, "Not this one.")
         }

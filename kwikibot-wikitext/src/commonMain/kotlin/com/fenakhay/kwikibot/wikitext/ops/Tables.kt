@@ -184,7 +184,7 @@ public class Table internal constructor(private val context: TableContext, priva
         if (index !in 0..rows.size) {
             throw IndexOutOfBoundsException("row $index is outside the ${rows.size} rows of the table")
         }
-        val (inline, spaced) = style()
+        val [inline, spaced] = style()
         val text = TableWriter.row(cells.map { it.written() }, inline, spaced)
         val splice =
             when {
@@ -309,7 +309,7 @@ public class Table internal constructor(private val context: TableContext, priva
     private fun layOut(): List<List<Cell?>> {
         val places = ArrayList<ArrayList<Cell?>>()
         repeat(rows.size) { places += ArrayList<Cell?>() }
-        for ((y, row) in rows.withIndex()) {
+        for ([y, row] in rows.withIndex()) {
             var x = 0
             for (cell in row.cells) {
                 while (x < places[y].size && places[y][x] != null) x++
@@ -517,7 +517,7 @@ public class Table internal constructor(private val context: TableContext, priva
             }
             val old = table.context.text(data.contentStart, data.contentEnd)
             val written = nodes.joinToString("") { it.serialize() }
-            val (lead, trail) = padding(old, written)
+            val [lead, trail] = padding(old, written)
             val replacement = listOf(TextNode(lead)) + nodes + TextNode(trail)
             val expected = lead + written + trail
             val length = table.data.end - table.data.start + expected.length - old.length

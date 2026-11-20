@@ -174,10 +174,10 @@ public fun createMessages(
     bundles: Record<String, Record<String, String>>,
     fallbacks: Record<String, Array<String>>? = null,
 ): Messages {
-    val parsed = bundles.toMap().mapValues { (_, messages) -> messages.toMap() }
+    val parsed = bundles.toMap().mapValues { [_, messages] -> messages.toMap() }
     return Messages(
         if (fallbacks == null) ClientMessages.of(parsed)
-        else ClientMessages(parsed, fallbacks.toMap().mapValues { (_, chain) -> chain.toList() })
+        else ClientMessages(parsed, fallbacks.toMap().mapValues { [_, chain] -> chain.toList() })
     )
 }
 

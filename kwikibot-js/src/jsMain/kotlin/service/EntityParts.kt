@@ -41,7 +41,7 @@ internal fun EntitySiteLink.parsed(): ParsedSiteLink = ParsedSiteLink(site, titl
 /** [statements] by property id, as a table. */
 internal fun claimsByProperty(statements: Map<EntityId, List<Statement>>): Record<String, Array<Claim>> =
     statements.entries
-        .associate { (property, claims) -> property.value to claims }
+        .associate { [property, claims] -> property.value to claims }
         .toRecord { claims -> claims.map(::Claim).toTypedArray() }
 
 /** One inflected form of a lexeme. */
@@ -84,6 +84,6 @@ public class LexemeSense internal constructor(private val sense: ParsedEntity.Se
 
 /** [statements], a table by property, as the library's own. */
 internal fun statementsOf(statements: Record<String, Array<Claim>>): Map<EntityId, List<Statement>> =
-    statements.toMap().entries.associate { (property, claims) ->
+    statements.toMap().entries.associate { [property, claims] ->
         EntityId(property) to claims.map { it.statement }
     }

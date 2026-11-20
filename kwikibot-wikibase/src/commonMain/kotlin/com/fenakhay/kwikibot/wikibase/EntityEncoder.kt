@@ -140,14 +140,14 @@ public object EntityEncoder {
 
     /** Encodes statements grouped by property, as an entity `claims` block. */
     public fun encodeStatements(statements: Map<EntityId, List<Statement>>): JsonObject = buildJsonObject {
-        statements.forEach { (property, group) ->
+        statements.forEach { [property, group] ->
             putJsonArray(property.value) { group.forEach { add(encodeStatement(it)) } }
         }
     }
 
     /** Encodes labels, descriptions or lemmas. */
     public fun encodeLanguageValues(values: Map<String, LanguageValue>): JsonObject = buildJsonObject {
-        values.forEach { (language, entry) ->
+        values.forEach { [language, entry] ->
             putJsonObject(language) {
                 put("language", entry.language.ifEmpty { language })
                 put("value", entry.value)
@@ -157,7 +157,7 @@ public object EntityEncoder {
 
     /** Encodes aliases, which unlike labels are a list per language. */
     public fun encodeAliases(values: Map<String, List<LanguageValue>>): JsonObject = buildJsonObject {
-        values.forEach { (language, entries) ->
+        values.forEach { [language, entries] ->
             putJsonArray(language) {
                 entries.forEach { entry ->
                     add(
@@ -173,7 +173,7 @@ public object EntityEncoder {
 
     /** Encodes sitelinks, badges included. */
     public fun encodeSiteLinks(links: Map<String, SiteLink>): JsonObject = buildJsonObject {
-        links.forEach { (site, link) ->
+        links.forEach { [site, link] ->
             putJsonObject(site) {
                 put("site", link.site.ifEmpty { site })
                 put("title", link.title)
@@ -183,7 +183,7 @@ public object EntityEncoder {
     }
 
     private fun encodeSnakGroups(groups: Map<EntityId, List<Snak>>): JsonObject = buildJsonObject {
-        groups.forEach { (property, snaks) ->
+        groups.forEach { [property, snaks] ->
             putJsonArray(property.value) { snaks.forEach { add(encodeSnak(it)) } }
         }
     }

@@ -260,7 +260,7 @@ class ApiFailureTest {
                     )
                     .associateWith { EditOutcome.Rejected(ref, text, it) }
 
-        expected.mapValues { (code, _) -> ApiFailure(code, text).toEditRefusal(ref) } shouldBe expected
+        expected.mapValues { [code, _] -> ApiFailure(code, text).toEditRefusal(ref) } shouldBe expected
     }
 
     @Test

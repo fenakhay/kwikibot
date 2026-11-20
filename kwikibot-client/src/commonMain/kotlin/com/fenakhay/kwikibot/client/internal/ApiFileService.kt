@@ -607,7 +607,7 @@ internal class ApiFileService(
         patience: Duration?,
     ): UploadAnswer {
         val body = multipartBody(fields, part, token)
-        val (response, text) =
+        val [response, text] =
             runCatching {
                 http.withRequestPermit {
                     val response =
@@ -643,8 +643,8 @@ internal class ApiFileService(
     private fun multipartBody(fields: Map<String, String>, part: Part?, token: String) =
         MultiPartFormDataContent(
             formData {
-                fields.forEach { (key, value) -> append(key, value) }
-                KtorTransport.DEFAULT_PARAMS.forEach { (key, value) -> append(key, value) }
+                fields.forEach { [key, value] -> append(key, value) }
+                KtorTransport.DEFAULT_PARAMS.forEach { [key, value] -> append(key, value) }
                 if (maxlag != null) append("maxlag", maxlag.toString())
                 if (assertion != null) append("assert", assertion)
                 if (part != null) {
@@ -734,7 +734,7 @@ internal class ApiFileService(
                     warnings =
                         upload
                             .obj("warnings")
-                            ?.mapValues { (_, value) -> value.toString().trim('"') }
+                            ?.mapValues { [_, value] -> value.toString().trim('"') }
                             .orEmpty(),
                     fileKey = upload.string("filekey"),
                 )

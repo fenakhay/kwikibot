@@ -22,7 +22,7 @@ class CommonOptionsTest {
 
     @Test
     fun `the common flags are read and everything else is handed back in order`() {
-        val (options, rest) =
+        val [options, rest] =
             CommonOptions.parse(
                 listOf(
                         "--save",
@@ -47,7 +47,7 @@ class CommonOptionsTest {
 
     @Test
     fun `everything after a double dash is the bot's own`() {
-        val (options, rest) = CommonOptions.parse(arrayOf("--save", "--", "--limit", "3"))
+        val [options, rest] = CommonOptions.parse(arrayOf("--save", "--", "--limit", "3"))
 
         options.limit shouldBe null
         rest shouldBe listOf("--limit", "3")
@@ -66,7 +66,7 @@ class CommonOptionsTest {
     @Test
     fun `a number that is not positive names the flag`() {
         listOf("--limit" to "0", "--limit" to "-3", "--http-connections" to "0", "--http-connections" to "x")
-            .forEach { (flag, value) ->
+            .forEach { [flag, value] ->
                 assertFailsWith<IllegalArgumentException> { CommonOptions.parse(listOf(flag, value)) }
                     .message shouldBe "$flag needs a positive number, not '$value'"
             }
@@ -75,7 +75,7 @@ class CommonOptionsTest {
     @Test
     fun `the client takes its pace connections and contact from the flags`() {
         val base = WikiConfig(UserAgent("Bot", "1.0", "https://example.org/old"))
-        val (options, _) =
+        val [options, _] =
             CommonOptions.parse(
                 listOf("--write-delay", "2s", "--http-connections", "8", "--contact", "me@example.org")
             )
@@ -93,7 +93,7 @@ class CommonOptionsTest {
     fun `a run takes whether it saves and how far it goes and what stops it and where it records`() {
         val directory = temporaryDirectory("kwikibot-options")
         val wiki = FakeWiki(FakePageService("User:Bot/Stop" to "false"))
-        val (options, _) =
+        val [options, _] =
             CommonOptions.parse(
                 listOf("--save", "--limit", "5", "--stop-page", "User:Bot/Stop", "--state", "$directory")
             )

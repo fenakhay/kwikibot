@@ -55,7 +55,7 @@ class OAuth1TransportTest {
                 ?.removePrefix("OAuth ")
                 ?.split(", ")
                 ?.associate { pair ->
-                    val (name, quoted) = pair.split("=", limit = 2)
+                    val [name, quoted] = pair.split("=", limit = 2)
                     name to quoted.removeSurrounding("\"").decodeURLQueryComponent()
                 }
                 .orEmpty()

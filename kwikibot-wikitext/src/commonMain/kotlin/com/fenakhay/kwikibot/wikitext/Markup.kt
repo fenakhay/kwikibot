@@ -355,7 +355,7 @@ public object Wikitext {
             val offset =
                 written
                     .zip(wikitext)
-                    .indexOfFirst { (a, b) -> a != b }
+                    .indexOfFirst { [a, b] -> a != b }
                     .let {
                         if (it < 0) minOf(written.length, wikitext.length) else it
                     }

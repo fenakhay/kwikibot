@@ -73,7 +73,7 @@ class ListAnswersTest {
                 listOf(ref("Lava flows", Namespace.CATEGORY))
             lists(transport).allCategories().toList()
 
-            val (bounded, unbounded) = transport.requests
+            val [bounded, unbounded] = transport.requests
             bounded.params["acmin"] shouldBe "1"
             bounded.params["acmax"] shouldBe "10"
             unbounded.params["acmin"].shouldBeNull()

@@ -313,7 +313,7 @@ internal constructor(private val wiki: ClientWiki, private val scope: CoroutineS
     public fun protections(titles: Array<String>): Promise<Array<PageProtections>> = scope.promise {
         wiki.pages
             .protections(refs(titles))
-            .map { (ref, protections) -> PageProtections(wiki.titleOf(ref), protections) }
+            .map { [ref, protections] -> PageProtections(wiki.titleOf(ref), protections) }
             .toTypedArray()
     }
 
@@ -327,7 +327,7 @@ internal constructor(private val wiki: ClientWiki, private val scope: CoroutineS
     ): Promise<Array<PageActions>> = scope.promise {
         wiki
             .testActionsWithDefaults(titles.asList(), actions?.asList())
-            .map { (ref, checks) -> PageActions(wiki.titleOf(ref), checks) }
+            .map { [ref, checks] -> PageActions(wiki.titleOf(ref), checks) }
             .toTypedArray()
     }
 
@@ -335,7 +335,7 @@ internal constructor(private val wiki: ClientWiki, private val scope: CoroutineS
     public fun contributors(titles: Array<String>): Promise<Array<PageContributors>> = scope.promise {
         wiki.pages
             .contributors(refs(titles))
-            .map { (ref, found) -> PageContributors(wiki.titleOf(ref), found.users, found.anonymous) }
+            .map { [ref, found] -> PageContributors(wiki.titleOf(ref), found.users, found.anonymous) }
             .toTypedArray()
     }
 
@@ -346,7 +346,7 @@ internal constructor(private val wiki: ClientWiki, private val scope: CoroutineS
     public fun categoryInfo(categories: Array<String>): Promise<Array<CategoryInfo>> = scope.promise {
         wiki.pages
             .categoryInfo(categories.map { wiki.ref(it, Namespace.CATEGORY) })
-            .map { (ref, info) -> CategoryInfo(wiki.titleOf(ref), info) }
+            .map { [ref, info] -> CategoryInfo(wiki.titleOf(ref), info) }
             .toTypedArray()
     }
 
@@ -536,7 +536,7 @@ internal constructor(private val wiki: ClientWiki, private val scope: CoroutineS
 
     private fun related(found: Map<PageRef, List<PageRef>>): Array<RelatedPages> =
         found
-            .map { (ref, pages) -> RelatedPages(wiki.titleOf(ref), pages.map(wiki::titleOf).toTypedArray()) }
+            .map { [ref, pages] -> RelatedPages(wiki.titleOf(ref), pages.map(wiki::titleOf).toTypedArray()) }
             .toTypedArray()
 
     private fun watchMode(mode: WatchMode?): ClientWatchMode? = enumOf("watchlist", mode)

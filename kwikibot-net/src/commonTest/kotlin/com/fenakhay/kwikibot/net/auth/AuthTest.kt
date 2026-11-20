@@ -545,7 +545,7 @@ class AuthTest {
                 """{"login":["Success"]}""" to "no login block in the response",
             )
 
-        for ((answer, reason) in answers) {
+        for ([answer, reason] in answers) {
             val transport = transport { request ->
                 if (request.url.encodedQuery.contains("meta=tokens")) {
                     respondJson("""{"query":{"tokens":{"logintoken":"LOGIN"}}}""")

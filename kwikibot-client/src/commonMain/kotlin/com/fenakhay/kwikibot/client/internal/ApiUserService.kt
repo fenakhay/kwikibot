@@ -275,11 +275,11 @@ internal class ApiUserService(
                 .throwOnError()
 
         val options = response.obj("query")?.obj("userinfo")?.obj("options") ?: return emptyMap()
-        return options.mapValues { (_, value) -> value.asPreference() }
+        return options.mapValues { [_, value] -> value.asPreference() }
     }
 
     override suspend fun setPreferences(changes: Map<String, String?>): Map<String, String> {
-        for ((name, value) in changes) {
+        for ([name, value] in changes) {
             require(name.isNotEmpty() && '=' !in name && SEPARATOR !in name) {
                 "a preference cannot be called '$name'"
             }
@@ -290,7 +290,7 @@ internal class ApiUserService(
 
         val refused = mutableMapOf<String, String>()
         for (batch in changes.entries.chunked(MAX_CHANGES)) {
-            val entries = batch.map { (name, value) -> if (value == null) name else "$name=$value" }
+            val entries = batch.map { [name, value] -> if (value == null) name else "$name=$value" }
             val response = options { put("change", multiValue(entries)) }
             refused += refusals(response, batch.map { it.key })
         }

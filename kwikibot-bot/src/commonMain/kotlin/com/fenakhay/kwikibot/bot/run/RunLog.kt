@@ -199,15 +199,15 @@ public class Progress(
                 "failed" to failed,
                 "not attempted" to notAttempted,
             )
-            .filter { (_, value) -> value > 0 }
-            .map { (label, value) -> "$label ${count(value)}" }
+            .filter { [_, value] -> value > 0 }
+            .map { [label, value] -> "$label ${count(value)}" }
 
     /** Pages a second over the last [RATE_WINDOW], or over the whole run while it is younger than that. */
     private fun rate(elapsed: Duration): Double {
         samples.addLast(elapsed to processed)
         while (samples.size > 1 && elapsed - samples.first().first > RATE_WINDOW) samples.removeFirst()
 
-        val (since, then) = samples.first()
+        val [since, then] = samples.first()
         val window = elapsed - since
         return when {
             window >= MIN_WINDOW -> (processed - then) / window.toDouble(DurationUnit.SECONDS)

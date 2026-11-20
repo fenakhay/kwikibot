@@ -21,7 +21,7 @@ kotlin {
 tasks.withType<KotlinCompile>().configureEach {
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_21)
-        freeCompilerArgs.add("-Xjdk-release=21")
+        freeCompilerArgs.addAll("-Xjdk-release=21", "-Xname-based-destructuring=name-mismatch")
         allWarningsAsErrors.set(true)
     }
 }

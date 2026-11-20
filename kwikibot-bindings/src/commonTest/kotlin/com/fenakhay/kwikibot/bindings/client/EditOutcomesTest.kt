@@ -65,7 +65,7 @@ class EditOutcomesTest {
 
     @Test
     fun `every answer to an edit maps to its status and its own fields`() {
-        table.forEach { (outcome, answer) -> answerOf(outcome) shouldBe answer }
+        table.forEach { [outcome, answer] -> answerOf(outcome) shouldBe answer }
     }
 
     @Test

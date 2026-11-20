@@ -90,7 +90,7 @@ class XmlDumpCommonTest {
 
         for (compressed in
             listOf(DumpFixtures.bzip2 to Compression.BZIP2, DumpFixtures.gzip to Compression.GZIP)) {
-            val (bytes, compression) = compressed
+            val [bytes, compression] = compressed
             assertFailsWith<DumpFormatException> { titles(compression, bytes.copyOf(bytes.size - 3)) }
                 .code shouldBe DumpFormatException.Code.UNEXPECTED_EOF
         }

@@ -45,7 +45,7 @@ internal class TableSource(val nodes: List<Node>, val lineStart: Boolean) {
 
     init {
         val out = StringBuilder()
-        for ((index, node) in nodes.withIndex()) {
+        for ([index, node] in nodes.withIndex()) {
             starts[index] = out.length
             Writer.append(out, node, null)
         }
@@ -60,7 +60,7 @@ internal class TableSource(val nodes: List<Node>, val lineStart: Boolean) {
 
     private fun read() {
         var onLine = lineStart
-        for ((index, node) in nodes.withIndex()) {
+        for ([index, node] in nodes.withIndex()) {
             atLineStart[index] = onLine
             val start = starts[index]
             val end = starts[index + 1]
@@ -190,7 +190,7 @@ internal class TableSource(val nodes: List<Node>, val lineStart: Boolean) {
     private fun joined(nodes: List<Node>, kept: List<Boolean>): List<Node> {
         val out = ArrayList<Node>(nodes.size)
         var lastKept = true
-        for ((index, node) in nodes.withIndex()) {
+        for ([index, node] in nodes.withIndex()) {
             val last = out.lastOrNull()
             when {
                 node is TextNode && !kept[index] && node.text.isEmpty() -> Unit

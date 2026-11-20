@@ -46,7 +46,7 @@ class LiftWingTest {
         val body = request.body.toByteArray().decodeToString()
         bodies += body
         val path = request.url.encodedPath
-        val (answer, status) =
+        val [answer, status] =
             when {
                 "\"rev_id\":8" in body -> deleted to HttpStatusCode.BadRequest
                 "enwiktionary" in path -> """{"httpCode":404}""" to HttpStatusCode.NotFound

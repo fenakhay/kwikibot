@@ -118,8 +118,8 @@ class ErrorsTest {
     @Test
     fun `every error of this library is described with its kind and its own fields`() {
         table.size shouldBe kinds.size
-        table.zip(kinds).forEach { (case, kind) ->
-            val (error, fields) = case
+        table.zip(kinds).forEach { [case, kind] ->
+            val [error, fields] = case
             val transient = (error as? WikiError)?.isTransient == true
             describe(error) shouldBe fields(described(error, kind, transient))
         }

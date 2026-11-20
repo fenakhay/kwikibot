@@ -274,7 +274,7 @@ public object TodoList {
         for (task in tasks) {
             merged.getOrPut(task.title to task.lang) { LinkedHashSet() } += task.terms
         }
-        return merged.map { (key, terms) -> Task(key.first, key.second, terms.toList()) }
+        return merged.map { [key, terms] -> Task(key.first, key.second, terms.toList()) }
     }
 
     /** Parses a whole list page, counting the `*` lines that yielded no work. */

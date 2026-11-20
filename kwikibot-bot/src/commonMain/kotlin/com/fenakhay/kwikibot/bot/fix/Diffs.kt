@@ -70,7 +70,7 @@ public object Diffs {
 
         val first = first()
         unchanged(maxOf(0, first.source.position - context), first.source.position)
-        for ((index, delta) in withIndex()) {
+        for ([index, delta] in withIndex()) {
             if (index > 0) {
                 val previous = this[index - 1]
                 unchanged(previous.source.position + previous.source.size(), delta.source.position)

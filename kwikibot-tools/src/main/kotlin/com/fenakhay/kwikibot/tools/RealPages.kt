@@ -121,10 +121,10 @@ private suspend fun record(environment: ToolEnvironment): String {
                     if (batch.isEmpty()) break
 
                     // In bytes, as the wiki measures a page.
-                    val usable = batch.filter { (_, text) -> text.encodeToByteArray().size <= MAX_PAGE_BYTES }
+                    val usable = batch.filter { [_, text] -> text.encodeToByteArray().size <= MAX_PAGE_BYTES }
                     skipped += batch.size - usable.size
 
-                    for ((title, text) in usable.take(source.pages - taken)) {
+                    for ([title, text] in usable.take(source.pages - taken)) {
                         add(
                             buildJsonObject {
                                 put("wiki", source.wiki)

@@ -208,7 +208,7 @@ public class EntityEdit {
             )
         }
         if (aliases.isNotEmpty()) {
-            val values = aliases.mapValues { (language, list) ->
+            val values = aliases.mapValues { [language, list] ->
                 list.map { LanguageValue(language, it) }
             }
             put("aliases", EntityEncoder.encodeAliases(values))
@@ -222,7 +222,7 @@ public class EntityEdit {
     }
 
     private fun Map<String, String>.toLanguageValues(): Map<String, LanguageValue> =
-        mapValues { (language, value) ->
+        mapValues { [language, value] ->
             LanguageValue(language, value)
         }
 }

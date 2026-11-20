@@ -189,7 +189,7 @@ internal constructor(
  */
 @JsExport
 public fun parseCommonOptions(args: Array<String>): ParsedCommandLine {
-    val (options, rest) = ClientCommonOptions.parse(args)
+    val [options, rest] = ClientCommonOptions.parse(args)
     return ParsedCommandLine(CommonOptions(options), rest.toTypedArray())
 }
 

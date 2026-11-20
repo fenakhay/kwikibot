@@ -166,7 +166,7 @@ class StreamsTest {
     fun `recent changes walk as events and leaving the walk ends it`() = runTest {
         val streams = eventStreams(contact, optionsOf("retry" to quickRetry()), eventEngine())
 
-        val (first, second) = streams.recentChanges().take(2)
+        val [first, second] = streams.recentChanges().take(2)
 
         listOf(first.wiki, first.type, first.title, first.namespace) shouldBe
             listOf("enwiktionary", "edit", "Talk:Lava", 1)

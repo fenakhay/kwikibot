@@ -195,7 +195,7 @@ class DeepNestingTest {
                 "<ref>" to "</ref>",
                 "{{a|[[File:a.png|<span>{{{b|''[https://example.org " to "]''}}}</span>]]}}",
             )
-        for ((open, close) in nestings) {
+        for ([open, close] in nestings) {
             val wikitext = open.repeat(DEPTH) + "x" + close.repeat(DEPTH)
 
             Wikitext.parse(wikitext).serialize() shouldBe wikitext

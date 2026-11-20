@@ -181,7 +181,7 @@ public sealed interface Title {
             // namespace itself still applies, so ":Category:Foo" is a page in Category space.
             if (text.startsWith(":")) text = text.removePrefix(":").trim()
 
-            val (beforeFragment, fragment) = splitFragment(text)
+            val [beforeFragment, fragment] = splitFragment(text)
             text = normalizeWhitespace(beforeFragment)
 
             if (text.isEmpty()) return Invalid(raw, Invalid.Reason.EMPTY)

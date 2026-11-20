@@ -72,7 +72,7 @@ class ActivityRequestsTest {
         service.blocks(start = start, end = end).toList()
         service.blocks().toList()
 
-        val (bounded, unbounded, boundedBlocks) = transport.requests
+        val [bounded, unbounded, boundedBlocks] = transport.requests
         val unboundedBlocks = transport.requests.last()
         bounded.params["ucnamespace"] shouldBe "0|10"
         bounded.params["ucstart"] shouldBe MwTimestamp.format(start)
@@ -91,7 +91,7 @@ class ActivityRequestsTest {
         service.changeRights("Alice", add = setOf("bot"), expiry = "1 month")
         service.changeRights("Alice", remove = setOf("bot"))
 
-        val (added, removed) = transport.requests.filter { it.action == "userrights" }
+        val [added, removed] = transport.requests.filter { it.action == "userrights" }
         added.params["add"] shouldBe "bot"
         added.params["remove"].shouldBeNull()
         added.params["expiry"] shouldBe "1 month"
@@ -121,7 +121,7 @@ class ActivityRequestsTest {
             autoBlock = false,
         )
 
-        val (strict, light) = transport.requests.filter { it.action == "block" }
+        val [strict, light] = transport.requests.filter { it.action == "block" }
         strict.params["anononly"] shouldBe "0"
         strict.params["nocreate"] shouldBe "1"
         strict.params["autoblock"] shouldBe "1"
@@ -139,7 +139,7 @@ class ActivityRequestsTest {
         service.events(type = "delete", action = "delete/restore").toList()
         service.events().toList()
 
-        val (typed, acted, every) = transport.requests
+        val [typed, acted, every] = transport.requests
         typed.params["letype"] shouldBe "delete"
         acted.params["letype"].shouldBeNull()
         acted.params["leaction"] shouldBe "delete/restore"
@@ -173,7 +173,7 @@ class ActivityRequestsTest {
             .toList()
         service.watchlistChanges().toList()
 
-        val (recent, watched, plain) = transport.requests
+        val [recent, watched, plain] = transport.requests
         recent.params["rctype"] shouldBe "edit|new"
         recent.params["rcstart"] shouldBe MwTimestamp.format(start)
         recent.params["rcend"] shouldBe MwTimestamp.format(end)
@@ -193,7 +193,7 @@ class ActivityRequestsTest {
         service.allRevisions(namespaces = articlesAndTemplates, start = start, end = end).toList()
         service.allRevisions().toList()
 
-        val (history, bounded, every) = transport.requests
+        val [history, bounded, every] = transport.requests
         history.params["rvstart"] shouldBe MwTimestamp.format(start)
         history.params["rvend"] shouldBe MwTimestamp.format(end)
         bounded.params["arvnamespace"] shouldBe "0|10"
@@ -221,7 +221,7 @@ class ActivityRequestsTest {
             service.revisionDelete(volcano, listOf(RevisionId(1)), hide = setOf(RevisionPart.USER))
             service.revisionDelete(volcano, listOf(RevisionId(1)), show = setOf(RevisionPart.COMMENT))
 
-            val (hidden, shown) = transport.requests.filter { it.action == "revisiondelete" }
+            val [hidden, shown] = transport.requests.filter { it.action == "revisiondelete" }
             hidden.params["hide"] shouldBe "user"
             hidden.params["show"].shouldBeNull()
             shown.params["hide"].shouldBeNull()

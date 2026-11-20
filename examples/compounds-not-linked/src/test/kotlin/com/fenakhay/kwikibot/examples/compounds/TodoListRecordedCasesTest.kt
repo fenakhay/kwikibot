@@ -44,7 +44,7 @@ class TodoListRecordedCasesTest {
                 continue
             }
 
-            report.tasks.zip(expected).forEach { (actual, want) ->
+            report.tasks.zip(expected).forEach { [actual, want] ->
                 val wantTitle = want["title"]!!.jsonPrimitive.content
                 val wantLang = want["lang"]!!.jsonPrimitive.content
                 val wantTerms = want["terms"]!!.jsonArray.map { it.jsonPrimitive.content }

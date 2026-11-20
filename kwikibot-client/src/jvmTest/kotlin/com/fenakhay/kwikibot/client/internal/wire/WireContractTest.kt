@@ -38,7 +38,7 @@ class WireContractTest {
     @Test
     fun `every fixed value list is one the wiki accepts and nothing in it is deprecated`() {
         val problems =
-            registered<Wire.Values>().flatMap { (name, values) ->
+            registered<Wire.Values>().flatMap { [name, values] ->
                 val parameter =
                     surface[values.parameter] ?: return@flatMap listOf("$name: no ${values.parameter}")
                 values.values.mapNotNull { value ->
@@ -56,7 +56,7 @@ class WireContractTest {
     @Test
     fun `every choice prefers a spelling the wiki accepts and has not deprecated`() {
         val problems =
-            registered<Wire.Choice>().flatMap { (name, choice) ->
+            registered<Wire.Choice>().flatMap { [name, choice] ->
                 val parameter =
                     surface[choice.parameter] ?: return@flatMap listOf("$name: no ${choice.parameter}")
                 val current =
@@ -80,9 +80,9 @@ class WireContractTest {
 
     @Test
     fun `every choice is described with the others the first time one is needed`() {
-        val unlisted = registered<Wire.Choice>().filter { (_, choice) -> choice !in Registry.CHOICES }
+        val unlisted = registered<Wire.Choice>().filter { [_, choice] -> choice !in Registry.CHOICES }
 
-        assertNone(unlisted.map { (name, _) -> "$name is not in Registry.CHOICES" })
+        assertNone(unlisted.map { [name, _] -> "$name is not in Registry.CHOICES" })
     }
 
     @Test
@@ -150,7 +150,7 @@ class WireContractTest {
                                 "form \"MediaWiki <ver> (T<task>) deprecated <module> <param>=<value>; " +
                                 "use <X>. Deprecated since kwikibot <ver>.\""
 
-                    val (module, parameter, value) = match.destructured
+                    val [module, parameter, value] = match.destructured
                     val replacement = match.groupValues[REPLACEMENT]
                     val replaceWith = deprecation.replaceWith.expression
                     when {
@@ -173,10 +173,10 @@ class WireContractTest {
         val target = System.getProperty("kwikibot.wireRegistry")?.let { Path(it) } ?: return
 
         val rows = buildList {
-            registered<Wire.Values>().forEach { (name, values) ->
+            registered<Wire.Values>().forEach { [name, values] ->
                 values.values.forEach { add(Row(values.parameter, it, "Registry.$name")) }
             }
-            registered<Wire.Choice>().forEach { (name, choice) ->
+            registered<Wire.Choice>().forEach { [name, choice] ->
                 choice.alternatives.flatten().distinct().forEach {
                     add(Row(choice.parameter, it, "Registry.$name"))
                 }

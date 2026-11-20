@@ -97,7 +97,7 @@ class WikiHttpClientTest {
             client.get("https://stream.wikimedia.org/v2/stream/recentchange")
         }
 
-        sent.map { (host, header) -> host to (header?.startsWith("OAuth ") == true) } shouldBe
+        sent.map { [host, header] -> host to (header?.startsWith("OAuth ") == true) } shouldBe
             listOf(
                 "petscan.wmcloud.org" to false,
                 "en.wiktionary.org" to true,

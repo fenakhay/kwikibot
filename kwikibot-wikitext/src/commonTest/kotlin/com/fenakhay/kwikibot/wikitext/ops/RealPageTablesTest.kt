@@ -42,7 +42,7 @@ class RealPageTablesTest {
     fun `every table on a real page writes back as the part of the page it was found in`() {
         var tables = 0
         var cells = 0
-        val failures = pages.flatMap { (where, text) ->
+        val failures = pages.flatMap { [where, text] ->
             all(Wikitext.parse(text)).mapNotNull { table ->
                 tables++
                 cells += table.rows.sumOf { it.cells.size }
@@ -68,7 +68,7 @@ class RealPageTablesTest {
 
     @Test
     fun `putting each cell's own content back changes nothing on a real page`() {
-        val failures = pages.flatMap { (where, text) ->
+        val failures = pages.flatMap { [where, text] ->
             val page = Wikitext.parse(text)
             all(page).flatMap { table ->
                 (listOfNotNull(table.caption) + table.rows.flatMap { it.cells }).mapNotNull { cell ->
@@ -82,7 +82,7 @@ class RealPageTablesTest {
 
     @Test
     fun `an edit to a table on a real page changes that table and no node outside it`() {
-        val failures = pages.flatMap { (where, text) ->
+        val failures = pages.flatMap { [where, text] ->
             val page = Wikitext.parse(text)
             all(page).flatMap { table ->
                 val range = table.pageRange
@@ -121,7 +121,7 @@ class RealPageTablesTest {
 
     @Test
     fun `the real pages hold tables of every kind the view reads`() {
-        val tables = pages.flatMap { (_, text) -> all(Wikitext.parse(text)) }
+        val tables = pages.flatMap { [_, text] -> all(Wikitext.parse(text)) }
         tables.any { table -> table.rows.any { row -> row.cells.any { it.isHeader } } } shouldBe true
         tables.any { table ->
             table.rows.any { row -> row.cells.any { it.rowspan > 1 || it.colspan > 1 } }

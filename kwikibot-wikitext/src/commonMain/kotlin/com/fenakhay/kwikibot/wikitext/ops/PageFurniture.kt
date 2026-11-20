@@ -94,7 +94,7 @@ public fun Markup.sortLanguageLinks(
     val positions =
         nodes
             .withIndex()
-            .filter { (_, node) -> node is WikiLink && node.languageCode(codes) != null }
+            .filter { [_, node] -> node is WikiLink && node.languageCode(codes) != null }
             .map { it.index }
     if (positions.size < 2) return this
 

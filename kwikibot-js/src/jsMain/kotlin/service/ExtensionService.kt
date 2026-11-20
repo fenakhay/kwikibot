@@ -216,7 +216,7 @@ internal constructor(private val wiki: ClientWiki, private val scope: CoroutineS
     public fun coordinates(titles: Array<String>): Promise<Array<PageCoordinates>> = scope.promise {
         wiki.extensions
             .coordinates(refs(titles))
-            .map { (ref, found) -> PageCoordinates(wiki.titleOf(ref), found) }
+            .map { [ref, found] -> PageCoordinates(wiki.titleOf(ref), found) }
             .toTypedArray()
     }
 
@@ -282,7 +282,7 @@ internal constructor(private val wiki: ClientWiki, private val scope: CoroutineS
     public fun flagged(titles: Array<String>): Promise<Array<FlaggedInfo>> = scope.promise {
         wiki.extensions
             .flagged(refs(titles))
-            .map { (ref, info) -> FlaggedInfo(wiki.titleOf(ref), info) }
+            .map { [ref, info] -> FlaggedInfo(wiki.titleOf(ref), info) }
             .toTypedArray()
     }
 
@@ -382,7 +382,7 @@ internal constructor(private val wiki: ClientWiki, private val scope: CoroutineS
     private fun refs(titles: Array<String>): List<PageRef> = titles.map { wiki.ref(it) }
 
     private fun values(found: Map<PageRef, String>): Array<PageValue> =
-        found.map { (ref, value) -> PageValue(wiki.titleOf(ref), value) }.toTypedArray()
+        found.map { [ref, value] -> PageValue(wiki.titleOf(ref), value) }.toTypedArray()
 }
 
 /** One page, and one thing an extension says about it. */

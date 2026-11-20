@@ -224,7 +224,7 @@ internal class ApiPageService(
         ) { entry ->
             val tested = entry.obj("actions") ?: return@byPage null
             ActionChecks(
-                tested.mapValues { (_, refusals) ->
+                tested.mapValues { [_, refusals] ->
                     (refusals as? JsonArray).objects().mapNotNull { it.string("code") }
                 }
             )

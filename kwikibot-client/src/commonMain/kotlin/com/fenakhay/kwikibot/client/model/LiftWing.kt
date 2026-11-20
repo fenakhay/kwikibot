@@ -358,7 +358,7 @@ public class LiftWing(
                     score
                         .obj(PROBABILITY)
                         .orEmpty()
-                        .mapNotNull { (name, value) ->
+                        .mapNotNull { [name, value] ->
                             (value as? JsonPrimitive)?.doubleOrNull?.let { name to it }
                         }
                         .toMap(),

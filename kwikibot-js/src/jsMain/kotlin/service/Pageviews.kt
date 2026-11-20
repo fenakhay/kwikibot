@@ -176,7 +176,7 @@ internal constructor(private val client: ClientPageviews, private val http: Http
                 access(query?.access),
                 agent(query?.agent),
             )
-            .map { (ref, counts) -> PagePageviews(site.titleOf(ref), counts) }
+            .map { [ref, counts] -> PagePageviews(site.titleOf(ref), counts) }
             .toTypedArray()
     }
 

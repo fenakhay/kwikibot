@@ -141,7 +141,7 @@ class XmlDumpDamageTest {
     fun `a flipped marker is refused on every thread and no page goes missing`() = runTest {
         if (!filesAvailable()) return@runTest
         for (bytes in listOf(DumpFixtures.bzip2Blocks, DumpFixtures.bzip2Streams)) {
-            for ((bit, _) in markers(bytes)) {
+            for ([bit, _] in markers(bytes)) {
                 val path = file("flipped.xml.bz2", flipped(bytes, bit + 5))
                 val alone = assertFailsWith<DumpFormatException> { sequentialTitles(path) }
                 val together = assertFailsWith<DumpFormatException> { parallelTitles(path, 4) }
@@ -176,7 +176,7 @@ class XmlDumpDamageTest {
                 bytes.copyOf(bytes.size - 3) to DumpFormatException.Code.UNEXPECTED_EOF,
                 byteArrayOf() to DumpFormatException.Code.UNEXPECTED_EOF,
             )
-        for ((damaged, code) in cases) {
+        for ([damaged, code] in cases) {
             val path = file("checked.xml.bz2", damaged)
             assertFailsWith<DumpFormatException> { sequentialTitles(path) }.code shouldBe code
             assertFailsWith<DumpFormatException> { parallelTitles(path, 4) }.code shouldBe code

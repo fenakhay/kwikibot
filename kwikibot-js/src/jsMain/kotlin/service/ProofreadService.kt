@@ -20,7 +20,7 @@ internal constructor(private val wiki: ClientWiki, private val scope: CoroutineS
     public fun quality(titles: Array<String>): Promise<Array<PageQuality>> = scope.promise {
         wiki.proofread
             .quality(titles.map { wiki.ref(it) })
-            .map { (ref, quality) -> PageQuality(wiki.titleOf(ref), quality) }
+            .map { [ref, quality] -> PageQuality(wiki.titleOf(ref), quality) }
             .toTypedArray()
     }
 

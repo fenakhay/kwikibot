@@ -7,6 +7,15 @@ plugins {
 
 val libs = the<LibrariesForLibs>()
 
+dependencies.components.withModule("com.facebook:ktfmt") {
+    allVariants {
+        withDependencies {
+            filter { it.group == "org.jetbrains.kotlin" }
+                .forEach { dependency -> dependency.version { require(libs.versions.ktfmtKotlin.get()) } }
+        }
+    }
+}
+
 spotless {
     kotlin {
         target(fileTree("src") { include("**/*.kt") })

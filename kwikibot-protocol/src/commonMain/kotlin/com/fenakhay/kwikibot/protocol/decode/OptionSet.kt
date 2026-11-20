@@ -45,7 +45,7 @@ public class OptionSet private constructor(private val states: Map<String, Boole
     public fun toParam(): String? =
         states.entries
             .takeIf { it.isNotEmpty() }
-            ?.joinToString("|") { (name, wanted) -> if (wanted) name else "!$name" }
+            ?.joinToString("|") { [name, wanted] -> if (wanted) name else "!$name" }
 
     override fun toString(): String = toParam() ?: "(unconstrained)"
 

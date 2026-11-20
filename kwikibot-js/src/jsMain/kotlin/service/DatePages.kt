@@ -51,7 +51,7 @@ public fun dayTitle(month: Int, day: Int, language: String = "en"): String? =
 /** The day [title] names, or `null` when it is not a day page in [language]. */
 @JsExport
 public fun parseDayTitle(title: String, language: String = "en"): MonthDay? =
-    DatePages.parseDayTitle(title, language)?.let { (month, day) -> MonthDay(month, day) }
+    DatePages.parseDayTitle(title, language)?.let { [month, day] -> MonthDay(month, day) }
 
 /** The days [month] has, counting 29 for February, since 29 February has a page. */
 @JsExport public fun daysInMonth(month: Int): Int = DatePages.daysIn(month)

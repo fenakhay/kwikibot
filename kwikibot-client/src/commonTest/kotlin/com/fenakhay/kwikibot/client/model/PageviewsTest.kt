@@ -480,9 +480,9 @@ class PageviewsTest {
                 wikipedia
                     .pageviews(pageviews, volcanoes, january, end, PageviewGranularity.MONTHLY)
                     .entries
-                    .sortedByDescending { (_, counts) -> counts.sumOf { it.views } }
+                    .sortedByDescending { [_, counts] -> counts.sumOf { it.views } }
                     .take(10)
-                    .forEach { (page, counts) -> printed += "${page.title}: ${counts.sumOf { it.views }}" }
+                    .forEach { [page, counts] -> printed += "${page.title}: ${counts.sumOf { it.views }}" }
 
                 pageviews.top("en.wikipedia", january).take(5).forEach {
                     printed += "${it.rank}. ${it.title}"

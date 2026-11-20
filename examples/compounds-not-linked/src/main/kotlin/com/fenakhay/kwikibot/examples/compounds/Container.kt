@@ -38,7 +38,7 @@ public data class Container(
 
     /** Whether the template says its order is deliberate and must not be disturbed. */
     public val sortingDisabled: Boolean
-        get() = namedParams.any { (name, value) ->
+        get() = namedParams.any { [name, value] ->
             name.trim().lowercase() == "sort" && value.trim().lowercase() in SORT_OFF
         }
 
@@ -156,7 +156,7 @@ public object Containers {
         val text = value.trim()
         if (text.isEmpty()) return null
 
-        val (indent, body) = splitIndent(text)
+        val [indent, body] = splitIndent(text)
         plainLinkTarget(body)?.let { term ->
             // A plain link is emitted unwrapped; the indent prefix is rebuilt around it.
             return Entry(term, if (indent > 0) "${"*".repeat(indent)} $term" else term, indent)
@@ -248,7 +248,7 @@ public object Containers {
         buildString {
             append("{{col|").append(lang)
             order(entries, container).forEach { append('|').append(it.raw) }
-            container?.namedParams?.forEach { (name, value) ->
+            container?.namedParams?.forEach { [name, value] ->
                 append('|').append(name).append('=').append(value)
             }
             append("}}")

@@ -17,7 +17,7 @@ internal class NameSet(names: Collection<String>) {
     /** The indexes of the names of each length and first letter, at `length * ASCII + first letter`. */
     private val buckets: Array<IntArray?> =
         arrayOfNulls<IntArray>((longest + 1) * ASCII).also { table ->
-            for ((key, group) in
+            for ([key, group] in
                 this.names.indices.groupBy { keyOf(this.names[it].length, this.names[it][0]) }) {
                 if (key >= 0) table[key] = group.toIntArray()
             }

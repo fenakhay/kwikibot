@@ -148,8 +148,8 @@ public sealed interface Credentials {
             if (token != null) return OAuth2(token, read("ACCOUNT"))
 
             if (consumer.any { it != null }) {
-                val (key, secret) = consumer.take(2)
-                val (access, accessSecret) = consumer.drop(2)
+                val [key, secret] = consumer.take(2)
+                val [access, accessSecret] = consumer.drop(2)
                 check(key != null && secret != null && access != null && accessSecret != null) {
                     "$consumerNames are set only in part"
                 }

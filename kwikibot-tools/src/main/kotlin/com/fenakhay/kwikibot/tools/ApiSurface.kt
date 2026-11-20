@@ -92,7 +92,7 @@ private class Options(
         fun parse(args: Array<String>, directory: Path): Options {
             val valued = setOf("--lane", "--registry", "--report")
             val named =
-                args.toList().windowed(2).filter { (key, _) -> key in valued }.associate { (k, v) -> k to v }
+                args.toList().windowed(2).filter { [key, _] -> key in valued }.associate { [k, v] -> k to v }
             val positional = args.filterIndexed { i, arg ->
                 !arg.startsWith("--") && args.getOrNull(i - 1) !in valued
             }
@@ -120,7 +120,7 @@ private suspend fun collect(lane: Lane, environment: ToolEnvironment): String {
 
     val byWiki =
         environment.client().use { client ->
-            lane.wikis.mapValues { (_, server) ->
+            lane.wikis.mapValues { [_, server] ->
                 val transport =
                     KtorTransport(
                         client = client,

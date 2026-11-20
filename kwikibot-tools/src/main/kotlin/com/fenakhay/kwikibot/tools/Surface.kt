@@ -166,7 +166,7 @@ internal object Surface {
         val merged = linkedMapOf<Pair<String, String>, Row>()
         val seenOn = mutableMapOf<Pair<String, String>, MutableSet<String>>()
 
-        byWiki.forEach { (wiki, rows) ->
+        byWiki.forEach { [wiki, rows] ->
             rows.forEach { row ->
                 merged.merge(row.key, row) { first, next -> first.mergedWith(next) }
                 seenOn.getOrPut(row.key) { mutableSetOf() } += wiki

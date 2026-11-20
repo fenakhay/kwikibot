@@ -153,7 +153,7 @@ class WikiClientTest {
         val bot =
             """{"query":{"userinfo":{"id":7,"name":"Bot","groups":["bot"],"rights":["read","apihighlimits"]}}}"""
 
-        for ((user, requests) in listOf(bot to 1, userinfo to 3)) {
+        for ([user, requests] in listOf(bot to 1, userinfo to 3)) {
             val asked = mutableListOf<String>()
             client(asked, user = user).use { client ->
                 val wiki = client.wiki(ApiEndpoint("test.example.org"))

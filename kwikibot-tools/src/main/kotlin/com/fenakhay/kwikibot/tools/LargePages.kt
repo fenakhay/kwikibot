@@ -123,7 +123,7 @@ private suspend fun record(environment: ToolEnvironment): String {
                 var taken = 0
 
                 for (seed in SEEDS) {
-                    val (title, text) = largePages(transport, source, seed).firstOrNull() ?: continue
+                    val [title, text] = largePages(transport, source, seed).firstOrNull() ?: continue
 
                     add(
                         buildJsonObject {
@@ -184,7 +184,7 @@ private suspend fun largePages(
             )
             .throwOnError()
 
-    return wikitexts(response).filter { (_, text) ->
+    return wikitexts(response).filter { [_, text] ->
         text.encodeToByteArray().size in MIN_PAGE_BYTES..MAX_PAGE_BYTES
     }
 }

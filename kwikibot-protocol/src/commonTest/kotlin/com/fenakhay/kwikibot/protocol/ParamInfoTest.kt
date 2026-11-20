@@ -253,7 +253,7 @@ class ParamInfoTest {
 
         val described = info.modules("edit", "login", "parse").associateBy { it.path }
 
-        described.mapValues { (_, module) -> module.isWrite to module.mustBePosted } shouldBe
+        described.mapValues { [_, module] -> module.isWrite to module.mustBePosted } shouldBe
             mapOf("edit" to (true to true), "login" to (true to true), "parse" to (false to false))
         described.getValue("parse").deprecated shouldBe true
         described.getValue("parse").internal shouldBe true

@@ -45,7 +45,7 @@ internal class OAuth1Signer(
         val protocol = protocolParameters()
         val signed = url.parameters.pairs() + form?.pairs().orEmpty() + protocol
         val signature = signature(signatureBaseString(method, url, signed))
-        return (protocol + (SIGNATURE to signature)).joinToString(", ", prefix = "OAuth ") { (name, value) ->
+        return (protocol + (SIGNATURE to signature)).joinToString(", ", prefix = "OAuth ") { [name, value] ->
             "${percentEncode(name)}=\"${percentEncode(value)}\""
         }
     }
@@ -111,9 +111,9 @@ internal class OAuth1Signer(
          */
         fun normalized(parameters: List<Pair<String, String>>): String =
             parameters
-                .map { (name, value) -> percentEncode(name) to percentEncode(value) }
+                .map { [name, value] -> percentEncode(name) to percentEncode(value) }
                 .sortedWith(compareBy<Pair<String, String>> { it.first }.thenBy { it.second })
-                .joinToString("&") { (name, value) -> "$name=$value" }
+                .joinToString("&") { [name, value] -> "$name=$value" }
 
         /**
          * [text] encoded as RFC 5849 §3.6 says: every byte of its UTF-8 but the unreserved characters of RFC
@@ -139,7 +139,7 @@ internal class OAuth1Signer(
         private const val UNRESERVED_MARKS = "-._~"
 
         private fun Parameters.pairs(): List<Pair<String, String>> =
-            entries().flatMap { (name, values) -> values.ifEmpty { listOf("") }.map { name to it } }
+            entries().flatMap { [name, values] -> values.ifEmpty { listOf("") }.map { name to it } }
     }
 }
 

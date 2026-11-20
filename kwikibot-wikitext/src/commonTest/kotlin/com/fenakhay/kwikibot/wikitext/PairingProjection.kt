@@ -94,7 +94,7 @@ internal object PairingProjection {
         for (tag in HTML_TAG.findAll(html)) {
             if (!words(html.substring(at, tag.range.first), stack, words)) return null
             at = tag.range.last + 1
-            val (slash, rawName, attributes) = tag.destructured
+            val [slash, rawName, attributes] = tag.destructured
             val name = rawName.lowercase()
             when {
                 slash.isNotEmpty() -> pop(stack, name)
@@ -126,7 +126,7 @@ internal object PairingProjection {
     // ------------------------------------------------------------------ the checks
 
     private fun paired(events: List<Event>, rendered: Map<String, List<Element>>): String? =
-        events.withIndex().firstNotNullOfOrNull { (index, event) ->
+        events.withIndex().firstNotNullOfOrNull { [index, event] ->
             (event as? Event.End)?.let { pairedProblem(events, index, it.tag, rendered) }
         }
 
@@ -155,7 +155,7 @@ internal object PairingProjection {
     }
 
     private fun stray(events: List<Event>, rendered: Map<String, List<Element>>): String? =
-        events.withIndex().firstNotNullOfOrNull { (index, event) ->
+        events.withIndex().firstNotNullOfOrNull { [index, event] ->
             (event as? Event.Stray)?.let { strayProblem(events, index, it.name, rendered) }
         }
 

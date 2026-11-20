@@ -206,7 +206,7 @@ class EntryLayoutTest {
     fun `categories at the end are furniture, not content`() {
         val nodes = Wikitext.parse("text\n\n[[Category:English lemmas]]\n").nodes
 
-        val (content, furniture) = EntryLayout.splitTrailingFurniture(nodes)
+        val [content, furniture] = EntryLayout.splitTrailingFurniture(nodes)
 
         content.joinToString("") { it.serialize() } shouldBe "text\n"
         furniture.joinToString("") { it.serialize() } shouldBe "\n[[Category:English lemmas]]\n"
@@ -216,7 +216,7 @@ class EntryLayoutTest {
     fun `topic templates and a horizontal rule are furniture too`() {
         val nodes = Wikitext.parse("text\n\n{{cln|en|nouns}}\n\n----\n").nodes
 
-        val (content, _) = EntryLayout.splitTrailingFurniture(nodes)
+        val [content, _] = EntryLayout.splitTrailingFurniture(nodes)
 
         content.joinToString("") { it.serialize() } shouldBe "text\n"
     }
@@ -225,7 +225,7 @@ class EntryLayoutTest {
     fun `real content is left alone`() {
         val nodes = Wikitext.parse("text\n\n[[Category:X]]\n\nmore text\n").nodes
 
-        val (content, furniture) = EntryLayout.splitTrailingFurniture(nodes)
+        val [content, furniture] = EntryLayout.splitTrailingFurniture(nodes)
 
         content.joinToString("") { it.serialize() } shouldBe "text\n\n[[Category:X]]\n\nmore text\n"
         furniture shouldBe emptyList()
@@ -235,7 +235,7 @@ class EntryLayoutTest {
     fun `a section that is nothing but furniture splits to empty content`() {
         val nodes = Wikitext.parse("[[Category:X]]\n").nodes
 
-        val (content, furniture) = EntryLayout.splitTrailingFurniture(nodes)
+        val [content, furniture] = EntryLayout.splitTrailingFurniture(nodes)
 
         content shouldBe emptyList()
         furniture.isNotEmpty() shouldBe true

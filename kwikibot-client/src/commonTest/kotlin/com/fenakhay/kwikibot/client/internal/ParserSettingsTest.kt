@@ -99,7 +99,7 @@ class ParserSettingsTest {
 
     @Test
     fun `a wiki that says nothing gets MediaWiki's defaults`() {
-        val (options, rules, redirects) = ParserSettings.decode(JsonObject(emptyMap()))
+        val [options, rules, redirects] = ParserSettings.decode(JsonObject(emptyMap()))
 
         options shouldBe ParseOptions.DEFAULT
         rules shouldBe TitleRules.DEFAULT
@@ -114,7 +114,7 @@ class ParserSettingsTest {
         }
         val settings = ParserSettings(transport)
 
-        val (options, rules, redirects) =
+        val [options, rules, redirects] =
             listOf(async { settings.options() }, async { settings.rules() }, async { settings.redirects() })
                 .awaitAll()
         settings.options()
@@ -160,7 +160,7 @@ class ParserSettingsTest {
                 )
                 .jsonObject
 
-        val (options, rules) = ParserSettings.decode(query)
+        val [options, rules] = ParserSettings.decode(query)
 
         rules.namespaces shouldBe
             mapOf("Fichier" to 6, "File" to 6, "Bild" to 6, "MediaWiki" to 8, "Category" to 14)

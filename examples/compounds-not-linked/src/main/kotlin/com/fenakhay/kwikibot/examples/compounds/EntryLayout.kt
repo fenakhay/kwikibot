@@ -179,7 +179,7 @@ public object EntryLayout {
         // the language it belongs to.
         val last = content.lastOrNull()
         if (last is TextNode) {
-            val (kept, trailing) = splitTrailingLines(last.text)
+            val [kept, trailing] = splitTrailingLines(last.text)
             if (trailing.isNotEmpty()) {
                 content[content.lastIndex] = TextNode(kept)
                 furniture.add(0, TextNode(trailing))

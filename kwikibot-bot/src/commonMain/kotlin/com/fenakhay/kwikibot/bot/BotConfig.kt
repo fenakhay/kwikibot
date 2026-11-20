@@ -297,8 +297,8 @@ public data class BotConfig(
         internal fun consumer(environment: (String) -> String?): Credentials.OAuth1? {
             val values = variables.map { name -> environment(name)?.takeIf { it.isNotBlank() } }
             if (values.all { it == null }) return null
-            val (key, secret) = values.take(2)
-            val (token, tokenSecret) = values.drop(2)
+            val [key, secret] = values.take(2)
+            val [token, tokenSecret] = values.drop(2)
             check(key != null && secret != null && token != null && tokenSecret != null) {
                 "${variables.joinToString()} are set only in part"
             }

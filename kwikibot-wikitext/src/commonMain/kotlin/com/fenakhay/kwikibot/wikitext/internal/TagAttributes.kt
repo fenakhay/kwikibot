@@ -87,7 +87,7 @@ internal object TagAttributes {
             value
         } else {
             NUMERIC_REFERENCE.replace(value) { match ->
-                val (decimal, hex) = match.destructured
+                val [decimal, hex] = match.destructured
                 val code = if (decimal.isNotEmpty()) decimal.toIntOrNull() else hex.toIntOrNull(HEX)
                 if (code != null && code in CodePoint.MIN_VALUE.code..CodePoint.MAX_VALUE.code) {
                     code.toCodePoint().toString()

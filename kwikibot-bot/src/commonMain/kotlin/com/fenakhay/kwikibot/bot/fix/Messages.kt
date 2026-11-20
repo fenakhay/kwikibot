@@ -230,11 +230,11 @@ public class Messages(
          */
         public fun fromJson(bundles: Map<String, String>): Messages =
             Messages(
-                bundles.mapValues { (_, text) ->
+                bundles.mapValues { [_, text] ->
                     Json.parseToJsonElement(text)
                         .jsonObject
                         .filterKeys { !it.startsWith("@") }
-                        .mapValues { (_, value) -> value.jsonPrimitive.content }
+                        .mapValues { [_, value] -> value.jsonPrimitive.content }
                 }
             )
 

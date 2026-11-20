@@ -98,7 +98,7 @@ private class Cron(expression: String, private val zone: ZoneClock) : Schedule {
                 when {
                     pieces[0] == "*" -> range
                     '-' in pieces[0] -> {
-                        val (from, to) = pieces[0].split('-').map { number(it, range, part) }
+                        val [from, to] = pieces[0].split('-').map { number(it, range, part) }
                         require(from <= to) { "'$part' runs backwards" }
                         from..to
                     }

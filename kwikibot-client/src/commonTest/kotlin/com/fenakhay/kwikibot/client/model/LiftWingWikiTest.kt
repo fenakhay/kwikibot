@@ -166,13 +166,13 @@ class LiftWingWikiTest : LiftWingFixtures() {
                 .filter { it.matches("enwiki", setOf(0)) && it.type == "edit" && !it.isBot }
                 .mapNotNull { event -> event.revisionId?.let { event.title to RevisionId(it) } }
                 .take(2)
-                .collect { (title, revision) ->
+                .collect { [title, revision] ->
                     val damaging = liftWing.damaging("enwiki", revision).scoreOrNull() ?: return@collect
                     if (damaging.trueProbability > 0.9) printed += "$title may be damaging: $revision"
                 }
 
             val wikipedia = wikiAt("en.wikipedia.org")
-            wikipedia.revertRisk(liftWing, listOf(einstein)).forEach { (revision, result) ->
+            wikipedia.revertRisk(liftWing, listOf(einstein)).forEach { [revision, result] ->
                 when (result) {
                     is LiftWingResult.Scored -> printed += "$revision: ${result.score.probability}"
                     is LiftWingResult.Unscorable -> printed += "$revision: ${result.reason}"

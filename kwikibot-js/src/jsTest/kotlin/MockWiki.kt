@@ -206,7 +206,7 @@ class MockWiki(
                     "december" to "décembre",
                 )
                 .entries
-                .joinToString(",", """{"query":{"allmessages":[""", "]}}") { (key, name) ->
+                .joinToString(",", """{"query":{"allmessages":[""", "]}}") { [key, name] ->
                     """{"name":"$key","content":"$name"},{"name":"$key-gen","content":"$name"}"""
                 }
 
@@ -239,7 +239,7 @@ class MockWiki(
 /** An options object with [entries], as a TypeScript author writes one. */
 fun <T> optionsOf(vararg entries: Pair<String, Any?>): T {
     val options: dynamic = js("({})")
-    entries.forEach { (name, value) -> options[name] = value }
+    entries.forEach { [name, value] -> options[name] = value }
     return options.unsafeCast<T>()
 }
 

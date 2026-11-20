@@ -122,7 +122,7 @@ public class FakePageService(options: FakePageServiceOptions? = null) {
 
     /** Every edit that was applied, in order. Each read gives those so far, and does not change after. */
     public val edits: Array<FakeEdit>
-        get() = service.edits.map { (ref, edit) -> FakeEdit(ref, edit) }.toTypedArray()
+        get() = service.edits.map { [ref, edit] -> FakeEdit(ref, edit) }.toTypedArray()
 }
 
 /** One edit a `FakePageService` applied, with everything the bot said of it. */

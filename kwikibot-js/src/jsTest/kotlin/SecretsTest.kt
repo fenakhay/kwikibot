@@ -72,7 +72,7 @@ class SecretsTest {
     private fun assertHides(value: dynamic, secret: String, hidden: Boolean = true) {
         views(value)
             .filterKeys { hidden || it != "util.inspect hidden" }
-            .forEach { (how, seen) ->
+            .forEach { [how, seen] ->
                 val at = seen.indexOf(secret)
                 if (at >= 0) {
                     val around = seen.substring((at - 200).coerceAtLeast(0), at)

@@ -38,7 +38,7 @@ internal class Usage(private val symbols: Map<Pair<String, String>, Map<String, 
             val cell = { row: List<String>, name: String -> row.getOrNull(header.indexOf(name)).orEmpty() }
 
             return Usage(
-                rows.groupBy({ cell(it, "module") to cell(it, "parameter") }).mapValues { (_, sent) ->
+                rows.groupBy({ cell(it, "module") to cell(it, "parameter") }).mapValues { [_, sent] ->
                     sent.groupBy({ cell(it, "value") }, { cell(it, "symbol") }).mapValues { it.value.toSet() }
                 }
             )
@@ -110,7 +110,7 @@ internal class SurfaceReport(
             val now = current.associateBy { it.key }
 
             val removed =
-                (was.keys - now.keys).sortedWith(KEYS).map { (module, parameter) ->
+                (was.keys - now.keys).sortedWith(KEYS).map { [module, parameter] ->
                     Change(module, parameter, "", usage.of(module, parameter))
                 }
             val added =

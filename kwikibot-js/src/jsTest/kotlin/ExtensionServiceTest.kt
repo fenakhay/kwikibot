@@ -330,7 +330,7 @@ class ExtensionServiceTest {
         mock.canned["paraminfo"] = """{"paraminfo":{"modules":[]}}"""
         mock.canned["abuselog"] = ABUSE_LOG
 
-        val (caught, withheld) = extensions.abuseLog().take()
+        val [caught, withheld] = extensions.abuseLog().take()
 
         listOf(
             caught.id,

@@ -14,6 +14,7 @@ kotlin {
 
     compilerOptions {
         allWarningsAsErrors.set(true)
+        freeCompilerArgs.add("-Xname-based-destructuring=name-mismatch")
     }
 
     sourceSets {

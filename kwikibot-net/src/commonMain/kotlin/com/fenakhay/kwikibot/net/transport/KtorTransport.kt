@@ -132,7 +132,7 @@ public class KtorTransport(
                 response to response.bodyAsText()
             }
         }
-        val (response, body) =
+        val [response, body] =
             answered.getOrElse { failure ->
                 if (failure is CancellationException || !isConnectionFailure(failure)) throw failure
                 return if (failure.isTimeout()) {
@@ -207,7 +207,7 @@ public class KtorTransport(
         } else {
             client.submitForm(
                 url = if (origin.isEmpty()) endpoint.apiUrl else endpoint.apiUrl + "?" + origin.encode(),
-                formParameters = Parameters.build { params.forEach { (k, v) -> append(k, v) } },
+                formParameters = Parameters.build { params.forEach { [k, v] -> append(k, v) } },
             ) {
                 identifyAs(userAgent)
             }
@@ -225,7 +225,7 @@ public class KtorTransport(
     }
 
     private fun List<Pair<String, String>>.encode(): String =
-        joinToString("&") { (key, value) ->
+        joinToString("&") { [key, value] ->
             "${key.encodeURLParameter()}=${value.encodeURLParameter()}"
         }
 

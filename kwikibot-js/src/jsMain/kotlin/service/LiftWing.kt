@@ -137,7 +137,7 @@ public class LiftWing internal constructor(private val client: ClientLiftWing, p
     ): Promise<Array<LiftWingResult<EditQualityScore>>> = scope.promise {
         wiki.wiki
             .damaging(client, revisions.map(::revisionIdOf))
-            .map { (id, result) ->
+            .map { [id, result] ->
                 editQualityResult(id.value.toDouble(), result)
             }
             .toTypedArray()
@@ -153,7 +153,7 @@ public class LiftWing internal constructor(private val client: ClientLiftWing, p
     ): Promise<Array<LiftWingResult<EditQualityScore>>> = scope.promise {
         wiki.wiki
             .goodfaith(client, revisions.map(::revisionIdOf))
-            .map { (id, result) ->
+            .map { [id, result] ->
                 editQualityResult(id.value.toDouble(), result)
             }
             .toTypedArray()
@@ -170,7 +170,7 @@ public class LiftWing internal constructor(private val client: ClientLiftWing, p
     ): Promise<Array<LiftWingResult<RevertRiskScore>>> = scope.promise {
         wiki.wiki
             .revertRisk(client, revisions.map(::revisionIdOf), revertRiskModel(model))
-            .map { (id, result) ->
+            .map { [id, result] ->
                 revertRiskResult(id.value.toDouble(), result)
             }
             .toTypedArray()
@@ -183,7 +183,7 @@ public class LiftWing internal constructor(private val client: ClientLiftWing, p
     ): Promise<Array<LiftWingResult<QualityScore>>> = scope.promise {
         wiki.wiki
             .articleQuality(client, revisions.map(::revisionIdOf))
-            .map { (id, result) ->
+            .map { [id, result] ->
                 qualityResult(id.value.toDouble(), result)
             }
             .toTypedArray()
@@ -196,7 +196,7 @@ public class LiftWing internal constructor(private val client: ClientLiftWing, p
     ): Promise<Array<LiftWingResult<QualityScore>>> = scope.promise {
         wiki.wiki
             .draftQuality(client, revisions.map(::revisionIdOf))
-            .map { (id, result) ->
+            .map { [id, result] ->
                 qualityResult(id.value.toDouble(), result)
             }
             .toTypedArray()

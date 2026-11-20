@@ -161,7 +161,7 @@ class ExtensionServiceTest {
         service.extracts(listOf(page, lava)) shouldBe mapOf(page to "A volcano is a rupture. It erupts.")
         service.extracts(listOf(page), sentences = 0)
 
-        val (two, lead) = asked
+        val [two, lead] = asked
         two["explaintext"] shouldBe "1"
         two["exintro"] shouldBe "1"
         two["exlimit"] shouldBe "max"
@@ -213,7 +213,7 @@ class ExtensionServiceTest {
                     respondJson(abuseFilterParamInfo(current = true))
                 } else {
                     sent +=
-                        request.url.parameters.entries().associate { (key, values) -> key to values.single() }
+                        request.url.parameters.entries().associate { [key, values] -> key to values.single() }
                     respondJson(
                         """{"query":{"abusefilters":[
                            {"id":1,"description":"Page blanking","actions":["warn","tag"],"enabled":true,
@@ -298,7 +298,7 @@ class ExtensionServiceTest {
         val service =
             service(installed = listOf("PageTriage")) { request ->
                 val params =
-                    request.url.parameters.entries().associate { (key, values) -> key to values.single() }
+                    request.url.parameters.entries().associate { [key, values] -> key to values.single() }
                 sent += params
                 if ("offset" !in params) {
                     respondJson(

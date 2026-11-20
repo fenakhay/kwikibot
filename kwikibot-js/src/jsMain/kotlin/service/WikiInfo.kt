@@ -35,7 +35,7 @@ public external interface CallOptions {
 
 /** [params] as `action=...` parameters, as `wiki.call` documents. */
 internal fun apiParameters(params: Record<String, ApiValue>): Map<String, String> =
-    params.toMap().mapNotNull { (name, value) -> apiValue(name, value)?.let { name to it } }.toMap()
+    params.toMap().mapNotNull { [name, value] -> apiValue(name, value)?.let { name to it } }.toMap()
 
 private fun apiValue(name: String, value: Any?): String? =
     when (value) {

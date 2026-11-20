@@ -252,7 +252,7 @@ class BotRunTest {
 
     @Test
     fun `a conflicted save is tried again on the page as it is now unless told not to`() = runTest {
-        for ((retries, saved) in listOf(null to "theirs tephra", 0 to null)) {
+        for ([retries, saved] in listOf(null to "theirs tephra", 0 to null)) {
             val mock = MockWiki(mapOf("A" to "ash"))
             val wiki = mock.open(login)
             var tries = 0

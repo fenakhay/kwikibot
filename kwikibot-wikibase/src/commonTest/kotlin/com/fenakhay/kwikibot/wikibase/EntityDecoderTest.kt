@@ -264,7 +264,7 @@ class EntityDecoderTest {
     fun `best prefers a preferred statement and never returns a deprecated one`() {
         val entity = entities.values.first()
 
-        entity.statements.forEach { (property, group) ->
+        entity.statements.forEach { [property, group] ->
             val best = entity.best(property)
             if (group.any { it.rank != Rank.DEPRECATED }) {
                 best?.rank shouldNotBe Rank.DEPRECATED
@@ -448,7 +448,7 @@ class EntityDecoderTest {
             )
 
         shapes.keys.map { EntityDecoder.decodeValue(json(it)) } shouldBe
-            shapes.map { (text, type) -> DataValue.Unknown(type, json(text)) }
+            shapes.map { [text, type] -> DataValue.Unknown(type, json(text)) }
     }
 
     @Test

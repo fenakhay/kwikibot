@@ -36,7 +36,7 @@ class EntitiesTest {
                 suspend { entities.mergeItemsWithDefaults("Q1", "Q2", listOf("sitelink"), "s") } to
                     listOf("mergeItems", q1, q2, setOf("sitelink"), "s"),
             )
-        cases.forEach { (call, expected) ->
+        cases.forEach { [call, expected] ->
             calls.clear()
             val _ = runCatching { call() }
             calls.only shouldBe expected

@@ -22,6 +22,6 @@ public fun namesSecret(name: String): Boolean {
 
 /** [params], each one [namesSecret] says holds a secret replaced by [REDACTED]. */
 public fun withoutSecrets(params: Map<String, String>): Map<String, String> =
-    params.mapValues { (name, value) ->
+    params.mapValues { [name, value] ->
         if (namesSecret(name)) REDACTED else value
     }

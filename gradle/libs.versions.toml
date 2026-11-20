@@ -22,6 +22,7 @@ nodeMinimum = "22.3"
 nmcp = "1.6.2"
 kover = "0.9.11"
 ktfmt = "0.64"
+ktfmtKotlin = "2.4.10"
 spotless = "8.10.4"
 benchmark = "0.5.0"
 

@@ -21,7 +21,7 @@ private val log = KotlinLogging.logger("com.fenakhay.kwikibot.bot.CommonOptions"
  *
  * ```
  * fun main(args: Array<String>) = runBlocking {
- *     val (options, rest) = CommonOptions.parse(args)
+ *     val [options, rest] = CommonOptions.parse(args)
  *     val config = options.applyTo(BotConfig.find()!!.toWikiConfig())
  *     WikiClient(config, Credentials.fromEnvironment()).use { client ->
  *         val wiki = client.wiki(LangCode("en"), Family.WIKTIONARY)

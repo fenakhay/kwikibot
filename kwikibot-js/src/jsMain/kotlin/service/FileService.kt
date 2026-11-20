@@ -88,7 +88,7 @@ internal constructor(private val wiki: ClientWiki, private val scope: CoroutineS
         scope.promise {
             wiki
                 .fileInfoWithDefaults(files.asList(), versions)
-                .map { (ref, found) -> FileVersions(wiki.titleOf(ref), found) }
+                .map { [ref, found] -> FileVersions(wiki.titleOf(ref), found) }
                 .toTypedArray()
         }
 

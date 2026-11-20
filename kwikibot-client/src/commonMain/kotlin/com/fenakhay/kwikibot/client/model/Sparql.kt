@@ -230,7 +230,7 @@ public class SparqlClient(
 
         return names
             .withIndex()
-            .mapNotNull { (index, name) ->
+            .mapNotNull { [index, name] ->
                 val cell = cells.getOrNull(index)?.trim().orEmpty()
                 // An unbound variable is an empty cell, and reads back as absent rather than as an
                 // empty value.

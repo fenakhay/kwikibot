@@ -44,7 +44,7 @@ class PageRequestsTest {
                 createOnly = true
             }
 
-            val (update, creation) = transport.requests.filter { it.action == "edit" }
+            val [update, creation] = transport.requests.filter { it.action == "edit" }
             update.params["baserevid"] shouldBe "9001"
             update.params["nocreate"] shouldBe "1"
             update.params["createonly"].shouldBeNull()
@@ -134,7 +134,7 @@ class PageRequestsTest {
             watchlist = WatchMode.NO_CHANGE,
         )
 
-        val (plain, full) = transport.requests.filter { it.action == "undelete" }
+        val [plain, full] = transport.requests.filter { it.action == "undelete" }
         plain.params["title"] shouldBe "volcano"
         plain.params["undeletetalk"].shouldBeNull()
         plain.params["watchlist"].shouldBeNull()
@@ -173,7 +173,7 @@ class PageRequestsTest {
         service.transclusionsOf(listOf(template)) shouldBe mapOf(template to listOf(ref("volcano")))
         service.fileUsageOf(listOf(file)) shouldBe mapOf(file to listOf(ref("volcano")))
 
-        val (transclusions, usage) = transport.requests
+        val [transclusions, usage] = transport.requests
         transclusions.params["prop"] shouldBe "transcludedin"
         transclusions.params["tilimit"] shouldBe "max"
         usage.params["prop"] shouldBe "fileusage"

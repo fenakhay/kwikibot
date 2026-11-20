@@ -17,7 +17,7 @@ class SpoolTest {
 
     @Test
     fun `what was filled in is read back a line at a time whatever ends the lines`() = runTest {
-        for ((kind, spool) in kinds) {
+        for ([kind, spool] in kinds) {
             spool().use { spooled ->
                 spooled.fill(ByteReadChannel("first\nsecond\r\nthird"))
 
@@ -28,7 +28,7 @@ class SpoolTest {
 
     @Test
     fun `an empty answer reads back as no lines`() = runTest {
-        for ((_, spool) in kinds) {
+        for ([_, spool] in kinds) {
             spool().use { spooled ->
                 spooled.fill(ByteReadChannel(ByteArray(0)))
 

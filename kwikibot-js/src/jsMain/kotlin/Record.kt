@@ -58,6 +58,6 @@ internal fun instantOf(date: Date): Instant {
 /** This map as a plain object, with [convert] applied to each value. */
 internal fun <T, R> Map<String, T>.toRecord(convert: (T) -> R): Record<String, R> {
     val record: dynamic = js("({})")
-    forEach { (key, value) -> record[key] = convert(value) }
+    forEach { [key, value] -> record[key] = convert(value) }
     return record.unsafeCast<Record<String, R>>()
 }

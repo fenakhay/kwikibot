@@ -290,7 +290,7 @@ class WikitextCorpusTest {
         put(
             "cases",
             buildJsonArray {
-                cases.forEach { (name, input) ->
+                cases.forEach { [name, input] ->
                     addJsonObject {
                         put("name", name)
                         put("input", input)

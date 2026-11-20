@@ -179,7 +179,7 @@ internal object TableProjection {
 
         private fun decode(text: String): String =
             ENTITY.replace(text) { match ->
-                val (name, decimal, hex) = match.destructured
+                val [name, decimal, hex] = match.destructured
                 when {
                     decimal.isNotEmpty() -> decimal.toInt().toChar().toString()
                     hex.isNotEmpty() -> hex.toInt(16).toChar().toString()

@@ -137,7 +137,7 @@ public object ExternalSources {
         use: suspend (Sequence<String>) -> T,
     ): T {
         val form = Parameters.build {
-            parameters.forEach { (name, value) -> append(name, value) }
+            parameters.forEach { [name, value] -> append(name, value) }
             // One title per line.
             append("format", "plain")
             append("doit", "1")

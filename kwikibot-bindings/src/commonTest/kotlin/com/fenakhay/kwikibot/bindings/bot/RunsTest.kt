@@ -43,7 +43,7 @@ class RunsTest {
 
     @Test
     fun `with nothing given a run is a dry run that honours nobots as this account`() = runTest {
-        val (wiki, pages) = wiki()
+        val [wiki, pages] = wiki()
         val report =
             wiki.botRunWithDefaults(
                 transform = { page -> Edit(page.text + "!", "s") },
@@ -64,7 +64,7 @@ class RunsTest {
 
     @Test
     fun `every setting given reaches the run`() = runTest {
-        val (wiki, pages) = wiki()
+        val [wiki, pages] = wiki()
         val outcomes = mutableListOf<PageOutcome>()
         val directory = Path(SystemTemporaryDirectory, "kwikibot-bindings-${Random.nextLong().toULong()}")
         SystemFileSystem.createDirectories(directory)
@@ -99,7 +99,7 @@ class RunsTest {
 
     @Test
     fun `what is given here comes after the common flags and an exclusion policy names the bot`() = runTest {
-        val (wiki, pages) = wiki()
+        val [wiki, pages] = wiki()
         val report =
             wiki.botRunWithDefaults(
                 transform = { page -> Edit(page.text + "!", "s") },
@@ -117,7 +117,7 @@ class RunsTest {
 
     @Test
     fun `a stop page in the common flags is a stop policy`() = runTest {
-        val (wiki, pages) = wiki()
+        val [wiki, pages] = wiki()
         val report =
             wiki.botRunWithDefaults(
                 transform = { page -> Edit(page.text + "!", "s") },
@@ -131,7 +131,7 @@ class RunsTest {
 
     @Test
     fun `a plain run computes its changes ignoring nobots and saves them only when told`() = runTest {
-        val (wiki, pages) = wiki()
+        val [wiki, pages] = wiki()
         val changes = mutableListOf<RunChange>()
         val heard = mutableListOf<PageOutcome>()
         val report =
@@ -162,7 +162,7 @@ class RunsTest {
 
     @Test
     fun `a plain run stops after as many edits as it may save under the stop policy given`() = runTest {
-        val (wiki, pages) = wiki()
+        val [wiki, pages] = wiki()
         val report =
             wiki.runWithDefaults(
                 listOf("A", "C"),

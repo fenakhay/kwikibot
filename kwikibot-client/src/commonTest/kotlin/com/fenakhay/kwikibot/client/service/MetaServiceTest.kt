@@ -133,7 +133,7 @@ class MetaServiceTest {
             reason = "mistagged",
         )
 
-        val (adding, removing) = bodies
+        val [adding, removing] = bodies
         adding shouldContain "action=tag"
         adding shouldContain "add=bot+trial"
         adding shouldContain "revid=1%7C2"

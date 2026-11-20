@@ -230,7 +230,7 @@ class ListServiceTest {
                 Triple("allredirects", "ar", lists::allRedirectTargets),
                 Triple("alltransclusions", "at", lists::allTransclusionTargets),
             )
-        for ((module, prefix, walk) in walks) {
+        for ([module, prefix, walk] in walks) {
             list(module, "Etna")
 
             walk(

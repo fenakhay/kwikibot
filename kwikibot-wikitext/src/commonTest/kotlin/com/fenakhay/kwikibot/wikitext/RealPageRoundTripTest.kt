@@ -38,7 +38,7 @@ class RealPageRoundTripTest {
             val at =
                 text
                     .zip(output)
-                    .indexOfFirst { (a, b) -> a != b }
+                    .indexOfFirst { [a, b] -> a != b }
                     .let { if (it == -1) minOf(text.length, output.length) else it }
             "  $where — differs at character $at of ${text.length}\n" +
                 "      in:  ${text.around(at)}\n" +

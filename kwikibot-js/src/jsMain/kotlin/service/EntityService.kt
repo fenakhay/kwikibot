@@ -72,7 +72,7 @@ internal constructor(private val wiki: ClientWiki, private val scope: CoroutineS
         entities
             .entities(ids.map(::EntityId))
             .entries
-            .associate { (id, entity) -> id.value to entity }
+            .associate { [id, entity] -> id.value to entity }
             .toRecord(::Entity)
     }
 
@@ -83,7 +83,7 @@ internal constructor(private val wiki: ClientWiki, private val scope: CoroutineS
     public fun forPages(site: String, titles: Array<String>): Promise<Array<EntityOfPage>> = scope.promise {
         entities
             .forPages(site, titles.toList())
-            .map { (title, entity) -> EntityOfPage(title, Entity(entity)) }
+            .map { [title, entity] -> EntityOfPage(title, Entity(entity)) }
             .toTypedArray()
     }
 
@@ -211,8 +211,8 @@ private fun entityKindOf(name: String): EntityId.Kind = enumArgument("kind", nam
 private fun EntityEdit.apply(options: EntityEditOptions) {
     options.labels?.let { labels = it.toMap() }
     options.descriptions?.let { descriptions = it.toMap() }
-    options.aliases?.let { aliases = it.toMap().mapValues { (_, values) -> values.toList() } }
-    options.siteLinks?.let { siteLinks = it.toMap().mapValues { (_, link) -> link.parsed() } }
+    options.aliases?.let { aliases = it.toMap().mapValues { [_, values] -> values.toList() } }
+    options.siteLinks?.let { siteLinks = it.toMap().mapValues { [_, link] -> link.parsed() } }
     options.statements?.let { statements = statementsOf(it) }
     options.summary?.let { summary = it }
     options.bot?.let { bot = it }

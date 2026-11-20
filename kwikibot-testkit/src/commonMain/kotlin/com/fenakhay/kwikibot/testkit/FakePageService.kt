@@ -196,7 +196,7 @@ public class FakePageService(
     private inline fun <T> change(transition: (Pages) -> Pair<Pages, T>): T {
         while (true) {
             val before = state.load()
-            val (after, result) = transition(before)
+            val [after, result] = transition(before)
             if (after === before || state.compareAndSet(before, after)) return result
         }
     }
@@ -363,7 +363,7 @@ public class FakePageService(
         namespaces: Set<Namespace>,
     ): Map<PageRef, List<PageRef>> {
         val redirects =
-            state.load().texts.mapNotNull { (key, text) ->
+            state.load().texts.mapNotNull { [key, text] ->
                 val match = REDIRECT.find(text) ?: return@mapNotNull null
                 val target = match.groupValues[1].trim()
                 val from = PageRef(wiki, Title.Local(Namespace(key.namespace), key.text))
@@ -372,7 +372,7 @@ public class FakePageService(
         return refs
             .associateWith { ref ->
                 redirects
-                    .filter { (target, from) ->
+                    .filter { [target, from] ->
                         target == key(ref) && (namespaces.isEmpty() || from.title.namespace in namespaces)
                     }
                     .map { it.second }

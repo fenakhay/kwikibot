@@ -376,7 +376,7 @@ class ListServiceTest {
                 .toList()
 
             templates.single() shouldBe ref("col", Namespace.TEMPLATE)
-            val (redirects, transclusions, narrowed) = asked
+            val [redirects, transclusions, narrowed] = asked
             redirects["list"] shouldBe "allredirects"
             redirects["arnamespace"] shouldBe "0"
             redirects["arunique"] shouldBe "1"
@@ -403,7 +403,7 @@ class ListServiceTest {
             lists.prefixSearch("volc").toList()
             lists.allCategories().toList()
 
-            val (search, categories) = asked
+            val [search, categories] = asked
             search["psnamespace"] shouldBe "0"
             categories["list"] shouldBe "allcategories"
             listOf("acfrom", "acto", "acprefix", "acmin", "acmax").forEach {

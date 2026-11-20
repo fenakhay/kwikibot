@@ -178,11 +178,11 @@ internal class ApiExtensionService(
                                 .strings()
                                 .mapNotNull { it.toIntOrNull() }
                                 .takeIf { it.size >= 2 }
-                                ?.let { (start, end) -> start..end },
+                                ?.let { [start, end] -> start..end },
                         details =
                             entry
                                 .obj("params")
-                                ?.mapValues { (_, value) -> value.toString().trim('"') }
+                                ?.mapValues { [_, value] -> value.toString().trim('"') }
                                 .orEmpty(),
                     )
                 }
@@ -283,7 +283,7 @@ internal class ApiExtensionService(
                         buildMap {
                             put("action", "review")
                             put("revid", revision.value.toString())
-                            flags.forEach { (name, value) -> put("flag_$name", value.toString()) }
+                            flags.forEach { [name, value] -> put("flag_$name", value.toString()) }
                             if (comment.isNotEmpty()) put("comment", comment)
                             put("token", token)
                         },

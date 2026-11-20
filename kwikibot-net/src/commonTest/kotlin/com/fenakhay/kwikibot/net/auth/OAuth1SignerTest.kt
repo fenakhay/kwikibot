@@ -30,7 +30,7 @@ class OAuth1SignerTest {
     /** The parameters of an `Authorization: OAuth` header, decoded. */
     private fun parameters(header: String): Map<String, String> =
         header.removePrefix("OAuth ").split(", ").associate { pair ->
-            val (name, quoted) = pair.split("=", limit = 2)
+            val [name, quoted] = pair.split("=", limit = 2)
             name to quoted.removeSurrounding("\"").decodeURLQueryComponent()
         }
 
@@ -92,7 +92,7 @@ class OAuth1SignerTest {
         val signed = parameters(header)
         val oauth = signed.filterKeys { it != "oauth_signature" }.toList()
         val query =
-            url.parameters.entries().flatMap { (name, values) ->
+            url.parameters.entries().flatMap { [name, values] ->
                 values.ifEmpty { listOf("") }.map { name to it }
             }
         signatureBaseString(

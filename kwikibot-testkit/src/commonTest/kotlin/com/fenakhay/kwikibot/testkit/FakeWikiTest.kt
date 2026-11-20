@@ -59,7 +59,7 @@ class FakeWikiTest {
                 "meta" to { wiki.meta },
             )
 
-        for ((name, read) in services) {
+        for ([name, read] in services) {
             assertFailsWith<NotImplementedError> { read() }.message.orEmpty() shouldContain name
         }
     }

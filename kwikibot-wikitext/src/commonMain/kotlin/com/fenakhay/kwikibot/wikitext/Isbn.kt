@@ -74,7 +74,7 @@ private constructor(
         private fun isValid10(digits: String): Boolean {
             // Weighted 10..1, with X standing for ten in the last place only.
             val sum =
-                digits.withIndex().sumOf { (index, character) ->
+                digits.withIndex().sumOf { [index, character] ->
                     val value =
                         when {
                             character.isDigit() -> character - '0'
@@ -94,7 +94,7 @@ private constructor(
         /** The check digit for the first twelve digits of a thirteen-digit ISBN. */
         private fun checkDigit13(body: String): Char {
             val sum =
-                body.withIndex().sumOf { (index, character) ->
+                body.withIndex().sumOf { [index, character] ->
                     (character - '0') * if (index % 2 == 0) 1 else WEIGHT_ODD
                 }
             return '0' + (MODULUS_13 - sum % MODULUS_13) % MODULUS_13

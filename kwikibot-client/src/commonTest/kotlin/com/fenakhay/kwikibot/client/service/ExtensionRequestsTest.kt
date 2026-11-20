@@ -86,7 +86,7 @@ class ExtensionRequestsTest {
         service.lintErrors(category = "obsolete-tag", limit = 1).toList().map { it.id } shouldBe listOf(1L)
         service.lintErrors(limit = MORE_THAN_A_BATCH).toList().size shouldBe 2
 
-        val (few, many) = transport.requests
+        val [few, many] = transport.requests
         few.params["lntcategories"] shouldBe "obsolete-tag"
         few.params["lntlimit"] shouldBe "1"
         many.params["lntlimit"] shouldBe "max"
@@ -122,7 +122,7 @@ class ExtensionRequestsTest {
                 listOf(Notification(0, "", title = null, agent = null, timestamp = null, isRead = false))
             service.notifications()
 
-            val (unread, every) = transport.requests
+            val [unread, every] = transport.requests
             unread.params["notfilter"] shouldBe "!read"
             unread.params["notlimit"] shouldBe "5"
             unread.params["notprop"] shouldBe "list"
@@ -202,7 +202,7 @@ class ExtensionRequestsTest {
         } shouldBe listOf(1L)
         service.abuseFilters(limit = MORE_THAN_A_BATCH).toList().size shouldBe 2
 
-        val (few, many) = transport.requests.filter { it.action == "query" }
+        val [few, many] = transport.requests.filter { it.action == "query" }
         few.params["abfdir"] shouldBe "older"
         few.params["abflimit"] shouldBe "1"
         few.params["abfshow"].shouldBeNull()
@@ -252,7 +252,7 @@ class ExtensionRequestsTest {
             .toList()
         service.newPages().toList()
 
-        val (reviewed, unreviewed) = transport.requests
+        val [reviewed, unreviewed] = transport.requests
         reviewed.params["namespace"] shouldBe "2"
         reviewed.params["showreviewed"] shouldBe "1"
         reviewed.params["showunreviewed"].shouldBeNull()

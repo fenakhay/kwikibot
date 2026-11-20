@@ -163,7 +163,7 @@ class LogServiceTest {
         val protect = logs.events().take().single().details
 
         listOf(protect.kind, protect.description) shouldBe listOf("protect", "[edit=sysop]")
-        val (edit, moved) = protect.protections?.toList() ?: error("no protections")
+        val [edit, moved] = protect.protections?.toList() ?: error("no protections")
         listOf(edit.action, edit.level, edit.expiry, edit.cascading) shouldBe
             listOf("edit", "sysop", null, false)
         edit.isActiveAt(end) shouldBe true
@@ -252,7 +252,7 @@ class LogServiceTest {
                 "user":"Bob","timestamp":"2026-08-31T21:43:27Z","comment":"moved","patrolled":true,
                 "logparams":{"target_ns":0,"target_title":"Ash"}}]}}"""
 
-        val (edit, log) = logs.recentChanges().take()
+        val [edit, log] = logs.recentChanges().take()
 
         listOf(edit.id, edit.type, edit.page, edit.pageId, edit.user, edit.comment) shouldBe
             listOf(1.0, "edit", "Volcano", 4.0, "Alice", "ash")

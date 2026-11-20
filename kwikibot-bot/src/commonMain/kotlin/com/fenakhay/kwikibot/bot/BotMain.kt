@@ -91,7 +91,7 @@ internal suspend fun startBot(
     block: suspend BotStart.() -> Int,
 ): Int =
     try {
-        val (options, arguments) = commonOptions(args)
+        val [options, arguments] = commonOptions(args)
         // A bot that saves always runs logged in.
         val mayBeAnonymous = anonymous && !options.save
         val config = configuration(environment)

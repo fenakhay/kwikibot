@@ -123,7 +123,7 @@ class MediaWikiAgreementTest {
     @Test
     fun `the table view reads each table as MediaWiki rendered it`() {
         check("tables") { case ->
-            val (view, page) =
+            val [view, page] =
                 TableProjection.outlines(case.input, case.mediawiki["html"]!!.jsonPrimitive.content)
             if (view == page) null else "found  $view\n      MediaWiki had $page"
         }
@@ -266,7 +266,7 @@ class MediaWikiAgreementTest {
                     children.addLast(mutableListOf())
                 }
                 EventType.END_ELEMENT -> {
-                    val (name, attributes) = names.removeLast()
+                    val [name, attributes] = names.removeLast()
                     val element = XmlElement(name, attributes, children.removeLast())
                     if (children.isEmpty()) root = element else children.last() += element
                 }

@@ -175,7 +175,7 @@ class FileAnswersTest {
         service.upload(tempFile(ByteArray(4)), file)
         service.publishStashed("STASHED", file, text = "== Licensing ==")
 
-        val (chosen, plain, published) = bodies
+        val [chosen, plain, published] = bodies
         chosen shouldContain "name=\"text\""
         chosen shouldContain "name=\"ignorewarnings\""
         plain shouldNotContain "name=\"text\""

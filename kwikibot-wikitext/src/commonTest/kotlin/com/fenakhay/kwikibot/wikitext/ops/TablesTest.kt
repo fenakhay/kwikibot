@@ -375,7 +375,7 @@ class TablesTest {
 
         val _ = page.tables()
 
-        page.nodes.zip(nodes).all { (a, b) -> a === b } shouldBe true
+        page.nodes.zip(nodes).all { [a, b] -> a === b } shouldBe true
     }
 
     @Test

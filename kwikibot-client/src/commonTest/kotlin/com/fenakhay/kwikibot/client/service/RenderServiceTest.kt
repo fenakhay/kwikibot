@@ -207,7 +207,7 @@ class RenderServiceTest {
 
             html shouldBe "<p>lava</p>"
             draft.links.single().page shouldBe ref("lava")
-            val (rendered, resolved) = asked
+            val [rendered, resolved] = asked
             rendered["page"] shouldBe "volcano"
             rendered["prop"] shouldBe "text"
             resolved["text"] shouldBe "[[lava]]"

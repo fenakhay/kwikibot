@@ -156,7 +156,7 @@ class FleetTest {
     fun `two bots on one account share one login and a second account has its own`() = runTest {
         val seen = mutableListOf<String>()
         val record: suspend (RunContext) -> Unit = { seen += it.wiki.id.dbName }
-        val (fleet, scope) =
+        val [fleet, scope] =
             fleet(
                 SimpleBot("a", work = record),
                 SimpleBot("b", work = record),
@@ -175,7 +175,7 @@ class FleetTest {
     @Test
     fun `a failure stays in its run and its lane takes the next`() = runTest {
         var attempts = 0
-        val (fleet, scope) =
+        val [fleet, scope] =
             fleet(
                 SimpleBot("flaky", work = { if (attempts++ == 0) error("it broke") }),
                 SimpleBot("fine"),
@@ -202,7 +202,7 @@ class FleetTest {
     fun `runs of one bot take turns while another bot goes on`() = runTest {
         val release = CompletableDeferred<Unit>()
         val order = mutableListOf<String>()
-        val (fleet, scope) =
+        val [fleet, scope] =
             fleet(
                 SimpleBot(
                     "slow",
@@ -231,7 +231,7 @@ class FleetTest {
 
     @Test
     fun `a run can be cancelled in its lane or while it works and an ended one cannot`() = runTest {
-        val (fleet, scope) = fleet(SimpleBot("waiter", work = { awaitCancellation() }))
+        val [fleet, scope] = fleet(SimpleBot("waiter", work = { awaitCancellation() }))
 
         val working = fleet.start("waiter")
         val waiting = fleet.start("waiter")
@@ -251,7 +251,7 @@ class FleetTest {
     fun `a question parks one lane and no is an answer rather than a fault`() = runTest {
         val gate = CompletableDeferred<Boolean>()
         var other = false
-        val (fleet, scope) =
+        val [fleet, scope] =
             fleet(
                 SimpleBot(
                     "asker",
@@ -286,7 +286,7 @@ class FleetTest {
     @Test
     fun `what a run says and counts reaches the output the events and the view`() = runTest {
         val lines = mutableListOf<String>()
-        val (fleet, scope) =
+        val [fleet, scope] =
             fleet(
                 SimpleBot(
                     "talker",
@@ -324,7 +324,7 @@ class FleetTest {
     fun `outcomes count pages and two bots with one id or an unknown bot are refused`() = runTest {
         val pages = FakePageService("a" to "text")
         val wiki = FakeWiki(pages)
-        val (fleet, scope) =
+        val [fleet, scope] =
             fleet(
                 SimpleBot(
                     "saver",
@@ -364,7 +364,7 @@ class FleetTest {
                 }
             val hold = CompletableDeferred<Unit>()
             var fired = 0
-            val (fleet, scope) =
+            val [fleet, scope] =
                 fleet(
                     SimpleBot(
                         "timed",
@@ -661,7 +661,7 @@ class FleetTest {
     fun `a stop page that fails while a run is asked is a reason to stop and cancelling passes through`() =
         runTest {
             var asked = 0
-            val (fleet, scope) =
+            val [fleet, scope] =
                 fleet(
                     SimpleBot(
                         "checker",

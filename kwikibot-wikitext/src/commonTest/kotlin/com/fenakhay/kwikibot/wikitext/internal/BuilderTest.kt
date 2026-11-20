@@ -58,9 +58,9 @@ class BuilderTest {
                     ) to listOf(Token.SelfClosingTagEnd())),
             )
 
-        for ((written, tokens) in streams) {
-            val (open, close) = written
-            val (opening, closing) = tokens
+        for ([written, tokens] in streams) {
+            val [open, close] = written
+            val [opening, closing] = tokens
             val stream =
                 List(DEPTH) { opening }.flatten() + Token.Text("x") + List(DEPTH) { closing }.flatten()
 
@@ -113,7 +113,7 @@ class BuilderTest {
                 ) to "expected ClosingTagEnd",
             )
 
-        for ((stream, reason) in malformed) {
+        for ([stream, reason] in malformed) {
             assertFailsWith<IllegalStateException> { Builder(stream).build() }.message.orEmpty() shouldContain
                 reason
         }

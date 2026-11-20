@@ -45,7 +45,7 @@ class PageAnswersTest {
         service.move(volcano, lava)
         service.move(volcano, lava, leaveRedirect = false, moveTalk = false, moveSubpages = true)
 
-        val (plain, chosen) = transport.requests.filter { it.action == "move" }
+        val [plain, chosen] = transport.requests.filter { it.action == "move" }
         plain.params["movetalk"] shouldBe "1"
         plain.params["noredirect"].shouldBeNull()
         plain.params["movesubpages"].shouldBeNull()
@@ -81,7 +81,7 @@ class PageAnswersTest {
         pages(transport).mergeHistory(volcano, lava, upTo = upTo)
         pages(transport).mergeHistory(volcano, lava)
 
-        val (bounded, whole) = transport.requests.filter { it.action == "mergehistory" }
+        val [bounded, whole] = transport.requests.filter { it.action == "mergehistory" }
         bounded.params["timestamp"] shouldBe MwTimestamp.format(upTo)
         whole.params["timestamp"].shouldBeNull()
     }
@@ -95,7 +95,7 @@ class PageAnswersTest {
             EditOutcome.Saved(volcano, RevisionId(10), RevisionId(9))
         service.rollback(volcano, user = "Vandal")
 
-        val (chosen, plain) = transport.requests.filter { it.action == "rollback" }
+        val [chosen, plain] = transport.requests.filter { it.action == "rollback" }
         chosen.params["summary"] shouldBe "revert"
         chosen.params["markbot"].shouldBeNull()
         plain.params["summary"].shouldBeNull()
@@ -153,7 +153,7 @@ class PageAnswersTest {
         service.purge(listOf(volcano), forceLinkUpdate = true)
         service.purge(listOf(volcano))
 
-        val (forced, plain) = transport.requests
+        val [forced, plain] = transport.requests
         forced.params["forcelinkupdate"] shouldBe "1"
         plain.params["forcelinkupdate"].shouldBeNull()
     }
@@ -178,7 +178,7 @@ class PageAnswersTest {
         pages(transport).redirectsTo(listOf(volcano), setOf(Namespace.MAIN, Namespace.TEMPLATE))
         pages(transport).redirectsTo(listOf(volcano))
 
-        val (limited, every) = transport.requests
+        val [limited, every] = transport.requests
         limited.params["rdnamespace"] shouldBe "0|10"
         every.params["rdnamespace"].shouldBeNull()
     }

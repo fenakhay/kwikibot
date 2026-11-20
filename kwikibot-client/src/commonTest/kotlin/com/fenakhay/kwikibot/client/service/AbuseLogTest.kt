@@ -53,7 +53,7 @@ class AbuseLogTest {
                     respondJson(abuseLogParamInfo(central = false))
                 } else {
                     sent +=
-                        request.url.parameters.entries().associate { (key, values) -> key to values.single() }
+                        request.url.parameters.entries().associate { [key, values] -> key to values.single() }
                     respondJson(ANSWER)
                 }
             }
@@ -97,7 +97,7 @@ class AbuseLogTest {
 
         val entries = service.abuseLog(properties = AbuseLogProperty.entries.toSet()).toList()
 
-        val (caught, withheld) = entries
+        val [caught, withheld] = entries
         caught.id shouldBe 41
         caught.filterId shouldBe "3"
         caught.filter shouldBe "Page blanking"
@@ -129,7 +129,7 @@ class AbuseLogTest {
                     respondJson("""{"paraminfo":{"modules":[]}}""")
                 } else {
                     sent +=
-                        request.url.parameters.entries().associate { (key, values) -> key to values.single() }
+                        request.url.parameters.entries().associate { [key, values] -> key to values.single() }
                     respondJson("""{"query":{"abuselog":[{"id":7}]}}""")
                 }
             }
@@ -177,7 +177,7 @@ class AbuseLogTest {
                     respondJson("""{"paraminfo":{"modules":[]}}""")
                 } else {
                     val params =
-                        request.url.parameters.entries().associate { (key, values) -> key to values.single() }
+                        request.url.parameters.entries().associate { [key, values] -> key to values.single() }
                     sent += params
                     if ("continue" !in params) {
                         respondJson(

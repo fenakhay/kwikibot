@@ -103,7 +103,7 @@ class TestkitTest {
                 case("permission-denied", "detail", "no") { it.detail },
             )
 
-        cases.forEach { (refusal, value, read) ->
+        cases.forEach { [refusal, value, read] ->
             val pages = service("refuse" to { title: String -> if (title == "Volcano") refusal else null })
             val wiki = createFakeWiki(options(pages))
             val result = wiki.edit("Volcano", "new", "why").await()

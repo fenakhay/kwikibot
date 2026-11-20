@@ -73,7 +73,7 @@ public data class ApiRequest(
                 params =
                     buildMap {
                         put(ACTION, action)
-                        for ((key, value) in params) {
+                        for ([key, value] in params) {
                             if (value != null) put(key, value)
                         }
                     },

@@ -94,7 +94,7 @@ public object DerivedTerms {
         lang: String,
         terms: List<String>,
     ): TransformResult {
-        val (language, pos) = located.language to located.pos
+        val [language, pos] = located.language to located.pos
 
         val wanted = wantedTerms(language, title, terms)
         val derived =
@@ -250,7 +250,7 @@ public object DerivedTerms {
             } else {
                 // Appending: the page furniture at the end — categories, topic templates, a rule —
                 // has to stay below the new section rather than above it.
-                val (stripped, furniture) = takeTrailingFurniture(pos)
+                val [stripped, furniture] = takeTrailingFurniture(pos)
                 // A blank line goes below the list whenever something follows it: the furniture
                 // that just moved past it, or the next section. Furniture that already begins with
                 // a newline supplies its own, and at the very end of a page a blank line would only
@@ -284,11 +284,11 @@ public object DerivedTerms {
      */
     private fun takeTrailingFurniture(section: Section): Pair<Section, List<Node>> {
         if (section.subsections.isEmpty()) {
-            val (content, furniture) = EntryLayout.splitTrailingFurniture(section.nodes)
+            val [content, furniture] = EntryLayout.splitTrailingFurniture(section.nodes)
             return section.copy(nodes = content) to furniture
         }
 
-        val (last, furniture) = takeTrailingFurniture(section.subsections.last())
+        val [last, furniture] = takeTrailingFurniture(section.subsections.last())
         return section.copy(subsections = section.subsections.dropLast(1) + last) to furniture
     }
 
@@ -323,7 +323,7 @@ public object DerivedTerms {
             .groupingBy { it.title.orEmpty() }
             .eachCount()
             .toSortedMap()
-            .map { (name, count) -> if (count == 1) name else "$name x$count" }
+            .map { [name, count] -> if (count == 1) name else "$name x$count" }
             .joinToString(",")
 
     private data class Update(val section: Section, val rules: Set<TransformResult.Rule>)

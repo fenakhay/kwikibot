@@ -251,7 +251,7 @@ public object EntityDecoder {
 
     private fun JsonObject.languageValues(key: String): Map<String, LanguageValue> {
         val values = obj(key) ?: return emptyMap()
-        return values.mapValues { (language, entry) ->
+        return values.mapValues { [language, entry] ->
             LanguageValue(language, entry.jsonObject.string("value").orEmpty())
         }
     }
@@ -265,7 +265,7 @@ public object EntityDecoder {
 
     private fun JsonObject.siteLinks(): Map<String, SiteLink> {
         val links = obj("sitelinks") ?: return emptyMap()
-        return links.mapValues { (site, link) ->
+        return links.mapValues { [site, link] ->
             val entry = link.jsonObject
             SiteLink(
                 site = entry.string("site") ?: site,
