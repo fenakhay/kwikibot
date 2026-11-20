@@ -37,8 +37,11 @@ abstract interface com.fenakhay.kwikibot.net.transport/MediaWikiTransport { // c
 }
 
 abstract interface com.fenakhay.kwikibot.net.transport/TransportListener { // com.fenakhay.kwikibot.net.transport/TransportListener|null[0]
+    open fun onCacheHit(com.fenakhay.kwikibot.net.transport/ApiRequest) // com.fenakhay.kwikibot.net.transport/TransportListener.onCacheHit|onCacheHit(com.fenakhay.kwikibot.net.transport.ApiRequest){}[0]
+    open fun onFailure(com.fenakhay.kwikibot.net.transport/ApiRequest, com.fenakhay.kwikibot.model/WikiError) // com.fenakhay.kwikibot.net.transport/TransportListener.onFailure|onFailure(com.fenakhay.kwikibot.net.transport.ApiRequest;com.fenakhay.kwikibot.model.WikiError){}[0]
     open fun onPenalty(kotlin.time/Duration) // com.fenakhay.kwikibot.net.transport/TransportListener.onPenalty|onPenalty(kotlin.time.Duration){}[0]
     open fun onRelogin(com.fenakhay.kwikibot.net.auth/Identity) // com.fenakhay.kwikibot.net.transport/TransportListener.onRelogin|onRelogin(com.fenakhay.kwikibot.net.auth.Identity){}[0]
+    open fun onRequestFinished(com.fenakhay.kwikibot.net.transport/ApiRequest, kotlin.time/Duration) // com.fenakhay.kwikibot.net.transport/TransportListener.onRequestFinished|onRequestFinished(com.fenakhay.kwikibot.net.transport.ApiRequest;kotlin.time.Duration){}[0]
     open fun onResponse(com.fenakhay.kwikibot.net.transport/ApiRequest, kotlinx.serialization.json/JsonObject) // com.fenakhay.kwikibot.net.transport/TransportListener.onResponse|onResponse(com.fenakhay.kwikibot.net.transport.ApiRequest;kotlinx.serialization.json.JsonObject){}[0]
     open fun onRetry(com.fenakhay.kwikibot.net.transport/ApiRequest, kotlin/Int, kotlin.time/Duration, kotlin/String) // com.fenakhay.kwikibot.net.transport/TransportListener.onRetry|onRetry(com.fenakhay.kwikibot.net.transport.ApiRequest;kotlin.Int;kotlin.time.Duration;kotlin.String){}[0]
 
@@ -132,6 +135,92 @@ sealed interface com.fenakhay.kwikibot.net.auth/Credentials { // com.fenakhay.kw
     }
 }
 
+sealed interface com.fenakhay.kwikibot.net.metrics/MetricSample { // com.fenakhay.kwikibot.net.metrics/MetricSample|null[0]
+    abstract val labels // com.fenakhay.kwikibot.net.metrics/MetricSample.labels|{}labels[0]
+        abstract fun <get-labels>(): kotlin.collections/Map<kotlin/String, kotlin/String> // com.fenakhay.kwikibot.net.metrics/MetricSample.labels.<get-labels>|<get-labels>(){}[0]
+    abstract val name // com.fenakhay.kwikibot.net.metrics/MetricSample.name|{}name[0]
+        abstract fun <get-name>(): kotlin/String // com.fenakhay.kwikibot.net.metrics/MetricSample.name.<get-name>|<get-name>(){}[0]
+
+    final class Counter : com.fenakhay.kwikibot.net.metrics/MetricSample { // com.fenakhay.kwikibot.net.metrics/MetricSample.Counter|null[0]
+        constructor <init>(kotlin/String, kotlin.collections/Map<kotlin/String, kotlin/String>, kotlin/Double) // com.fenakhay.kwikibot.net.metrics/MetricSample.Counter.<init>|<init>(kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.Double){}[0]
+
+        final val labels // com.fenakhay.kwikibot.net.metrics/MetricSample.Counter.labels|{}labels[0]
+            final fun <get-labels>(): kotlin.collections/Map<kotlin/String, kotlin/String> // com.fenakhay.kwikibot.net.metrics/MetricSample.Counter.labels.<get-labels>|<get-labels>(){}[0]
+        final val name // com.fenakhay.kwikibot.net.metrics/MetricSample.Counter.name|{}name[0]
+            final fun <get-name>(): kotlin/String // com.fenakhay.kwikibot.net.metrics/MetricSample.Counter.name.<get-name>|<get-name>(){}[0]
+        final val value // com.fenakhay.kwikibot.net.metrics/MetricSample.Counter.value|{}value[0]
+            final fun <get-value>(): kotlin/Double // com.fenakhay.kwikibot.net.metrics/MetricSample.Counter.value.<get-value>|<get-value>(){}[0]
+
+        final fun component1(): kotlin/String // com.fenakhay.kwikibot.net.metrics/MetricSample.Counter.component1|component1(){}[0]
+        final fun component2(): kotlin.collections/Map<kotlin/String, kotlin/String> // com.fenakhay.kwikibot.net.metrics/MetricSample.Counter.component2|component2(){}[0]
+        final fun component3(): kotlin/Double // com.fenakhay.kwikibot.net.metrics/MetricSample.Counter.component3|component3(){}[0]
+        final fun copy(kotlin/String = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ..., kotlin/Double = ...): com.fenakhay.kwikibot.net.metrics/MetricSample.Counter // com.fenakhay.kwikibot.net.metrics/MetricSample.Counter.copy|copy(kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.Double){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.fenakhay.kwikibot.net.metrics/MetricSample.Counter.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.fenakhay.kwikibot.net.metrics/MetricSample.Counter.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.fenakhay.kwikibot.net.metrics/MetricSample.Counter.toString|toString(){}[0]
+    }
+
+    final class Gauge : com.fenakhay.kwikibot.net.metrics/MetricSample { // com.fenakhay.kwikibot.net.metrics/MetricSample.Gauge|null[0]
+        constructor <init>(kotlin/String, kotlin.collections/Map<kotlin/String, kotlin/String>, kotlin/Double) // com.fenakhay.kwikibot.net.metrics/MetricSample.Gauge.<init>|<init>(kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.Double){}[0]
+
+        final val labels // com.fenakhay.kwikibot.net.metrics/MetricSample.Gauge.labels|{}labels[0]
+            final fun <get-labels>(): kotlin.collections/Map<kotlin/String, kotlin/String> // com.fenakhay.kwikibot.net.metrics/MetricSample.Gauge.labels.<get-labels>|<get-labels>(){}[0]
+        final val name // com.fenakhay.kwikibot.net.metrics/MetricSample.Gauge.name|{}name[0]
+            final fun <get-name>(): kotlin/String // com.fenakhay.kwikibot.net.metrics/MetricSample.Gauge.name.<get-name>|<get-name>(){}[0]
+        final val value // com.fenakhay.kwikibot.net.metrics/MetricSample.Gauge.value|{}value[0]
+            final fun <get-value>(): kotlin/Double // com.fenakhay.kwikibot.net.metrics/MetricSample.Gauge.value.<get-value>|<get-value>(){}[0]
+
+        final fun component1(): kotlin/String // com.fenakhay.kwikibot.net.metrics/MetricSample.Gauge.component1|component1(){}[0]
+        final fun component2(): kotlin.collections/Map<kotlin/String, kotlin/String> // com.fenakhay.kwikibot.net.metrics/MetricSample.Gauge.component2|component2(){}[0]
+        final fun component3(): kotlin/Double // com.fenakhay.kwikibot.net.metrics/MetricSample.Gauge.component3|component3(){}[0]
+        final fun copy(kotlin/String = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ..., kotlin/Double = ...): com.fenakhay.kwikibot.net.metrics/MetricSample.Gauge // com.fenakhay.kwikibot.net.metrics/MetricSample.Gauge.copy|copy(kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.Double){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.fenakhay.kwikibot.net.metrics/MetricSample.Gauge.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.fenakhay.kwikibot.net.metrics/MetricSample.Gauge.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.fenakhay.kwikibot.net.metrics/MetricSample.Gauge.toString|toString(){}[0]
+    }
+
+    final class Histogram : com.fenakhay.kwikibot.net.metrics/MetricSample { // com.fenakhay.kwikibot.net.metrics/MetricSample.Histogram|null[0]
+        constructor <init>(kotlin/String, kotlin.collections/Map<kotlin/String, kotlin/String>, kotlin/Long, kotlin/Double, kotlin.collections/List<com.fenakhay.kwikibot.net.metrics/MetricSample.Histogram.Bucket>) // com.fenakhay.kwikibot.net.metrics/MetricSample.Histogram.<init>|<init>(kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.Long;kotlin.Double;kotlin.collections.List<com.fenakhay.kwikibot.net.metrics.MetricSample.Histogram.Bucket>){}[0]
+
+        final val buckets // com.fenakhay.kwikibot.net.metrics/MetricSample.Histogram.buckets|{}buckets[0]
+            final fun <get-buckets>(): kotlin.collections/List<com.fenakhay.kwikibot.net.metrics/MetricSample.Histogram.Bucket> // com.fenakhay.kwikibot.net.metrics/MetricSample.Histogram.buckets.<get-buckets>|<get-buckets>(){}[0]
+        final val count // com.fenakhay.kwikibot.net.metrics/MetricSample.Histogram.count|{}count[0]
+            final fun <get-count>(): kotlin/Long // com.fenakhay.kwikibot.net.metrics/MetricSample.Histogram.count.<get-count>|<get-count>(){}[0]
+        final val labels // com.fenakhay.kwikibot.net.metrics/MetricSample.Histogram.labels|{}labels[0]
+            final fun <get-labels>(): kotlin.collections/Map<kotlin/String, kotlin/String> // com.fenakhay.kwikibot.net.metrics/MetricSample.Histogram.labels.<get-labels>|<get-labels>(){}[0]
+        final val name // com.fenakhay.kwikibot.net.metrics/MetricSample.Histogram.name|{}name[0]
+            final fun <get-name>(): kotlin/String // com.fenakhay.kwikibot.net.metrics/MetricSample.Histogram.name.<get-name>|<get-name>(){}[0]
+        final val sum // com.fenakhay.kwikibot.net.metrics/MetricSample.Histogram.sum|{}sum[0]
+            final fun <get-sum>(): kotlin/Double // com.fenakhay.kwikibot.net.metrics/MetricSample.Histogram.sum.<get-sum>|<get-sum>(){}[0]
+
+        final fun component1(): kotlin/String // com.fenakhay.kwikibot.net.metrics/MetricSample.Histogram.component1|component1(){}[0]
+        final fun component2(): kotlin.collections/Map<kotlin/String, kotlin/String> // com.fenakhay.kwikibot.net.metrics/MetricSample.Histogram.component2|component2(){}[0]
+        final fun component3(): kotlin/Long // com.fenakhay.kwikibot.net.metrics/MetricSample.Histogram.component3|component3(){}[0]
+        final fun component4(): kotlin/Double // com.fenakhay.kwikibot.net.metrics/MetricSample.Histogram.component4|component4(){}[0]
+        final fun component5(): kotlin.collections/List<com.fenakhay.kwikibot.net.metrics/MetricSample.Histogram.Bucket> // com.fenakhay.kwikibot.net.metrics/MetricSample.Histogram.component5|component5(){}[0]
+        final fun copy(kotlin/String = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ..., kotlin/Long = ..., kotlin/Double = ..., kotlin.collections/List<com.fenakhay.kwikibot.net.metrics/MetricSample.Histogram.Bucket> = ...): com.fenakhay.kwikibot.net.metrics/MetricSample.Histogram // com.fenakhay.kwikibot.net.metrics/MetricSample.Histogram.copy|copy(kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.Long;kotlin.Double;kotlin.collections.List<com.fenakhay.kwikibot.net.metrics.MetricSample.Histogram.Bucket>){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.fenakhay.kwikibot.net.metrics/MetricSample.Histogram.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.fenakhay.kwikibot.net.metrics/MetricSample.Histogram.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.fenakhay.kwikibot.net.metrics/MetricSample.Histogram.toString|toString(){}[0]
+
+        final class Bucket { // com.fenakhay.kwikibot.net.metrics/MetricSample.Histogram.Bucket|null[0]
+            constructor <init>(kotlin/Double, kotlin/Long) // com.fenakhay.kwikibot.net.metrics/MetricSample.Histogram.Bucket.<init>|<init>(kotlin.Double;kotlin.Long){}[0]
+
+            final val count // com.fenakhay.kwikibot.net.metrics/MetricSample.Histogram.Bucket.count|{}count[0]
+                final fun <get-count>(): kotlin/Long // com.fenakhay.kwikibot.net.metrics/MetricSample.Histogram.Bucket.count.<get-count>|<get-count>(){}[0]
+            final val upperBound // com.fenakhay.kwikibot.net.metrics/MetricSample.Histogram.Bucket.upperBound|{}upperBound[0]
+                final fun <get-upperBound>(): kotlin/Double // com.fenakhay.kwikibot.net.metrics/MetricSample.Histogram.Bucket.upperBound.<get-upperBound>|<get-upperBound>(){}[0]
+
+            final fun component1(): kotlin/Double // com.fenakhay.kwikibot.net.metrics/MetricSample.Histogram.Bucket.component1|component1(){}[0]
+            final fun component2(): kotlin/Long // com.fenakhay.kwikibot.net.metrics/MetricSample.Histogram.Bucket.component2|component2(){}[0]
+            final fun copy(kotlin/Double = ..., kotlin/Long = ...): com.fenakhay.kwikibot.net.metrics/MetricSample.Histogram.Bucket // com.fenakhay.kwikibot.net.metrics/MetricSample.Histogram.Bucket.copy|copy(kotlin.Double;kotlin.Long){}[0]
+            final fun equals(kotlin/Any?): kotlin/Boolean // com.fenakhay.kwikibot.net.metrics/MetricSample.Histogram.Bucket.equals|equals(kotlin.Any?){}[0]
+            final fun hashCode(): kotlin/Int // com.fenakhay.kwikibot.net.metrics/MetricSample.Histogram.Bucket.hashCode|hashCode(){}[0]
+            final fun toString(): kotlin/String // com.fenakhay.kwikibot.net.metrics/MetricSample.Histogram.Bucket.toString|toString(){}[0]
+        }
+    }
+}
+
 final class com.fenakhay.kwikibot.net.auth/Identity { // com.fenakhay.kwikibot.net.auth/Identity|null[0]
     constructor <init>(kotlin/String, kotlin/Long, kotlin.collections/Set<kotlin/String> = ..., kotlin.collections/Set<kotlin/String> = ...) // com.fenakhay.kwikibot.net.auth/Identity.<init>|<init>(kotlin.String;kotlin.Long;kotlin.collections.Set<kotlin.String>;kotlin.collections.Set<kotlin.String>){}[0]
 
@@ -208,6 +297,44 @@ final class com.fenakhay.kwikibot.net.cache/DiskCache : com.fenakhay.kwikibot.ne
         final val DEFAULT_TTL // com.fenakhay.kwikibot.net.cache/DiskCache.Companion.DEFAULT_TTL|{}DEFAULT_TTL[0]
             final fun <get-DEFAULT_TTL>(): kotlin.time/Duration // com.fenakhay.kwikibot.net.cache/DiskCache.Companion.DEFAULT_TTL.<get-DEFAULT_TTL>|<get-DEFAULT_TTL>(){}[0]
     }
+}
+
+final class com.fenakhay.kwikibot.net.metrics/Metrics { // com.fenakhay.kwikibot.net.metrics/Metrics|null[0]
+    constructor <init>(kotlin.collections/List<kotlin/Double> = ...) // com.fenakhay.kwikibot.net.metrics/Metrics.<init>|<init>(kotlin.collections.List<kotlin.Double>){}[0]
+
+    final fun adjust(kotlin/String, kotlin/Array<out kotlin/Pair<kotlin/String, kotlin/String>>..., kotlin/Double) // com.fenakhay.kwikibot.net.metrics/Metrics.adjust|adjust(kotlin.String;kotlin.Array<out|kotlin.Pair<kotlin.String,kotlin.String>>...;kotlin.Double){}[0]
+    final fun count(kotlin/String, kotlin/Array<out kotlin/Pair<kotlin/String, kotlin/String>>..., kotlin/Double = ...) // com.fenakhay.kwikibot.net.metrics/Metrics.count|count(kotlin.String;kotlin.Array<out|kotlin.Pair<kotlin.String,kotlin.String>>...;kotlin.Double){}[0]
+    final fun gauge(kotlin/String, kotlin/Array<out kotlin/Pair<kotlin/String, kotlin/String>>..., kotlin/Double) // com.fenakhay.kwikibot.net.metrics/Metrics.gauge|gauge(kotlin.String;kotlin.Array<out|kotlin.Pair<kotlin.String,kotlin.String>>...;kotlin.Double){}[0]
+    final fun observe(kotlin/String, kotlin/Array<out kotlin/Pair<kotlin/String, kotlin/String>>..., kotlin/Double) // com.fenakhay.kwikibot.net.metrics/Metrics.observe|observe(kotlin.String;kotlin.Array<out|kotlin.Pair<kotlin.String,kotlin.String>>...;kotlin.Double){}[0]
+    final fun prometheusText(): kotlin/String // com.fenakhay.kwikibot.net.metrics/Metrics.prometheusText|prometheusText(){}[0]
+    final fun snapshot(): com.fenakhay.kwikibot.net.metrics/MetricsSnapshot // com.fenakhay.kwikibot.net.metrics/Metrics.snapshot|snapshot(){}[0]
+
+    final object Companion { // com.fenakhay.kwikibot.net.metrics/Metrics.Companion|null[0]
+        final val DEFAULT_BUCKETS // com.fenakhay.kwikibot.net.metrics/Metrics.Companion.DEFAULT_BUCKETS|{}DEFAULT_BUCKETS[0]
+            final fun <get-DEFAULT_BUCKETS>(): kotlin.collections/List<kotlin/Double> // com.fenakhay.kwikibot.net.metrics/Metrics.Companion.DEFAULT_BUCKETS.<get-DEFAULT_BUCKETS>|<get-DEFAULT_BUCKETS>(){}[0]
+    }
+}
+
+final class com.fenakhay.kwikibot.net.metrics/MetricsListener : com.fenakhay.kwikibot.net.transport/TransportListener { // com.fenakhay.kwikibot.net.metrics/MetricsListener|null[0]
+    constructor <init>(com.fenakhay.kwikibot.net.metrics/Metrics) // com.fenakhay.kwikibot.net.metrics/MetricsListener.<init>|<init>(com.fenakhay.kwikibot.net.metrics.Metrics){}[0]
+
+    final fun onCacheHit(com.fenakhay.kwikibot.net.transport/ApiRequest) // com.fenakhay.kwikibot.net.metrics/MetricsListener.onCacheHit|onCacheHit(com.fenakhay.kwikibot.net.transport.ApiRequest){}[0]
+    final fun onFailure(com.fenakhay.kwikibot.net.transport/ApiRequest, com.fenakhay.kwikibot.model/WikiError) // com.fenakhay.kwikibot.net.metrics/MetricsListener.onFailure|onFailure(com.fenakhay.kwikibot.net.transport.ApiRequest;com.fenakhay.kwikibot.model.WikiError){}[0]
+    final fun onPenalty(kotlin.time/Duration) // com.fenakhay.kwikibot.net.metrics/MetricsListener.onPenalty|onPenalty(kotlin.time.Duration){}[0]
+    final fun onRelogin(com.fenakhay.kwikibot.net.auth/Identity) // com.fenakhay.kwikibot.net.metrics/MetricsListener.onRelogin|onRelogin(com.fenakhay.kwikibot.net.auth.Identity){}[0]
+    final fun onRequestFinished(com.fenakhay.kwikibot.net.transport/ApiRequest, kotlin.time/Duration) // com.fenakhay.kwikibot.net.metrics/MetricsListener.onRequestFinished|onRequestFinished(com.fenakhay.kwikibot.net.transport.ApiRequest;kotlin.time.Duration){}[0]
+    final fun onRetry(com.fenakhay.kwikibot.net.transport/ApiRequest, kotlin/Int, kotlin.time/Duration, kotlin/String) // com.fenakhay.kwikibot.net.metrics/MetricsListener.onRetry|onRetry(com.fenakhay.kwikibot.net.transport.ApiRequest;kotlin.Int;kotlin.time.Duration;kotlin.String){}[0]
+}
+
+final class com.fenakhay.kwikibot.net.metrics/MetricsSnapshot { // com.fenakhay.kwikibot.net.metrics/MetricsSnapshot|null[0]
+    constructor <init>(kotlin.collections/List<com.fenakhay.kwikibot.net.metrics/MetricSample>) // com.fenakhay.kwikibot.net.metrics/MetricsSnapshot.<init>|<init>(kotlin.collections.List<com.fenakhay.kwikibot.net.metrics.MetricSample>){}[0]
+
+    final val samples // com.fenakhay.kwikibot.net.metrics/MetricsSnapshot.samples|{}samples[0]
+        final fun <get-samples>(): kotlin.collections/List<com.fenakhay.kwikibot.net.metrics/MetricSample> // com.fenakhay.kwikibot.net.metrics/MetricsSnapshot.samples.<get-samples>|<get-samples>(){}[0]
+
+    final fun histogram(kotlin/String, kotlin/Array<out kotlin/Pair<kotlin/String, kotlin/String>>...): com.fenakhay.kwikibot.net.metrics/MetricSample.Histogram? // com.fenakhay.kwikibot.net.metrics/MetricsSnapshot.histogram|histogram(kotlin.String;kotlin.Array<out|kotlin.Pair<kotlin.String,kotlin.String>>...){}[0]
+    final fun total(kotlin/String): kotlin/Double // com.fenakhay.kwikibot.net.metrics/MetricsSnapshot.total|total(kotlin.String){}[0]
+    final fun value(kotlin/String, kotlin/Array<out kotlin/Pair<kotlin/String, kotlin/String>>...): kotlin/Double // com.fenakhay.kwikibot.net.metrics/MetricsSnapshot.value|value(kotlin.String;kotlin.Array<out|kotlin.Pair<kotlin.String,kotlin.String>>...){}[0]
 }
 
 final class com.fenakhay.kwikibot.net.transport/ApiEndpoint { // com.fenakhay.kwikibot.net.transport/ApiEndpoint|null[0]

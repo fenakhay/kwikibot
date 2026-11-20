@@ -18,6 +18,8 @@ import com.fenakhay.kwikibot.net.Throttle
 import com.fenakhay.kwikibot.net.UserAgent
 import com.fenakhay.kwikibot.net.auth.Credentials
 import com.fenakhay.kwikibot.net.auth.Identity
+import com.fenakhay.kwikibot.net.metrics.Metrics
+import com.fenakhay.kwikibot.net.metrics.MetricsListener
 import com.fenakhay.kwikibot.net.transport.ApiEndpoint
 import com.fenakhay.kwikibot.net.transport.ApiRequest
 import com.fenakhay.kwikibot.net.transport.TransportListener
@@ -161,6 +163,29 @@ class LocalWikiTest {
             parsed().map { it.params["prop"] }.distinct() shouldBe
                 listOf(if (takesTocData) "tocdata" else "sections")
         }
+
+    @Test
+    fun `a client counts its own requests into a registry`() {
+        val metrics = Metrics()
+        onLocalWiki(listener = MetricsListener(metrics)) { wiki ->
+            val page = wiki.ref("Kwikibot metrics ${UUID.randomUUID()}")
+            wiki.pages
+                .edit(page) {
+                    text = "counted"
+                    summary = "kwikibot local test"
+                }
+                .shouldBeInstanceOf<EditOutcome.Saved>()
+            wiki.pages.content(page)?.text shouldBe "counted"
+        }
+
+        val snapshot = metrics.snapshot()
+        snapshot.total("kwikibot_requests_total") shouldBe sent.size.toDouble()
+        snapshot.value("kwikibot_requests_total", "action" to "edit", "kind" to "write") shouldBe 1.0
+        (snapshot.value("kwikibot_requests_total", "action" to "query", "kind" to "read") > 0.0) shouldBe true
+        snapshot.histogram("kwikibot_request_seconds")?.count shouldBe sent.size.toLong()
+        snapshot.total("kwikibot_failures_total") shouldBe 0.0
+        metrics.prometheusText() shouldContain "kwikibot_requests_total{action=\"edit\",kind=\"write\"} 1\n"
+    }
 
     @Test
     fun `a conflict names the revision it lost to`(): Unit = onLocalWiki { wiki ->

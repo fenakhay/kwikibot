@@ -18,6 +18,7 @@ const PROGRAMS = [
   "streams",
   "pageviews",
   "lift_wing",
+  "metrics",
   "testing",
   "literals",
   "entry_points",

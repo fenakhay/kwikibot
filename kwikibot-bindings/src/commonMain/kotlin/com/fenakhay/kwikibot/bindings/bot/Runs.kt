@@ -52,6 +52,7 @@ public suspend fun Wiki.botRunWithDefaults(
     stopPolicy: StopPolicy? = null,
     exclusionPolicy: Setting<BotPolicy> = Setting.Default,
     onOutcome: ((PageOutcome) -> Unit)? = null,
+    onFinished: ((BotReport) -> Unit)? = null,
     state: RunState? = null,
     resume: Boolean? = null,
     common: CommonOptions? = null,
@@ -80,6 +81,7 @@ public suspend fun Wiki.botRunWithDefaults(
             is Setting.Value -> builder.exclusionPolicy = exclusionPolicy.value
         }
         onOutcome?.let { builder.onOutcome = it }
+        onFinished?.let { builder.onFinished = it }
         state?.let { builder.state = it }
         resume?.let { builder.resume = it }
         builder.transform { page -> transform(builder, page) }

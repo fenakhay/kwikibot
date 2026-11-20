@@ -482,6 +482,149 @@ export declare namespace Fleet {
     }
 }
 /**
+ * A registry to count what a bot does into.
+ */
+export declare function createMetrics(): Metrics;
+/**
+ * One listener that tells each of [listeners] everything, in order, for `connect`'s `listener` option: a
+ * `Metrics`'s `listener` beside one of one's own, say.
+ */
+export declare function joinListeners(listeners: Array<ListenerOptions>): ListenerOptions;
+/**
+ * Counts what a bot does, for a dashboard to read, from a client's requests, a run's pages and a fleet's
+ * runs. [prometheusText] is the Prometheus text format, for whatever HTTP server the bot has to serve; the
+ * package serves none.
+ * 
+ * - [listener], as `connect`'s `listener` option, counts `kwikibot_requests_total{action,kind}`, the
+ * histogram `kwikibot_request_seconds`, `kwikibot_retries_total{reason}`,
+ * `kwikibot_wait_seconds_total{why}`, `kwikibot_relogins_total`, `kwikibot_cache_hits_total` and
+ * `kwikibot_failures_total{error}`.
+ * - [outcomes], as a run's `onOutcome`, counts `kwikibot_pages_total{outcome}` and `kwikibot_edits_total`;
+ * [finished], as its `onFinished`, counts `kwikibot_run_stops_total{reason}`.
+ * - [observe] counts a fleet's `kwikibot_runs_total{bot,status}` and the gauge `kwikibot_runs_running{bot}`.
+ */
+export declare class Metrics {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * An `onOutcome` that counts a run's pages as they finish, and each edit saved.
+     */
+    outcomes(): (outcome: PageOutcome) => void;
+    /**
+     * An `onFinished` that counts a run that stopped early by why, one stopped before it read anything too.
+     */
+    finished(): (report: BotReport) => void;
+    /**
+     * Counts [fleet]'s runs from now until it is closed: each that ends by its bot and its status, and how
+     * many of each bot's are being worked on or waiting for an answer.
+     */
+    observe(fleet: Fleet): void;
+    /**
+     * Every series as it stands, ordered by name and then labels.
+     */
+    snapshot(): MetricsSnapshot;
+    /**
+     * Every series in the Prometheus text exposition format, version 0.0.4.
+     */
+    prometheusText(): string;
+    /**
+     * What `connect`'s `listener` option takes to count a client's requests. `joinListeners` gives it beside
+     * a listener of one's own.
+     */
+    get listener(): ListenerOptions;
+}
+export declare namespace Metrics {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => Metrics;
+    }
+}
+/**
+ * Every series of a registry at one moment.
+ */
+export declare class MetricsSnapshot {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The value of the counter or gauge [name] with exactly [labels], none unless given, or 0 when it has
+     * none.
+     */
+    value(name: string, labels?: Nullable<Record<string, string>>): number;
+    /**
+     * What the counter or gauge [name] adds up to over every set of labels it has.
+     */
+    total(name: string): number;
+    /**
+     * The series, ordered by name and then labels.
+     */
+    get samples(): Array<MetricSample>;
+}
+export declare namespace MetricsSnapshot {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => MetricsSnapshot;
+    }
+}
+/**
+ * One series of a registry.
+ */
+export declare class MetricSample {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * What the series is called.
+     */
+    get name(): string;
+    /**
+     * What tells it apart from the other series of its name.
+     */
+    get labels(): Record<string, string>;
+    /**
+     * `"counter"`, `"gauge"` or `"histogram"`.
+     */
+    get kind(): MetricKind;
+    /**
+     * A counter's count, a gauge's value, or what a histogram's values add up to.
+     */
+    get value(): number;
+    /**
+     * On a histogram, how many values were recorded; `null` otherwise.
+     */
+    get count(): Nullable<number>;
+    /**
+     * On a histogram, how many values fell at or below each bound, the last being `Infinity`; `null`
+     * otherwise.
+     */
+    get buckets(): Nullable<Array<HistogramBucket>>;
+}
+export declare namespace MetricSample {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => MetricSample;
+    }
+}
+/**
+ * How many of a histogram's values fell at or below [upperBound].
+ */
+export declare class HistogramBucket {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The bound, `Infinity` for the last bucket.
+     */
+    get upperBound(): number;
+    /**
+     * How many values fell at or below it.
+     */
+    get count(): number;
+}
+export declare namespace HistogramBucket {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => HistogramBucket;
+    }
+}
+/**
  * Wikidata's query service.
  */
 export declare const WIKIDATA_QUERY_SERVICE: string;
@@ -2531,6 +2674,11 @@ export declare interface BotRunOptions {
      * goes on at once, so a promise it returns runs beside the run. Throwing stops the run.
      */
     readonly onOutcome?: Nullable<(outcome: PageOutcome) => void>;
+    /**
+     * Called once with the report when the run ends, a run stopped before it read anything included. What it
+     * returns is not waited for. Throwing rejects the run's promise.
+     */
+    readonly onFinished?: Nullable<(report: BotReport) => void>;
     /**
      * Where the run records each outcome as it happens, so it can be resumed.
      */
@@ -11930,6 +12078,7 @@ export type TextScopeName = "prose" | "everywhere";
 export type StopReason = "policy" | "policy-unreachable" | "auth" | "read-only" | "configuration" | "refused";
 export type PageOutcomeKind = "missing" | "skipped" | "unchanged" | "pending" | "saved" | "refused" | "failed" | "not-attempted";
 export type ProblemKind = "refused" | "failed";
+export type MetricKind = "counter" | "gauge" | "histogram";
 export type NewEntityKind = "item" | "property" | "lexeme" | "form" | "sense" | "mediainfo";
 export type EntityKind = NewEntityKind | "unknown";
 export type MergeConflict = "description" | "sitelink" | "statement";

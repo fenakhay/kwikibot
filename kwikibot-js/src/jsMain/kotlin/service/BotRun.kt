@@ -112,6 +112,12 @@ public external interface BotRunOptions {
      */
     public val onOutcome: ((outcome: PageOutcome) -> Unit)?
 
+    /**
+     * Called once with the report when the run ends, a run stopped before it read anything included. What it
+     * returns is not waited for. Throwing rejects the run's promise.
+     */
+    public val onFinished: ((report: BotReport) -> Unit)?
+
     /** Where the run records each outcome as it happens, so it can be resumed. */
     public val state: RunState?
 
@@ -137,7 +143,7 @@ public external interface BotRunOptions {
 /** What a run did. A caller that wants every page takes `onOutcome`. */
 @JsExport
 public class BotReport
-internal constructor(private val report: ClientBotReport, private val namespaces: NamespaceMap) {
+internal constructor(internal val report: ClientBotReport, private val namespaces: NamespaceMap) {
 
     /** How many pages were handled. */
     public val processed: Int
@@ -293,6 +299,18 @@ internal suspend fun botRunWith(wiki: ClientWiki, options: BotRunOptions): BotRe
                         fromJs {
                             rejections.reportRejection(
                                 handler(PageOutcome(outcome, namespaces)).unsafeCast<Any?>()
+                            )
+                        }
+                    }
+                    observer
+                },
+            onFinished =
+                options.onFinished?.let { handler ->
+                    val rejections = ObserverReport("onFinished")
+                    val observer: (ClientBotReport) -> Unit = { report ->
+                        fromJs {
+                            rejections.reportRejection(
+                                handler(BotReport(report, namespaces)).unsafeCast<Any?>()
                             )
                         }
                     }

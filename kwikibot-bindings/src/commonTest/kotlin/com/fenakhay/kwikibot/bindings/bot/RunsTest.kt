@@ -3,6 +3,7 @@ package com.fenakhay.kwikibot.bindings.bot
 import com.fenakhay.kwikibot.bindings.common.Setting
 import com.fenakhay.kwikibot.bot.BotConfig
 import com.fenakhay.kwikibot.bot.BotPolicy
+import com.fenakhay.kwikibot.bot.run.BotReport
 import com.fenakhay.kwikibot.bot.run.Edit
 import com.fenakhay.kwikibot.bot.run.PageOutcome
 import com.fenakhay.kwikibot.bot.run.RunState
@@ -66,6 +67,7 @@ class RunsTest {
     fun `every setting given reaches the run`() = runTest {
         val [wiki, pages] = wiki()
         val outcomes = mutableListOf<PageOutcome>()
+        val finished = mutableListOf<BotReport>()
         val directory = Path(SystemTemporaryDirectory, "kwikibot-bindings-${Random.nextLong().toULong()}")
         SystemFileSystem.createDirectories(directory)
         val report =
@@ -85,6 +87,7 @@ class RunsTest {
                 stopPolicy = StopPolicy.NONE,
                 exclusionPolicy = Setting.Off,
                 onOutcome = { outcomes += it },
+                onFinished = { finished += it },
                 state = RunState(directory),
                 resume = false,
                 config = BotConfig(BotConfig.BotIdentity("TestBot", contact = "test@example.org")),
@@ -95,6 +98,7 @@ class RunsTest {
         pages.text("B") shouldBe "{{nobots}} beta!"
         pages.text("D") shouldBe "delta"
         outcomes.size shouldBe 4
+        finished shouldBe listOf(report)
     }
 
     @Test

@@ -390,6 +390,12 @@ public class BotRunBuilder internal constructor() {
      */
     public var onOutcome: ((PageOutcome) -> Unit)? = null
 
+    /**
+     * Called once with the report when the run ends, a run stopped before it read anything included. Not
+     * called when the run throws.
+     */
+    public var onFinished: ((BotReport) -> Unit)? = null
+
     /** Where the run records each outcome as it happens, so it can be resumed; see [RunState]. */
     public var state: RunState? = null
 
@@ -505,12 +511,12 @@ private suspend fun run(pages: PageService, block: BotRunBuilder.() -> Unit): Bo
             }
         }
         stopCheck(config.stopPolicy)?.let { reason ->
-            return BotReport(stopped = true, stopReason = reason)
+            return BotReport(stopped = true, stopReason = reason).also { config.onFinished?.invoke(it) }
         }
     }
 
     val runner = Runner(pages, config, transform)
-    return runner.run(source)
+    return runner.run(source).also { config.onFinished?.invoke(it) }
 }
 
 /**

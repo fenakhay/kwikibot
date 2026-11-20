@@ -94,6 +94,10 @@ public final class com/fenakhay/kwikibot/fleet/FleetMainKt {
 	public static synthetic fun fleetMain$default ([Ljava/lang/String;Ljava/util/List;Lcom/fenakhay/kwikibot/bot/Prompt;ILjava/lang/Object;)V
 }
 
+public final class com/fenakhay/kwikibot/fleet/FleetMetricsKt {
+	public static final fun observe (Lcom/fenakhay/kwikibot/net/metrics/Metrics;Lcom/fenakhay/kwikibot/fleet/Fleet;Lkotlinx/coroutines/CoroutineScope;)Lkotlinx/coroutines/Job;
+}
+
 public final class com/fenakhay/kwikibot/fleet/Question {
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V

@@ -17,6 +17,7 @@ import com.fenakhay.kwikibot.net.RetryPolicy
 import com.fenakhay.kwikibot.net.Throttle
 import com.fenakhay.kwikibot.net.UserAgent
 import com.fenakhay.kwikibot.net.auth.Credentials
+import com.fenakhay.kwikibot.net.metrics.Metrics
 import com.fenakhay.kwikibot.net.transport.ApiEndpoint
 import com.fenakhay.kwikibot.testkit.FakePageService
 import com.fenakhay.kwikibot.testkit.FakeWiki
@@ -280,6 +281,40 @@ class FleetTest {
                 it.status shouldBe RunStatus.DECLINED
                 it.stoppedBecause shouldBe "they said no"
             }
+        scope.cancel()
+    }
+
+    @Test
+    fun `metrics count each run that ended and each one in progress by bot`() = runTest {
+        val gate = CompletableDeferred<Boolean>()
+        val metrics = Metrics()
+        val [fleet, scope] =
+            fleet(
+                SimpleBot("asker", work = { run -> run.ask(Question("Go on?")) }),
+                SimpleBot("flaky", work = { error("it broke") }),
+                SimpleBot("idle"),
+                questions = { _, _ -> gate.await() },
+            )
+        val observing = metrics.observe(fleet, scope)
+        val running = { bot: String -> metrics.snapshot().value("kwikibot_runs_running", "bot" to bot) }
+
+        val asking = fleet.start("asker")
+        val queued = fleet.start("asker")
+        eventually { fleet.runs.value.first { it.id == asking }.status == RunStatus.WAITING }
+        fleet.cancel(queued) shouldBe true
+        eventually { running("asker") == 1.0 }
+        running("idle") shouldBe 0.0
+        fleet.start("flaky")
+        gate.complete(true)
+        fleet.awaitIdle()
+        eventually { metrics.snapshot().total("kwikibot_runs_total") == 3.0 }
+
+        val snapshot = metrics.snapshot()
+        snapshot.value("kwikibot_runs_total", "bot" to "asker", "status" to "done") shouldBe 1.0
+        snapshot.value("kwikibot_runs_total", "bot" to "asker", "status" to "cancelled") shouldBe 1.0
+        snapshot.value("kwikibot_runs_total", "bot" to "flaky", "status" to "failed") shouldBe 1.0
+        snapshot.total("kwikibot_runs_running") shouldBe 0.0
+        observing.cancel()
         scope.cancel()
     }
 

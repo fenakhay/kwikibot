@@ -606,6 +606,40 @@ A run can last hours, and the client and `botRun` are built for that:
 - `RunLog` writes unified diffs and JSON Lines skip records, and `Progress` keeps the rate, the time
   left and what the run would change (or has saved) on one line that fits the terminal.
 
+### Metrics
+
+A `Metrics` registry counts what a bot does, for a dashboard to read. `snapshot()` is for code, and
+`prometheusText()` is the Prometheus text format, for whatever HTTP server the bot already has; kwikibot
+serves none.
+
+```kotlin
+val metrics = Metrics()
+val config = WikiConfig(userAgent, listener = MetricsListener(metrics))
+
+wiki.botRun(wiki.stopPage()) {
+    onOutcome = metrics.outcomes()
+    onFinished = metrics.finished()
+}
+metrics.observe(fleet, scope)
+```
+
+| Metric | Labels | Counted by |
+|--------|--------|------------|
+| `kwikibot_requests_total` | `action`, `kind` | `MetricsListener` |
+| `kwikibot_request_seconds`, a histogram | | `MetricsListener` |
+| `kwikibot_retries_total` | `reason` | `MetricsListener` |
+| `kwikibot_wait_seconds_total` | `why`: `lag`, `rate-limit`, `backoff`, `penalty` | `MetricsListener` |
+| `kwikibot_relogins_total`, `kwikibot_cache_hits_total` | | `MetricsListener` |
+| `kwikibot_failures_total` | `error` | `MetricsListener` |
+| `kwikibot_pages_total` | `outcome` | `outcomes()` |
+| `kwikibot_edits_total` | | `outcomes()` |
+| `kwikibot_run_stops_total` | `reason` | `finished()`, a run stopped before it read anything included |
+| `kwikibot_runs_total` | `bot`, `status` | `observe(fleet, scope)` |
+| `kwikibot_runs_running`, a gauge | `bot` | `observe(fleet, scope)` |
+
+Every label comes from a small fixed set, never a title or a user, so the number of series stays fixed.
+`count`, `gauge`, `adjust` and `observe` record a bot's own metrics into the same registry.
+
 ## Many bots in one process
 
 `kwikibot-fleet` is for a project with several bots. Each implements one interface, and a fleet runs them in

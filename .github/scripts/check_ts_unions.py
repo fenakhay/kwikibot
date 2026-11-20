@@ -65,6 +65,7 @@ WHENS: dict[str, tuple[str, str, str]] = {
     "FleetEventKind": ("Fleet.kt", "public val kind: FleetEventKind", "unsafeCast<FleetEventKind>"),
     "TitleKind": ("Titles.kt", "public val kind: TitleKind", "unsafeCast<TitleKind>"),
     "PageOutcomeKind": ("com/fenakhay/kwikibot/bindings/bot/Outcomes.kt", "public fun kindOf(", "\n    }"),
+    "MetricKind": ("Metrics.kt", "public val kind: MetricKind", "unsafeCast<MetricKind>"),
     "NodeKind": ("service/WikitextNodes.kt", "public val kind: NodeKind", "unsafeCast<NodeKind>"),
     "LogDetailsKind": ("service/LogService.kt", "public val kind: LogDetailsKind", "unsafeCast<LogDetailsKind>"),
     "FamilyKind": ("service/Family.kt", "public val kind: FamilyKind", "unsafeCast<FamilyKind>"),

@@ -294,6 +294,7 @@ BotSpec	fleet
 createAccounts	fleet
 createFleet	fleet
 createFleetWith	fleet
+createMetrics	fleet
 cron	fleet
 DeclinedError	fleet
 every	fleet
@@ -305,6 +306,12 @@ fleetMain	fleet
 fleetMainWith	fleet
 FleetOptions	fleet
 FleetRun	fleet
+HistogramBucket	fleet
+joinListeners	fleet
+MetricKind	fleet
+Metrics	fleet
+MetricSample	fleet
+MetricsSnapshot	fleet
 Question	fleet
 RecordingContext	fleet
 RecordingOptions	fleet

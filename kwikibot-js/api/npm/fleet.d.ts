@@ -1,2 +1,2 @@
-export { Accounts, BotRegistry, createAccounts, createFleet, createFleetWith, cron, DeclinedError, every, Fleet, FleetEvent, fleetMain, fleetMainWith, FleetRun, RecordingContext, RunContext, Schedule } from "./core";
-export type { BotSpec, FleetEventKind, FleetHostOptions, FleetOptions, Question, RecordingOptions, RunLevel, RunStatus } from "./core";
+export { Accounts, BotRegistry, createAccounts, createFleet, createFleetWith, createMetrics, cron, DeclinedError, every, Fleet, FleetEvent, fleetMain, fleetMainWith, FleetRun, HistogramBucket, joinListeners, Metrics, MetricSample, MetricsSnapshot, RecordingContext, RunContext, Schedule } from "./core";
+export type { BotSpec, FleetEventKind, FleetHostOptions, FleetOptions, MetricKind, Question, RecordingOptions, RunLevel, RunStatus } from "./core";

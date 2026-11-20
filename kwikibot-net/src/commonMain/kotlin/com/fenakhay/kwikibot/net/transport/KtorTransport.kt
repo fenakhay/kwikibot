@@ -48,7 +48,8 @@ private val log = KotlinLogging.logger("com.fenakhay.kwikibot.net.transport.Ktor
  *   asks bots for 5; passing `null` omits the parameter, which only makes sense for a self-hosted wiki.
  * @param cache reuses responses the wiki said were reusable. Off by default.
  * @param listener sees every response the wiki sent, which is where its warnings are read. A cached answer is
- *   not shown to it again.
+ *   not shown to it again. It also hears how long each request took, the throttle's clock telling the time,
+ *   and each failure and cache hit.
  */
 public class KtorTransport(
     private val client: HttpClient,
@@ -77,10 +78,26 @@ public class KtorTransport(
         // needs the current answer skips the cache.
         if (request.cacheable) {
             cache.get(request)?.let {
+                listener.onCacheHit(request)
                 return it
             }
         }
 
+        val asked = throttle.timeSource.markNow()
+        val body =
+            try {
+                answer(request)
+            } catch (e: WikiError) {
+                listener.onRequestFinished(request, asked.elapsedNow())
+                listener.onFailure(request, e)
+                throw e
+            }
+        listener.onRequestFinished(request, asked.elapsedNow())
+        return body
+    }
+
+    /** What the wiki answers [request] with, once it has been retried as often as it needs. */
+    private suspend fun answer(request: ApiRequest): JsonObject {
         val params = withDefaults(request)
         var attempt = 0
 
@@ -404,3 +421,19 @@ public class KtorTransport(
  */
 internal fun corsOrigin(pageOrigin: String?, endpoint: ApiEndpoint): String? =
     if (pageOrigin == null || pageOrigin == endpoint.origin) null else "*"
+
+/**
+ * What kind of trouble a retry's [reason], as [KtorTransport] words it, was: `lag`, `rate-limit`,
+ * `server-error`, `transient` for an error the wiki reports that goes away by itself, `timeout`,
+ * `unreachable`, or `other` for a reason worded some other way.
+ */
+internal fun retryCause(reason: String): String =
+    when {
+        reason.startsWith("replication lag") -> "lag"
+        reason == "rate limited" -> "rate-limit"
+        reason.startsWith("the server answered HTTP") -> "server-error"
+        reason.startsWith("the wiki reported") -> "transient"
+        reason.endsWith("did not answer in time") -> "timeout"
+        reason.startsWith("could not reach") -> "unreachable"
+        else -> "other"
+    }

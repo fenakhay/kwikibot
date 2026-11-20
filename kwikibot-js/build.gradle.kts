@@ -97,6 +97,7 @@ tasks
             export type StopReason = "policy" | "policy-unreachable" | "auth" | "read-only" | "configuration" | "refused";
             export type PageOutcomeKind = "missing" | "skipped" | "unchanged" | "pending" | "saved" | "refused" | "failed" | "not-attempted";
             export type ProblemKind = "refused" | "failed";
+            export type MetricKind = "counter" | "gauge" | "histogram";
             export type NewEntityKind = "item" | "property" | "lexeme" | "form" | "sense" | "mediainfo";
             export type EntityKind = NewEntityKind | "unknown";
             export type MergeConflict = "description" | "sitelink" | "statement";

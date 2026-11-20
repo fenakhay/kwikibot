@@ -41,7 +41,8 @@ public class Throttle(
     public val read: Duration = DEFAULT_READ,
     /** The least time between the starts of two writes. */
     public val write: Duration = DEFAULT_WRITE,
-    private val timeSource: TimeSource = TimeSource.Monotonic,
+    /** The clock the pacing is measured on, which the transport times its requests on too. */
+    internal val timeSource: TimeSource = TimeSource.Monotonic,
 ) {
     private val mutex = Mutex()
 

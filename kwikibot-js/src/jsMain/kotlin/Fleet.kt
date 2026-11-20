@@ -339,9 +339,9 @@ public class FleetEvent internal constructor(private val event: ClientFleetEvent
 @JsExport
 public class Fleet
 internal constructor(
-    private val fleet: ClientFleet,
+    internal val fleet: ClientFleet,
     private val accounts: ClientAccounts?,
-    private val scope: CoroutineScope,
+    internal val scope: CoroutineScope,
 ) {
 
     /**

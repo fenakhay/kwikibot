@@ -62,8 +62,11 @@ public final class com/fenakhay/kwikibot/protocol/ApiWarningListener$Companion {
 }
 
 public final class com/fenakhay/kwikibot/protocol/ApiWarningListener$DefaultImpls {
+	public static fun onCacheHit (Lcom/fenakhay/kwikibot/protocol/ApiWarningListener;Lcom/fenakhay/kwikibot/net/transport/ApiRequest;)V
+	public static fun onFailure (Lcom/fenakhay/kwikibot/protocol/ApiWarningListener;Lcom/fenakhay/kwikibot/net/transport/ApiRequest;Lcom/fenakhay/kwikibot/model/WikiError;)V
 	public static fun onPenalty-LRDsOJo (Lcom/fenakhay/kwikibot/protocol/ApiWarningListener;J)V
 	public static fun onRelogin (Lcom/fenakhay/kwikibot/protocol/ApiWarningListener;Lcom/fenakhay/kwikibot/net/auth/Identity;)V
+	public static fun onRequestFinished-HG0u8IE (Lcom/fenakhay/kwikibot/protocol/ApiWarningListener;Lcom/fenakhay/kwikibot/net/transport/ApiRequest;J)V
 	public static fun onResponse (Lcom/fenakhay/kwikibot/protocol/ApiWarningListener;Lcom/fenakhay/kwikibot/net/transport/ApiRequest;Lkotlinx/serialization/json/JsonObject;)V
 	public static fun onRetry-exY8QGI (Lcom/fenakhay/kwikibot/protocol/ApiWarningListener;Lcom/fenakhay/kwikibot/net/transport/ApiRequest;IJLjava/lang/String;)V
 }

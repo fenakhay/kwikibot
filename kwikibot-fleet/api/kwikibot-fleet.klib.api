@@ -273,4 +273,5 @@ final class com.fenakhay.kwikibot.fleet/SharedStop : com.fenakhay.kwikibot.bot.r
     }
 }
 
+final fun (com.fenakhay.kwikibot.net.metrics/Metrics).com.fenakhay.kwikibot.fleet/observe(com.fenakhay.kwikibot.fleet/Fleet, kotlinx.coroutines/CoroutineScope): kotlinx.coroutines/Job // com.fenakhay.kwikibot.fleet/observe|observe@com.fenakhay.kwikibot.net.metrics.Metrics(com.fenakhay.kwikibot.fleet.Fleet;kotlinx.coroutines.CoroutineScope){}[0]
 final fun com.fenakhay.kwikibot.fleet/fleetMain(kotlin/Array<kotlin/String>, kotlin.collections/List<com.fenakhay.kwikibot.fleet/Bot>, com.fenakhay.kwikibot.bot/Prompt = ...) // com.fenakhay.kwikibot.fleet/fleetMain|fleetMain(kotlin.Array<kotlin.String>;kotlin.collections.List<com.fenakhay.kwikibot.fleet.Bot>;com.fenakhay.kwikibot.bot.Prompt){}[0]

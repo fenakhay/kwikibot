@@ -1,12 +1,14 @@
 package com.fenakhay.kwikibot.net.transport
 
+import com.fenakhay.kwikibot.model.WikiError
 import com.fenakhay.kwikibot.net.auth.Identity
 import kotlin.time.Duration
 import kotlinx.serialization.json.JsonObject
 
 /**
  * Hears what a client does on a bot's behalf: every response a wiki sent, every request it retried, every
- * pause a wiki asked for, and every time it logged a dropped session back in.
+ * pause a wiki asked for, every time it logged a dropped session back in, how long each request took, which
+ * ones failed, and which a cache answered.
  *
  * A long run does each of these quietly, and an operator wants to know: a run that spends half its time
  * waiting out replication lag looks like a slow bot. Every method does nothing by default, so a listener
@@ -34,6 +36,25 @@ public interface TransportListener {
     /** Called after a dropped session was restored by logging in again, as [identity]. */
     public fun onRelogin(identity: Identity) {}
 
+    /**
+     * Called once [request] is done with, answered or failed, [duration] after it was asked for: its turn in
+     * the throttle, its retries and their waits are all in it.
+     *
+     * Not for an answer served from a cache, which [onCacheHit] hears, nor for a request that was cancelled.
+     */
+    public fun onRequestFinished(request: ApiRequest, duration: Duration) {}
+
+    /**
+     * Called when [request] failed for good with [error]: its retries were spent, or the server refused it.
+     * [onRequestFinished] has heard it first.
+     *
+     * An error the wiki reported in its answer is an answer, which [onResponse] hears.
+     */
+    public fun onFailure(request: ApiRequest, error: WikiError) {}
+
+    /** Called when a cache answered [request], so the wiki was not asked. */
+    public fun onCacheHit(request: ApiRequest) {}
+
     /** Ready-made listeners. */
     public companion object {
         /** Hears nothing. */
@@ -54,6 +75,16 @@ public interface TransportListener {
                 override fun onPenalty(wait: Duration) = listeners.forEach { it.onPenalty(wait) }
 
                 override fun onRelogin(identity: Identity) = listeners.forEach { it.onRelogin(identity) }
+
+                override fun onRequestFinished(request: ApiRequest, duration: Duration) = listeners.forEach {
+                    it.onRequestFinished(request, duration)
+                }
+
+                override fun onFailure(request: ApiRequest, error: WikiError) = listeners.forEach {
+                    it.onFailure(request, error)
+                }
+
+                override fun onCacheHit(request: ApiRequest) = listeners.forEach { it.onCacheHit(request) }
             }
     }
 }

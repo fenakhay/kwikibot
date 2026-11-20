@@ -2,8 +2,11 @@ public final class com/fenakhay/kwikibot/testkit/FailOnDeprecation : com/fenakha
 	public fun <init> ()V
 	public fun <init> (Lcom/fenakhay/kwikibot/protocol/ApiWarningListener;)V
 	public synthetic fun <init> (Lcom/fenakhay/kwikibot/protocol/ApiWarningListener;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun onCacheHit (Lcom/fenakhay/kwikibot/net/transport/ApiRequest;)V
+	public fun onFailure (Lcom/fenakhay/kwikibot/net/transport/ApiRequest;Lcom/fenakhay/kwikibot/model/WikiError;)V
 	public fun onPenalty-LRDsOJo (J)V
 	public fun onRelogin (Lcom/fenakhay/kwikibot/net/auth/Identity;)V
+	public fun onRequestFinished-HG0u8IE (Lcom/fenakhay/kwikibot/net/transport/ApiRequest;J)V
 	public fun onResponse (Lcom/fenakhay/kwikibot/net/transport/ApiRequest;Lkotlinx/serialization/json/JsonObject;)V
 	public fun onRetry-exY8QGI (Lcom/fenakhay/kwikibot/net/transport/ApiRequest;IJLjava/lang/String;)V
 	public fun onWarning (Lcom/fenakhay/kwikibot/net/transport/ApiRequest;Lcom/fenakhay/kwikibot/protocol/ApiWarning;)V

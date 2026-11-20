@@ -43,6 +43,9 @@ public external interface PageOutcomeKind
 /** `"refused"` or `"failed"`. */
 public external interface ProblemKind
 
+/** `"counter"`, `"gauge"` or `"histogram"`. */
+public external interface MetricKind
+
 /** What kind of entity an id names, or `"unknown"`. */
 public external interface EntityKind
 

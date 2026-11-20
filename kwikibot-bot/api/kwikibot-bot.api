@@ -682,6 +682,7 @@ public final class com/fenakhay/kwikibot/bot/run/BotRunBuilder {
 	public final fun getExclusionPolicy ()Lcom/fenakhay/kwikibot/bot/BotPolicy;
 	public final fun getLimit ()Ljava/lang/Integer;
 	public final fun getMaxEdits ()Ljava/lang/Integer;
+	public final fun getOnFinished ()Lkotlin/jvm/functions/Function1;
 	public final fun getOnOutcome ()Lkotlin/jvm/functions/Function1;
 	public final fun getReadBatch ()I
 	public final fun getReadConcurrency ()I
@@ -694,6 +695,7 @@ public final class com/fenakhay/kwikibot/bot/run/BotRunBuilder {
 	public final fun setExclusionPolicy (Lcom/fenakhay/kwikibot/bot/BotPolicy;)V
 	public final fun setLimit (Ljava/lang/Integer;)V
 	public final fun setMaxEdits (Ljava/lang/Integer;)V
+	public final fun setOnFinished (Lkotlin/jvm/functions/Function1;)V
 	public final fun setOnOutcome (Lkotlin/jvm/functions/Function1;)V
 	public final fun setReadBatch (I)V
 	public final fun setReadConcurrency (I)V
@@ -869,6 +871,11 @@ public final class com/fenakhay/kwikibot/bot/run/RunLog {
 
 public final class com/fenakhay/kwikibot/bot/run/RunLogKt {
 	public static final fun reportTo ([Lkotlin/jvm/functions/Function1;)Lkotlin/jvm/functions/Function1;
+}
+
+public final class com/fenakhay/kwikibot/bot/run/RunMetricsKt {
+	public static final fun finished (Lcom/fenakhay/kwikibot/net/metrics/Metrics;)Lkotlin/jvm/functions/Function1;
+	public static final fun outcomes (Lcom/fenakhay/kwikibot/net/metrics/Metrics;)Lkotlin/jvm/functions/Function1;
 }
 
 public final class com/fenakhay/kwikibot/bot/run/RunState : java/lang/AutoCloseable {

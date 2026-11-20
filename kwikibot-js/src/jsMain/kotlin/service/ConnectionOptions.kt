@@ -233,7 +233,7 @@ internal fun configOf(contact: String, options: ConnectOptions?): WikiConfig =
         options?.http?.let {
             httpOf(it.maxConcurrentRequests, it.maxIdleConnections, it.timeout?.milliseconds)
         },
-        options?.listener?.let(::listenerOf),
+        options?.listener?.let(::transportListenerOf),
     )
 
 /** What [options] says about maxlag, where leaving it out and `null` say different things. */
@@ -270,7 +270,7 @@ private fun warningListenerOf(listener: (ApiWarning) -> Unit): ApiWarningListene
         fromJs { listener(ApiWarning(warning)) }
     }
 
-private fun listenerOf(options: ListenerOptions): TransportListener =
+internal fun listenerOf(options: ListenerOptions): TransportListener =
     object : TransportListener {
         override fun onResponse(request: ApiRequest, response: JsonObject) {
             fromJs {

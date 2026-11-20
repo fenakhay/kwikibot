@@ -161,6 +161,22 @@ const report = await wiki.botRun({
 });
 ```
 
+`createMetrics` counts requests, pages and fleet runs for a dashboard, and `prometheusText()` writes them
+in the Prometheus text format. `joinListeners` gives its `listener` beside one of your own:
+
+```js
+import { connectWith } from "kwikibot";
+import { createMetrics, joinListeners } from "kwikibot/fleet";
+
+const metrics = createMetrics();
+const wiki = await connectWith("en.wikipedia.org", contact, {
+  listener: joinListeners([metrics.listener, { onRetry: (params, attempt) => console.log(attempt) }]),
+});
+await wiki.botRun({ source, transform, onOutcome: metrics.outcomes(), onFinished: metrics.finished() });
+metrics.observe(fleet);
+const text = metrics.prometheusText();
+```
+
 To test a bot without a wiki, `createFakeWiki` makes one in memory. It is a `Wiki`, so `botRun` and the rest
 work on it, and its `FakePageService` reads back what was saved. What the fake does not implement rejects
 saying so, such as `lists`, rather than answering with nothing; `globalThis.fetch` stubbed, in Node or in a
