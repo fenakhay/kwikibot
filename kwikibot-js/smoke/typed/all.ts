@@ -22,6 +22,7 @@ const PROGRAMS = [
   "lift_wing",
   "metrics",
   "testing",
+  "cassettes",
   "literals",
   "entry_points",
 ] as const;

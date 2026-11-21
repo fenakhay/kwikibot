@@ -26,6 +26,7 @@ import com.fenakhay.kwikibot.net.transport.TransportListener
 import com.fenakhay.kwikibot.net.transport.WikiHttpClient
 import com.fenakhay.kwikibot.protocol.ApiWarning
 import com.fenakhay.kwikibot.protocol.ApiWarningListener
+import com.fenakhay.kwikibot.testkit.Cassette
 import com.fenakhay.kwikibot.testkit.FailOnDeprecation
 import com.fenakhay.kwikibot.wikitext.Wikitext
 import io.kotest.assertions.throwables.shouldThrow
@@ -36,7 +37,9 @@ import io.kotest.matchers.maps.shouldNotContainKey
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotContain
 import io.kotest.matchers.types.shouldBeInstanceOf
+import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.plugins.HttpSend
 import io.ktor.client.plugins.plugin
 import io.ktor.client.request.forms.MultiPartFormDataContent
@@ -554,6 +557,76 @@ class LocalWikiTest {
     fun `a wiki without CentralAuth says so when asked for a global account`(): Unit = onLocalWiki { wiki ->
         shouldThrow<WikiError.Configuration.MissingExtension> { wiki.extensions.globalUser() }
             .extension shouldBe ExtensionService.CENTRAL_AUTH
+    }
+
+    @Test
+    fun `a session recorded against the wiki replays from its cassette without the wiki`(): Unit =
+        runBlocking {
+            val url = URI(System.getenv("KWIKI_MEDIAWIKI"))
+            val endpoint = ApiEndpoint(url.authority, url.path.orEmpty().trimEnd('/'), url.scheme == "https")
+            val password = environment("KWIKI_MEDIAWIKI_BOT_PASSWORD") ?: "kwikibotkwikibotkwikibotkwikibot"
+            val credentials =
+                Credentials.BotPassword(
+                    account = environment("KWIKI_MEDIAWIKI_ACCOUNT") ?: "Admin",
+                    botName = environment("KWIKI_MEDIAWIKI_BOT") ?: "kwikibot",
+                    password = password,
+                )
+            val config =
+                WikiConfig(
+                    userAgent =
+                        UserAgent("kwikibot-localtest", "0.1.0", "https://github.com/fenakhay/kwikibot"),
+                    throttle = Throttle(Duration.ZERO, Duration.ZERO),
+                    onWarning = strict,
+                )
+            val directory = Files.createTempDirectory("kwikibot-cassette")
+            val image = noiseImage()
+            val name = "Kwikibot cassette ${UUID.randomUUID()}"
+            val cassette = kotlinx.io.files.Path(directory.resolve("session.json").toString())
+
+            suspend fun session(engine: HttpClientEngine): List<Any?> =
+                WikiClient(config, credentials, engine).use { client ->
+                    val wiki = client.wiki(endpoint)
+                    val page = wiki.ref(name)
+                    val saved =
+                        wiki.pages.edit(page) {
+                            text = "Recorded."
+                            summary = "kwikibot cassette test"
+                            watchlist = WatchMode.NO_CHANGE
+                        }
+                    val read = wiki.pages.content(page)
+                    val uploaded =
+                        wiki.files.upload(
+                            kotlinx.io.files.Path(image.toString()),
+                            wiki.ref("File:$name.png"),
+                            comment = "kwikibot cassette test",
+                        )
+                    listOf(wiki.identity.name, saved, read?.text, read?.revisionId, uploaded)
+                }
+
+            val recorder = Cassette.record(cassette)
+            val recorded = session(recorder.engine())
+            recorder.save()
+            recorder.close()
+            val replayed = Cassette.replay(cassette).use { session(it.engine()) }
+
+            recorded[2] shouldBe "Recorded."
+            recorded[4].shouldBeInstanceOf<UploadOutcome.Uploaded>()
+            replayed shouldBe recorded
+            val text = Files.readString(directory.resolve("session.json"))
+            text shouldNotContain password
+            text shouldNotContain "lgpassword"
+            text shouldContain "\"csrftoken\": \"[redacted]+\\\\\""
+            Regex(""""[a-z]*token": "[0-9a-f]{8,}""").find(text) shouldBe null
+        }
+
+    /** A PNG of noise no earlier run drew, so the wiki does not refuse it as a duplicate. */
+    private fun noiseImage(): java.nio.file.Path {
+        val image = BufferedImage(64, 64, BufferedImage.TYPE_INT_RGB)
+        val noise = Random(UUID.randomUUID().mostSignificantBits)
+        for (x in 0 until image.width) for (y in 0 until image.height) image.setRGB(x, y, noise.nextInt())
+        val file = Files.createTempFile("kwikibot-cassette", ".png")
+        Files.write(file, ByteArrayOutputStream().also { ImageIO.write(image, "png", it) }.toByteArray())
+        return file
     }
 
     @Test

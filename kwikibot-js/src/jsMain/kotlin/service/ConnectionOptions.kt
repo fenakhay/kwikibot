@@ -171,6 +171,12 @@ public external interface ConnectOptions {
 
     /** Hears what the client does on the bot's behalf. */
     public val listener: ListenerOptions?
+
+    /**
+     * Records every request and its answer to a file, or answers them from one, for a test: a `Cassette`.
+     * Straight to the network unless given.
+     */
+    public val cassette: Cassette?
 }
 
 /** A warning a wiki attached to an answer. */

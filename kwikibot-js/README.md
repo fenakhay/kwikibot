@@ -230,6 +230,24 @@ await wiki.botRun({
 console.assert(pages.text("Volcano") === "ash!");
 ```
 
+In Node, a test can run against a real wiki once and offline after that. A `Cassette` records every
+request and its answer, logging in and uploads included, then answers the same requests from its file. A
+request is matched on its method, URL and parameters, leaving out `maxlag`, `origin`, `curtimestamp`,
+passwords and every `*token`, and one with no recorded answer fails naming the nearest. The file holds no
+password, header, cookie or token, and an uploaded file only as its size and SHA-256:
+
+```js
+import { connectWith } from "kwikibot";
+import { Cassette } from "kwikibot/testing";
+
+const cassette = Cassette.auto("test/cassettes/volcano.json");
+const wiki = await connectWith("test.wikipedia.org", contact, { login, cassette });
+console.assert((await wiki.page("Volcano"))?.text !== undefined);
+wiki.close();
+await cassette.save();
+cassette.close();
+```
+
 Wikitext tables read as MediaWiki reads them, and each change gives back the whole page, nothing outside the
 change touched:
 

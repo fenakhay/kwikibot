@@ -113,5 +113,5 @@ private fun clientOf(contact: String, options: ConnectOptions?, engine: HttpClie
     ClientWikiClient(
         configOf(contact, options),
         options?.login?.credentials ?: Credentials.Anonymous,
-        engine = engine,
+        engine = engine ?: options?.cassette?.cassette?.engine(),
     )

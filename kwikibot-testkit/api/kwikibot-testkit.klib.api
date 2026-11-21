@@ -6,6 +6,23 @@
 // - Show declarations: true
 
 // Library unique name: <com.fenakhay.kwikibot:kwikibot-testkit>
+final class com.fenakhay.kwikibot.testkit/Cassette : kotlin/AutoCloseable { // com.fenakhay.kwikibot.testkit/Cassette|null[0]
+    final val isRecording // com.fenakhay.kwikibot.testkit/Cassette.isRecording|{}isRecording[0]
+        final fun <get-isRecording>(): kotlin/Boolean // com.fenakhay.kwikibot.testkit/Cassette.isRecording.<get-isRecording>|<get-isRecording>(){}[0]
+    final val path // com.fenakhay.kwikibot.testkit/Cassette.path|{}path[0]
+        final fun <get-path>(): kotlinx.io.files/Path // com.fenakhay.kwikibot.testkit/Cassette.path.<get-path>|<get-path>(){}[0]
+
+    final fun close() // com.fenakhay.kwikibot.testkit/Cassette.close|close(){}[0]
+    final fun engine(): io.ktor.client.engine/HttpClientEngine // com.fenakhay.kwikibot.testkit/Cassette.engine|engine(){}[0]
+    final suspend fun save() // com.fenakhay.kwikibot.testkit/Cassette.save|save(){}[0]
+
+    final object Companion { // com.fenakhay.kwikibot.testkit/Cassette.Companion|null[0]
+        final fun auto(kotlinx.io.files/Path, io.ktor.client.engine/HttpClientEngine? = ...): com.fenakhay.kwikibot.testkit/Cassette // com.fenakhay.kwikibot.testkit/Cassette.Companion.auto|auto(kotlinx.io.files.Path;io.ktor.client.engine.HttpClientEngine?){}[0]
+        final fun record(kotlinx.io.files/Path, io.ktor.client.engine/HttpClientEngine? = ...): com.fenakhay.kwikibot.testkit/Cassette // com.fenakhay.kwikibot.testkit/Cassette.Companion.record|record(kotlinx.io.files.Path;io.ktor.client.engine.HttpClientEngine?){}[0]
+        final fun replay(kotlinx.io.files/Path): com.fenakhay.kwikibot.testkit/Cassette // com.fenakhay.kwikibot.testkit/Cassette.Companion.replay|replay(kotlinx.io.files.Path){}[0]
+    }
+}
+
 final class com.fenakhay.kwikibot.testkit/FailOnDeprecation : com.fenakhay.kwikibot.protocol/ApiWarningListener { // com.fenakhay.kwikibot.testkit/FailOnDeprecation|null[0]
     constructor <init>(com.fenakhay.kwikibot.protocol/ApiWarningListener = ...) // com.fenakhay.kwikibot.testkit/FailOnDeprecation.<init>|<init>(com.fenakhay.kwikibot.protocol.ApiWarningListener){}[0]
 

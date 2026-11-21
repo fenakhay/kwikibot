@@ -27,7 +27,8 @@ macOS, Linux, Windows and JavaScript, with an npm package and a command-line too
   `{{nobots}}`; resumable state, diffs and skip logs.
 - **More than `api.php`.** Wikibase entities, SPARQL, EventStreams, Wikimedia page views, PetScan,
   PagePile and XML dumps, read on every core.
-- **Tests without a network.** `kwikibot-testkit` gives your bot a fake wiki.
+- **Tests without a network.** `kwikibot-testkit` gives your bot a fake wiki, or replays a session
+  recorded against a real one.
 
 [docs/comparison.md](docs/comparison.md) sets kwikibot beside pywikibot, mwclient, mwn, m3api and
 three wikitext parsers, feature by feature, with parsing speed, memory and start-up.
@@ -178,7 +179,7 @@ program that wants less: a tool that only parses wikitext has no reason to pull 
 | `kwikibot-wikibase` | Entities, statements and data values |
 | `kwikibot-bot` | `botRun`, `botMain`, page sources and filters, `{{nobots}}`, stop pages, run state, diffs, logs, plural forms, prompts |
 | `kwikibot-fleet` | Many bots in one process: `Bot`, `Fleet`, `fleetMain`, shared sessions and a shared stop page, schedules. Not in the umbrella: depend on it to use it |
-| `kwikibot-testkit` | `FakeWiki`, `FakePageService`, `MockTransport` and `FailOnDeprecation`, for testing a bot |
+| `kwikibot-testkit` | `FakeWiki`, `FakePageService`, `MockTransport`, `FailOnDeprecation` and `Cassette`, for testing a bot |
 
 Depend on every module at the same version. Sources and KDoc are published with each artifact, so
 the IDE has documentation to show and a debugger has code to step into. On Maven, `kwikibot-js` is
@@ -880,6 +881,34 @@ fake that answered every listing with nothing would let a bot that does nothing 
 `FakePageService` records every edit and can be told to refuse some. `MockTransport` answers raw
 API requests from JSON, for testing at the level of the protocol, and `FailOnDeprecation` turns any
 deprecation warning a wiki sends into a test failure.
+
+A test can also run against a real wiki once and offline after that. A `Cassette` is an HTTP engine
+that records what the client sends and what comes back, logging in and uploads included, then
+answers the same requests from its file:
+
+```kotlin
+@Test
+fun savesOnTheTestWiki() = runTest {
+    val cassette = Cassette.auto(Path("src/jvmTest/resources/cassettes/save.json"))
+    WikiClient(config, credentials, engine = cassette.engine()).use { client ->
+        val wiki = client.wiki(ApiEndpoint("test.wikipedia.org"))
+        val saved = wiki.pages.edit(wiki.ref("Sandbox")) { text = "Hello."; summary = "test" }
+        assertIs<EditOutcome.Saved>(saved)
+    }
+    cassette.save()
+    cassette.close()
+}
+```
+
+`Cassette.auto` records when the file does not exist and replays when it does; `record` and `replay`
+choose one. A request is matched on its method, URL and parameters, in any order, leaving out the
+ones that change from run to run: `maxlag`, `origin`, `curtimestamp`, passwords and every `*token`.
+The same request asked twice gets its recorded answers in turn, and one with no answer fails with an
+`AssertionError` naming the recorded request nearest to it. The file is JSON that diffs well and holds
+no secret: no passwords, no request headers, so no `Authorization` or cookies, no `Set-Cookie`, a token
+in an answer written as `[redacted]+\`, and an uploaded file kept as its size and SHA-256. A cassette
+closed without `save` writes nothing, so a failed recording leaves no file behind. Event streams
+cannot be recorded.
 
 ## Configuration and logging
 

@@ -1,3 +1,20 @@
+public final class com/fenakhay/kwikibot/testkit/Cassette : java/lang/AutoCloseable {
+	public static final field Companion Lcom/fenakhay/kwikibot/testkit/Cassette$Companion;
+	public fun close ()V
+	public final fun engine ()Lio/ktor/client/engine/HttpClientEngine;
+	public final fun getPath ()Lkotlinx/io/files/Path;
+	public final fun isRecording ()Z
+	public final fun save (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/fenakhay/kwikibot/testkit/Cassette$Companion {
+	public final fun auto (Lkotlinx/io/files/Path;Lio/ktor/client/engine/HttpClientEngine;)Lcom/fenakhay/kwikibot/testkit/Cassette;
+	public static synthetic fun auto$default (Lcom/fenakhay/kwikibot/testkit/Cassette$Companion;Lkotlinx/io/files/Path;Lio/ktor/client/engine/HttpClientEngine;ILjava/lang/Object;)Lcom/fenakhay/kwikibot/testkit/Cassette;
+	public final fun record (Lkotlinx/io/files/Path;Lio/ktor/client/engine/HttpClientEngine;)Lcom/fenakhay/kwikibot/testkit/Cassette;
+	public static synthetic fun record$default (Lcom/fenakhay/kwikibot/testkit/Cassette$Companion;Lkotlinx/io/files/Path;Lio/ktor/client/engine/HttpClientEngine;ILjava/lang/Object;)Lcom/fenakhay/kwikibot/testkit/Cassette;
+	public final fun replay (Lkotlinx/io/files/Path;)Lcom/fenakhay/kwikibot/testkit/Cassette;
+}
+
 public final class com/fenakhay/kwikibot/testkit/FailOnDeprecation : com/fenakhay/kwikibot/protocol/ApiWarningListener {
 	public fun <init> ()V
 	public fun <init> (Lcom/fenakhay/kwikibot/protocol/ApiWarningListener;)V

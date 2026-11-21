@@ -378,6 +378,7 @@ SparqlValue	sparql
 SparqlValueType	sparql
 WIKIDATA_QUERY_SERVICE	sparql
 withPetScanTitles	sparql
+Cassette	testing
 createFakeWiki	testing
 FAKE_INITIAL_REVISION	testing
 FakeEdit	testing
