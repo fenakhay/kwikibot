@@ -1,3 +1,73 @@
+public final class com/fenakhay/kwikibot/wikibase/Constraint {
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2-fGBmHDc ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy-P3p48jI (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/fenakhay/kwikibot/wikibase/Constraint;
+	public static synthetic fun copy-P3p48jI$default (Lcom/fenakhay/kwikibot/wikibase/Constraint;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/fenakhay/kwikibot/wikibase/Constraint;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getId ()Ljava/lang/String;
+	public final fun getLink ()Ljava/lang/String;
+	public final fun getType-fGBmHDc ()Ljava/lang/String;
+	public final fun getTypeLabel ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/fenakhay/kwikibot/wikibase/ConstraintPlace : java/lang/Enum {
+	public static final field MAIN Lcom/fenakhay/kwikibot/wikibase/ConstraintPlace;
+	public static final field QUALIFIER Lcom/fenakhay/kwikibot/wikibase/ConstraintPlace;
+	public static final field REFERENCE Lcom/fenakhay/kwikibot/wikibase/ConstraintPlace;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/fenakhay/kwikibot/wikibase/ConstraintPlace;
+	public static fun values ()[Lcom/fenakhay/kwikibot/wikibase/ConstraintPlace;
+}
+
+public final class com/fenakhay/kwikibot/wikibase/ConstraintResult {
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lcom/fenakhay/kwikibot/wikibase/ConstraintPlace;Ljava/lang/String;Lcom/fenakhay/kwikibot/wikibase/ConstraintStatus;Lcom/fenakhay/kwikibot/wikibase/Constraint;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2-fGBmHDc ()Ljava/lang/String;
+	public final fun component3 ()Lcom/fenakhay/kwikibot/wikibase/ConstraintPlace;
+	public final fun component4-fGBmHDc ()Ljava/lang/String;
+	public final fun component5 ()Lcom/fenakhay/kwikibot/wikibase/ConstraintStatus;
+	public final fun component6 ()Lcom/fenakhay/kwikibot/wikibase/Constraint;
+	public final fun component7 ()Ljava/lang/String;
+	public final fun copy-XnyYkHo (Ljava/lang/String;Ljava/lang/String;Lcom/fenakhay/kwikibot/wikibase/ConstraintPlace;Ljava/lang/String;Lcom/fenakhay/kwikibot/wikibase/ConstraintStatus;Lcom/fenakhay/kwikibot/wikibase/Constraint;Ljava/lang/String;)Lcom/fenakhay/kwikibot/wikibase/ConstraintResult;
+	public static synthetic fun copy-XnyYkHo$default (Lcom/fenakhay/kwikibot/wikibase/ConstraintResult;Ljava/lang/String;Ljava/lang/String;Lcom/fenakhay/kwikibot/wikibase/ConstraintPlace;Ljava/lang/String;Lcom/fenakhay/kwikibot/wikibase/ConstraintStatus;Lcom/fenakhay/kwikibot/wikibase/Constraint;Ljava/lang/String;ILjava/lang/Object;)Lcom/fenakhay/kwikibot/wikibase/ConstraintResult;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getConstraint ()Lcom/fenakhay/kwikibot/wikibase/Constraint;
+	public final fun getMessage ()Ljava/lang/String;
+	public final fun getPlace ()Lcom/fenakhay/kwikibot/wikibase/ConstraintPlace;
+	public final fun getProperty-fGBmHDc ()Ljava/lang/String;
+	public final fun getSnakProperty-fGBmHDc ()Ljava/lang/String;
+	public final fun getStatementId ()Ljava/lang/String;
+	public final fun getStatus ()Lcom/fenakhay/kwikibot/wikibase/ConstraintStatus;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/fenakhay/kwikibot/wikibase/ConstraintStatus : java/lang/Enum {
+	public static final field BAD_PARAMETERS Lcom/fenakhay/kwikibot/wikibase/ConstraintStatus;
+	public static final field COMPLIANCE Lcom/fenakhay/kwikibot/wikibase/ConstraintStatus;
+	public static final field Companion Lcom/fenakhay/kwikibot/wikibase/ConstraintStatus$Companion;
+	public static final field DEPRECATED Lcom/fenakhay/kwikibot/wikibase/ConstraintStatus;
+	public static final field EXCEPTION Lcom/fenakhay/kwikibot/wikibase/ConstraintStatus;
+	public static final field NOT_IN_SCOPE Lcom/fenakhay/kwikibot/wikibase/ConstraintStatus;
+	public static final field SUGGESTION Lcom/fenakhay/kwikibot/wikibase/ConstraintStatus;
+	public static final field TODO Lcom/fenakhay/kwikibot/wikibase/ConstraintStatus;
+	public static final field UNKNOWN Lcom/fenakhay/kwikibot/wikibase/ConstraintStatus;
+	public static final field VIOLATION Lcom/fenakhay/kwikibot/wikibase/ConstraintStatus;
+	public static final field WARNING Lcom/fenakhay/kwikibot/wikibase/ConstraintStatus;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/fenakhay/kwikibot/wikibase/ConstraintStatus;
+	public static fun values ()[Lcom/fenakhay/kwikibot/wikibase/ConstraintStatus;
+}
+
+public final class com/fenakhay/kwikibot/wikibase/ConstraintStatus$Companion {
+	public final fun getDEFAULT ()Ljava/util/Set;
+}
+
 public final class com/fenakhay/kwikibot/wikibase/EntityDecoder {
 	public static final field INSTANCE Lcom/fenakhay/kwikibot/wikibase/EntityDecoder;
 	public final fun decode (Lkotlinx/serialization/json/JsonObject;)Lcom/fenakhay/kwikibot/wikibase/entity/Entity;
@@ -70,6 +140,10 @@ public abstract interface class com/fenakhay/kwikibot/wikibase/EntityService {
 	public static synthetic fun addForm-U5LOFtA$default (Lcom/fenakhay/kwikibot/wikibase/EntityService;Ljava/lang/String;Ljava/util/Map;Ljava/util/List;Ljava/util/Map;Ljava/lang/Long;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public fun addSense-zzfbN0o (Ljava/lang/String;Ljava/util/Map;Ljava/util/Map;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun addSense-zzfbN0o$default (Lcom/fenakhay/kwikibot/wikibase/EntityService;Ljava/lang/String;Ljava/util/Map;Ljava/util/Map;Ljava/lang/Long;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public fun checkConstraints (Ljava/util/Collection;Ljava/util/Set;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun checkConstraints$default (Lcom/fenakhay/kwikibot/wikibase/EntityService;Ljava/util/Collection;Ljava/util/Set;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public fun checkStatementConstraints (Ljava/util/Collection;Ljava/util/Set;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun checkStatementConstraints$default (Lcom/fenakhay/kwikibot/wikibase/EntityService;Ljava/util/Collection;Ljava/util/Set;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public abstract fun create (Lcom/fenakhay/kwikibot/wikibase/value/EntityId$Kind;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun edit-7qx0Lf8 (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun editForm-U5LOFtA (Ljava/lang/String;Ljava/util/Map;Ljava/util/List;Ljava/util/Set;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -107,6 +181,10 @@ public final class com/fenakhay/kwikibot/wikibase/EntityService$DefaultImpls {
 	public static synthetic fun addForm-U5LOFtA$default (Lcom/fenakhay/kwikibot/wikibase/EntityService;Ljava/lang/String;Ljava/util/Map;Ljava/util/List;Ljava/util/Map;Ljava/lang/Long;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static fun addSense-zzfbN0o (Lcom/fenakhay/kwikibot/wikibase/EntityService;Ljava/lang/String;Ljava/util/Map;Ljava/util/Map;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun addSense-zzfbN0o$default (Lcom/fenakhay/kwikibot/wikibase/EntityService;Ljava/lang/String;Ljava/util/Map;Ljava/util/Map;Ljava/lang/Long;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static fun checkConstraints (Lcom/fenakhay/kwikibot/wikibase/EntityService;Ljava/util/Collection;Ljava/util/Set;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun checkConstraints$default (Lcom/fenakhay/kwikibot/wikibase/EntityService;Ljava/util/Collection;Ljava/util/Set;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static fun checkStatementConstraints (Lcom/fenakhay/kwikibot/wikibase/EntityService;Ljava/util/Collection;Ljava/util/Set;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun checkStatementConstraints$default (Lcom/fenakhay/kwikibot/wikibase/EntityService;Ljava/util/Collection;Ljava/util/Set;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static fun editForm-U5LOFtA (Lcom/fenakhay/kwikibot/wikibase/EntityService;Ljava/lang/String;Ljava/util/Map;Ljava/util/List;Ljava/util/Set;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun editForm-U5LOFtA$default (Lcom/fenakhay/kwikibot/wikibase/EntityService;Ljava/lang/String;Ljava/util/Map;Ljava/util/List;Ljava/util/Set;Ljava/lang/Long;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static fun editSense-zzfbN0o (Lcom/fenakhay/kwikibot/wikibase/EntityService;Ljava/lang/String;Ljava/util/Map;Ljava/util/Set;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;

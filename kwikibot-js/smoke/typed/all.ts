@@ -8,6 +8,7 @@ const PROGRAMS = [
   "extensions",
   "wikibase",
   "lexemes",
+  "constraints",
   "wikitext",
   "tables",
   "titles_model",

@@ -725,6 +725,24 @@ parts on an item and a new lexeme without all three. A wiki without WikibaseLexe
 `WikiError.Configuration.MissingExtension`. A statement on a form or a sense goes through `setStatement` with
 the form's or sense's id, and a new one is given an id of its own, which `wbsetclaim` requires.
 
+Constraint violations are read through WikibaseQualityConstraints, by entity or by statement:
+
+```kotlin
+val found = repository.checkConstraints(listOf(EntityId("Q42")))
+for (result in found.getValue(EntityId("Q42"))) {
+    println("${result.statementId} ${result.snakProperty} ${result.status}: ${result.message}")
+}
+val allStatuses = ConstraintStatus.entries.toSet() - ConstraintStatus.UNKNOWN
+val statementId = found.getValue(EntityId("Q42")).first().statementId
+val everything = repository.checkStatementConstraints(listOf(statementId), allStatuses)
+```
+
+Each `ConstraintResult` says which statement and which of its snaks was checked, the main snak, a qualifier
+or a reference, the constraint, and the message as plain text. By default only what is wrong is reported:
+violations, warnings, suggestions and constraints with broken parameters. The repository checks only what it
+has saved, so a bot checks after it saves, or checks existing data; the answer never comes from a response
+cache. A wiki without the extension raises `WikiError.Configuration.MissingExtension`.
+
 ```kotlin
 WikiHttpClient.create().use { http ->
     val sparql = SparqlClient(http, config.userAgent)

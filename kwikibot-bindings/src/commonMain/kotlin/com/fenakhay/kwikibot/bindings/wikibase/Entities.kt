@@ -1,10 +1,15 @@
 package com.fenakhay.kwikibot.bindings.wikibase
 
+import com.fenakhay.kwikibot.wikibase.ConstraintStatus
 import com.fenakhay.kwikibot.wikibase.EntityService
 import com.fenakhay.kwikibot.wikibase.SavedForm
 import com.fenakhay.kwikibot.wikibase.SavedSense
 import com.fenakhay.kwikibot.wikibase.value.EntityId
 import com.fenakhay.kwikibot.wikibase.value.Statement
+
+/** The statuses a constraint check reports: [statuses], or [ConstraintStatus.DEFAULT] unless given. */
+public fun constraintStatusesOf(statuses: Collection<ConstraintStatus>?): Set<ConstraintStatus> =
+    statuses?.toSet() ?: ConstraintStatus.DEFAULT
 
 /** Merges the item [from] into [into], overwriting none of the conflicting parts unless told. */
 public suspend fun EntityService.mergeItemsWithDefaults(

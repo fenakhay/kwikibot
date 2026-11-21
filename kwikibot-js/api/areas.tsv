@@ -469,9 +469,14 @@ TitleProblem	titles
 wikimediaEndpoint	titles
 AddFormOptions	wikibase
 AddSenseOptions	wikibase
+CheckConstraintsOptions	wikibase
 claim	wikibase
 Claim	wikibase
 ClaimOptions	wikibase
+Constraint	wikibase
+ConstraintPlace	wikibase
+ConstraintResult	wikibase
+ConstraintStatus	wikibase
 coordinateValue	wikibase
 DataValue	wikibase
 DataValueKind	wikibase

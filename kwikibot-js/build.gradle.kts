@@ -101,6 +101,8 @@ tasks
             export type NewEntityKind = "item" | "property" | "lexeme" | "form" | "sense" | "mediainfo";
             export type EntityKind = NewEntityKind | "unknown";
             export type MergeConflict = "description" | "sitelink" | "statement";
+            export type ConstraintStatus = "compliance" | "violation" | "warning" | "suggestion" | "exception" | "not-in-scope" | "deprecated" | "bad-parameters" | "todo" | "unknown";
+            export type ConstraintPlace = "main" | "qualifier" | "reference";
             export type FamilyKind = "wikimedia" | "single-site";
             export type LogLevel = "trace" | "debug" | "info" | "warn" | "error" | "off";
             export type TitleCase = "first-letter" | "case-sensitive";

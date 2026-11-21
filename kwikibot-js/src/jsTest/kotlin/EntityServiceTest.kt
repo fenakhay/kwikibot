@@ -345,6 +345,76 @@ class EntityServiceTest {
     }
 
     @Test
+    fun `constraints are checked by entity and by statement with what was found on each snak`() =
+        runWiki { entities ->
+            mock.canned["wbcheckconstraints"] =
+                """{"wbcheckconstraints":{"Q42":{"claims":{"P136":[{"id":"Q42${'$'}1",
+                  "mainsnak":{"hash":"m","results":[{"status":"violation","property":"P136",
+                    "constraint":{"id":"P136${'$'}C","type":"Q21510865","typeLabel":"value-type constraint",
+                      "link":"//www.wikidata.org/wiki/Property:P136"},
+                    "message-html":"It isn&#039;t <b>one</b>."}]},
+                  "qualifiers":{"P580":[{"hash":"q","results":[{"status":"something-new","property":"P580",
+                    "constraint":{"id":"P580${'$'}C","type":"Q1"}}]}]}}]}}},"success":1}"""
+
+            val found = entities.checkConstraints(arrayOf("Q42")).await().toMap()
+
+            last("wbcheckconstraints")["id"] shouldBe "Q42"
+            last("wbcheckconstraints")["status"] shouldBe "violation|warning|suggestion|bad-parameters"
+            val [main, qualifier] = found.getValue("Q42").toList()
+            listOf(
+                main.statementId,
+                main.property,
+                main.place,
+                main.snakProperty,
+                main.status,
+                main.message,
+            ) shouldBe listOf("Q42${'$'}1", "P136", "main", "P136", "violation", "It isn't one.")
+            listOf(
+                main.constraint.id,
+                main.constraint.type,
+                main.constraint.typeLabel,
+                main.constraint.link,
+            ) shouldBe
+                listOf(
+                    "P136${'$'}C",
+                    "Q21510865",
+                    "value-type constraint",
+                    "//www.wikidata.org/wiki/Property:P136",
+                )
+            listOf(qualifier.place, qualifier.snakProperty, qualifier.status, qualifier.message) shouldBe
+                listOf("qualifier", "P580", "unknown", null)
+            listOf(qualifier.constraint.typeLabel, qualifier.constraint.link) shouldBe listOf(null, null)
+
+            val options = optionsOf<CheckConstraintsOptions>("statuses" to arrayOf("todo", "compliance"))
+            val byStatement =
+                entities.checkStatementConstraints(arrayOf("Q42${'$'}1"), options).await().toMap()
+
+            last("wbcheckconstraints")["claimid"] shouldBe "Q42${'$'}1"
+            last("wbcheckconstraints")["status"] shouldBe "compliance|todo"
+            byStatement.keys shouldBe setOf("Q42${'$'}1")
+            byStatement.getValue("Q42${'$'}1").size shouldBe 2
+            val nonsense = optionsOf<CheckConstraintsOptions>("statuses" to arrayOf("nonsense"))
+            shouldThrow<IllegalArgumentException> {
+                    entities.checkConstraints(arrayOf("Q42"), nonsense).await()
+                }
+                .message!!
+                .shouldContain("'bad-parameters'")
+        }
+
+    @Test
+    fun `a wiki without WikibaseQualityConstraints rejects saying the extension is missing`() =
+        runWiki { entities ->
+            mock.canned["wbcheckconstraints"] =
+                """{"errors":[{"code":"badvalue","module":"main","text":"Unrecognized value."}]}"""
+
+            val failure =
+                shouldThrow<Throwable> { entities.checkStatementConstraints(arrayOf("Q1${'$'}1")).await() }
+
+            describeError(failure)?.kind shouldBe "missing-extension"
+            describeError(failure)?.extension shouldBe "WikibaseQualityConstraints"
+        }
+
+    @Test
     fun `the batch size is what the repository takes and a kind is read off an id`() = runTest {
         ENTITY_BATCH_SIZE shouldBe 50
         listOf("Q1", "P1", "L1", "L1-F1", "L1-S1", "M1", "X1").map(::entityKind) shouldBe

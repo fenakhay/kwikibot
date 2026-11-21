@@ -3753,6 +3753,86 @@ export declare interface EditSenseOptions {
     readonly baseRevision?: Nullable<number>;
 }
 /**
+ * The options of `checkConstraints` and `checkStatementConstraints`.
+ */
+export declare interface CheckConstraintsOptions {
+    /**
+     * What to report, `["violation", "warning", "suggestion", "bad-parameters"]` unless given, which is what
+     * is wrong. An empty list, or `"unknown"`, rejects before anything is sent.
+     */
+    readonly statuses?: Nullable<Array<ConstraintStatus>>;
+}
+/**
+ * A constraint, as a property's `property constraint` statement defines it.
+ */
+export declare class Constraint {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The id of the statement on the property that defines it, such as `"P31$…"`.
+     */
+    get id(): string;
+    /**
+     * The item for its type, such as `"Q21503250"` for a type constraint.
+     */
+    get type(): string;
+    /**
+     * The type's label in the wiki's language, or `null`.
+     */
+    get typeLabel(): Nullable<string>;
+    /**
+     * Where it is defined, as the repository writes the link, often without a scheme, or `null`.
+     */
+    get link(): Nullable<string>;
+}
+export declare namespace Constraint {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => Constraint;
+    }
+}
+/**
+ * What a check of one constraint on one snak of a statement found.
+ */
+export declare class ConstraintResult {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The statement checked, by its id.
+     */
+    get statementId(): string;
+    /**
+     * The statement's own property.
+     */
+    get property(): string;
+    /**
+     * Where on the statement the snak checked is: `"main"`, `"qualifier"` or `"reference"`.
+     */
+    get place(): ConstraintPlace;
+    /**
+     * The property of the snak checked, whose constraint this is: `property` itself for the main snak.
+     */
+    get snakProperty(): string;
+    /**
+     * What the check found, `"unknown"` for a status this package does not know.
+     */
+    get status(): ConstraintStatus;
+    /**
+     * The constraint checked.
+     */
+    get constraint(): Constraint;
+    /**
+     * What is wrong, as plain text, or `null` when there is nothing to say.
+     */
+    get message(): Nullable<string>;
+}
+export declare namespace ConstraintResult {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => ConstraintResult;
+    }
+}
+/**
  * A lexeme's form as a write saved it, with the revision the write made.
  */
 export declare class SavedForm {
@@ -3891,6 +3971,19 @@ export declare class EntityService {
      * Removes the sense [sense] from its lexeme, and answers with the lexeme's new revision.
      */
     removeSense(sense: string, baseRevision?: Nullable<number>): Promise<number>;
+    /**
+     * Checks every statement on the entities [ids] against its properties' constraints, and answers with what
+     * was found, by entity: an empty list when nothing was, and for an entity that does not exist.
+     * 
+     * Only what the repository has saved can be checked, so a bot checks after it saves, or checks existing
+     * data. Rejects with `"missing-extension"` on a wiki without WikibaseQualityConstraints.
+     */
+    checkConstraints(ids: Array<string>, options?: Nullable<CheckConstraintsOptions>): Promise<Record<string, Array<ConstraintResult>>>;
+    /**
+     * Checks the statements [statementIds], such as `"Q42$…"`, against their properties' constraints, and
+     * answers with what was found, by statement. A statement that does not exist is left out.
+     */
+    checkStatementConstraints(statementIds: Array<string>, options?: Nullable<CheckConstraintsOptions>): Promise<Record<string, Array<ConstraintResult>>>;
 }
 export declare namespace EntityService {
     /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
@@ -12238,6 +12331,8 @@ export type MetricKind = "counter" | "gauge" | "histogram";
 export type NewEntityKind = "item" | "property" | "lexeme" | "form" | "sense" | "mediainfo";
 export type EntityKind = NewEntityKind | "unknown";
 export type MergeConflict = "description" | "sitelink" | "statement";
+export type ConstraintStatus = "compliance" | "violation" | "warning" | "suggestion" | "exception" | "not-in-scope" | "deprecated" | "bad-parameters" | "todo" | "unknown";
+export type ConstraintPlace = "main" | "qualifier" | "reference";
 export type FamilyKind = "wikimedia" | "single-site";
 export type LogLevel = "trace" | "debug" | "info" | "warn" | "error" | "off";
 export type TitleCase = "first-letter" | "case-sensitive";

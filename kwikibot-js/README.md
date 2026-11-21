@@ -197,6 +197,18 @@ const sense = await repository.addSense(word.id, { en: "a vent in a planet's cru
 await repository.setStatement(sense.sense.id, claim(noValueSnak("P5137")));
 ```
 
+`checkConstraints` reads what WikibaseQualityConstraints finds wrong with saved statements, by entity, and
+`checkStatementConstraints` by statement. Each result says where on the statement the snak checked is and
+what is wrong, as plain text:
+
+```js
+const found = await repository.checkConstraints(["Q42"]);
+for (const result of found.Q42) {
+  console.log(result.statementId, result.place, result.snakProperty, result.status, result.message);
+}
+await repository.checkStatementConstraints([found.Q42[0].statementId], { statuses: ["violation", "compliance"] });
+```
+
 To test a bot without a wiki, `createFakeWiki` makes one in memory. It is a `Wiki`, so `botRun` and the rest
 work on it, and its `FakePageService` reads back what was saved. What the fake does not implement rejects
 saying so, such as `lists`, rather than answering with nothing; `globalThis.fetch` stubbed, in Node or in a

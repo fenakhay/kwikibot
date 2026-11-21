@@ -2,6 +2,7 @@ package com.fenakhay.kwikibot.bindings.wikibase
 
 import com.fenakhay.kwikibot.bindings.Calls
 import com.fenakhay.kwikibot.bindings.openWiki
+import com.fenakhay.kwikibot.wikibase.ConstraintStatus
 import com.fenakhay.kwikibot.wikibase.EntityService
 import com.fenakhay.kwikibot.wikibase.SavedForm
 import com.fenakhay.kwikibot.wikibase.SavedSense
@@ -76,6 +77,12 @@ class EntitiesTest {
     }
 
     private object Heard : RuntimeException("recorded")
+
+    @Test
+    fun `constraints are checked for the usual statuses unless told`() {
+        constraintStatusesOf(null) shouldBe ConstraintStatus.DEFAULT
+        constraintStatusesOf(listOf(ConstraintStatus.WARNING)) shouldBe setOf(ConstraintStatus.WARNING)
+    }
 
     @Test
     fun `each operation sends npm's defaults or what it was given`() = runTest {

@@ -27,6 +27,8 @@ ENUMS: dict[str, tuple[str, str]] = {
     "TitleCase": ("kwikibot-model", "TitleCase"),
     "ProofreadQuality": ("kwikibot-client", "ProofreadQuality"),
     "StatementRank": ("kwikibot-wikibase", "Rank"),
+    "ConstraintStatus": ("kwikibot-wikibase", "ConstraintStatus"),
+    "ConstraintPlace": ("kwikibot-wikibase", "ConstraintPlace"),
     "DumpProblem": ("kwikibot-client", "Code"),
     "AbuseFilterOrder": ("kwikibot-client", "AbuseFilterOrder"),
     "AbuseFilterProperty": ("kwikibot-client", "AbuseFilterProperty"),

@@ -18,6 +18,42 @@ final enum class com.fenakhay.kwikibot.wikibase.value/Rank : kotlin/Enum<com.fen
     final fun values(): kotlin/Array<com.fenakhay.kwikibot.wikibase.value/Rank> // com.fenakhay.kwikibot.wikibase.value/Rank.values|values#static(){}[0]
 }
 
+final enum class com.fenakhay.kwikibot.wikibase/ConstraintPlace : kotlin/Enum<com.fenakhay.kwikibot.wikibase/ConstraintPlace> { // com.fenakhay.kwikibot.wikibase/ConstraintPlace|null[0]
+    enum entry MAIN // com.fenakhay.kwikibot.wikibase/ConstraintPlace.MAIN|null[0]
+    enum entry QUALIFIER // com.fenakhay.kwikibot.wikibase/ConstraintPlace.QUALIFIER|null[0]
+    enum entry REFERENCE // com.fenakhay.kwikibot.wikibase/ConstraintPlace.REFERENCE|null[0]
+
+    final val entries // com.fenakhay.kwikibot.wikibase/ConstraintPlace.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<com.fenakhay.kwikibot.wikibase/ConstraintPlace> // com.fenakhay.kwikibot.wikibase/ConstraintPlace.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): com.fenakhay.kwikibot.wikibase/ConstraintPlace // com.fenakhay.kwikibot.wikibase/ConstraintPlace.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<com.fenakhay.kwikibot.wikibase/ConstraintPlace> // com.fenakhay.kwikibot.wikibase/ConstraintPlace.values|values#static(){}[0]
+}
+
+final enum class com.fenakhay.kwikibot.wikibase/ConstraintStatus : kotlin/Enum<com.fenakhay.kwikibot.wikibase/ConstraintStatus> { // com.fenakhay.kwikibot.wikibase/ConstraintStatus|null[0]
+    enum entry BAD_PARAMETERS // com.fenakhay.kwikibot.wikibase/ConstraintStatus.BAD_PARAMETERS|null[0]
+    enum entry COMPLIANCE // com.fenakhay.kwikibot.wikibase/ConstraintStatus.COMPLIANCE|null[0]
+    enum entry DEPRECATED // com.fenakhay.kwikibot.wikibase/ConstraintStatus.DEPRECATED|null[0]
+    enum entry EXCEPTION // com.fenakhay.kwikibot.wikibase/ConstraintStatus.EXCEPTION|null[0]
+    enum entry NOT_IN_SCOPE // com.fenakhay.kwikibot.wikibase/ConstraintStatus.NOT_IN_SCOPE|null[0]
+    enum entry SUGGESTION // com.fenakhay.kwikibot.wikibase/ConstraintStatus.SUGGESTION|null[0]
+    enum entry TODO // com.fenakhay.kwikibot.wikibase/ConstraintStatus.TODO|null[0]
+    enum entry UNKNOWN // com.fenakhay.kwikibot.wikibase/ConstraintStatus.UNKNOWN|null[0]
+    enum entry VIOLATION // com.fenakhay.kwikibot.wikibase/ConstraintStatus.VIOLATION|null[0]
+    enum entry WARNING // com.fenakhay.kwikibot.wikibase/ConstraintStatus.WARNING|null[0]
+
+    final val entries // com.fenakhay.kwikibot.wikibase/ConstraintStatus.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<com.fenakhay.kwikibot.wikibase/ConstraintStatus> // com.fenakhay.kwikibot.wikibase/ConstraintStatus.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): com.fenakhay.kwikibot.wikibase/ConstraintStatus // com.fenakhay.kwikibot.wikibase/ConstraintStatus.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<com.fenakhay.kwikibot.wikibase/ConstraintStatus> // com.fenakhay.kwikibot.wikibase/ConstraintStatus.values|values#static(){}[0]
+
+    final object Companion { // com.fenakhay.kwikibot.wikibase/ConstraintStatus.Companion|null[0]
+        final val DEFAULT // com.fenakhay.kwikibot.wikibase/ConstraintStatus.Companion.DEFAULT|{}DEFAULT[0]
+            final fun <get-DEFAULT>(): kotlin.collections/Set<com.fenakhay.kwikibot.wikibase/ConstraintStatus> // com.fenakhay.kwikibot.wikibase/ConstraintStatus.Companion.DEFAULT.<get-DEFAULT>|<get-DEFAULT>(){}[0]
+    }
+}
+
 abstract interface com.fenakhay.kwikibot.wikibase/EntityService { // com.fenakhay.kwikibot.wikibase/EntityService|null[0]
     abstract suspend fun create(com.fenakhay.kwikibot.wikibase.value/EntityId.Kind, kotlin/Function1<com.fenakhay.kwikibot.wikibase/EntityEdit, kotlin/Unit>): com.fenakhay.kwikibot.wikibase.entity/Entity // com.fenakhay.kwikibot.wikibase/EntityService.create|create(com.fenakhay.kwikibot.wikibase.value.EntityId.Kind;kotlin.Function1<com.fenakhay.kwikibot.wikibase.EntityEdit,kotlin.Unit>){}[0]
     abstract suspend fun edit(com.fenakhay.kwikibot.wikibase.value/EntityId, kotlin/Function1<com.fenakhay.kwikibot.wikibase/EntityEdit, kotlin/Unit>): com.fenakhay.kwikibot.wikibase.entity/Entity // com.fenakhay.kwikibot.wikibase/EntityService.edit|edit(com.fenakhay.kwikibot.wikibase.value.EntityId;kotlin.Function1<com.fenakhay.kwikibot.wikibase.EntityEdit,kotlin.Unit>){}[0]
@@ -33,6 +69,8 @@ abstract interface com.fenakhay.kwikibot.wikibase/EntityService { // com.fenakha
     abstract suspend fun setStatement(com.fenakhay.kwikibot.wikibase.value/EntityId, com.fenakhay.kwikibot.wikibase.value/Statement, kotlin/String = ..., kotlin/Long? = ...): com.fenakhay.kwikibot.wikibase.value/Statement // com.fenakhay.kwikibot.wikibase/EntityService.setStatement|setStatement(com.fenakhay.kwikibot.wikibase.value.EntityId;com.fenakhay.kwikibot.wikibase.value.Statement;kotlin.String;kotlin.Long?){}[0]
     open suspend fun addForm(com.fenakhay.kwikibot.wikibase.value/EntityId, kotlin.collections/Map<kotlin/String, kotlin/String>, kotlin.collections/List<com.fenakhay.kwikibot.wikibase.value/EntityId> = ..., kotlin.collections/Map<com.fenakhay.kwikibot.wikibase.value/EntityId, kotlin.collections/List<com.fenakhay.kwikibot.wikibase.value/Statement>> = ..., kotlin/Long? = ...): com.fenakhay.kwikibot.wikibase/SavedForm // com.fenakhay.kwikibot.wikibase/EntityService.addForm|addForm(com.fenakhay.kwikibot.wikibase.value.EntityId;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.collections.List<com.fenakhay.kwikibot.wikibase.value.EntityId>;kotlin.collections.Map<com.fenakhay.kwikibot.wikibase.value.EntityId,kotlin.collections.List<com.fenakhay.kwikibot.wikibase.value.Statement>>;kotlin.Long?){}[0]
     open suspend fun addSense(com.fenakhay.kwikibot.wikibase.value/EntityId, kotlin.collections/Map<kotlin/String, kotlin/String>, kotlin.collections/Map<com.fenakhay.kwikibot.wikibase.value/EntityId, kotlin.collections/List<com.fenakhay.kwikibot.wikibase.value/Statement>> = ..., kotlin/Long? = ...): com.fenakhay.kwikibot.wikibase/SavedSense // com.fenakhay.kwikibot.wikibase/EntityService.addSense|addSense(com.fenakhay.kwikibot.wikibase.value.EntityId;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.collections.Map<com.fenakhay.kwikibot.wikibase.value.EntityId,kotlin.collections.List<com.fenakhay.kwikibot.wikibase.value.Statement>>;kotlin.Long?){}[0]
+    open suspend fun checkConstraints(kotlin.collections/Collection<com.fenakhay.kwikibot.wikibase.value/EntityId>, kotlin.collections/Set<com.fenakhay.kwikibot.wikibase/ConstraintStatus> = ...): kotlin.collections/Map<com.fenakhay.kwikibot.wikibase.value/EntityId, kotlin.collections/List<com.fenakhay.kwikibot.wikibase/ConstraintResult>> // com.fenakhay.kwikibot.wikibase/EntityService.checkConstraints|checkConstraints(kotlin.collections.Collection<com.fenakhay.kwikibot.wikibase.value.EntityId>;kotlin.collections.Set<com.fenakhay.kwikibot.wikibase.ConstraintStatus>){}[0]
+    open suspend fun checkStatementConstraints(kotlin.collections/Collection<kotlin/String>, kotlin.collections/Set<com.fenakhay.kwikibot.wikibase/ConstraintStatus> = ...): kotlin.collections/Map<kotlin/String, kotlin.collections/List<com.fenakhay.kwikibot.wikibase/ConstraintResult>> // com.fenakhay.kwikibot.wikibase/EntityService.checkStatementConstraints|checkStatementConstraints(kotlin.collections.Collection<kotlin.String>;kotlin.collections.Set<com.fenakhay.kwikibot.wikibase.ConstraintStatus>){}[0]
     open suspend fun editForm(com.fenakhay.kwikibot.wikibase.value/EntityId, kotlin.collections/Map<kotlin/String, kotlin/String> = ..., kotlin.collections/List<com.fenakhay.kwikibot.wikibase.value/EntityId>? = ..., kotlin.collections/Set<kotlin/String> = ..., kotlin/Long? = ...): com.fenakhay.kwikibot.wikibase/SavedForm // com.fenakhay.kwikibot.wikibase/EntityService.editForm|editForm(com.fenakhay.kwikibot.wikibase.value.EntityId;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.collections.List<com.fenakhay.kwikibot.wikibase.value.EntityId>?;kotlin.collections.Set<kotlin.String>;kotlin.Long?){}[0]
     open suspend fun editSense(com.fenakhay.kwikibot.wikibase.value/EntityId, kotlin.collections/Map<kotlin/String, kotlin/String> = ..., kotlin.collections/Set<kotlin/String> = ..., kotlin/Long? = ...): com.fenakhay.kwikibot.wikibase/SavedSense // com.fenakhay.kwikibot.wikibase/EntityService.editSense|editSense(com.fenakhay.kwikibot.wikibase.value.EntityId;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.collections.Set<kotlin.String>;kotlin.Long?){}[0]
     open suspend fun removeForm(com.fenakhay.kwikibot.wikibase.value/EntityId, kotlin/Long? = ...): kotlin/Long // com.fenakhay.kwikibot.wikibase/EntityService.removeForm|removeForm(com.fenakhay.kwikibot.wikibase.value.EntityId;kotlin.Long?){}[0]
@@ -518,6 +556,59 @@ final class com.fenakhay.kwikibot.wikibase.value/Statement { // com.fenakhay.kwi
     final fun hashCode(): kotlin/Int // com.fenakhay.kwikibot.wikibase.value/Statement.hashCode|hashCode(){}[0]
     final fun qualifiers(com.fenakhay.kwikibot.wikibase.value/EntityId): kotlin.collections/List<com.fenakhay.kwikibot.wikibase.value/Snak> // com.fenakhay.kwikibot.wikibase.value/Statement.qualifiers|qualifiers(com.fenakhay.kwikibot.wikibase.value.EntityId){}[0]
     final fun toString(): kotlin/String // com.fenakhay.kwikibot.wikibase.value/Statement.toString|toString(){}[0]
+}
+
+final class com.fenakhay.kwikibot.wikibase/Constraint { // com.fenakhay.kwikibot.wikibase/Constraint|null[0]
+    constructor <init>(kotlin/String, com.fenakhay.kwikibot.wikibase.value/EntityId, kotlin/String?, kotlin/String?) // com.fenakhay.kwikibot.wikibase/Constraint.<init>|<init>(kotlin.String;com.fenakhay.kwikibot.wikibase.value.EntityId;kotlin.String?;kotlin.String?){}[0]
+
+    final val id // com.fenakhay.kwikibot.wikibase/Constraint.id|{}id[0]
+        final fun <get-id>(): kotlin/String // com.fenakhay.kwikibot.wikibase/Constraint.id.<get-id>|<get-id>(){}[0]
+    final val link // com.fenakhay.kwikibot.wikibase/Constraint.link|{}link[0]
+        final fun <get-link>(): kotlin/String? // com.fenakhay.kwikibot.wikibase/Constraint.link.<get-link>|<get-link>(){}[0]
+    final val type // com.fenakhay.kwikibot.wikibase/Constraint.type|{}type[0]
+        final fun <get-type>(): com.fenakhay.kwikibot.wikibase.value/EntityId // com.fenakhay.kwikibot.wikibase/Constraint.type.<get-type>|<get-type>(){}[0]
+    final val typeLabel // com.fenakhay.kwikibot.wikibase/Constraint.typeLabel|{}typeLabel[0]
+        final fun <get-typeLabel>(): kotlin/String? // com.fenakhay.kwikibot.wikibase/Constraint.typeLabel.<get-typeLabel>|<get-typeLabel>(){}[0]
+
+    final fun component1(): kotlin/String // com.fenakhay.kwikibot.wikibase/Constraint.component1|component1(){}[0]
+    final fun component2(): com.fenakhay.kwikibot.wikibase.value/EntityId // com.fenakhay.kwikibot.wikibase/Constraint.component2|component2(){}[0]
+    final fun component3(): kotlin/String? // com.fenakhay.kwikibot.wikibase/Constraint.component3|component3(){}[0]
+    final fun component4(): kotlin/String? // com.fenakhay.kwikibot.wikibase/Constraint.component4|component4(){}[0]
+    final fun copy(kotlin/String = ..., com.fenakhay.kwikibot.wikibase.value/EntityId = ..., kotlin/String? = ..., kotlin/String? = ...): com.fenakhay.kwikibot.wikibase/Constraint // com.fenakhay.kwikibot.wikibase/Constraint.copy|copy(kotlin.String;com.fenakhay.kwikibot.wikibase.value.EntityId;kotlin.String?;kotlin.String?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.fenakhay.kwikibot.wikibase/Constraint.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.fenakhay.kwikibot.wikibase/Constraint.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.fenakhay.kwikibot.wikibase/Constraint.toString|toString(){}[0]
+}
+
+final class com.fenakhay.kwikibot.wikibase/ConstraintResult { // com.fenakhay.kwikibot.wikibase/ConstraintResult|null[0]
+    constructor <init>(kotlin/String, com.fenakhay.kwikibot.wikibase.value/EntityId, com.fenakhay.kwikibot.wikibase/ConstraintPlace, com.fenakhay.kwikibot.wikibase.value/EntityId, com.fenakhay.kwikibot.wikibase/ConstraintStatus, com.fenakhay.kwikibot.wikibase/Constraint, kotlin/String?) // com.fenakhay.kwikibot.wikibase/ConstraintResult.<init>|<init>(kotlin.String;com.fenakhay.kwikibot.wikibase.value.EntityId;com.fenakhay.kwikibot.wikibase.ConstraintPlace;com.fenakhay.kwikibot.wikibase.value.EntityId;com.fenakhay.kwikibot.wikibase.ConstraintStatus;com.fenakhay.kwikibot.wikibase.Constraint;kotlin.String?){}[0]
+
+    final val constraint // com.fenakhay.kwikibot.wikibase/ConstraintResult.constraint|{}constraint[0]
+        final fun <get-constraint>(): com.fenakhay.kwikibot.wikibase/Constraint // com.fenakhay.kwikibot.wikibase/ConstraintResult.constraint.<get-constraint>|<get-constraint>(){}[0]
+    final val message // com.fenakhay.kwikibot.wikibase/ConstraintResult.message|{}message[0]
+        final fun <get-message>(): kotlin/String? // com.fenakhay.kwikibot.wikibase/ConstraintResult.message.<get-message>|<get-message>(){}[0]
+    final val place // com.fenakhay.kwikibot.wikibase/ConstraintResult.place|{}place[0]
+        final fun <get-place>(): com.fenakhay.kwikibot.wikibase/ConstraintPlace // com.fenakhay.kwikibot.wikibase/ConstraintResult.place.<get-place>|<get-place>(){}[0]
+    final val property // com.fenakhay.kwikibot.wikibase/ConstraintResult.property|{}property[0]
+        final fun <get-property>(): com.fenakhay.kwikibot.wikibase.value/EntityId // com.fenakhay.kwikibot.wikibase/ConstraintResult.property.<get-property>|<get-property>(){}[0]
+    final val snakProperty // com.fenakhay.kwikibot.wikibase/ConstraintResult.snakProperty|{}snakProperty[0]
+        final fun <get-snakProperty>(): com.fenakhay.kwikibot.wikibase.value/EntityId // com.fenakhay.kwikibot.wikibase/ConstraintResult.snakProperty.<get-snakProperty>|<get-snakProperty>(){}[0]
+    final val statementId // com.fenakhay.kwikibot.wikibase/ConstraintResult.statementId|{}statementId[0]
+        final fun <get-statementId>(): kotlin/String // com.fenakhay.kwikibot.wikibase/ConstraintResult.statementId.<get-statementId>|<get-statementId>(){}[0]
+    final val status // com.fenakhay.kwikibot.wikibase/ConstraintResult.status|{}status[0]
+        final fun <get-status>(): com.fenakhay.kwikibot.wikibase/ConstraintStatus // com.fenakhay.kwikibot.wikibase/ConstraintResult.status.<get-status>|<get-status>(){}[0]
+
+    final fun component1(): kotlin/String // com.fenakhay.kwikibot.wikibase/ConstraintResult.component1|component1(){}[0]
+    final fun component2(): com.fenakhay.kwikibot.wikibase.value/EntityId // com.fenakhay.kwikibot.wikibase/ConstraintResult.component2|component2(){}[0]
+    final fun component3(): com.fenakhay.kwikibot.wikibase/ConstraintPlace // com.fenakhay.kwikibot.wikibase/ConstraintResult.component3|component3(){}[0]
+    final fun component4(): com.fenakhay.kwikibot.wikibase.value/EntityId // com.fenakhay.kwikibot.wikibase/ConstraintResult.component4|component4(){}[0]
+    final fun component5(): com.fenakhay.kwikibot.wikibase/ConstraintStatus // com.fenakhay.kwikibot.wikibase/ConstraintResult.component5|component5(){}[0]
+    final fun component6(): com.fenakhay.kwikibot.wikibase/Constraint // com.fenakhay.kwikibot.wikibase/ConstraintResult.component6|component6(){}[0]
+    final fun component7(): kotlin/String? // com.fenakhay.kwikibot.wikibase/ConstraintResult.component7|component7(){}[0]
+    final fun copy(kotlin/String = ..., com.fenakhay.kwikibot.wikibase.value/EntityId = ..., com.fenakhay.kwikibot.wikibase/ConstraintPlace = ..., com.fenakhay.kwikibot.wikibase.value/EntityId = ..., com.fenakhay.kwikibot.wikibase/ConstraintStatus = ..., com.fenakhay.kwikibot.wikibase/Constraint = ..., kotlin/String? = ...): com.fenakhay.kwikibot.wikibase/ConstraintResult // com.fenakhay.kwikibot.wikibase/ConstraintResult.copy|copy(kotlin.String;com.fenakhay.kwikibot.wikibase.value.EntityId;com.fenakhay.kwikibot.wikibase.ConstraintPlace;com.fenakhay.kwikibot.wikibase.value.EntityId;com.fenakhay.kwikibot.wikibase.ConstraintStatus;com.fenakhay.kwikibot.wikibase.Constraint;kotlin.String?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.fenakhay.kwikibot.wikibase/ConstraintResult.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.fenakhay.kwikibot.wikibase/ConstraintResult.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.fenakhay.kwikibot.wikibase/ConstraintResult.toString|toString(){}[0]
 }
 
 final class com.fenakhay.kwikibot.wikibase/EntityEdit { // com.fenakhay.kwikibot.wikibase/EntityEdit|null[0]

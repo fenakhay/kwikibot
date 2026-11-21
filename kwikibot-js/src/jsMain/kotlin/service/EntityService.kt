@@ -2,10 +2,14 @@ import com.fenakhay.kwikibot.bindings.common.argumentName
 import com.fenakhay.kwikibot.bindings.common.enumArgument
 import com.fenakhay.kwikibot.bindings.wikibase.addFormWithDefaults
 import com.fenakhay.kwikibot.bindings.wikibase.addSenseWithDefaults
+import com.fenakhay.kwikibot.bindings.wikibase.constraintStatusesOf
 import com.fenakhay.kwikibot.bindings.wikibase.editFormWithDefaults
 import com.fenakhay.kwikibot.bindings.wikibase.editSenseWithDefaults
 import com.fenakhay.kwikibot.bindings.wikibase.mergeItemsWithDefaults
 import com.fenakhay.kwikibot.client.Wiki as ClientWiki
+import com.fenakhay.kwikibot.wikibase.Constraint as ClientConstraint
+import com.fenakhay.kwikibot.wikibase.ConstraintResult as ClientConstraintResult
+import com.fenakhay.kwikibot.wikibase.ConstraintStatus as ClientConstraintStatus
 import com.fenakhay.kwikibot.wikibase.EntityEdit
 import com.fenakhay.kwikibot.wikibase.EntityMatch as ClientEntityMatch
 import com.fenakhay.kwikibot.wikibase.EntityService as ClientEntityService
@@ -116,6 +120,70 @@ public external interface EditSenseOptions {
 
     /** The revision of the lexeme the change was computed from, so the repository can detect a conflict. */
     public val baseRevision: Double?
+}
+
+/** The options of `checkConstraints` and `checkStatementConstraints`. */
+@JsExport
+public external interface CheckConstraintsOptions {
+    /**
+     * What to report, `["violation", "warning", "suggestion", "bad-parameters"]` unless given, which is what
+     * is wrong. An empty list, or `"unknown"`, rejects before anything is sent.
+     */
+    public val statuses: Array<ConstraintStatus>?
+}
+
+/** A constraint, as a property's `property constraint` statement defines it. */
+@JsExport
+public class Constraint internal constructor(private val constraint: ClientConstraint) {
+
+    /** The id of the statement on the property that defines it, such as `"P31$…"`. */
+    public val id: String
+        get() = constraint.id
+
+    /** The item for its type, such as `"Q21503250"` for a type constraint. */
+    public val type: String
+        get() = constraint.type.value
+
+    /** The type's label in the wiki's language, or `null`. */
+    public val typeLabel: String?
+        get() = constraint.typeLabel
+
+    /** Where it is defined, as the repository writes the link, often without a scheme, or `null`. */
+    public val link: String?
+        get() = constraint.link
+}
+
+/** What a check of one constraint on one snak of a statement found. */
+@JsExport
+public class ConstraintResult internal constructor(private val result: ClientConstraintResult) {
+
+    /** The statement checked, by its id. */
+    public val statementId: String
+        get() = result.statementId
+
+    /** The statement's own property. */
+    public val property: String
+        get() = result.property.value
+
+    /** Where on the statement the snak checked is: `"main"`, `"qualifier"` or `"reference"`. */
+    public val place: ConstraintPlace
+        get() = result.place.argumentName().unsafeCast<ConstraintPlace>()
+
+    /** The property of the snak checked, whose constraint this is: `property` itself for the main snak. */
+    public val snakProperty: String
+        get() = result.snakProperty.value
+
+    /** What the check found, `"unknown"` for a status this package does not know. */
+    public val status: ConstraintStatus
+        get() = result.status.argumentName().unsafeCast<ConstraintStatus>()
+
+    /** The constraint checked. */
+    public val constraint: Constraint
+        get() = Constraint(result.constraint)
+
+    /** What is wrong, as plain text, or `null` when there is nothing to say. */
+    public val message: String?
+        get() = result.message
 }
 
 /** A lexeme's form as a write saved it, with the revision the write made. */
@@ -353,7 +421,44 @@ internal constructor(private val wiki: ClientWiki, private val scope: CoroutineS
     public fun removeSense(sense: String, baseRevision: Double? = null): Promise<Double> = scope.promise {
         entities.removeSense(EntityId(sense), baseRevision?.toLong()).toDouble()
     }
+
+    /**
+     * Checks every statement on the entities [ids] against its properties' constraints, and answers with what
+     * was found, by entity: an empty list when nothing was, and for an entity that does not exist.
+     *
+     * Only what the repository has saved can be checked, so a bot checks after it saves, or checks existing
+     * data. Rejects with `"missing-extension"` on a wiki without WikibaseQualityConstraints.
+     */
+    public fun checkConstraints(
+        ids: Array<String>,
+        options: CheckConstraintsOptions? = null,
+    ): Promise<Record<String, Array<ConstraintResult>>> = scope.promise {
+        entities
+            .checkConstraints(ids.map(::EntityId), statusesOf(options))
+            .entries
+            .associate { [id, results] -> id.value to results }
+            .toRecord(::resultsOf)
+    }
+
+    /**
+     * Checks the statements [statementIds], such as `"Q42$…"`, against their properties' constraints, and
+     * answers with what was found, by statement. A statement that does not exist is left out.
+     */
+    public fun checkStatementConstraints(
+        statementIds: Array<String>,
+        options: CheckConstraintsOptions? = null,
+    ): Promise<Record<String, Array<ConstraintResult>>> = scope.promise {
+        entities.checkStatementConstraints(statementIds.toList(), statusesOf(options)).toRecord(::resultsOf)
+    }
 }
+
+private fun statusesOf(options: CheckConstraintsOptions?): Set<ClientConstraintStatus> =
+    constraintStatusesOf(
+        options?.statuses?.map { enumArgument<ClientConstraintStatus>("statuses", it.unsafeCast<String>()) }
+    )
+
+private fun resultsOf(results: List<ClientConstraintResult>): Array<ConstraintResult> =
+    results.map(::ConstraintResult).toTypedArray()
 
 /** One entity found for a page, with the title it was asked for. */
 @JsExport

@@ -55,6 +55,12 @@ public external interface NewEntityKind
 /** `"description"`, `"sitelink"` or `"statement"`. */
 public external interface MergeConflict
 
+/** What a constraint check found, as WikibaseQualityConstraints names it, or `"unknown"`. */
+public external interface ConstraintStatus
+
+/** `"main"`, `"qualifier"` or `"reference"`. */
+public external interface ConstraintPlace
+
 /** `"wikimedia"` or `"single-site"`. */
 public external interface FamilyKind
 

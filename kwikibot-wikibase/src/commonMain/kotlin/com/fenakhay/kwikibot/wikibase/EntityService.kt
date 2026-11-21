@@ -301,6 +301,55 @@ public interface EntityService {
     public suspend fun removeSense(sense: EntityId, baseRevision: Long? = null): Long =
         throw UnsupportedOperationException("this EntityService cannot edit lexemes")
 
+    /**
+     * Checks every statement on [ids] against its properties' constraints, through `wbcheckconstraints`, and
+     * returns what was found, by entity.
+     *
+     * The repository checks only what it has saved: there is no way to check a statement before saving it. A
+     * bot checks after it saves, with the revision it made, or checks existing data. The answer is never
+     * taken from a response cache, since a check made before a save says nothing of the data after it.
+     *
+     * Each entity asked for is a key, with its results statement by statement, main snak, then qualifiers,
+     * then references: an empty list when nothing was found, and also for an entity that does not exist,
+     * which the repository answers alike. A lexeme's forms and senses are entities of their own, checked when
+     * asked for by their own ids. Ids go in batches of [BATCH_SIZE].
+     *
+     * @param ids the entities to check.
+     * @param statuses what to report, which by default is what is wrong: anything else, such as
+     *   [ConstraintStatus.COMPLIANCE], makes the answer far larger.
+     * @throws IllegalArgumentException when [statuses] is empty or holds [ConstraintStatus.UNKNOWN], which
+     *   cannot be asked for.
+     * @throws WikiError.Configuration.MissingExtension on a wiki without WikibaseQualityConstraints.
+     * @throws WikiError.Api with the code `invalid-entity-id` for an id the repository cannot read.
+     * @throws UnsupportedOperationException from an implementation that cannot check constraints.
+     */
+    public suspend fun checkConstraints(
+        ids: Collection<EntityId>,
+        statuses: Set<ConstraintStatus> = ConstraintStatus.DEFAULT,
+    ): Map<EntityId, List<ConstraintResult>> =
+        throw UnsupportedOperationException("this EntityService cannot check constraints")
+
+    /**
+     * Checks single statements against their properties' constraints, by their GUIDs, through
+     * `wbcheckconstraints`, and returns what was found, by statement.
+     *
+     * As with [checkConstraints], only saved statements can be checked, and the answer is never cached. Each
+     * statement found is a key, with an empty list when nothing was found; a statement that does not exist is
+     * left out. Statements go in batches of [BATCH_SIZE].
+     *
+     * @param statementIds the statements to check, `Q42$…`, spelled exactly as the repository spells them.
+     * @param statuses what to report, as for [checkConstraints].
+     * @throws IllegalArgumentException when [statuses] is empty or holds [ConstraintStatus.UNKNOWN].
+     * @throws WikiError.Configuration.MissingExtension on a wiki without WikibaseQualityConstraints.
+     * @throws WikiError.Api with the code `invalid-guid` for an id that is not a statement's.
+     * @throws UnsupportedOperationException from an implementation that cannot check constraints.
+     */
+    public suspend fun checkStatementConstraints(
+        statementIds: Collection<String>,
+        statuses: Set<ConstraintStatus> = ConstraintStatus.DEFAULT,
+    ): Map<String, List<ConstraintResult>> =
+        throw UnsupportedOperationException("this EntityService cannot check constraints")
+
     /** The batch size the repository enforces. */
     public companion object {
         /** What `wbgetentities` accepts in one request. */
@@ -723,6 +772,61 @@ internal class ApiEntityService(
         return revisionOf(response, "wblremovesense")
     }
 
+    override suspend fun checkConstraints(
+        ids: Collection<EntityId>,
+        statuses: Set<ConstraintStatus>,
+    ): Map<EntityId, List<ConstraintResult>> {
+        val status = statusesOf(statuses)
+        val found = mutableMapOf<EntityId, List<ConstraintResult>>()
+        for (batch in ids.distinct().chunked(EntityService.BATCH_SIZE)) {
+            val checked = check("id" to batch.joinToString("|") { it.value }, status)
+            checked.forEach { [entity, statements] -> found[EntityId(entity)] = statements.values.flatten() }
+        }
+        return found
+    }
+
+    override suspend fun checkStatementConstraints(
+        statementIds: Collection<String>,
+        statuses: Set<ConstraintStatus>,
+    ): Map<String, List<ConstraintResult>> {
+        val status = statusesOf(statuses)
+        val found = mutableMapOf<String, List<ConstraintResult>>()
+        for (batch in statementIds.distinct().chunked(EntityService.BATCH_SIZE)) {
+            check("claimid" to batch.joinToString("|"), status).values.forEach { found += it }
+        }
+        return found
+    }
+
+    /**
+     * Runs one `wbcheckconstraints` request for [target], `id` or `claimid` and its values.
+     *
+     * A wiki without WikibaseQualityConstraints answers that it does not know the action, as it does for a
+     * lexeme module, which is raised as the missing extension it is.
+     */
+    private suspend fun check(
+        target: Pair<String, String>,
+        status: String,
+    ): Map<String, Map<String, List<ConstraintResult>>> {
+        val request = ApiRequest.of(ConstraintDecoder.MODULE, target, "status" to status)
+        val response = transport.call(request.copy(cacheable = false))
+        ApiFailure.from(response)?.let { failure ->
+            throw if (failure.isUnknownAction()) {
+                WikiError.Configuration.MissingExtension(CONSTRAINTS_EXTENSION)
+            } else {
+                failure.toWikiError()
+            }
+        }
+        return ConstraintDecoder.decode(response)
+    }
+
+    private fun statusesOf(statuses: Set<ConstraintStatus>): String {
+        require(statuses.isNotEmpty()) { "a constraint check needs at least one status to report" }
+        require(ConstraintStatus.UNKNOWN !in statuses) {
+            "UNKNOWN is what a status this library does not know reads as, and cannot be asked for"
+        }
+        return statuses.sortedBy { it.ordinal }.joinToString("|") { it.wireName }
+    }
+
     /**
      * Runs one write to a WikibaseLexeme module.
      *
@@ -746,13 +850,16 @@ internal class ApiEntityService(
 
     private fun lexemeError(failure: ApiFailure): WikiError =
         when {
-            failure.code == UNKNOWN_ACTION || (failure.code == BAD_VALUE && failure.module == MAIN_MODULE) ->
-                WikiError.Configuration.MissingExtension(LEXEME_EXTENSION)
+            failure.isUnknownAction() -> WikiError.Configuration.MissingExtension(LEXEME_EXTENSION)
 
             failure.code in PROTECTED -> WikiError.Auth.PermissionDenied(failure.text)
 
             else -> failure.toWikiError()
         }
+
+    /** Whether [this] is MediaWiki saying it has no such action, which is how a missing extension shows. */
+    private fun ApiFailure.isUnknownAction(): Boolean =
+        code == UNKNOWN_ACTION || (code == BAD_VALUE && module == MAIN_MODULE)
 
     private fun savedForm(response: JsonObject, action: String): SavedForm {
         val form = response.obj("form") ?: throw WikiError.Api("noform", "$action returned no form", action)
@@ -832,6 +939,8 @@ internal class ApiEntityService(
         const val UNKNOWN_ACTION = "unknown_action"
 
         const val LEXEME_EXTENSION = "WikibaseLexeme"
+
+        const val CONSTRAINTS_EXTENSION = "WikibaseQualityConstraints"
 
         /** The codes MediaWiki gives a write refused because the page is protected. */
         val PROTECTED = setOf("protectedpage", "cascadeprotected", "protectednamespace", "cantedit")
