@@ -161,6 +161,22 @@ const report = await wiki.botRun({
 });
 ```
 
+A `RunState` keeps what a run did in a directory, so a run stopped halfway resumes where it was. Its
+`state.json` binds it to one wiki, `stateVersion` puts what an older version of the bot wrote aside, and
+`retryFailures` works through only the pages that failed or were refused, with no source of its own.
+`resumed` on the report counts the pages left out as done:
+
+```js
+import { EMPTY_PAGE_SOURCE, RunState } from "kwikibot/bot";
+
+const state = new RunState("state");
+const options = { source, transform, state, stateVersion: "2", dryRun: false, stopPolicy: wiki.stopPage() };
+const resumed = await wiki.botRun({ ...options, resume: true, onFinished: (report) => progress.finishWith(report) });
+console.log(resumed.resumed, await state.failedPages(wiki));
+await wiki.botRun({ ...options, source: EMPTY_PAGE_SOURCE, retryFailures: true });
+state.close();
+```
+
 `createMetrics` counts requests, pages and fleet runs for a dashboard, and `prometheusText()` writes them
 in the Prometheus text format. `joinListeners` gives its `listener` beside one of your own:
 

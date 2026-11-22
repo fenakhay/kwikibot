@@ -572,7 +572,8 @@ botName = "oldtonew"
 ```
 
 It reads the common flags (`--save`, `--limit`, `--stop-page`, `--diff-log`, `--skip-log`,
-`--state`, `--resume`, `--trial`, `--read-delay`, `--write-delay` and the rest) and hands everything
+`--state`, `--resume`, `--retry-failures`, `--state-version`, `--trial`, `--read-delay`, `--write-delay` and
+the rest) and hands everything
 else to the bot as `arguments`, unchecked, so a mistyped flag reaches the bot rather than an error.
 Page sources are the bot's to read: `PageSourceSpec.parseAll` takes `cat:English lemmas`,
 `transcludes:Template:old`, `page:volcano`, `search:…`, `file:titles.txt` and the rest, and
@@ -602,6 +603,38 @@ A run can last hours, and the client and `botRun` are built for that:
 - `state = RunState(dir)` records each finished page, the revision it was decided on and each save
   as they happen. `resume = true` carries on from there. The record assumes the same transform, so
   after changing the bot, resume into a fresh directory; one directory belongs to one wiki.
+- One directory belongs to one wiki: its `state.json` names the wiki the first run into it was on,
+  and a run on another throws `IllegalArgumentException` naming both before it reads a page. A
+  directory from an older release has no `state.json` and is taken over as it is.
+- `RunState(dir, version)`, or `stateVersion` on the run, ties the record to a version of the bot.
+  When the version changes, the old files move to `previous-<old version>-<n>` inside the directory,
+  never deleted, and the run starts from nothing.
+- Pages that failed or were refused go to `failures.tsv` with why, and drop off it once they finish.
+  `retryFailures = true` works through only those, from `state.failedPages()`, so it needs no source
+  and does not read the one the bot sets. `BotReport.resumed` counts the pages a resumed run left out
+  as done; `toString()` and `Progress.finish(report)` show it.
+
+```kotlin
+val progress = Progress(total = null)
+RunState(Path("state"), version = "2").use { state ->
+    val report =
+        wiki.botRun(wiki.stopPage()) {
+            source(pages)
+            transform { fix(it) }
+            dryRun = false
+            this.state = state
+            resume = true
+            onFinished = progress::finish
+        }
+    println(report)
+    wiki.botRun(wiki.stopPage()) {
+        transform { fix(it) }
+        dryRun = false
+        this.state = state
+        retryFailures = true
+    }
+}
+```
 - A run that reads far more than it edits sets `readBatch = 50`, one request for fifty pages
   instead of one each.
 - `RunLog` writes unified diffs and JSON Lines skip records, and `Progress` keeps the rate, the time
@@ -632,7 +665,7 @@ metrics.observe(fleet, scope)
 | `kwikibot_wait_seconds_total` | `why`: `lag`, `rate-limit`, `backoff`, `penalty` | `MetricsListener` |
 | `kwikibot_relogins_total`, `kwikibot_cache_hits_total` | | `MetricsListener` |
 | `kwikibot_failures_total` | `error` | `MetricsListener` |
-| `kwikibot_pages_total` | `outcome` | `outcomes()` |
+| `kwikibot_pages_total` | `outcome` | `outcomes()`, and `finished()` for `resumed` |
 | `kwikibot_edits_total` | | `outcomes()` |
 | `kwikibot_run_stops_total` | `reason` | `finished()`, a run stopped before it read anything included |
 | `kwikibot_runs_total` | `bot`, `status` | `observe(fleet, scope)` |

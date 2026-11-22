@@ -20,10 +20,16 @@ public fun Metrics.outcomes(): (PageOutcome) -> Unit = { outcome ->
  * that stopped early, by `policy`, `policy-unreachable`, `auth`, `read-only`, `configuration` or `refused`,
  * as [StopReason] has them. A run stopped before it read anything is counted too, since it has a report
  * though it has no pages.
+ *
+ * Also counts `kwikibot_pages_total{outcome="resumed"}`, the pages a resumed run left out as already done,
+ * which [outcomes] never sees, since they have no outcome of their own.
  */
 public fun Metrics.finished(): (BotReport) -> Unit = { report ->
     report.stopReason?.let {
         count("kwikibot_run_stops_total", "reason" to it.name.lowercase().replace('_', '-'))
+    }
+    if (report.resumed > 0) {
+        count("kwikibot_pages_total", "outcome" to "resumed", by = report.resumed.toDouble())
     }
 }
 

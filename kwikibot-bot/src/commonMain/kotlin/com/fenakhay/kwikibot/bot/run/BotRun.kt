@@ -12,6 +12,7 @@ import com.fenakhay.kwikibot.model.WikiError
 import com.fenakhay.kwikibot.model.edit.EditOutcome
 import com.fenakhay.kwikibot.model.page.PageContent
 import com.fenakhay.kwikibot.model.page.PageRef
+import com.fenakhay.kwikibot.model.page.WikiId
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.AtomicInt
@@ -23,6 +24,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.takeWhile
@@ -206,6 +208,11 @@ public data class BotReport(
     val notAttempted: Int = 0,
     /** Why the run stopped, or `null` if it did not. */
     val stopReason: StopReason? = null,
+    /**
+     * How many pages from the source were left out because a run into the same [BotRunBuilder.state] had
+     * already finished them, when [BotRunBuilder.resume] is set. They are not in [processed].
+     */
+    @IntroducedAt("1.5.0") val resumed: Int = 0,
 ) {
 
     /** Whether there were more refusals and failures than [problems] holds. */
@@ -219,6 +226,7 @@ public data class BotReport(
     override fun toString(): String =
         "processed=$processed saved=$saved pending=$pending skipped=$skipped " +
             "refused=$refused failed=$failed" +
+            (if (resumed > 0) " resumed=$resumed" else "") +
             if (stopped) " (stopped early: ${stopReason?.name?.lowercase()}, $notAttempted not attempted)"
             else ""
 
@@ -396,16 +404,41 @@ public class BotRunBuilder internal constructor() {
      */
     public var onFinished: ((BotReport) -> Unit)? = null
 
-    /** Where the run records each outcome as it happens, so it can be resumed; see [RunState]. */
+    /**
+     * Where the run records each outcome as it happens, so it can be resumed; see [RunState].
+     *
+     * The run binds it to the wiki its pages are on, and throws `IllegalArgumentException` before reading a
+     * page that is on another wiki than the one the state belongs to.
+     */
     public var state: RunState? = null
 
     /**
      * Whether to carry on from where a run into the same [state] stopped.
      *
-     * Pages it finished are skipped before they are read, and a page read at the revision its outcome was
-     * decided on is left alone without running the transform. [limit] counts only the pages left.
+     * Pages it finished are skipped before they are read, and counted in [BotReport.resumed]. A page read at
+     * the revision its outcome was decided on is left alone without running the transform. [limit] counts
+     * only the pages left.
      */
     public var resume: Boolean = false
+
+    /**
+     * The version of the bot's logic the run's [state] is for, or `null` to take the state as it is.
+     *
+     * When the state was written under another version, its files are put aside before the run reads
+     * anything, and the run starts from nothing, as [RunState] does with a version of its own. Change it when
+     * the transform changes, so pins made by the old one do not leave pages unvisited. Needs [state].
+     */
+    public var stateVersion: String? = null
+
+    /**
+     * Whether to work through only the pages whose last outcome in a run into [state] was a failure or a
+     * refusal, as [RunState.failedPages] lists them.
+     *
+     * Those pages are the run's source, so a run needs no other: one set with [source] does not read it, so a
+     * bot that always names its source can be told to retry from the command line, and a source that never
+     * ends does not keep the run going. A page retried and finished drops off the list. Needs [state].
+     */
+    public var retryFailures: Boolean = false
 
     /** The pages to work through. */
     public fun source(pages: Flow<PageRef>) {
@@ -478,8 +511,17 @@ public suspend fun botRun(
     stopPolicy: StopPolicy,
     exclusionPolicy: BotPolicy?,
     block: BotRunBuilder.() -> Unit,
+): BotReport = run(pages, null, stopPolicy, exclusionPolicy, block)
+
+/** [botRun] on [wiki], when the run knows it, so its state is bound to it before anything is read. */
+private suspend fun run(
+    pages: PageService,
+    wiki: WikiId?,
+    stopPolicy: StopPolicy,
+    exclusionPolicy: BotPolicy?,
+    block: BotRunBuilder.() -> Unit,
 ): BotReport =
-    run(pages) {
+    run(pages, wiki) {
         this.stopPolicy = stopPolicy
         this.exclusionPolicy = exclusionPolicy
         block()
@@ -496,12 +538,18 @@ public suspend fun botRun(
         "Deprecated since kwikibot 1.5.0, to be removed in 2.0.0.",
     ReplaceWith("botRun(pages, StopPolicy.NONE, null, block)", "com.fenakhay.kwikibot.bot.run.StopPolicy"),
 )
-public suspend fun botRun(pages: PageService, block: BotRunBuilder.() -> Unit): BotReport = run(pages, block)
+public suspend fun botRun(pages: PageService, block: BotRunBuilder.() -> Unit): BotReport =
+    run(pages, null, block)
 
-private suspend fun run(pages: PageService, block: BotRunBuilder.() -> Unit): BotReport {
+private suspend fun run(pages: PageService, wiki: WikiId?, block: BotRunBuilder.() -> Unit): BotReport {
     val config = BotRunBuilder().apply(block)
-    val source = requireNotNull(config.source) { "a run needs a source of pages" }
+    val state = config.state
+    require(state != null || !config.retryFailures) { "retryFailures needs a state, whose failures to retry" }
+    require(state != null || config.stateVersion == null) { "stateVersion needs a state to give it to" }
+    val source =
+        if (config.retryFailures) null else requireNotNull(config.source) { "a run needs a source of pages" }
     val transform = requireNotNull(config.transform) { "a run needs a transform" }
+    state?.prepare(wiki, config.stateVersion)
 
     // Fail-closed before anything is read, so a stopped bot does not even start.
     if (!config.dryRun) {
@@ -515,8 +563,9 @@ private suspend fun run(pages: PageService, block: BotRunBuilder.() -> Unit): Bo
         }
     }
 
+    val pagesToRun = source ?: checkNotNull(state).failedPages().asFlow()
     val runner = Runner(pages, config, transform)
-    return runner.run(source).also { config.onFinished?.invoke(it) }
+    return runner.run(pagesToRun).also { config.onFinished?.invoke(it) }
 }
 
 /**
@@ -530,7 +579,7 @@ private suspend fun run(pages: PageService, block: BotRunBuilder.() -> Unit): Bo
  * @param block what to run over, and how.
  */
 public suspend fun Wiki.botRun(stopPolicy: StopPolicy, block: BotRunBuilder.() -> Unit): BotReport =
-    botRun(pages, stopPolicy, BotPolicy(identity.name), block)
+    run(pages, id, stopPolicy, BotPolicy(identity.name), block)
 
 /**
  * Runs a bot over the pages of a wiki.
@@ -546,7 +595,7 @@ public suspend fun Wiki.botRun(stopPolicy: StopPolicy, block: BotRunBuilder.() -
         "com.fenakhay.kwikibot.bot.run.StopPolicy",
     ),
 )
-public suspend fun Wiki.botRun(block: BotRunBuilder.() -> Unit): BotReport = run(pages, block)
+public suspend fun Wiki.botRun(block: BotRunBuilder.() -> Unit): BotReport = run(pages, id, block)
 
 /**
  * A stop policy on a page of this wiki, by convention `User:<account>/Stop`.
@@ -596,6 +645,7 @@ private class Runner(
     private var refused = 0
     private var failed = 0
     private var notAttempted = 0
+    private var resumed = 0
     private val problems = mutableListOf<PageOutcome>()
 
     @OptIn(ExperimentalAtomicApi::class) private val editsClaimed = AtomicInt(0)
@@ -622,7 +672,11 @@ private class Runner(
     suspend fun run(source: Flow<PageRef>): BotReport {
         val state = config.state
         val remaining =
-            if (config.resume && state != null) source.filter { !state.isFinished(it) } else source
+            if (state == null) {
+                source
+            } else {
+                source.filter { ref -> state.admit(ref, config.resume).also { if (!it) resumed++ } }
+            }
         val limited = config.limit?.let { remaining.take(it) } ?: remaining
 
         coroutineScope {
@@ -654,6 +708,7 @@ private class Runner(
             stopped = stopped,
             notAttempted = notAttempted,
             stopReason = stopReason.load() ?: StopReason.POLICY.takeIf { capReached.load() },
+            resumed = resumed,
         )
     }
 

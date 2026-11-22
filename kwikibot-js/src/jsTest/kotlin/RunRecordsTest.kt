@@ -1,3 +1,4 @@
+import com.fenakhay.kwikibot.bot.run.PageOutcome as ClientPageOutcome
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -175,8 +176,64 @@ class RunRecordsTest {
         state.record(recorded, 5.0).await()
         state.close()
 
-        listOf("finished.tsv", "pins.tsv", "saves.jsonl").forEach { removeTemporary("$directory/$it") }
-        removeTemporary(directory)
+        removeState(directory)
         wiki.close()
+    }
+
+    @Test
+    fun `a run's state retries its failures and says what it resumed`() = runTest {
+        if (!hasFileSystem()) return@runTest
+        val wiki = MockWiki(pages).open(login)
+        val directory = temporaryPath("retry-${js("Date.now()")}")
+        val state = RunState(directory)
+        outcomes(wiki, "dryRun" to false, "state" to state, "stateVersion" to "1")
+        val failed = ClientPageOutcome.Failed(wiki.wiki.ref("Keep"), IllegalStateException("no"))
+        state.record(PageOutcome(failed, wiki.wiki.namespaces)).await()
+        state.failedPages(wiki).await().toList() shouldBe listOf("Keep")
+
+        val written = StringBuilder()
+        val progress =
+            createProgress(
+                optionsOf("total" to 3, "write" to { text: String -> written.append(text) }, "width" to 200)
+            )
+        var resumed: BotReport? = null
+        outcomes(
+            wiki,
+            "dryRun" to false,
+            "state" to state,
+            "resume" to true,
+            "onFinished" to
+                { report: BotReport ->
+                    resumed = report
+                    progress.finishWith(report)
+                },
+        )
+        resumed?.resumed shouldBe 3
+        written.toString() shouldContain "resumed 3"
+
+        val retried =
+            wiki
+                .botRun(
+                    optionsOf(
+                        "transform" to transform,
+                        "dryRun" to false,
+                        "state" to state,
+                        "retryFailures" to true,
+                    )
+                )
+                .await()
+        retried.processed shouldBe 1
+        state.failedPages(wiki).await().toList() shouldBe emptyList()
+        state.close()
+
+        removeState(directory)
+        wiki.close()
+    }
+
+    private fun removeState(directory: String) {
+        listOf("finished.tsv", "pins.tsv", "saves.jsonl", "failures.tsv", "state.json").forEach {
+            removeTemporary("$directory/$it")
+        }
+        removeTemporary(directory)
     }
 }

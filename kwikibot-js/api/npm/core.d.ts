@@ -2688,6 +2688,17 @@ export declare interface BotRunOptions {
      */
     readonly resume?: Nullable<boolean>;
     /**
+     * The version of the bot's logic [state] is for. A state written under another version is put aside,
+     * never deleted, and the run starts from nothing. Needs [state].
+     */
+    readonly stateVersion?: Nullable<string>;
+    /**
+     * Whether to work through only the pages whose last outcome in a run into [state] was a failure or a
+     * refusal; not unless given. Those are the run's pages, and [source] is not read, so `EMPTY_PAGE_SOURCE`
+     * will do. Needs [state].
+     */
+    readonly retryFailures?: Nullable<boolean>;
+    /**
      * Flags that set whether the run saves, how far it goes, its stop page and its state. What this object
      * sets itself comes after them, and wins.
      */
@@ -2748,6 +2759,11 @@ export declare class BotReport {
      * How many pages taken from the source were not worked on because the run had stopped.
      */
     get notAttempted(): number;
+    /**
+     * How many pages from the source were left out because a run into the same state had already finished
+     * them, when `resume` is set. They are not in [processed].
+     */
+    get resumed(): number;
     /**
      * Why the run stopped, or `null` if it did not: `"policy"`, `"policy-unreachable"`, `"auth"`,
      * `"read-only"`, `"configuration"` or `"refused"`.
@@ -2843,6 +2859,8 @@ export declare const COMMON_OPTIONS_USAGE: string;
 /**
  * Makes the common flags from [init].
  * 
+ * `stateVersion` and `retryFailures` need a `state` too.
+ * 
  * @throws IllegalArgumentException when `resume` has no `state`, or `trial` has no `save` and `limit`.
  */
 export declare function createCommonOptions(init?: Nullable<CommonOptionsInit>): CommonOptions;
@@ -2921,6 +2939,14 @@ export declare interface CommonOptionsInit {
      * Whether to save as an account outside the bot group, for a trial. Needs [save] and [limit].
      */
     readonly trial?: Nullable<boolean>;
+    /**
+     * The version of the bot's logic [state] is for; a state written under another starts afresh.
+     */
+    readonly stateVersion?: Nullable<string>;
+    /**
+     * Whether to work through only the pages that failed in runs into [state]. Needs [state].
+     */
+    readonly retryFailures?: Nullable<boolean>;
 }
 /**
  * The flags most bots take: whether to save, how far to go, where to log and which page stops the bot. Give
@@ -2991,6 +3017,14 @@ export declare class CommonOptions {
      * Whether to save as an account outside the bot group, for a trial, `--trial`.
      */
     get trial(): boolean;
+    /**
+     * The version of the bot's logic [state] is for, `--state-version`.
+     */
+    get stateVersion(): Nullable<string>;
+    /**
+     * Whether to work through only the pages that failed in runs into [state], `--retry-failures`.
+     */
+    get retryFailures(): boolean;
 }
 export declare namespace CommonOptions {
     /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
@@ -6060,6 +6094,10 @@ export declare function createProgress(options?: Nullable<ProgressOptions>): Pro
  * finishes. Set on a run with `state`, and read back by setting `resume`. Pages are keyed by title, so one
  * directory belongs to one wiki.
  * 
+ * A fourth, `failures.tsv`, keeps the pages that failed or were refused, for `retryFailures` to work through
+ * again. `state.json` names the wiki the first run into the directory was on, and a run on another is
+ * refused. A run's `stateVersion` puts the files aside when they were written under another version.
+ * 
  * Works in Node only: in a browser, which has no filesystem, making one throws.
  */
 export declare class RunState {
@@ -6078,8 +6116,15 @@ export declare class RunState {
      */
     pin(wiki: Wiki, title: string): Promise<Nullable<number>>;
     /**
+     * The titles of the pages of [wiki] whose last outcome in a run into this directory was a failure or a
+     * refusal, oldest first, as `retryFailures` works through them.
+     */
+    failedPages(wiki: Wiki): Promise<Array<string>>;
+    /**
      * Records [outcome], decided on [revision] of the page. Saved edits pin the revision they made. A run
      * does this itself; this is for a bot with a loop of its own.
+     * 
+     * Throws for a page on another wiki than the one this directory belongs to.
      */
     record(outcome: PageOutcome, revision?: Nullable<number>): Promise<void>;
     /**
@@ -6186,6 +6231,11 @@ export declare class Progress {
      * Writes the final line and moves to the next, so later output starts cleanly.
      */
     finish(): void;
+    /**
+     * Writes the final line with what only [report] knows, the pages a resumed run left out as already done,
+     * and moves to the next. In place of [finish], as a run's `onFinished`.
+     */
+    finishWith(report: BotReport): void;
 }
 export declare namespace Progress {
     /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */

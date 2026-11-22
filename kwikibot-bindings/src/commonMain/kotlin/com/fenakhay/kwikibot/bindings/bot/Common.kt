@@ -5,8 +5,8 @@ import kotlin.time.Duration
 import kotlinx.io.files.Path
 
 /**
- * The flags every bot takes, as a binding builds them: a dry run that does not resume and is not a trial,
- * unless told; everything else unset unless given.
+ * The flags every bot takes, as a binding builds them: a dry run that does not resume, is not a trial and
+ * does not retry only failures, unless told; everything else unset unless given.
  */
 @Suppress("LongParameterList")
 public fun commonOptionsOf(
@@ -22,6 +22,8 @@ public fun commonOptionsOf(
     state: Path? = null,
     resume: Boolean? = null,
     trial: Boolean? = null,
+    stateVersion: String? = null,
+    retryFailures: Boolean? = null,
 ): CommonOptions =
     CommonOptions(
         save ?: false,
@@ -36,4 +38,6 @@ public fun commonOptionsOf(
         state,
         resume ?: false,
         trial ?: false,
+        stateVersion,
+        retryFailures ?: false,
     )

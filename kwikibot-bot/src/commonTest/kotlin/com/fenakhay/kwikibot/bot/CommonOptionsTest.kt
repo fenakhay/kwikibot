@@ -3,6 +3,7 @@ package com.fenakhay.kwikibot.bot
 import com.fenakhay.kwikibot.bot.run.BotRunBuilder
 import com.fenakhay.kwikibot.bot.run.Edit
 import com.fenakhay.kwikibot.bot.run.PageOutcome
+import com.fenakhay.kwikibot.bot.run.RunState
 import com.fenakhay.kwikibot.bot.run.StopPolicy
 import com.fenakhay.kwikibot.client.WikiConfig
 import com.fenakhay.kwikibot.net.UserAgent
@@ -15,6 +16,7 @@ import kotlin.test.Test
 import kotlin.test.assertFailsWith
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.test.runTest
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 
@@ -158,6 +160,35 @@ class CommonOptionsTest {
     }
 
     @Test
+    fun `retrying failures and a state version are read wherever they come and need a state`() {
+        CommonOptions.parse(listOf("--retry-failures", "--state-version=2", "--state", "run")).first shouldBe
+            CommonOptions(state = Path("run"), stateVersion = "2", retryFailures = true)
+        CommonOptions.parse(listOf("--state-version", "3", "--state=run")).first.stateVersion shouldBe "3"
+
+        assertFailsWith<IllegalArgumentException> { CommonOptions.parse(listOf("--retry-failures")) }
+            .message shouldBe "--retry-failures needs --state, the directory whose failures to retry"
+        assertFailsWith<IllegalArgumentException> { CommonOptions.parse(listOf("--state-version", "1")) }
+            .message shouldBe "--state-version needs --state, the directory it is for"
+        assertFailsWith<IllegalArgumentException> { CommonOptions.parse(listOf("--state-version")) }
+            .message shouldBe "--state-version needs a value"
+    }
+
+    @Test
+    fun `a run is told to retry failures under the state version the flags give`() = runTest {
+        val directory = temporaryDirectory("kwikibot-options")
+        RunState(directory, "1").close()
+        val [options, _] =
+            CommonOptions.parse(listOf("--state", "$directory", "--state-version", "2", "--retry-failures"))
+        val builder = BotRunBuilder()
+
+        options.applyTo(builder, FakeWiki())
+
+        builder.retryFailures shouldBe true
+        builder.state.shouldNotBeNull().close()
+        SystemFileSystem.exists(Path(directory, "previous-1-1")) shouldBe true
+    }
+
+    @Test
     fun `the usage names every flag`() {
         listOf(
                 "--save",
@@ -168,6 +199,8 @@ class CommonOptionsTest {
                 "--resume",
                 "--state",
                 "--trial",
+                "--retry-failures",
+                "--state-version",
             )
             .forEach {
                 CommonOptions.usage shouldContain it

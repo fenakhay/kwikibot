@@ -1,3 +1,4 @@
+import com.fenakhay.kwikibot.bindings.client.titleOf
 import com.fenakhay.kwikibot.bot.fix.Diffs
 import com.fenakhay.kwikibot.bot.run.Progress as ClientProgress
 import com.fenakhay.kwikibot.bot.run.RunLog as ClientRunLog
@@ -22,6 +23,10 @@ import kotlinx.io.readString
  * off. Three files in [directory], `finished.tsv`, `pins.tsv` and `saves.jsonl`, each flushed as each page
  * finishes. Set on a run with `state`, and read back by setting `resume`. Pages are keyed by title, so one
  * directory belongs to one wiki.
+ *
+ * A fourth, `failures.tsv`, keeps the pages that failed or were refused, for `retryFailures` to work through
+ * again. `state.json` names the wiki the first run into the directory was on, and a run on another is
+ * refused. A run's `stateVersion` puts the files aside when they were written under another version.
  *
  * Works in Node only: in a browser, which has no filesystem, making one throws.
  */
@@ -51,8 +56,18 @@ public class RunState(
     }
 
     /**
+     * The titles of the pages of [wiki] whose last outcome in a run into this directory was a failure or a
+     * refusal, oldest first, as `retryFailures` works through them.
+     */
+    public fun failedPages(wiki: Wiki): Promise<Array<String>> = GlobalScope.promise {
+        state.failedPages().map { wiki.wiki.titleOf(it) }.toTypedArray()
+    }
+
+    /**
      * Records [outcome], decided on [revision] of the page. Saved edits pin the revision they made. A run
      * does this itself; this is for a bot with a loop of its own.
+     *
+     * Throws for a page on another wiki than the one this directory belongs to.
      */
     public fun record(outcome: PageOutcome, revision: Double? = null): Promise<Unit> =
         GlobalScope.promiseVoid {
@@ -148,6 +163,14 @@ public class Progress internal constructor(private val progress: ClientProgress)
     /** Writes the final line and moves to the next, so later output starts cleanly. */
     public fun finish() {
         progress.finish()
+    }
+
+    /**
+     * Writes the final line with what only [report] knows, the pages a resumed run left out as already done,
+     * and moves to the next. In place of [finish], as a run's `onFinished`.
+     */
+    public fun finishWith(report: BotReport) {
+        progress.finish(report.report)
     }
 }
 

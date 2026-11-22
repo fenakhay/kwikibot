@@ -45,6 +45,12 @@ public external interface CommonOptionsInit {
 
     /** Whether to save as an account outside the bot group, for a trial. Needs [save] and [limit]. */
     public val trial: Boolean?
+
+    /** The version of the bot's logic [state] is for; a state written under another starts afresh. */
+    public val stateVersion: String?
+
+    /** Whether to work through only the pages that failed in runs into [state]. Needs [state]. */
+    public val retryFailures: Boolean?
 }
 
 /**
@@ -102,6 +108,14 @@ public class CommonOptions internal constructor(internal val options: ClientComm
     public val trial: Boolean
         get() = options.trial
 
+    /** The version of the bot's logic [state] is for, `--state-version`. */
+    public val stateVersion: String?
+        get() = options.stateVersion
+
+    /** Whether to work through only the pages that failed in runs into [state], `--retry-failures`. */
+    public val retryFailures: Boolean
+        get() = options.retryFailures
+
     /**
      * [base] with what these flags change about a client: its pace, its connections and its contact. A
      * contact is applied to [base]'s `userAgent`; with none there, give [contact] to `connectWith`.
@@ -147,6 +161,8 @@ public class CommonOptions internal constructor(internal val options: ClientComm
 /**
  * Makes the common flags from [init].
  *
+ * `stateVersion` and `retryFailures` need a `state` too.
+ *
  * @throws IllegalArgumentException when `resume` has no `state`, or `trial` has no `save` and `limit`.
  */
 @JsExport
@@ -165,6 +181,8 @@ public fun createCommonOptions(init: CommonOptionsInit? = null): CommonOptions =
             init?.state?.let(::Path),
             init?.resume,
             init?.trial,
+            init?.stateVersion,
+            init?.retryFailures,
         )
     )
 

@@ -48,6 +48,10 @@ private val log = KotlinLogging.logger("com.fenakhay.kwikibot.bot.CommonOptions"
  * @param trial whether to save as an account outside the bot group, `--trial`, for the trial edits a wiki
  *   asks for before it grants the bot flag. Needs [save] and [limit], so a trial always ends. Without it,
  *   `botMain` saves only as an account in the bot group.
+ * @param stateVersion the version of the bot's logic [state] is for, `--state-version`. A state written under
+ *   another one is put aside and the run starts afresh; see [RunState].
+ * @param retryFailures whether to work through only the pages that failed or were refused in runs into
+ *   [state], `--retry-failures`, in place of the bot's own source.
  */
 public data class CommonOptions(
     val save: Boolean = false,
@@ -62,9 +66,17 @@ public data class CommonOptions(
     val state: Path? = null,
     val resume: Boolean = false,
     val trial: Boolean = false,
+    @IntroducedAt("1.5.0") val stateVersion: String? = null,
+    @IntroducedAt("1.5.0") val retryFailures: Boolean = false,
 ) {
     init {
         require(!resume || state != null) { "--resume needs --state, the directory to resume from" }
+        require(!retryFailures || state != null) {
+            "--retry-failures needs --state, the directory whose failures to retry"
+        }
+        require(stateVersion == null || state != null) {
+            "--state-version needs --state, the directory it is for"
+        }
         require(!trial || (save && limit != null)) {
             "--trial needs --save and --limit, how many pages to try"
         }
@@ -99,8 +111,9 @@ public data class CommonOptions(
         limit?.let { builder.limit = it }
         stopPage?.let { builder.stopPolicy = StopPolicy.page(wiki.pages, wiki.ref(it)) }
         state?.let {
-            builder.state = RunState(it)
+            builder.state = RunState(it, stateVersion)
             builder.resume = resume
+            builder.retryFailures = retryFailures
         }
     }
 
@@ -140,9 +153,14 @@ public data class CommonOptions(
             --contact URL           where an operator can be reached, for the user agent
             --state DIR             record what the run does in DIR
             --resume                carry on from where the run recorded in --state stopped
+            --retry-failures        work through only the pages that failed in --state
+            --state-version V       start --state afresh when it was written by another version
             --trial                 save without the bot flag, for a trial; needs --save and --limit
             """
                 .trimIndent()
+
+        /** The flag naming the state's version, read apart since it may come before `--state`. */
+        private const val STATE_VERSION = "--state-version"
 
         /** The flags that take nothing after them. */
         private val SWITCHES: Map<String, (CommonOptions) -> CommonOptions> =
@@ -175,7 +193,8 @@ public data class CommonOptions(
          * Reads the common flags out of [args], and hands back everything else in the order it came.
          *
          * A flag's value may follow it or be joined to it with `=`, `--limit 10` or `--limit=10`. Everything
-         * after `--` is handed back untouched. `--resume` and `--trial` may come before the flags they need.
+         * after `--` is handed back untouched. `--resume`, `--retry-failures`, `--state-version` and
+         * `--trial` may come before the flags they need.
          *
          * @throws IllegalArgumentException naming the flag, when one is missing its value or has a bad one.
          */
@@ -183,6 +202,8 @@ public data class CommonOptions(
             var options = CommonOptions()
             var resume = false
             var trial = false
+            var retryFailures = false
+            var stateVersion: String? = null
             val rest = mutableListOf<String>()
             var index = 0
 
@@ -199,20 +220,26 @@ public data class CommonOptions(
                     }
                     arg == "--resume" -> resume = true
                     arg == "--trial" -> trial = true
+                    arg == "--retry-failures" -> retryFailures = true
                     switch != null -> options = switch(options)
-                    valued != null -> {
+                    valued != null || name == STATE_VERSION -> {
                         val value =
                             joined
                                 ?: args.getOrNull(++index)
                                 ?: throw IllegalArgumentException("$name needs a value")
-                        options = valued(options, value)
+                        if (valued != null) options = valued(options, value) else stateVersion = value
                     }
                     else -> rest += arg
                 }
                 index++
             }
 
-            return options.copy(resume = resume, trial = trial) to rest
+            return options.copy(
+                resume = resume,
+                trial = trial,
+                stateVersion = stateVersion,
+                retryFailures = retryFailures,
+            ) to rest
         }
 
         /** Reads the common flags out of [args]. */

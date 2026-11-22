@@ -129,6 +129,7 @@ public class Progress(
     private var skipped = 0
     private var failed = 0
     private var notAttempted = 0
+    private var resumed = 0
 
     /** How far the run had come at recent moments, oldest first, for the rate. */
     private val samples = ArrayDeque<Pair<Duration, Int>>()
@@ -153,6 +154,16 @@ public class Progress(
     /** Writes the final line and moves to the next, so later output starts cleanly. */
     public fun finish() {
         render(done = true)
+    }
+
+    /**
+     * Writes the final line with what only [report] knows, the pages a resumed run left out as already done,
+     * and moves to the next. They count toward the bar, since they are pages of the total that need nothing
+     * more. Takes the place of [finish], as a run's [BotRunBuilder.onFinished].
+     */
+    public fun finish(report: BotReport) {
+        resumed = report.resumed
+        finish()
     }
 
     private fun render(done: Boolean) {
@@ -181,9 +192,9 @@ public class Progress(
     /** How far the run has come, how fast it is going, and how long it has left. */
     private fun pace(): List<String> {
         val rate = rate(started.elapsedNow())
-        val left = total?.let { it - processed } ?: 0
+        val left = total?.let { it - processed - resumed } ?: 0
         return listOfNotNull(
-            total?.let { "${count(processed)}/${count(it)}" } ?: "${count(processed)} pages",
+            total?.let { "${count(processed + resumed)}/${count(it)}" } ?: "${count(processed)} pages",
             "${tenths(rate)}/s".takeIf { rate > 0.0 },
             "${duration(left / rate)} left".takeIf { left > 0 && rate > 0.0 },
         )
@@ -198,6 +209,7 @@ public class Progress(
                 "skipped" to skipped,
                 "failed" to failed,
                 "not attempted" to notAttempted,
+                "resumed" to resumed,
             )
             .filter { [_, value] -> value > 0 }
             .map { [label, value] -> "$label ${count(value)}" }
@@ -217,7 +229,7 @@ public class Progress(
     }
 
     private fun bar(total: Int): String {
-        val ratio = if (total == 0) 1.0 else processed.toDouble() / total
+        val ratio = if (total == 0) 1.0 else (processed + resumed).toDouble() / total
         val filled = (BAR_WIDTH * ratio).toInt().coerceIn(0, BAR_WIDTH)
         return "[${"#".repeat(filled)}${"-".repeat(BAR_WIDTH - filled)}]"
     }

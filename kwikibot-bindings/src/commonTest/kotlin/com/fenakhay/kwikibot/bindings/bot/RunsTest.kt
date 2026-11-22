@@ -90,6 +90,8 @@ class RunsTest {
                 onFinished = { finished += it },
                 state = RunState(directory),
                 resume = false,
+                stateVersion = null,
+                retryFailures = false,
                 config = BotConfig(BotConfig.BotIdentity("TestBot", contact = "test@example.org")),
             )
         report.saved shouldBe 3

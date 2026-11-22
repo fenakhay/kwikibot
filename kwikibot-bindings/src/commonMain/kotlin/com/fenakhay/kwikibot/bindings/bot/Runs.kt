@@ -55,6 +55,8 @@ public suspend fun Wiki.botRunWithDefaults(
     onFinished: ((BotReport) -> Unit)? = null,
     state: RunState? = null,
     resume: Boolean? = null,
+    stateVersion: String? = null,
+    retryFailures: Boolean? = null,
     common: CommonOptions? = null,
     config: BotConfig? = null,
 ): BotReport {
@@ -84,6 +86,8 @@ public suspend fun Wiki.botRunWithDefaults(
         onFinished?.let { builder.onFinished = it }
         state?.let { builder.state = it }
         resume?.let { builder.resume = it }
+        stateVersion?.let { builder.stateVersion = it }
+        retryFailures?.let { builder.retryFailures = it }
         builder.transform { page -> transform(builder, page) }
         createMissing?.let { create -> builder.createMissing { ref -> create(builder, ref) } }
     }

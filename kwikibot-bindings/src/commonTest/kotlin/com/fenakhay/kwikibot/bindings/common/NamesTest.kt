@@ -55,6 +55,8 @@ class NamesTest {
             state = Path("state"),
             resume = true,
             trial = true,
+            stateVersion = "2",
+            retryFailures = true,
         ) shouldBe
             CommonOptions(
                 true,
@@ -68,6 +70,8 @@ class NamesTest {
                 "bot@example.org",
                 Path("state"),
                 true,
+                true,
+                "2",
                 true,
             )
     }

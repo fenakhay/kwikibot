@@ -320,6 +320,20 @@ class BotSupportTest {
     }
 
     @Test
+    fun `the common flags retry failures under a state version`() {
+        val parsed = parseCommonOptions(arrayOf("--retry-failures", "--state-version", "2", "--state", "dir"))
+
+        listOf(parsed.options.retryFailures, parsed.options.stateVersion) shouldBe listOf(true, "2")
+        val made =
+            createCommonOptions(optionsOf("state" to "dir", "stateVersion" to "3", "retryFailures" to true))
+        listOf(made.retryFailures, made.stateVersion) shouldBe listOf(true, "3")
+        listOf(createCommonOptions().retryFailures, createCommonOptions().stateVersion) shouldBe
+            listOf(false, null)
+        shouldThrow<IllegalArgumentException> { createCommonOptions(optionsOf("retryFailures" to true)) }
+        shouldThrow<IllegalArgumentException> { createCommonOptions(optionsOf("stateVersion" to "1")) }
+    }
+
+    @Test
     fun `the common flags make a stop policy and a log`() = runTest {
         val mock = MockWiki(mapOf("Stop" to "false"))
         val wiki = mock.open()

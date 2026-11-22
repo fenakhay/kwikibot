@@ -85,3 +85,13 @@ kotlin {
         }
     }
 }
+
+tasks.named<Test>("liveTest") {
+    listOf(
+            "KWIKI_MEDIAWIKI",
+            "KWIKI_MEDIAWIKI_ACCOUNT",
+            "KWIKI_MEDIAWIKI_BOT",
+            "KWIKI_MEDIAWIKI_BOT_PASSWORD",
+        )
+        .forEach { name -> environment(name, providers.environmentVariable(name).getOrElse("")) }
+}

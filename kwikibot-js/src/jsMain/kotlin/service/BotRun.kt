@@ -125,6 +125,19 @@ public external interface BotRunOptions {
     public val resume: Boolean?
 
     /**
+     * The version of the bot's logic [state] is for. A state written under another version is put aside,
+     * never deleted, and the run starts from nothing. Needs [state].
+     */
+    public val stateVersion: String?
+
+    /**
+     * Whether to work through only the pages whose last outcome in a run into [state] was a failure or a
+     * refusal; not unless given. Those are the run's pages, and [source] is not read, so `EMPTY_PAGE_SOURCE`
+     * will do. Needs [state].
+     */
+    public val retryFailures: Boolean?
+
+    /**
      * Flags that set whether the run saves, how far it goes, its stop page and its state. What this object
      * sets itself comes after them, and wins.
      */
@@ -184,6 +197,13 @@ internal constructor(internal val report: ClientBotReport, private val namespace
     /** How many pages taken from the source were not worked on because the run had stopped. */
     public val notAttempted: Int
         get() = report.notAttempted
+
+    /**
+     * How many pages from the source were left out because a run into the same state had already finished
+     * them, when `resume` is set. They are not in [processed].
+     */
+    public val resumed: Int
+        get() = report.resumed
 
     /**
      * Why the run stopped, or `null` if it did not: `"policy"`, `"policy-unreachable"`, `"auth"`,
@@ -281,7 +301,7 @@ internal suspend fun botRunWith(wiki: ClientWiki, options: BotRunOptions): BotRe
                     skip(e.reason)
                 }
             },
-            source = options.source.source,
+            source = options.source.unsafeCast<PageSource?>()?.source,
             createMissing = options.createMissing?.let { create -> creating(create, namespaces) },
             dryRun = options.dryRun,
             readConcurrency = options.readConcurrency,
@@ -318,6 +338,8 @@ internal suspend fun botRunWith(wiki: ClientWiki, options: BotRunOptions): BotRe
                 },
             state = options.state?.state,
             resume = options.resume,
+            stateVersion = options.stateVersion,
+            retryFailures = options.retryFailures,
             common = options.common?.options,
             config = options.config?.config,
         )

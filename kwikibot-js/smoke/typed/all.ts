@@ -13,6 +13,7 @@ const PROGRAMS = [
   "tables",
   "titles_model",
   "bot_runs",
+  "resume",
   "fixes_messages",
   "fleet",
   "dumps",
