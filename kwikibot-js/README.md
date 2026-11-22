@@ -177,6 +177,24 @@ await wiki.botRun({ ...options, source: EMPTY_PAGE_SOURCE, retryFailures: true }
 state.close();
 ```
 
+`createRunReport` turns a run into a report to read before the bot saves, as a bot-approval request asks:
+the counts, the edits with their summaries, a diff for each up to `maxDiffs`, and the pages left alone,
+refused and failed. `format` is `"wikitext"`, `"markdown"` or `"html"`, and every title, summary and reason
+is shown as plain text in each. The `report` flag, `--report trial.wiki`, writes one when the run finishes:
+
+```js
+import { createRunReport } from "kwikibot/bot";
+
+const report = createRunReport({ format: "wikitext", maxDiffs: 50, title: "Trial run" });
+await wiki.botRun({
+  source,
+  transform,
+  onOutcome: (outcome) => report.record(outcome),
+  onFinished: (finished) => report.finish(finished),
+});
+report.write("trial.wiki");
+```
+
 `createMetrics` counts requests, pages and fleet runs for a dashboard, and `prometheusText()` writes them
 in the Prometheus text format. `joinListeners` gives its `listener` beside one of your own:
 

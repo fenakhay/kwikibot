@@ -405,6 +405,12 @@ public class BotRunBuilder internal constructor() {
     public var onFinished: ((BotReport) -> Unit)? = null
 
     /**
+     * The report `--report` asks for, told of each outcome before [onOutcome] and of the end of the run
+     * before [onFinished], so a bot's own handlers do not take its place.
+     */
+    internal var flagReport: RunReport? = null
+
+    /**
      * Where the run records each outcome as it happens, so it can be resumed; see [RunState].
      *
      * The run binds it to the wiki its pages are on, and throws `IllegalArgumentException` before reading a
@@ -559,13 +565,20 @@ private suspend fun run(pages: PageService, wiki: WikiId?, block: BotRunBuilder.
             }
         }
         stopCheck(config.stopPolicy)?.let { reason ->
-            return BotReport(stopped = true, stopReason = reason).also { config.onFinished?.invoke(it) }
+            return config.finished(BotReport(stopped = true, stopReason = reason))
         }
     }
 
     val pagesToRun = source ?: checkNotNull(state).failedPages().asFlow()
     val runner = Runner(pages, config, transform)
-    return runner.run(pagesToRun).also { config.onFinished?.invoke(it) }
+    return config.finished(runner.run(pagesToRun))
+}
+
+/** Hands [report] to whatever is told of the end of the run, and returns it. */
+private fun BotRunBuilder.finished(report: BotReport): BotReport {
+    flagReport?.finish(report)
+    onFinished?.invoke(report)
+    return report
 }
 
 /**
@@ -943,6 +956,7 @@ private class Runner(
                 problems += outcome
             }
 
+            config.flagReport?.record(outcome)
             config.onOutcome?.invoke(outcome)
         }
     }

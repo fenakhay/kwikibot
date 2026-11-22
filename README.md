@@ -572,8 +572,8 @@ botName = "oldtonew"
 ```
 
 It reads the common flags (`--save`, `--limit`, `--stop-page`, `--diff-log`, `--skip-log`,
-`--state`, `--resume`, `--retry-failures`, `--state-version`, `--trial`, `--read-delay`, `--write-delay` and
-the rest) and hands everything
+`--state`, `--resume`, `--retry-failures`, `--state-version`, `--trial`, `--report`, `--read-delay`,
+`--write-delay` and the rest) and hands everything
 else to the bot as `arguments`, unchecked, so a mistyped flag reaches the bot rather than an error.
 Page sources are the bot's to read: `PageSourceSpec.parseAll` takes `cat:English lemmas`,
 `transcludes:Template:old`, `page:volcano`, `search:…`, `file:titles.txt` and the rest, and
@@ -639,6 +639,46 @@ RunState(Path("state"), version = "2").use { state ->
   instead of one each.
 - `RunLog` writes unified diffs and JSON Lines skip records, and `Progress` keeps the rate, the time
   left and what the run would change (or has saved) on one line that fits the terminal.
+
+### Edit preview reports
+
+A bot-approval request asks to see what the bot would do before it saves. `RunReport` turns a run into a
+report people can read: the run's counts, a table of the pages edited or to be edited with their summaries,
+a unified diff for each of them, and the pages left alone, refused and failed with why. It is written in
+wikitext to save on the request's page, in Markdown for an issue, or as one HTML file to open in a browser.
+
+```kotlin
+val report = RunReport(ReportFormat.WIKITEXT, maxDiffs = 50, title = "Trial run of MyBot")
+wiki.botRun(wiki.stopPage()) {
+    source(pages)
+    transform { fix(it) }
+    onOutcome = reportTo(options.runLog(wiki)::record, report::record)
+    onFinished = report::finish
+}
+report.write(Path("trial.wiki"))
+```
+
+```bash
+oldtonew transcludes:Template:old --limit 50 --report trial.wiki
+oldtonew transcludes:Template:old --limit 50 --report trial.log --report-format markdown
+```
+
+- Pages are in the order of their titles, not the order they finished in, so two runs over the same pages
+  give the same report. The first `maxDiffs` titles with a change get a diff, and the rest are listed by
+  title. A section edit is shown as the new text of its section, since that is all it carries.
+- A saved page links to `[[Special:Diff/<revision>]]` in wikitext; Markdown and HTML show the revision
+  number.
+- Titles, summaries and reasons are plain text in every format. In wikitext, a title is a link through a
+  leading colon, so a category is linked rather than joined, and is shown through `<nowiki>`; a title
+  MediaWiki could not link to is only shown. Diffs are in `<syntaxhighlight lang="diff">`, which needs the
+  SyntaxHighlight extension, and a closing tag inside one is broken by a zero-width space. Markdown fences
+  are longer than any run of backticks in the diff. HTML is escaped throughout, has its styles inside it and
+  a dark mode, and fetches and runs nothing.
+- `--report FILE` writes one for any bot whose run takes `options.applyTo(this, wiki)`, when the run
+  finishes, beside the bot's own `onOutcome` and `onFinished`. The format is taken from the extension,
+  `.wiki` or `.txt`, `.md`, `.html` or `.htm`, or from `--report-format`.
+
+A report is never posted. Saving it on the wiki is the bot's own edit, made like any other.
 
 ### Metrics
 

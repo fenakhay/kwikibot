@@ -14,6 +14,7 @@ const PROGRAMS = [
   "titles_model",
   "bot_runs",
   "resume",
+  "reports",
   "fixes_messages",
   "fleet",
   "dumps",

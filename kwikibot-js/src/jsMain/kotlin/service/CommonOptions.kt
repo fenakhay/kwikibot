@@ -1,7 +1,10 @@
 import com.fenakhay.kwikibot.bindings.bot.commonOptionsOf
+import com.fenakhay.kwikibot.bindings.common.argumentName
+import com.fenakhay.kwikibot.bindings.common.enumArgument
 import com.fenakhay.kwikibot.bot.BotStart as ClientBotStart
 import com.fenakhay.kwikibot.bot.CommonOptions as ClientCommonOptions
 import com.fenakhay.kwikibot.bot.botMain as clientBotMain
+import com.fenakhay.kwikibot.bot.run.ReportFormat as ClientReportFormat
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -51,6 +54,18 @@ public external interface CommonOptionsInit {
 
     /** Whether to work through only the pages that failed in runs into [state]. Needs [state]. */
     public val retryFailures: Boolean?
+
+    /**
+     * Where to write a report of the run when it finishes, in the format [reportFormat] names, or else the
+     * one its extension does: `.wiki` or `.txt`, `.md`, `.html` or `.htm`. Node only.
+     */
+    public val report: String?
+
+    /**
+     * The format to write [report] in, whatever its name. Needs [report]. Making the flags throws an
+     * `IllegalArgumentException` when [report] has neither this nor a name that says its format.
+     */
+    public val reportFormat: ReportFormat?
 }
 
 /**
@@ -115,6 +130,17 @@ public class CommonOptions internal constructor(internal val options: ClientComm
     /** Whether to work through only the pages that failed in runs into [state], `--retry-failures`. */
     public val retryFailures: Boolean
         get() = options.retryFailures
+
+    /**
+     * Where a report of the run is written when it finishes, `--report`. A run given these flags as its
+     * `common` writes it, beside its own `onOutcome` and `onFinished`.
+     */
+    public val report: String?
+        get() = options.report?.toString()
+
+    /** The format [report] is written in whatever its name, `--report-format`. */
+    public val reportFormat: ReportFormat?
+        get() = options.reportFormat?.argumentName().unsafeCast<ReportFormat?>()
 
     /**
      * [base] with what these flags change about a client: its pace, its connections and its contact. A
@@ -183,6 +209,10 @@ public fun createCommonOptions(init: CommonOptionsInit? = null): CommonOptions =
             init?.trial,
             init?.stateVersion,
             init?.retryFailures,
+            init?.report?.let(::Path),
+            init?.reportFormat?.let {
+                enumArgument<ClientReportFormat>("reportFormat", it.unsafeCast<String>())
+            },
         )
     )
 

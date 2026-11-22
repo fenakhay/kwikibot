@@ -2,6 +2,7 @@ package com.fenakhay.kwikibot.bindings.common
 
 import com.fenakhay.kwikibot.bindings.bot.commonOptionsOf
 import com.fenakhay.kwikibot.bot.CommonOptions
+import com.fenakhay.kwikibot.bot.run.ReportFormat
 import com.fenakhay.kwikibot.client.service.HistoryOrder
 import com.fenakhay.kwikibot.wikibase.value.EntityId
 import io.kotest.matchers.shouldBe
@@ -57,6 +58,8 @@ class NamesTest {
             trial = true,
             stateVersion = "2",
             retryFailures = true,
+            report = Path("report.md"),
+            reportFormat = ReportFormat.entries.first(),
         ) shouldBe
             CommonOptions(
                 true,
@@ -73,6 +76,8 @@ class NamesTest {
                 true,
                 "2",
                 true,
+                Path("report.md"),
+                ReportFormat.entries.first(),
             )
     }
 }

@@ -1,7 +1,9 @@
 package com.fenakhay.kwikibot.bot
 
 import com.fenakhay.kwikibot.bot.run.BotRunBuilder
+import com.fenakhay.kwikibot.bot.run.ReportFormat
 import com.fenakhay.kwikibot.bot.run.RunLog
+import com.fenakhay.kwikibot.bot.run.RunReport
 import com.fenakhay.kwikibot.bot.run.RunState
 import com.fenakhay.kwikibot.bot.run.StopPolicy
 import com.fenakhay.kwikibot.client.Wiki
@@ -52,6 +54,10 @@ private val log = KotlinLogging.logger("com.fenakhay.kwikibot.bot.CommonOptions"
  *   another one is put aside and the run starts afresh; see [RunState].
  * @param retryFailures whether to work through only the pages that failed or were refused in runs into
  *   [state], `--retry-failures`, in place of the bot's own source.
+ * @param report where to write a report of the run when it finishes, `--report`, for people to read before
+ *   they let the bot save; see [RunReport]. Its format is [reportFormat], or else the one its extension
+ *   names: `.wiki` or `.txt` for wikitext, `.md` for Markdown, `.html` or `.htm` for HTML.
+ * @param reportFormat the format to write [report] in whatever its name, `--report-format`.
  */
 public data class CommonOptions(
     val save: Boolean = false,
@@ -68,6 +74,8 @@ public data class CommonOptions(
     val trial: Boolean = false,
     @IntroducedAt("1.5.0") val stateVersion: String? = null,
     @IntroducedAt("1.5.0") val retryFailures: Boolean = false,
+    @IntroducedAt("1.5.0") val report: Path? = null,
+    @IntroducedAt("1.5.0") val reportFormat: ReportFormat? = null,
 ) {
     init {
         require(!resume || state != null) { "--resume needs --state, the directory to resume from" }
@@ -80,7 +88,16 @@ public data class CommonOptions(
         require(!trial || (save && limit != null)) {
             "--trial needs --save and --limit, how many pages to try"
         }
+        require(reportFormat == null || report != null) {
+            "--report-format needs --report, the file to write"
+        }
+        require(report == null || formatOf(report) != null) {
+            "--report needs a name ending in .wiki, .txt, .md, .html or .htm, or --report-format to say " +
+                "which format to write"
+        }
     }
+
+    private fun formatOf(file: Path): ReportFormat? = reportFormat ?: ReportFormat.forFile(file.name)
 
     /** [config] with what these flags change about the client: its pace, its connections and its contact. */
     public fun applyTo(config: WikiConfig): WikiConfig {
@@ -101,10 +118,13 @@ public data class CommonOptions(
     }
 
     /**
-     * Applies these flags to a run on [wiki]: whether it saves, how far it goes, its stop page and its state.
+     * Applies these flags to a run on [wiki]: whether it saves, how far it goes, its stop page, its state and
+     * its report.
      *
      * The state is opened here and flushed as it is written, so it needs no closing for a bot that runs once
-     * and exits.
+     * and exits. The report is told of every outcome and written when the run finishes, beside whatever
+     * [BotRunBuilder.onOutcome] and [BotRunBuilder.onFinished] the bot sets, so it needs nothing from the
+     * bot.
      */
     public fun applyTo(builder: BotRunBuilder, wiki: Wiki) {
         builder.dryRun = !save
@@ -114,6 +134,11 @@ public data class CommonOptions(
             builder.state = RunState(it, stateVersion)
             builder.resume = resume
             builder.retryFailures = retryFailures
+        }
+        report?.let { file ->
+            formatOf(file)?.let { format ->
+                builder.flagReport = RunReport(format, namespaces = wiki.namespaces).also { it.file = file }
+            }
         }
     }
 
@@ -156,11 +181,22 @@ public data class CommonOptions(
             --retry-failures        work through only the pages that failed in --state
             --state-version V       start --state afresh when it was written by another version
             --trial                 save without the bot flag, for a trial; needs --save and --limit
+            --report FILE           write a report of the run to FILE when it ends: .wiki, .md or .html
+            --report-format F       write --report as wikitext, markdown or html, whatever its name
             """
                 .trimIndent()
 
         /** The flag naming the state's version, read apart since it may come before `--state`. */
         private const val STATE_VERSION = "--state-version"
+
+        /** The flag naming the report's file, read apart since `--report-format` may come before it. */
+        private const val REPORT = "--report"
+
+        /** The flag naming the report's format, read apart since it may come before `--report`. */
+        private const val REPORT_FORMAT = "--report-format"
+
+        /** The flags that take a value but are only checked once every flag has been read. */
+        private val DEFERRED = setOf(STATE_VERSION, REPORT, REPORT_FORMAT)
 
         /** The flags that take nothing after them. */
         private val SWITCHES: Map<String, (CommonOptions) -> CommonOptions> =
@@ -193,8 +229,8 @@ public data class CommonOptions(
          * Reads the common flags out of [args], and hands back everything else in the order it came.
          *
          * A flag's value may follow it or be joined to it with `=`, `--limit 10` or `--limit=10`. Everything
-         * after `--` is handed back untouched. `--resume`, `--retry-failures`, `--state-version` and
-         * `--trial` may come before the flags they need.
+         * after `--` is handed back untouched. `--resume`, `--retry-failures`, `--state-version`,
+         * `--report-format` and `--trial` may come before the flags they need.
          *
          * @throws IllegalArgumentException naming the flag, when one is missing its value or has a bad one.
          */
@@ -203,7 +239,7 @@ public data class CommonOptions(
             var resume = false
             var trial = false
             var retryFailures = false
-            var stateVersion: String? = null
+            val deferred = mutableMapOf<String, String>()
             val rest = mutableListOf<String>()
             var index = 0
 
@@ -222,12 +258,12 @@ public data class CommonOptions(
                     arg == "--trial" -> trial = true
                     arg == "--retry-failures" -> retryFailures = true
                     switch != null -> options = switch(options)
-                    valued != null || name == STATE_VERSION -> {
+                    valued != null || name in DEFERRED -> {
                         val value =
                             joined
                                 ?: args.getOrNull(++index)
                                 ?: throw IllegalArgumentException("$name needs a value")
-                        if (valued != null) options = valued(options, value) else stateVersion = value
+                        if (valued != null) options = valued(options, value) else deferred[name] = value
                     }
                     else -> rest += arg
                 }
@@ -237,8 +273,10 @@ public data class CommonOptions(
             return options.copy(
                 resume = resume,
                 trial = trial,
-                stateVersion = stateVersion,
+                stateVersion = deferred[STATE_VERSION],
                 retryFailures = retryFailures,
+                report = deferred[REPORT]?.let(::Path),
+                reportFormat = deferred[REPORT_FORMAT]?.let(::reportFormat),
             ) to rest
         }
 
@@ -248,6 +286,12 @@ public data class CommonOptions(
         private fun positive(flag: String, value: String): Int =
             value.toIntOrNull()?.takeIf { it > 0 }
                 ?: throw IllegalArgumentException("$flag needs a positive number, not '$value'")
+
+        private fun reportFormat(value: String): ReportFormat =
+            ReportFormat.entries.firstOrNull { it.name.equals(value, ignoreCase = true) }
+                ?: throw IllegalArgumentException(
+                    "$REPORT_FORMAT needs wikitext, markdown or html, not '$value'"
+                )
 
         private fun duration(flag: String, value: String): Duration = runCatching {
             Duration.parse(value)

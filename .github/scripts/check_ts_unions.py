@@ -24,6 +24,7 @@ ENUMS: dict[str, tuple[str, str]] = {
     "RunLevel": ("kwikibot-fleet", "Level"),
     "TitleProblem": ("kwikibot-model", "Reason"),
     "StopReason": ("kwikibot-bot", "StopReason"),
+    "ReportFormat": ("kwikibot-bot", "ReportFormat"),
     "TitleCase": ("kwikibot-model", "TitleCase"),
     "ProofreadQuality": ("kwikibot-client", "ProofreadQuality"),
     "StatementRank": ("kwikibot-wikibase", "Rank"),

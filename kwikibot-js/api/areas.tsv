@@ -23,6 +23,7 @@ createBotConfig	bot
 createCommonOptions	bot
 createProgress	bot
 createRunLog	bot
+createRunReport	bot
 EditPermission	bot
 EMPTY_PAGE_SOURCE	bot
 findBotConfig	bot
@@ -53,11 +54,14 @@ Prompt	bot
 promptFrom	bot
 PromptHandlers	bot
 readBotConfig	bot
+ReportFormat	bot
 reportTo	bot
 RetrySettings	bot
 RunLog	bot
 RunLogOptions	bot
 RunReport	bot
+RunReporter	bot
+RunReportOptions	bot
 RunSettings	bot
 RunState	bot
 ScriptedPrompt	bot

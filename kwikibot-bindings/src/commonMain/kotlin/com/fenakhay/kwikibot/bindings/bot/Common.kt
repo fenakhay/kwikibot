@@ -1,6 +1,7 @@
 package com.fenakhay.kwikibot.bindings.bot
 
 import com.fenakhay.kwikibot.bot.CommonOptions
+import com.fenakhay.kwikibot.bot.run.ReportFormat
 import kotlin.time.Duration
 import kotlinx.io.files.Path
 
@@ -24,6 +25,8 @@ public fun commonOptionsOf(
     trial: Boolean? = null,
     stateVersion: String? = null,
     retryFailures: Boolean? = null,
+    report: Path? = null,
+    reportFormat: ReportFormat? = null,
 ): CommonOptions =
     CommonOptions(
         save ?: false,
@@ -40,4 +43,6 @@ public fun commonOptionsOf(
         trial ?: false,
         stateVersion,
         retryFailures ?: false,
+        report,
+        reportFormat,
     )

@@ -2947,6 +2947,16 @@ export declare interface CommonOptionsInit {
      * Whether to work through only the pages that failed in runs into [state]. Needs [state].
      */
     readonly retryFailures?: Nullable<boolean>;
+    /**
+     * Where to write a report of the run when it finishes, in the format [reportFormat] names, or else the
+     * one its extension does: `.wiki` or `.txt`, `.md`, `.html` or `.htm`. Node only.
+     */
+    readonly report?: Nullable<string>;
+    /**
+     * The format to write [report] in, whatever its name. Needs [report]. Making the flags throws an
+     * `IllegalArgumentException` when [report] has neither this nor a name that says its format.
+     */
+    readonly reportFormat?: Nullable<ReportFormat>;
 }
 /**
  * The flags most bots take: whether to save, how far to go, where to log and which page stops the bot. Give
@@ -3025,6 +3035,15 @@ export declare class CommonOptions {
      * Whether to work through only the pages that failed in runs into [state], `--retry-failures`.
      */
     get retryFailures(): boolean;
+    /**
+     * Where a report of the run is written when it finishes, `--report`. A run given these flags as its
+     * `common` writes it, beside its own `onOutcome` and `onFinished`.
+     */
+    get report(): Nullable<string>;
+    /**
+     * The format [report] is written in whatever its name, `--report-format`.
+     */
+    get reportFormat(): Nullable<ReportFormat>;
 }
 export declare namespace CommonOptions {
     /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
@@ -6241,6 +6260,75 @@ export declare namespace Progress {
     /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
     namespace $metadata$ {
         const constructor: abstract new () => Progress;
+    }
+}
+/**
+ * Makes a report written as [options] says. Not the `RunReport` that `wiki.run` answers with, which is counts
+ * alone.
+ * 
+ * @throws IllegalArgumentException when the format is not one there is, or `maxDiffs` or `context` is below
+ * zero.
+ */
+export declare function createRunReport(options: RunReportOptions): RunReporter;
+/**
+ * What a report of a run is written in, and how much of it shows.
+ */
+export declare interface RunReportOptions {
+    /**
+     * The markup to write: `"wikitext"` to save on a wiki page, `"markdown"` for an issue or a pull request,
+     * `"html"` for one file to open in a browser.
+     */
+    readonly format: ReportFormat;
+    /**
+     * How many pages to show a diff for at most, the rest listed by title; 50 unless given.
+     */
+    readonly maxDiffs?: Nullable<number>;
+    /**
+     * How many unchanged lines to show either side of a change in a diff; 3 unless given.
+     */
+    readonly context?: Nullable<number>;
+    /**
+     * The report's heading, as plain text; `"Run report"` unless given.
+     */
+    readonly title?: Nullable<string>;
+    /**
+     * The wiki's namespaces, for naming pages the way it does; the canonical English ones unless given.
+     */
+    readonly namespaces?: Nullable<Namespaces>;
+}
+/**
+ * A report of what a run did or would do, for people to read before they let a bot save, as a bot-approval
+ * request asks for its trial edits: the run's counts, the pages edited or to be edited with their summaries,
+ * a diff of each up to `maxDiffs`, and the pages left alone, refused and failed with why.
+ * 
+ * Pages are in the order of their titles, so two runs over the same pages give the same report. Every title,
+ * summary and reason is shown as plain text in each format. Hand each outcome to [record] and the report to
+ * [finish]; [text] renders it and [write] saves it. Nothing is ever posted to a wiki.
+ */
+export declare class RunReporter {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * Adds [outcome] to the report.
+     */
+    record(outcome: PageOutcome): void;
+    /**
+     * Takes the counts from [report], which knows what the outcomes do not, as a run's `onFinished`.
+     */
+    finish(report: BotReport): void;
+    /**
+     * The report as it stands, in its format.
+     */
+    text(): string;
+    /**
+     * Writes the report as it stands to the file at [path], replacing what it holds. Node only.
+     */
+    write(path: string): void;
+}
+export declare namespace RunReporter {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => RunReporter;
     }
 }
 /**
@@ -12448,6 +12536,7 @@ export type EditRefusal = "conflict" | "protected" | "permission-denied" | "rate
 export type EditStatus = "saved" | "unchanged" | EditRefusal;
 export type TextScopeName = "prose" | "everywhere";
 export type StopReason = "policy" | "policy-unreachable" | "auth" | "read-only" | "configuration" | "refused";
+export type ReportFormat = "wikitext" | "markdown" | "html";
 export type PageOutcomeKind = "missing" | "skipped" | "unchanged" | "pending" | "saved" | "refused" | "failed" | "not-attempted";
 export type ProblemKind = "refused" | "failed";
 export type MetricKind = "counter" | "gauge" | "histogram";

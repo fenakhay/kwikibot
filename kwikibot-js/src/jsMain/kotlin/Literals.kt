@@ -37,6 +37,9 @@ public external interface TextScopeName
 /** Why a run stopped early. */
 public external interface StopReason
 
+/** What a run's report is written in: `"wikitext"`, `"markdown"` or `"html"`. */
+public external interface ReportFormat
+
 /** What happened to one page of a run. */
 public external interface PageOutcomeKind
 

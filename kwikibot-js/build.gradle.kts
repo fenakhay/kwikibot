@@ -95,6 +95,7 @@ tasks
             export type EditStatus = "saved" | "unchanged" | EditRefusal;
             export type TextScopeName = "prose" | "everywhere";
             export type StopReason = "policy" | "policy-unreachable" | "auth" | "read-only" | "configuration" | "refused";
+            export type ReportFormat = "wikitext" | "markdown" | "html";
             export type PageOutcomeKind = "missing" | "skipped" | "unchanged" | "pending" | "saved" | "refused" | "failed" | "not-attempted";
             export type ProblemKind = "refused" | "failed";
             export type MetricKind = "counter" | "gauge" | "histogram";

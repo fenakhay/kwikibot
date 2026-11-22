@@ -3,8 +3,10 @@ package com.fenakhay.kwikibot.bot
 import com.fenakhay.kwikibot.bot.run.BotRunBuilder
 import com.fenakhay.kwikibot.bot.run.Edit
 import com.fenakhay.kwikibot.bot.run.PageOutcome
+import com.fenakhay.kwikibot.bot.run.ReportFormat
 import com.fenakhay.kwikibot.bot.run.RunState
 import com.fenakhay.kwikibot.bot.run.StopPolicy
+import com.fenakhay.kwikibot.bot.run.botRun
 import com.fenakhay.kwikibot.client.WikiConfig
 import com.fenakhay.kwikibot.net.UserAgent
 import com.fenakhay.kwikibot.testkit.FakePageService
@@ -16,6 +18,7 @@ import kotlin.test.Test
 import kotlin.test.assertFailsWith
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
@@ -189,6 +192,86 @@ class CommonOptionsTest {
     }
 
     @Test
+    fun `a report takes its format from its flag or else from the name of its file`() {
+        CommonOptions.parse(listOf("--report", "trial.wiki")).first shouldBe
+            CommonOptions(report = Path("trial.wiki"))
+        CommonOptions.parse(listOf("--report-format=HTML", "--report", "trial.log")).first shouldBe
+            CommonOptions(report = Path("trial.log"), reportFormat = ReportFormat.HTML)
+        CommonOptions.parse(listOf("--report=trial.md", "--report-format", "wikitext"))
+            .first
+            .reportFormat shouldBe ReportFormat.WIKITEXT
+    }
+
+    @Test
+    fun `a report whose format cannot be told or a format with no report is refused`() {
+        assertFailsWith<IllegalArgumentException> { CommonOptions.parse(listOf("--report", "trial.log")) }
+            .message shouldBe
+            "--report needs a name ending in .wiki, .txt, .md, .html or .htm, or --report-format to say " +
+                "which format to write"
+        assertFailsWith<IllegalArgumentException> { CommonOptions.parse(listOf("--report-format", "html")) }
+            .message shouldBe "--report-format needs --report, the file to write"
+        assertFailsWith<IllegalArgumentException> {
+                CommonOptions.parse(listOf("--report", "a.md", "--report-format", "pdf"))
+            }
+            .message shouldBe "--report-format needs wikitext, markdown or html, not 'pdf'"
+        assertFailsWith<IllegalArgumentException> { CommonOptions.parse(listOf("--report")) }.message shouldBe
+            "--report needs a value"
+    }
+
+    @Test
+    fun `a run told to report writes its report when it finishes beside the bot's own handlers`() = runTest {
+        val directory = temporaryDirectory("kwikibot-options")
+        val wiki = FakeWiki(FakePageService("Volcano" to "lava", "Etna" to "ash"))
+        val file = Path(directory, "reports", "trial.md")
+        val [options, _] = CommonOptions.parse(listOf("--report", "$file", "--limit", "5"))
+        val heard = mutableListOf<String>()
+        var finished = 0
+
+        val report =
+            wiki.botRun(StopPolicy.NONE) {
+                options.applyTo(this, wiki)
+                source(flowOf(wiki.ref("Volcano"), wiki.ref("Etna"), wiki.ref("Template:l")))
+                transform { page -> if (page.text == "ash") skip("no lava") else Edit("lava\nrock", "rock") }
+                onOutcome = { heard += it.ref.title.toString() }
+                onFinished = { finished++ }
+            }
+
+        report.pending shouldBe 1
+        heard.sorted() shouldBe listOf("Etna", "Template:L", "Volcano")
+        finished shouldBe 1
+        val text = file.readText()
+        text shouldContain "| 3 | 0 | 1 | 2 | 0 | 0 |"
+        text shouldContain "| Volcano | would change | rock | — |"
+        text shouldContain "+rock"
+        text shouldContain "- Etna: no lava"
+        text shouldContain "- Template:L: page does not exist"
+    }
+
+    @Test
+    fun `a report is written in the format its flag names whatever the name of its file`() = runTest {
+        val file = Path(temporaryDirectory("kwikibot-options"), "trial.md")
+        val wiki = FakeWiki(FakePageService("Volcano" to "lava"))
+        val [options, _] = CommonOptions.parse(listOf("--report", "$file", "--report-format", "html"))
+
+        wiki.botRun(StopPolicy.NONE) {
+            options.applyTo(this, wiki)
+            source(flowOf(wiki.ref("Volcano")))
+            transform { Edit("rock", "rock") }
+        }
+
+        file.readText() shouldContain "<!DOCTYPE html>"
+    }
+
+    @Test
+    fun `a run the flags give no report to has none`() {
+        val builder = BotRunBuilder()
+
+        CommonOptions(state = null).applyTo(builder, FakeWiki())
+
+        builder.flagReport shouldBe null
+    }
+
+    @Test
     fun `the usage names every flag`() {
         listOf(
                 "--save",
@@ -201,6 +284,8 @@ class CommonOptionsTest {
                 "--trial",
                 "--retry-failures",
                 "--state-version",
+                "--report",
+                "--report-format",
             )
             .forEach {
                 CommonOptions.usage shouldContain it
