@@ -385,6 +385,7 @@ internal fun kwikibot(environment: CliEnvironment): SuspendingCliktCommand =
             ShowConfig(environment),
             Detect(environment),
             Version(),
+            Toolforge().subcommands(ToolforgeInit(environment)),
         )
 
 /** How this tool identifies itself to a wiki, for the operator [contact] reaches. */
@@ -394,7 +395,7 @@ private fun userAgent(contact: String): UserAgent = UserAgent(Kwikibot.NAME, Kwi
  * The configuration at [path]. A missing, invalid or unreadable file stops the command with a message saying
  * which.
  */
-private fun readConfiguration(path: Path): BotConfig =
+internal fun readConfiguration(path: Path): BotConfig =
     try {
         BotConfig.read(path)
     } catch (e: IOException) {

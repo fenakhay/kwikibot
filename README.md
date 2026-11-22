@@ -46,6 +46,7 @@ three wikitext parsers, feature by feature, with parsing speed, memory and start
 - [Testing a bot](#testing-a-bot)
 - [Configuration and logging](#configuration-and-logging)
 - [Running on Wikimedia wikis](#running-on-wikimedia-wikis)
+- [Deploying to Toolforge](#deploying-to-toolforge)
 - [From JavaScript and TypeScript](#from-javascript-and-typescript)
 - [The kwikibot tool](#the-kwikibot-tool)
 - [Compatibility](#compatibility)
@@ -1091,6 +1092,71 @@ A request over the limit is answered `429`, and kwikibot waits as long as the an
 wiki opened on one `WikiClient` shares one throttle, so a pause Wikidata asks for holds back
 Wiktionary too.
 
+## Deploying to Toolforge
+
+[Toolforge](https://wikitech.wikimedia.org/wiki/Portal:Toolforge) runs a bot's jar on its `jdk21`
+image, which runs the Java 21 the library is built for, and `kwikibot toolforge init` writes the
+[`jobs.yaml`](https://wikitech.wikimedia.org/wiki/Help:Toolforge/Running_jobs#Loading_jobs_from_a_YAML_file)
+that runs it.
+
+First build one jar holding the bot and everything it needs, with a task like this in the bot's
+`build.gradle.kts`, and `./gradlew fatJar`:
+
+```kotlin
+tasks.register<Jar>("fatJar") {
+    archiveClassifier.set("all")
+    manifest { attributes("Main-Class" to "com.example.MyBotKt") }
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    from(sourceSets.main.get().output)
+    dependsOn(configurations.runtimeClasspath)
+    from({ configurations.runtimeClasspath.get().map { zipTree(it) } })
+    exclude("META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA")
+}
+```
+
+Then write the job, beside the bot's `kwikibot.toml`:
+
+```
+$ kwikibot toolforge init --name oldtonew --jar mybot-all.jar --schedule @daily --state state \
+    --mem 1Gi --java-option -XX:MaxRAMPercentage=75 --args --save --args transcludes:Template:old
+wrote jobs.yaml
+Create the envvars the credentials are read from; each command asks for its value:
+  toolforge envvars create KWIKIBOT_PASSWORD
+Then load the job from the tool's home directory:
+  toolforge jobs load jobs.yaml
+$ cat jobs.yaml
+- name: "oldtonew"
+  command: "java '-XX:MaxRAMPercentage=75' -jar mybot-all.jar --state state --resume --save transcludes:Template:old"
+  image: "jdk21"
+  schedule: "@daily"
+  mem: "1Gi"
+```
+
+Copy the jar, `kwikibot.toml` and `jobs.yaml` to the tool's home directory, `become` the tool on
+`login.toolforge.org`, and run the lines it printed. A job starts in the tool's home directory, so
+the bot finds its `kwikibot.toml` there and `--jar` is a path relative to it.
+
+- `--schedule` takes five cron fields or `@hourly`, `@daily`, `@weekly`, `@monthly` or `@yearly`,
+  which Toolforge runs at a time of its choosing within the period. `--continuous` runs the bot all
+  the time and starts it again whenever it stops. With neither, the job runs once, when it is loaded.
+- `--state DIR` adds `--state DIR --resume`, so a restarted job or the next scheduled run carries on
+  where the last one stopped. `--args` are the bot's own arguments, after these; repeat it for each.
+- `--mem` and `--cpu` take Kubernetes quantities such as `1Gi` and `0.5`; Toolforge gives 512Mi and
+  0.1 without them. The JVM takes a quarter of the memory limit for its heap unless
+  `--java-option -XX:MaxRAMPercentage=75` says otherwise. `--emails` is `none`, `all`, `onfinish`
+  or `onfailure`.
+- The envvar lines name each variable the bot's `kwikibot.toml` reads a secret from, from
+  `--config` or the search path, and never a value: `toolforge envvars create` asks for it, which
+  keeps it out of shell history. The command warns when there is no `kwikibot.toml`, or its
+  `[bot] contact` is empty or still the one `init-config` writes.
+- Toolforge runs the command through `/bin/sh`. Every word that needs it is in single quotes, a
+  single quote in it written `'\''`, so nothing in the jar path or the arguments is expanded:
+  `$TOOL_DATA_DIR` stays as written. Every string in the YAML is double-quoted with its escapes, so
+  `@daily`, `0.10` or `yes` reads back as the string it is.
+- It writes one job, to a file of its own, refuses to overwrite one without `--force`, and never adds
+  to an existing `jobs.yaml`. `--output` names another file, and jobs from several files can be
+  pasted into one list.
+
 ## From JavaScript and TypeScript
 
 ```bash
@@ -1199,6 +1265,7 @@ Commands:
   config       Show the configuration in effect.
   detect       Find the api.php of the wiki at a URL.
   version      Show the library and runtime versions.
+  toolforge    Run a bot on Wikimedia Toolforge.
 
 $ kwikibot detect https://en.wiktionary.org
 api:        https://en.wiktionary.org/w/api.php
@@ -1211,7 +1278,8 @@ actually in effect, and `version` gives you the line to paste into a bug report.
 talk to a wiki take `--lang`, `--family`, `--contact`, `--config`, `--account` and `--bot-name`.
 With the last two the password is read from `KWIKIBOT_PASSWORD`, and without them the login comes
 from `kwikibot.toml`. Without a `kwikibot.toml`, `--contact` is required. It logs to standard
-error.
+error. `toolforge init` writes the job that runs a bot on Toolforge, as
+[Deploying to Toolforge](#deploying-to-toolforge) shows.
 
 ## Compatibility
 

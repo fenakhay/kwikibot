@@ -32,6 +32,7 @@ class KwikibotTest {
                 "config" to "Show the configuration in effect.",
                 "detect" to "Find the api.php of the wiki at a URL.",
                 "version" to "Show the library and runtime versions.",
+                "toolforge" to "Run a bot on Wikimedia Toolforge.",
             )
     }
 
