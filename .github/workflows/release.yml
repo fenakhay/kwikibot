@@ -155,6 +155,7 @@ jobs:
           export PATH="$RUNNER_TEMP/bin:$PATH"
           nfpm package -p deb -f nfpm.yaml -t kwikibot-cli/build/distributions/
           nfpm package -p rpm -f nfpm.yaml -t kwikibot-cli/build/distributions/
+          nfpm package -p archlinux -f nfpm.yaml -t kwikibot-cli/build/distributions/
 
       - name: Smoke-test the native binary
         env:

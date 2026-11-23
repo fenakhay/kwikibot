@@ -1247,9 +1247,13 @@ scoop bucket add kwikibot https://github.com/fenakhay/kwikibot
 scoop install kwikibot
 ```
 
-Debian and RPM packages for x64 Linux are attached to each
+Debian, RPM and Arch Linux packages for x64 Linux are attached to each
 [release](https://github.com/fenakhay/kwikibot/releases), as are plain archives for macOS on Apple
-Silicon, Linux and Windows. `SHA256SUMS` covers every file.
+Silicon, Linux and Windows. `SHA256SUMS` covers every file. Each package names what the binary needs,
+so `apt install ./kwikibot_*.deb`, `dnf install ./kwikibot-*.rpm` or `pacman -U kwikibot-*.pkg.tar.zst`
+brings it in: glibc 2.17 or later, zlib, `libcrypt.so.1` and the system's trusted certificates. The
+binary is built against glibc, so Alpine and other musl systems cannot run it. It finds the certificate
+bundle where Debian, Fedora, openSUSE and Arch keep it, and `SSL_CERT_FILE` names another.
 
 ```
 $ kwikibot --help
