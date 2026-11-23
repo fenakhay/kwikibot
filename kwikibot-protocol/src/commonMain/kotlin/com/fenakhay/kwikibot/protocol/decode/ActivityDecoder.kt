@@ -39,7 +39,14 @@ public class ActivityDecoder(private val pages: PageDecoder) {
         )
     }
 
-    /** Decodes one entry from `list=recentchanges`. */
+    /**
+     * Decodes one entry from `list=recentchanges`.
+     *
+     * Recent changes mixes edits and log actions in one stream, and names the log fields differently when it
+     * does: `logtype`, not `type`. Rebuilding the log entry here spares callers a second query, and spares
+     * them that trap. `patrolled` is present, true or false, when the query asked for it, which the wiki
+     * refuses to a session that may not patrol. Absent otherwise, which is not the same as unpatrolled.
+     */
     public fun decodeRecentChange(entry: JsonObject): RecentChange {
         val type = entry.string("type").orEmpty()
         return RecentChange(
@@ -56,13 +63,8 @@ public class ActivityDecoder(private val pages: PageDecoder) {
             isBot = entry.flag("bot"),
             isNew = entry.flag("new"),
             isPatrolled = entry.flag("patrolled"),
-            // Recent changes mixes edits and log actions in one stream, and names the log
-            // fields differently when it does: logtype, not type. Rebuilding the entry here
-            // spares callers a second query, and spares them that trap.
             logEvent = if (type == "log") logEventOf(entry) else null,
             tags = entry.array("tags").strings(),
-            // Present, true or false, when the query asked for it, which the wiki refuses to a session
-            // that may not patrol. Absent otherwise, which is not the same as unpatrolled.
             patrolled = entry.boolean("patrolled"),
         )
     }
@@ -93,7 +95,7 @@ public class ActivityDecoder(private val pages: PageDecoder) {
      * Decodes one entry from `list=blocks`.
      *
      * The field names differ from the ones on a user row: a listed block reports `user`, `by` and `id` where
-     * a user reports `blockedby` and `blockid`.
+     * a user reports `blockedby` and `blockid`. The target is absent when the block itself is suppressed.
      */
     public fun decodeBlockRecord(entry: JsonObject): BlockRecord =
         BlockRecord(
@@ -106,12 +108,18 @@ public class ActivityDecoder(private val pages: PageDecoder) {
                     expiry = entry.time("expiry"),
                     isPartial = entry.flag("partial"),
                 ),
-            // Hidden when the block itself is suppressed, which is why this is nullable.
             target = entry.string("user"),
             isAutomatic = entry.flag("automatic"),
         )
 
-    /** Decodes one entry from `list=users`. */
+    /**
+     * Decodes one entry from `list=users`.
+     *
+     * An IP address is not a username, so the API reports it as invalid rather than as a user with no id.
+     * Both readings mean the same thing: the editor is not logged in. A temporary account is auto-created for
+     * a logged-out editor and reports itself through the `temp` group, so no name pattern is needed for a
+     * user row.
+     */
     public fun decodeUser(entry: JsonObject): UserInfo =
         UserInfo(
             name = entry.string("name").orEmpty(),
@@ -121,11 +129,7 @@ public class ActivityDecoder(private val pages: PageDecoder) {
             editCount = entry.long("editcount") ?: 0L,
             registration = entry.time("registration"),
             block = entry.blockInfo(),
-            // An IP address is not a username, so the API reports it as invalid rather than as a
-            // user with no id. Both readings mean the same thing: the editor is not logged in.
             isAnonymous = entry.flag("invalid") || entry.containsKey("anon"),
-            // A temporary account is auto-created for a logged-out editor and reports itself through
-            // the "temp" group, so no name pattern is needed for a user row.
             isTemporary = TEMP_GROUP in entry.array("groups").strings(),
             isMissing = entry.flag("missing"),
             gender = entry.string("gender")?.takeIf { it != "unknown" },
@@ -184,12 +188,15 @@ public class ActivityDecoder(private val pages: PageDecoder) {
         }
     }
 
+    /**
+     * The details of a block. A block is sitewide unless it names what it covers, so an absent flag is not
+     * partial.
+     */
     private fun decodeBlock(params: JsonObject) =
         LogDetails.Block(
             duration = params.string("duration"),
             expiry = params.time("expiry"),
             flags = params.array("flags").strings(),
-            // A block is sitewide unless it names what it covers, so an absent flag is not partial.
             isPartial = params.boolean("sitewide") == false,
         )
 

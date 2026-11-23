@@ -83,7 +83,10 @@ internal class BotEnvironment(
     }
 }
 
-/** What [botMain] does before it exits, returning the exit status. */
+/**
+ * What [botMain] does before it exits, returning the exit status. A bot that saves always runs logged in,
+ * whatever [anonymous] says.
+ */
 internal suspend fun startBot(
     args: List<String>,
     anonymous: Boolean,
@@ -92,7 +95,6 @@ internal suspend fun startBot(
 ): Int =
     try {
         val [options, arguments] = commonOptions(args)
-        // A bot that saves always runs logged in.
         val mayBeAnonymous = anonymous && !options.save
         val config = configuration(environment)
         val credentials = credentials(config, environment, mayBeAnonymous)

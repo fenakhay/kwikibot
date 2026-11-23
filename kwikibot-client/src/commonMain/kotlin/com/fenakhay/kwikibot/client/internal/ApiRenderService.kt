@@ -55,6 +55,10 @@ internal class ApiRenderService(
         properties: Set<ParseProperty>,
     ): ParsedPage = parse(RenderRequest.text(wikitext, context, properties))
 
+    /**
+     * Leaves out the edit-section links and the limit report's comment, which are markup for a reader and
+     * only get in the way of code reading the result. The limit data is still returned.
+     */
     override suspend fun parse(request: RenderRequest): ParsedPage {
         val properties = request.properties
         val response =
@@ -67,8 +71,6 @@ internal class ApiRenderService(
                         "revid" to request.revision?.value?.toString(),
                         "parser" to request.parser?.apiValue,
                         "prop" to properties.flatMap { wire(it) }.distinct().joinToString("|"),
-                        // Edit-section links and the limit report's comment are markup for a reader and
-                        // only get in the way of code reading the result. The limit data is still returned.
                         "disableeditsection" to "1",
                         "disablelimitreport" to "1",
                     )
@@ -135,11 +137,14 @@ internal class ApiRenderService(
         return toc.array("sections").objects().map { it.fromTocData() }
     }
 
+    /**
+     * A heading from `tocdata`, whose `hLevel` of -1 says it does not know the level and which then leaves
+     * the key out, so both read as 0.
+     */
     private fun JsonObject.fromTocData() =
         RenderedSection(
             index = string("index").orEmpty(),
             heading = string("line").orEmpty(),
-            // -1 is how the table of contents says it does not know, and it then leaves the key out.
             level = int("hLevel")?.takeIf { it >= 0 } ?: 0,
             tocLevel = int("tocLevel") ?: 0,
             number = string("number").orEmpty(),
@@ -158,10 +163,12 @@ internal class ApiRenderService(
             byteOffset = int("byteoffset"),
         )
 
+    /**
+     * A link the page makes. `exists` is a real boolean, and false is sent rather than omitted: testing for
+     * the key's presence reports every red link as existing, which is the answer backwards.
+     */
     private fun JsonObject.toLink(): ResolvedLink? {
         val page = decoder.refOf(this) ?: return null
-        // A real boolean, and false is sent rather than omitted. Testing for the key's presence
-        // reports every red link as existing, which is the answer backwards.
         return ResolvedLink(page = page, exists = flag("exists"))
     }
 

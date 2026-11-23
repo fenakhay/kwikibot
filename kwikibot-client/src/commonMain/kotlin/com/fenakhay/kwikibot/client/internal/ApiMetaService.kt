@@ -56,9 +56,12 @@ internal class ApiMetaService(
         return messageLock.withLock { cachedMessages(keys, language) }
     }
 
+    /**
+     * The messages for [keys], asking the wiki only for the ones not already held: a bot asking for the same
+     * message per page would otherwise ask the wiki per page. A message the wiki does not have comes back
+     * flagged rather than omitted, and is left out.
+     */
     private suspend fun cachedMessages(keys: Collection<String>, language: String?): Map<String, String> {
-        // Only the ones not already held: a bot asking for the same message per page would
-        // otherwise ask the wiki per page.
         val wanted = keys.distinct()
         val missing = wanted.filter { (language to it) !in messageCache }
 
@@ -77,7 +80,6 @@ internal class ApiMetaService(
 
             response.obj("query")?.array("allmessages").objects().forEach { message ->
                 val name = message.string("name") ?: return@forEach
-                // A message the wiki does not have comes back flagged rather than omitted.
                 if (message.containsKey("missing")) return@forEach
                 message.string("content")?.let { messageCache[language to name] = it }
             }
@@ -94,6 +96,7 @@ internal class ApiMetaService(
             word.string("name").orEmpty() to word.array("aliases").strings()
         }
 
+    /** Read from an object keyed by code, not the array every other list module answers with. */
     override suspend fun languages(codes: Collection<LangCode>): Map<LangCode, LanguageInfo> {
         val response =
             transport
@@ -107,7 +110,6 @@ internal class ApiMetaService(
                 )
                 .throwOnError()
 
-        // An object keyed by code, not the array every other list module answers with.
         val block = response.obj("query")?.obj("languageinfo") ?: return emptyMap()
 
         return block.keys

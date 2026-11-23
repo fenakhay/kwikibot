@@ -22,13 +22,15 @@ public class TokenStore(private val transport: MediaWikiTransport) {
     private val mutex = Mutex()
     private val cached = mutableMapOf<String, String>()
 
-    /** The token of [type], fetched on first use and cached afterwards. */
+    /**
+     * The token of [type], fetched on first use and cached afterwards. The cache is read again under the
+     * lock, since another coroutine may have fetched the token while this one waited for it.
+     */
     public suspend fun token(type: String = CSRF): String {
         cached[type]?.let {
             return it
         }
         return mutex.withLock {
-            // Another coroutine may have fetched it while this one waited for the lock.
             cached[type] ?: fetch(type).also { cached[type] = it }
         }
     }
@@ -61,6 +63,10 @@ public class TokenStore(private val transport: MediaWikiTransport) {
             block(token(type))
         }
 
+    /**
+     * Asks the wiki for a token of [type]. An anonymous session gets a placeholder instead of a real token,
+     * which is refused as not logged in.
+     */
     private suspend fun fetch(type: String): String {
         val response = transport.call(ApiRequest.of("query", "meta" to "tokens", "type" to type))
 
@@ -72,7 +78,6 @@ public class TokenStore(private val transport: MediaWikiTransport) {
                     module = "query+tokens",
                 )
 
-        // An anonymous session gets this placeholder instead of a real token.
         if (value == ANONYMOUS_TOKEN) throw WikiError.Auth.NotLoggedIn("a $type token")
 
         return value

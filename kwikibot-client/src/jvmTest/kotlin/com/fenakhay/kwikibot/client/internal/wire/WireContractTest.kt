@@ -326,12 +326,15 @@ class WireContractTest {
         val ROW_ORDER: Comparator<Row> =
             compareBy({ it.parameter.module }, { it.parameter.name }, { it.value })
 
+        /**
+         * The recorded surface, named by Gradle's `kwikibot.apiSurface` system property. A run from an IDE
+         * has no such property, so the recorded file is looked for upwards from the working directory.
+         */
         fun surfaceFile(): Path {
             System.getProperty("kwikibot.apiSurface")?.let {
                 return Path(it)
             }
 
-            // Run from an IDE without Gradle's system property: look upwards for the recorded file.
             var directory: Path? = Path("").toAbsolutePath()
             while (directory != null && !directory.resolve(SURFACE).exists()) directory = directory.parent
             return checkNotNull(directory) { "cannot find $SURFACE above the working directory" }

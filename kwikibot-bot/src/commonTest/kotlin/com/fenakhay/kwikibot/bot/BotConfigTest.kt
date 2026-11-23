@@ -166,6 +166,7 @@ class BotConfigTest {
         assertFailsWith<Exception> { BotConfig.parse("[bot\nname = ") }
     }
 
+    /** Without the token, the bot password configured beside it is used. */
     @Test
     fun `an OAuth token is used when it is set and wins over a bot password`() {
         val config =
@@ -187,7 +188,6 @@ class BotConfigTest {
         val token = config.credentials { if (it == "TOKEN") "secret" else "password" }
         token.shouldBeInstanceOf<Credentials.OAuth2>().username shouldBe "FenaBot"
 
-        // Without the token, the bot password configured beside it is used.
         config
             .credentials { if (it == "KWIKIBOT_PASSWORD") "password" else null }
             .shouldBeInstanceOf<Credentials.BotPassword>()

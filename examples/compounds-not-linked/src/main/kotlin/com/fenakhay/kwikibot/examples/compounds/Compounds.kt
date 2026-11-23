@@ -67,6 +67,9 @@ private const val DEFAULT_STOP_PAGE = "User:FenaBot/Stop"
  * it is the part of writing a bot worth seeing — and because a library should have an opinion about editing
  * wikis and none about how a program is started. kwikibot hands over the pieces ([botRun], [BotPolicy],
  * [RunLog], [Progress], [reportTo]); this decides how they fit and owns its own command line.
+ *
+ * The throttle follows the wiki's own guidance for bots: a read every tenth of a second, an edit every ten
+ * seconds.
  */
 public suspend fun main(args: Array<String>) {
     val options = runCatching {
@@ -81,8 +84,6 @@ public suspend fun main(args: Array<String>) {
     val config =
         WikiConfig(
             userAgent = UserAgent("compounds-not-linked-bot", "0.1.0", options.contact),
-            // The wiki's own guidance for bots: a read every tenth of a second, an edit every ten
-            // seconds.
             throttle = Throttle(read = 100.milliseconds, write = 10.seconds),
         )
 
@@ -98,6 +99,14 @@ public suspend fun main(args: Array<String>) {
  *
  * The log files are opened around the run and closed however it ends, so an interrupted run still leaves a
  * readable diff log.
+ *
+ * Each task names the entry to edit and the terms to add to it. Titles that resolve off this wiki are refused
+ * by `wiki.ref`, which is the second of the two gates the todo parser opens the first of.
+ *
+ * Writing is opt-in, so the first run of a changed bot shows what it would do rather than doing it. The
+ * [BotPolicy] honours `{{nobots}}` as this account, which the builder cannot fill in itself because it does
+ * not know which account the session logged in as. The stop page is fail-closed: if it cannot be read, the
+ * bot does not edit.
  */
 private suspend fun run(wiki: Wiki, options: Options) =
     options.diffLog.sink().use { diffs ->
@@ -107,9 +116,6 @@ private suspend fun run(wiki: Wiki, options: Options) =
 
             wiki
                 .botRun(StopPolicy.NONE) {
-                    // Each task names the entry to edit and the terms to add to it. Titles that
-                    // resolve off this wiki are refused by wiki.ref, which is the second of the two
-                    // gates the todo parser opens the first of.
                     source(tasks.asFlow().map { wiki.ref(it.title) })
 
                     transform { page ->
@@ -131,16 +137,11 @@ private suspend fun run(wiki: Wiki, options: Options) =
                         }
                     }
 
-                    // Writing is opt-in, so the first run of a changed bot shows what it would do
-                    // rather than doing it.
                     dryRun = !options.save
                     limit = options.limit
 
-                    // Honours {{nobots}} as this account. The builder cannot fill this in itself
-                    // because it does not know which account the session logged in as.
                     exclusionPolicy = BotPolicy(wiki.identity.name)
 
-                    // Fail-closed: if the stop page cannot be read, the bot does not edit.
                     stopPolicy = StopPolicy.page(wiki.pages, wiki.ref(options.stopPage))
 
                     onOutcome =

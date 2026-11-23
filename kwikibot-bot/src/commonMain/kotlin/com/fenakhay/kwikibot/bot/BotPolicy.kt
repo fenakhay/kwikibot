@@ -63,12 +63,10 @@ public class BotPolicy(
             val optout = template.value("optout")
 
             when {
-                // A bare {{nobots}} is the plainest form of "go away".
                 name == NOBOTS && deny == null && allow == null -> denied("{{nobots}}")
 
                 deny != null && covers(deny) -> denied("{{$name|deny=$deny}}")
 
-                // "allow" is a whitelist, not a permission: everybody not on it is denied.
                 allow != null && !covers(allow) -> denied("{{$name|allow=$allow}}")
 
                 optout != null && optedOut(optout) -> denied("{{$name|optout=$optout}}")

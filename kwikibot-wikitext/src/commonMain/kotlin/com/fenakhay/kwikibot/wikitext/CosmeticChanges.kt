@@ -86,15 +86,17 @@ public class CosmeticChanges(private val passes: List<CosmeticPass>) {
          *
          * Not `<strong>` or `<em>`: those carry meaning HTML keeps and wiki markup does not, and replacing
          * them changes what a screen reader says.
+         *
+         * A self-closing tag stays, since a `<b>` nothing closes would become a `'''` nothing closes, which
+         * means something else. So does an empty tag or one whose contents span lines, since `'''` ends at
+         * the end of its line, where a `<b>` goes on.
          */
         public val HTML_EMPHASIS: CosmeticPass = CosmeticPass { code ->
             code.mapNodes { node ->
                 val tag = node as? Tag ?: return@mapNodes node
                 when {
                     tag.wikiMarkup != null -> node
-                    // A `<b>` nothing closes would become a `'''` nothing closes, which means something else.
                     tag.selfClosing -> node
-                    // `'''` ends at the end of its line, where a `<b>` goes on.
                     tag.contents?.serialize().let { it.isNullOrEmpty() || '\n' in it } -> node
                     tag.name.equals("b", ignoreCase = true) -> tag.asMarkup("'''")
                     tag.name.equals("i", ignoreCase = true) -> tag.asMarkup("''")
@@ -261,6 +263,9 @@ public class CosmeticChanges(private val passes: List<CosmeticPass>) {
         /**
          * Drops each heading whose section holds nothing but whitespace and empty subsections, and the
          * section with it.
+         *
+         * The blank space under a dropped heading goes too, since keeping it would leave a growing gap where
+         * sections used to be. One line break stays, so a heading after it still starts a line.
          */
         private fun dropEmptySections(nodes: List<Node>): List<Node> {
             val kept = mutableListOf<Node>()
@@ -279,9 +284,6 @@ public class CosmeticChanges(private val passes: List<CosmeticPass>) {
                     kept += node
                     index++
                 } else {
-                    // The heading goes and so does the blank space under it. Keeping that space
-                    // would leave a growing gap where sections used to be. One line break stays, so a
-                    // heading after it still starts a line.
                     kept.removeTrailingBlankText()
                     if (end < nodes.size && kept.isNotEmpty() && !kept.last().serialize().endsWith('\n')) {
                         kept += TextNode("\n")

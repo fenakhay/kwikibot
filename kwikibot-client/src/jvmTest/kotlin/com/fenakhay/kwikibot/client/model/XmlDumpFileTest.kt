@@ -157,14 +157,16 @@ class XmlDumpFileTest {
         }
     }
 
+    /**
+     * The dump is written as Wikimedia writes it: the header in a stream of its own, a hundred pages to each
+     * stream after that, and the closing tag in a stream of its own at the end.
+     */
     @Test
     fun `a multistream dump with its index is read stream by stream in parallel`() {
         runBlocking {
             val file = directory.resolve("wiki-pages-articles-multistream.xml.bz2")
             val index = directory.resolve("wiki-pages-articles-multistream-index.txt.bz2")
 
-            // As Wikimedia writes it: the header in a stream of its own, a hundred pages to each
-            // stream after that, and the closing tag in a stream of its own at the end.
             val streams = mutableListOf(bzip2(header))
             val lines = StringBuilder()
             var offset = streams.first().size.toLong()
@@ -241,9 +243,9 @@ class XmlDumpFileTest {
         }
     }
 
+    /** Fifty-one million `&amp;`, past the fifty million the JDK stops at, generated as the dump is read. */
     @Test
     fun `a dump with more entities than the JDK allows by default is read to the end`() {
-        // Fifty-one million `&amp;`, past the fifty million the JDK stops at, generated as it is read.
         val pages = 5_100
         val text = "&amp;".repeat(10_000)
         val dump = GeneratedDump(header, page(1, text = text), pages, "</mediawiki>")

@@ -243,6 +243,10 @@ class ExtensionServiceTest {
         filter.redacted shouldBe setOf(AbuseFilterProperty.PATTERN)
     }
 
+    /**
+     * Before MediaWiki 1.47 a flag was present and empty when true, and absent when false, and the actions
+     * were one comma-separated string.
+     */
     @Test
     @Suppress("DEPRECATION")
     fun `a wiki older than the flags property is asked the old way and its old answer read`() = runTest {
@@ -253,8 +257,6 @@ class ExtensionServiceTest {
                     respondJson(abuseFilterParamInfo(current = false))
                 } else {
                     sent += request.url.parameters["abfprop"].orEmpty()
-                    // Before MediaWiki 1.47 a flag was present and empty when true, and absent when false,
-                    // and the actions were one comma-separated string.
                     respondJson(
                         """{"query":{"abusefilters":[
                            {"id":3,"actions":"disallow,tag","enabled":"","private":""}]}}"""
@@ -286,11 +288,13 @@ class ExtensionServiceTest {
         filter.flags shouldBe null
     }
 
+    /**
+     * The first answer is a full batch: two pages worth reading, 197 sharing one timestamp, and one with no
+     * metadata, which counts towards the batch without being listed.
+     */
     @Test
     fun `the new pages feed is paged by the last page's timestamp and id`() = runTest {
         val sent = mutableListOf<Map<String, String>>()
-        // A full batch: two pages worth reading, 197 sharing one timestamp, and one with no metadata,
-        // which counts towards the batch without being listed.
         val fillers =
             (0 until 197).joinToString(",") {
                 """{"pageid":${100 + it},"title":"Filler $it","creation_date_utc":"20260929000000"}"""

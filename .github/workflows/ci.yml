@@ -100,9 +100,6 @@ jobs:
           name: test-reports-${{ matrix.os }}
           path: '**/build/reports/tests/**'
 
-  # Wikimedia runs this week's MediaWiki; third-party wikis run releases going back years. This job starts
-  # the current LTS and the latest release in Docker and runs LocalWikiTest against each, failing on any
-  # warning, so a value that only the newest MediaWiki accepts fails here.
   mediawiki:
     name: MediaWiki ${{ matrix.mediawiki }}
     strategy:
@@ -125,7 +122,7 @@ jobs:
       - name: Start MediaWiki ${{ matrix.mediawiki }}
         run: bash .github/mediawiki/start.sh ${{ matrix.mediawiki }} 8080
 
-      - name: Run the live tests against it
+      - name: Run LocalWikiTest, failing on any warning, so a value only newer releases accept fails
         run: ./gradlew :kwikibot-client:liveTest --tests 'com.fenakhay.kwikibot.client.LocalWikiTest' --stacktrace
 
       - name: Show what the wiki logged

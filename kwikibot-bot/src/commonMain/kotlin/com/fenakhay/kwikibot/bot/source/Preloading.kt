@@ -28,8 +28,9 @@ import kotlinx.coroutines.sync.Semaphore
  * @param pages where the text is read from.
  * @param batch how many pages one request names. The wiki refuses more than the account may ask for.
  * @param concurrency how many batches are fetched at once. Pages still come out in the order they went in,
- *   and at most this many batches are in flight or waiting to be emitted. At one, nothing is fetched ahead of
- *   what the collector has asked for.
+ *   and at most this many batches are in flight or waiting to be emitted, so a slow collector pauses the
+ *   fetching instead of letting pages pile up. At one, nothing is fetched ahead of what the collector has
+ *   asked for.
  */
 public fun Flow<PageRef>.withContent(
     pages: PageService,
@@ -46,8 +47,6 @@ public fun Flow<PageRef>.withContent(
 
     return flow {
         coroutineScope {
-            // A permit is held from when a batch is asked for until its pages are emitted, so a slow
-            // collector pauses the fetching instead of letting pages pile up.
             val permits = Semaphore(concurrency)
             val fetches = Channel<Pair<List<PageRef>, Deferred<Map<PageRef, PageContent>>>>(Channel.UNLIMITED)
 

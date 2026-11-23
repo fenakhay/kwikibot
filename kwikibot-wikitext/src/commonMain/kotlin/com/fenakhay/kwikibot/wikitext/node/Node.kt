@@ -216,11 +216,13 @@ public data class Template(
     /** The number a positional parameter appended to this template would have. */
     private fun nextPosition(): String = (parameters.count { !it.showKey } + 1).toString()
 
-    /** [value] wrapped in the whitespace this wikicode had around its own content. */
+    /**
+     * [value] wrapped in the whitespace this wikicode had around its own content. Wikicode that was nothing
+     * but whitespace has no inside to take padding from, and gives [value] as it is.
+     */
     private fun Markup.spacedLike(value: String): String {
         val old = serialize()
         val lead = old.takeWhile { it.isWhitespace() }
-        // A value that was nothing but whitespace has no inside to take padding from.
         if (lead.length == old.length) return value
         val trail = old.takeLastWhile { it.isWhitespace() }
         return lead + value + trail

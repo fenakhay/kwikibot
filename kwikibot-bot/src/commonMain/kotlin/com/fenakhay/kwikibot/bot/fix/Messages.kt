@@ -54,8 +54,11 @@ public class Messages(
     private fun lookup(key: String, language: String): String? =
         chain(language).firstNotNullOfOrNull { bundles[it]?.get(key) }
 
+    /**
+     * [template] with its plurals filled in, and then its placeholders, which a plural's branches may
+     * contain.
+     */
     private fun expand(template: String, language: String, arguments: List<Any?>): String {
-        // Plural first: its branches may themselves contain placeholders.
         val pluralised = expandPlural(template, language, arguments)
 
         return arguments.foldIndexed(pluralised) { index, text, argument ->
@@ -179,12 +182,12 @@ public class Messages(
      * A language CLDR has no rule for takes the rule of the first language in its [chain] that has one, as
      * MediaWiki does with its fallbacks: Egyptian Arabic counts as Arabic. The chain ends in English, which
      * has one.
+     *
+     * A bundle that supplies fewer forms than the language has gets its last one, which is the general case
+     * in every language that has one.
      */
     private fun pluralForm(count: Long, forms: List<String>, language: String): String {
         val index = chain(language).asSequence().mapNotNull { PluralForms.index(count, it) }.first()
-
-        // A bundle that supplies fewer forms than the language has gets its last one, which is
-        // the general case in every language that has one.
         return forms.getOrNull(index) ?: forms.last()
     }
 

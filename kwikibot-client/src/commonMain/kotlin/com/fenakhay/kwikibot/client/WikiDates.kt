@@ -68,13 +68,14 @@ public suspend fun Wiki.signatures(): Signatures {
  * de.wikipedia writes `15. Januar` where CLDR would say `15 Januar`, es `15 de enero` where CLDR says `15
  * enero`, and fr `1er janvier` for the first of the month — so the pattern stays in the registered format and
  * only the words are replaced.
+ *
+ * A wiki missing any month message gets the registered format unchanged, since a format with a hole in it
+ * would build a title naming no month at all.
  */
 public suspend fun Wiki.dayTitleFormat(): DatePages.DayFormat? {
     val registered = DatePages.format(info.language.code) ?: return null
     val names = meta.messages(MONTH_KEYS)
 
-    // A wiki missing a month message would otherwise yield a format with a hole in it, which
-    // builds a title naming no month at all.
     val ordered = MONTH_KEYS.map { names[it] ?: return registered }
     return registered.copy(months = ordered)
 }

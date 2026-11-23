@@ -50,16 +50,9 @@ public object TodoList {
 
     private val WHITESPACE = Regex("""\s+""")
 
-    /**
-     * Prefixes that take a title off en.wiktionary's main namespace.
-     *
-     * The lists contain a handful of `Special:Edit/w:Etsy` targets. This is the first of two gates; the
-     * second is [com.fenakhay.kwikibot.client.Wiki.ref], which refuses an interwiki title outright and needs
-     * no list kept up to date.
-     */
-    private val OFF_WIKI =
+    /** Prefixes of the sister projects and meta-wikis, which take a title off en.wiktionary. */
+    private val SISTER_PROJECTS =
         setOf(
-            // sister projects and meta-wikis
             "b",
             "c",
             "commons",
@@ -90,7 +83,11 @@ public object TodoList {
             "wikiversity",
             "wikivoyage",
             "wikt",
-            // en.wiktionary namespaces; entries live in main space, which has no prefix
+        )
+
+    /** The prefixes of en.wiktionary's namespaces; entries live in main space, which has no prefix. */
+    private val WIKTIONARY_NAMESPACES =
+        setOf(
             "appendix",
             "category",
             "citations",
@@ -112,6 +109,15 @@ public object TodoList {
             "user",
             "wiktionary",
         )
+
+    /**
+     * Prefixes that take a title off en.wiktionary's main namespace.
+     *
+     * The lists contain a handful of `Special:Edit/w:Etsy` targets. This is the first of two gates; the
+     * second is [com.fenakhay.kwikibot.client.Wiki.ref], which refuses an interwiki title outright and needs
+     * no list kept up to date.
+     */
+    private val OFF_WIKI = SISTER_PROJECTS + WIKTIONARY_NAMESPACES
 
     /** `fr:`, `zh-min-nan:` — interwiki links to other-language projects. */
     private val LANGUAGE_PREFIX = Regex("""^[a-z]{2,3}(?:-[a-z0-9-]+)?$""")
@@ -230,10 +236,12 @@ public object TodoList {
         return Payload(bare.range.last + 1, DEFAULT_LANG, Layout.BARE)
     }
 
-    /** Drops self-references and duplicates, keeping first-seen order. */
+    /**
+     * Drops self-references and duplicates, keeping first-seen order: a component never lists itself, and a
+     * term repeated in one line is noise.
+     */
     public fun usableTerms(title: String, terms: List<String>): List<String> {
         val seen = LinkedHashSet<String>()
-        // A component never lists itself, and a term repeated in one line is noise.
         terms.filter { it.isNotEmpty() && it != title }.forEach { seen += it }
         return seen.toList()
     }
@@ -277,7 +285,10 @@ public object TodoList {
         return merged.map { [key, terms] -> Task(key.first, key.second, terms.toList()) }
     }
 
-    /** Parses a whole list page, counting the `*` lines that yielded no work. */
+    /**
+     * Parses a whole list page, counting the `*` lines that yielded no work. Only `*` lines were ever meant
+     * to be entries; the rest is page furniture.
+     */
     public fun parsePage(text: String): ParseReport {
         val tasks = mutableListOf<Task>()
         var skipped = 0
@@ -289,7 +300,6 @@ public object TodoList {
             val task = parseLine(stripped)
             when {
                 task != null -> tasks += task
-                // Only "*" lines were ever meant to be entries; the rest is page furniture.
                 stripped.startsWith("*") -> skipped++
             }
         }

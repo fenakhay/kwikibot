@@ -138,7 +138,11 @@ public class FakePageService(
         }
     }
 
-    /** What a wiki would refuse this edit for, given what the page is now. */
+    /**
+     * What a wiki would refuse this edit for, given what the page is now. A page deleted since it was read is
+     * recreated, as a wiki does, unless the edit says `noCreate`; one that still exists and has changed since
+     * conflicts.
+     */
     private fun refusal(
         ref: PageRef,
         builder: EditBuilder,
@@ -157,7 +161,6 @@ public class FakePageService(
                     false,
                 )
 
-            // A page deleted since it was read is recreated, as a wiki does, unless the edit says noCreate.
             current != null && base != null && base.value != revision ->
                 EditOutcome.Conflict(ref, "Edit conflict.", revision?.let(::RevisionId))
 
@@ -165,11 +168,14 @@ public class FakePageService(
         }
     }
 
+    /**
+     * The page's text once [builder]'s edit is applied to [current]. A new section without a title of its own
+     * takes the summary as its heading, as a wiki does.
+     */
     private fun updated(current: String?, builder: EditBuilder): String {
         val text = builder.text
         return when {
             builder.section == NEW_SECTION -> {
-                // Without a section title, a wiki uses the summary as the heading.
                 val title = builder.sectionTitle ?: builder.summary
                 val heading = if (title.isEmpty()) "" else "== $title ==\n"
                 val body = heading + (text ?: builder.prependText.orEmpty() + builder.appendText.orEmpty())

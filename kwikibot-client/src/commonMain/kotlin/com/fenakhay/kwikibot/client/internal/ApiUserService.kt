@@ -46,6 +46,10 @@ internal class ApiUserService(
 
     private val continuation = Continuation(transport)
 
+    /**
+     * Keyed by what was asked for: the wiki capitalizes names, and a caller should not have to guess which
+     * spelling came back.
+     */
     override suspend fun info(names: Collection<String>): Map<String, UserInfo> {
         if (names.isEmpty()) return emptyMap()
 
@@ -67,8 +71,6 @@ internal class ApiUserService(
                 }
         }
 
-        // Keyed by what was asked for: the wiki capitalizes names, and a caller should not have
-        // to guess which spelling came back.
         return names
             .mapNotNull { name ->
                 val user =
@@ -151,6 +153,7 @@ internal class ApiUserService(
             .mapNotNull { activity.decodeContribution(it) }
             .limitedTo(limit)
 
+    /** Uses the user-rights token, a type of its own for group membership: a CSRF token is refused here. */
     override suspend fun changeRights(
         user: String,
         add: Set<String>,
@@ -161,7 +164,6 @@ internal class ApiUserService(
         require(add.isNotEmpty() || remove.isNotEmpty()) { "changeRights must add or remove a group" }
         require((add intersect remove).isEmpty()) { "cannot add and remove the same group" }
 
-        // Group membership has its own token type. A CSRF token is refused here.
         tokens.withFreshToken(TokenStore.USER_RIGHTS) { token ->
             transport
                 .call(
@@ -184,6 +186,10 @@ internal class ApiUserService(
         }
     }
 
+    /**
+     * Sends `anononly` either way: the default differs between MediaWiki versions, and the difference is
+     * whether named accounts on a shared IP keep editing.
+     */
     override suspend fun block(
         user: String,
         reason: String,
@@ -201,8 +207,6 @@ internal class ApiUserService(
                             put("user", user)
                             put("reason", reason)
                             put("expiry", expiry.toString())
-                            // Sent either way: the default differs between MediaWiki versions, and
-                            // the difference is whether named accounts on a shared IP keep editing.
                             put("anononly", if (anonymousOnly) "1" else "0")
                             if (preventAccountCreation) put("nocreate", "1")
                             if (autoBlock) put("autoblock", "1")

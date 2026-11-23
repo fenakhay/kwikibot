@@ -23,6 +23,11 @@ class RealPagesTest {
 
     private val target = Files.createTempDirectory("kwikibot-roundtrip").resolve("roundtrip-pages.json.gz")
 
+    /**
+     * A namespace with nothing in it ends that wiki's share early, however the wiki says so. Of each batch,
+     * the page at the limit is kept and the one past it skipped, while the rest go nowhere near the count;
+     * that leaves seven usable pages a batch, so the ninth batch is cut short at the sixtieth.
+     */
     @Test
     fun `each wiki gives as many pages as asked of it, small enough to commit, gzipped`() = runTest {
         val batches = mutableMapOf<Pair<String, String?>, Int>()
@@ -44,7 +49,6 @@ class RealPagesTest {
                                 ) + (1..6).map { page("Zqx $batch.$it", "text") }
                             )
                         )
-                    // A namespace with nothing in it ends that wiki's share early, however the wiki says so.
                     sent.host == "ja.wikipedia.org" -> respondJson(pages(emptyList()))
                     sent.host == "commons.wikimedia.org" -> respondJson("""{"batchcomplete":true}""")
                     else -> respondJson(pages((1..10).map { page("Zqx $batch.$it", "text") }))
@@ -63,10 +67,8 @@ class RealPagesTest {
                 "fr.wikipedia.org" to 20,
                 "de.wikipedia.org" to 20,
             )
-        // The page at the limit is kept and the one past it skipped; the rest go nowhere near the count.
         recorded.take(8).map { it.text("title") } shouldBe
             listOf("Zqx limit 1") + (1..6).map { "Zqx 1.$it" } + "Zqx limit 2"
-        // Seven usable pages a batch, so the ninth batch is cut short at the sixtieth.
         recorded[59].text("title") shouldBe "Zqx 9.3"
         recorded[60].text("title") shouldBe "Zqx 1.1"
         wikis.output.toString() shouldBe "wrote $target\n"
@@ -117,6 +119,7 @@ class RealPagesTest {
         read().getValue("pages").jsonArray.size shouldBe 0
     }
 
+    /** 30,000 characters of `日` are 90,000 bytes, over the largest worth recording. */
     @Test
     fun `a page is measured in bytes, as the wiki measures it`() = runTest {
         val wikis =
@@ -125,7 +128,6 @@ class RealPagesTest {
                     respondJson(
                         pages(
                             listOf(
-                                // 30,000 characters and 90,000 bytes: over the largest worth recording.
                                 page("Zqx 大", "日".repeat(30_000)),
                                 page("Zqx 小", "日".repeat(20_000)),
                             )

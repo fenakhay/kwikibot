@@ -23,8 +23,6 @@ class PreprocessorRulesTest {
 
     private fun parse(text: String): Markup = Wikitext.parse(text).also { it.serialize() shouldBe text }
 
-    // ------------------------------------------------------------------ brackets
-
     @Test
     fun `a single bracket in a parameter does not hide the parameters after it`() {
         val template = parse("{{t|vn:كتابة[rare]|b}}").templates().single()
@@ -81,8 +79,6 @@ class PreprocessorRulesTest {
             "http://example.org"
     }
 
-    // ------------------------------------------------------------------ separators
-
     @Test
     fun `an equals sign in an external link names the parameter as MediaWiki reads it`() {
         val template = parse("{{etyl|[https://example.org/?view=theater x]}}").templates().single()
@@ -111,8 +107,6 @@ class PreprocessorRulesTest {
 
         code.templates().single().parameters shouldHaveSize 2
     }
-
-    // ------------------------------------------------------------------ headings
 
     @Test
     fun `a heading's text runs to its last run of equals signs`() {
@@ -153,8 +147,6 @@ class PreprocessorRulesTest {
     fun `a heading inside a div is a section heading`() {
         parse("<div>\n== a ==\n</div>").headings() shouldHaveSize 1
     }
-
-    // ------------------------------------------------------------------ tags
 
     @Test
     fun `a closing tag is kept as written`() {
@@ -312,8 +304,6 @@ class PreprocessorRulesTest {
         template.title shouldBe "a"
         template.parameters shouldHaveSize 1
     }
-
-    // ------------------------------------------------------------------ comments and links
 
     @Test
     fun `an unclosed comment runs to the end and hides what is in it`() {

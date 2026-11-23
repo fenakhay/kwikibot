@@ -107,6 +107,7 @@ internal class ApiRevisionService(
             "adrlimit" to limitParam(limit),
         )
 
+    /** Read under the module's own name, `deletedrevisions`, where the list modules say `revisions`. */
     override fun deletedHistory(
         page: PageRef,
         order: HistoryOrder,
@@ -121,7 +122,6 @@ internal class ApiRevisionService(
                 "drvdir" to order.apiValue,
                 "drvlimit" to limitParam(limit),
             )
-        // A page module answers under its own name, where the list modules say "revisions".
         return revisionsIn(continuation.pages(request), limit, "deletedrevisions")
     }
 
@@ -155,13 +155,15 @@ internal class ApiRevisionService(
     override suspend fun contentAt(revision: RevisionId): PageContent? =
         contentsAt(listOf(revision))[revision]
 
+    /**
+     * Gathers revisions across batches, since one page can come back in several, each with some of its
+     * revisions, when the texts are more than one response holds.
+     */
     override suspend fun contentsAt(revisions: Collection<RevisionId>): Map<RevisionId, PageContent> {
         val found = mutableMapOf<RevisionId, PageContent>()
         if (revisions.isEmpty()) return found
         val words = redirects()
         for (batch in revisions.distinct().chunked(batchSize)) {
-            // One page can come back in several batches, each with some of its revisions, when the texts
-            // are more than one response holds.
             continuation
                 .pages(
                     ApiRequest.of(
@@ -219,6 +221,10 @@ internal class ApiRevisionService(
         return response.obj("compare")?.string("body").orEmpty()
     }
 
+    /**
+     * Sends `suppress=yes` only when [suppress] is set, and otherwise leaves the wiki's own default, which is
+     * `nochange` and not the same as `no`.
+     */
     override suspend fun revisionDelete(
         page: PageRef,
         revisions: Collection<RevisionId>,
@@ -243,7 +249,6 @@ internal class ApiRevisionService(
                             if (hide.isNotEmpty()) put("hide", hide.joinToString("|") { it.apiValue })
                             if (show.isNotEmpty()) put("show", show.joinToString("|") { it.apiValue })
                             put("reason", reason)
-                            // The wiki's own default is "nochange", which is not the same as "no".
                             if (suppress) put("suppress", "yes")
                             put("assert", "user")
                             put("token", token)

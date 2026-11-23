@@ -45,11 +45,14 @@ public data class ApiFailure(
      * should be raised as an error instead.
      *
      * Maps MediaWiki's edit error codes by whether a bot can act on the outcome or must treat it as a fault.
+     *
+     * An `undofailure` means the revisions no longer apply to the page as it stands. That is an edit conflict
+     * by another name, and calls for the same response: re-read and decide. Everything MediaWiki refused for
+     * a reason not modelled here is [EditOutcome.Rejected] with its code rather than disguised as another
+     * case.
      */
     public fun toEditRefusal(ref: PageRef): EditOutcome.Refused? =
         when (code) {
-            // "undofailure" means the revisions no longer apply to the page as it stands. That is
-            // an edit conflict by another name, and calls for the same response: re-read and decide.
             "editconflict",
             "undofailure" -> EditOutcome.Conflict(ref, text)
             "pagedeleted" -> EditOutcome.PageStateChanged(ref, text, wasDeleted = true)
@@ -78,8 +81,6 @@ public data class ApiFailure(
             in BLOCKED,
             in ANONYMOUS_DENIED -> EditOutcome.PermissionDenied(ref, text)
 
-            // Everything MediaWiki refused for a reason we do not model: reported with its code
-            // rather than disguised as one of the cases above.
             "missingtitle",
             "contenttoobig",
             "nocreate-missing",

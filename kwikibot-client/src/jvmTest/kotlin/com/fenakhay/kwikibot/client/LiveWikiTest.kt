@@ -24,12 +24,15 @@ import org.junit.jupiter.api.Tag
 @Tag("live")
 class LiveWikiTest {
 
+    /**
+     * The configuration every live test runs with. It fails on any deprecation warning: every spelling is
+     * negotiated with the wiki, so a deprecation means one is wrong.
+     */
     private val config =
         WikiConfig(
             userAgent =
                 UserAgent("kwikibot-livetest", "0.1.0", "https://en.wiktionary.org/wiki/User:FenaBot"),
             throttle = Throttle(read = 500.milliseconds),
-            // Every spelling is negotiated with the wiki, so a deprecation here means one is wrong.
             onWarning = FailOnDeprecation(),
         )
 
@@ -198,11 +201,13 @@ class LiveWikiTest {
         who.users.all { it.name.isNotEmpty() } shouldBe true
     }
 
+    /**
+     * MediaWiki refuses `rcprop=patrolled` to a session without the patrol or patrolmarks right, failing the
+     * query.
+     */
     @Test
     fun `an anonymous client reads recent changes without asking whether they were patrolled`(): Unit =
         onWiktionary { wiki ->
-            // MediaWiki refuses rcprop=patrolled to a session without the patrol or patrolmarks right,
-            // failing the query.
             val changes = wiki.logs.recentChanges(limit = 5).toList()
 
             changes.size shouldBe 5

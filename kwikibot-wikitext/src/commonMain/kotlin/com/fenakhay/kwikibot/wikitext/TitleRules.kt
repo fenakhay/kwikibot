@@ -137,8 +137,10 @@ public data class TitleRules(
         private const val MAIN = 0
         private const val TEMPLATE = 10
 
-        // Before [DEFAULT], which reads it while it is built. The characters MediaWiki's TitleParser reads
-        // as spaces.
+        /**
+         * The characters MediaWiki's TitleParser reads as spaces. Declared before [DEFAULT], which reads it
+         * while it is built.
+         */
         private val SPACES = Regex("[ _\u00A0\u1680\u180E\u2000-\u200A\u2028\u2029\u202F\u205F\u3000]+")
 
         /** MediaWiki's namespace names and its two built-in aliases. */

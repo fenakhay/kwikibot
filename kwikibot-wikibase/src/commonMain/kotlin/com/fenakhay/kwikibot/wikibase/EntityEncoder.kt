@@ -26,7 +26,12 @@ import kotlinx.serialization.json.putJsonObject
  */
 public object EntityEncoder {
 
-    /** Encodes one statement, ready for `wbsetclaim` or a `claims` block. */
+    /**
+     * Encodes one statement, ready for `wbsetclaim` or a `claims` block.
+     *
+     * Wikibase keeps the order qualifiers were added in a separate list, `qualifiers-order`; without it the
+     * API reorders them, which shows up as a spurious diff on every save.
+     */
     public fun encodeStatement(statement: Statement): JsonObject = buildJsonObject {
         statement.id?.let { put("id", it) }
         put("type", "statement")
@@ -36,8 +41,6 @@ public object EntityEncoder {
         if (statement.qualifiers.isNotEmpty()) {
             val groups = statement.qualifiers.groupBy { it.property }
             put("qualifiers", encodeSnakGroups(groups))
-            // Wikibase keeps the order qualifiers were added in a separate list; without it the
-            // API reorders them, which shows up as a spurious diff on every save.
             putJsonArray("qualifiers-order") { groups.keys.forEach { add(it.value) } }
         }
 
@@ -70,7 +73,12 @@ public object EntityEncoder {
         }
     }
 
-    /** Encodes one data value. A type this library does not model is written back as it came. */
+    /**
+     * Encodes one data value. A type this library does not model is written back as it came.
+     *
+     * An entity reference is sent with both its `numeric-id` and its `id`: older Wikibase installs key entity
+     * references by number rather than by id, and either kind of reader is satisfied.
+     */
     public fun encodeValue(value: DataValue): JsonObject =
         when (value) {
             is DataValue.Unknown -> value.json.jsonObject
@@ -86,8 +94,6 @@ public object EntityEncoder {
                     put("type", "wikibase-entityid")
                     putJsonObject("value") {
                         put("entity-type", value.id.entityType)
-                        // Older Wikibase installs key entity references by number rather than by id;
-                        // both are sent so either kind of reader is satisfied.
                         value.id.numericId?.let { put("numeric-id", it) }
                         put("id", value.id.value)
                     }

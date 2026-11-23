@@ -19,8 +19,10 @@ class ApiSurfaceTest {
     private val directory = Files.createTempDirectory("kwikibot-surface")
     private val target = directory.resolve("api-surface.tsv")
 
-    // What every wiki reports, in the shape paraminfo gives it with helpformat=none. `main` is in no group,
-    // and the empty default of `title` is recorded as no default at all.
+    /**
+     * What every wiki reports, in the shape paraminfo gives it with `helpformat=none`. `main` is in no group,
+     * and the empty default of `title` is recorded as no default at all.
+     */
     private val modules =
         """
         {"name":"main","path":"main","prefix":"","source":"MediaWiki","parameters":[
@@ -35,7 +37,7 @@ class ApiSurfaceTest {
             "internalvalues":["c"]}]}
         """
 
-    // And what only Wikidata adds.
+    /** What only Wikidata adds to [modules]. */
     private val wikibase =
         """
         {"name":"wbgetentities","path":"wbgetentities","group":"action","prefix":"",
@@ -58,8 +60,10 @@ class ApiSurfaceTest {
         """
             .trimIndent()
 
-    // What was recorded before the wikis changed: `summary` since gone, `token` not there yet, and nothing of
-    // `query+oldlist` deprecated.
+    /**
+     * What was recorded before the wikis changed: `summary` since gone, `token` not there yet, and nothing of
+     * `query+oldlist` deprecated.
+     */
     private val earlier =
         """
         module	parameter	group	source	flags	detail	wikis
@@ -108,6 +112,7 @@ class ApiSurfaceTest {
         request["maxlag"] shouldBe null
     }
 
+    /** A check reads the file; only a dump writes it. */
     @Test
     fun `a check that finds production drifting prints the report, keeps it, and fails`() = runTest {
         target.writeText(earlier)
@@ -159,7 +164,6 @@ class ApiSurfaceTest {
         wikis.output.toString() shouldBe "$markdown\n"
         report.readText() shouldBe markdown
         summary.readText() shouldBe "earlier step\n$markdown\n"
-        // A check reads the file; only a dump writes it.
         target.readText() shouldContain "edit\tsummary"
     }
 
@@ -212,6 +216,7 @@ class ApiSurfaceTest {
             "- `edit summary` — **used by kwikibot**: EditRequest"
     }
 
+    /** The wikis before the one that refused are read, and the refusal is the last thing said. */
     @Test
     fun `a wiki that cannot be read is one line, in the log and the report, and fails the run`() = runTest {
         target.writeText(surface)
@@ -239,7 +244,6 @@ class ApiSurfaceTest {
             "API surface: production: could not read the surface: " +
                 "HTTP 403 from https://en.wiktionary.org/w/api.php: Forbidden by policy"
         status shouldBe 1
-        // The wikis before it were read; the one that refused is the last thing said.
         wikis.log.toString() shouldBe "en.wikipedia.org: 3 modules\n$line\n"
         report.readText() shouldBe "$line\n"
         wikis.output.toString() shouldBe ""

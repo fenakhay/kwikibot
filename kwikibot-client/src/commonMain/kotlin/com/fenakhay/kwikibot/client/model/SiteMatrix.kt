@@ -82,32 +82,35 @@ public class SiteMatrix(
         public suspend fun fetch(transport: MediaWikiTransport): SiteMatrix =
             decode(transport.call(ApiRequest.of("sitematrix")).throwOnError())
 
-        /** Reads a recorded `action=sitematrix` response. */
+        /**
+         * Reads a recorded `action=sitematrix` response.
+         *
+         * The block is keyed by number per language, plus `count` and `specials`, which are not languages and
+         * have to be told apart by shape rather than by name.
+         */
         public fun decode(response: JsonObject): SiteMatrix {
             val matrix = response.obj("sitematrix") ?: return SiteMatrix(emptyList())
 
             val byLanguage =
-                matrix.values
-                    // The block is keyed by number per language, plus "count" and "specials", which
-                    // are not languages and have to be told apart by shape rather than by name.
-                    .filterIsInstance<JsonObject>()
-                    .flatMap { group ->
-                        val language = group.string("code")?.let { LangCode(it) }
-                        group.array("site").objects().map { it.toWiki(language) }
-                    }
+                matrix.values.filterIsInstance<JsonObject>().flatMap { group ->
+                    val language = group.string("code")?.let { LangCode(it) }
+                    group.array("site").objects().map { it.toWiki(language) }
+                }
 
             val specials = matrix.array("specials").objects().map { it.toWiki(language = null) }
 
             return SiteMatrix(byLanguage + specials)
         }
 
+        /**
+         * One wiki of the matrix, whose `closed` and `private` arrive as presence flags rather than booleans.
+         */
         private fun JsonObject.toWiki(language: LangCode?) =
             MatrixWiki(
                 id = WikiId(string("dbname").orEmpty().ifEmpty { "unknown" }),
                 url = string("url").orEmpty(),
                 language = language,
                 project = string("code"),
-                // Both arrive as presence flags rather than booleans.
                 isClosed = containsKey("closed"),
                 isPrivate = containsKey("private"),
             )

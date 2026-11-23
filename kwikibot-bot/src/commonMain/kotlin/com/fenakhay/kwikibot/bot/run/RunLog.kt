@@ -41,7 +41,12 @@ public class RunLog(
     private val namespaces: NamespaceMap? = null,
 ) {
 
-    /** Writes what [outcome] calls for: a diff for an edit, a record for a page left alone. */
+    /**
+     * Writes what [outcome] calls for: a diff for an edit, a record for a page left alone.
+     *
+     * A page not attempted or unchanged gets nothing. Neither is a decision about the page, and a stopped run
+     * would otherwise log a line for every page it had in hand.
+     */
     public fun record(outcome: PageOutcome) {
         val title = name(outcome.ref)
         when (outcome) {
@@ -52,9 +57,6 @@ public class RunLog(
             is PageOutcome.Missing -> writeSkip(title, "missing", "page does not exist")
             is PageOutcome.Refused -> writeSkip(title, "refused", outcome.outcome.detail)
             is PageOutcome.Failed -> writeSkip(title, "failed", outcome.error.message.orEmpty())
-
-            // Not a decision about the page, and a stopped run would otherwise log a line for every page
-            // it had in hand.
             is PageOutcome.NotAttempted,
             is PageOutcome.Unchanged -> Unit
         }
@@ -62,9 +64,12 @@ public class RunLog(
 
     private fun name(ref: PageRef): String = namespaces?.format(ref.title) ?: ref.title.toString()
 
+    /**
+     * Writes the diff [edit] makes to [before] under [label], if there are diffs to write. A section edit
+     * carries only the section's new text, which cannot be diffed against the page, so it writes nothing.
+     */
     private fun writeDiff(label: String, title: String, before: String, edit: Edit) {
         val sink = diffs ?: return
-        // A section edit carries only the section's new text, which cannot be diffed against the page.
         if (edit.section != null) return
         val diff = Diffs.unified(before, edit.text, title, context)
         if (diff.isEmpty()) return

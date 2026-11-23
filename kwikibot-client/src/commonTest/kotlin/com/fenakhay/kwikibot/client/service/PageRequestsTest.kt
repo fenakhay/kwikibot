@@ -216,7 +216,10 @@ class PageRequestsTest {
         val api = pages(MockTransport { MockTransport.json("{}") })
         val service =
             object : PageService by api {
-                // Delegation would hand this to the API service too; the interface's own is the one tested.
+                /**
+                 * The interface's own, which is the one tested: delegation would hand this to the API
+                 * service.
+                 */
                 override suspend fun redirectsTo(refs: Collection<PageRef>, namespaces: Set<Namespace>) =
                     super<PageService>.redirectsTo(refs, namespaces)
             }

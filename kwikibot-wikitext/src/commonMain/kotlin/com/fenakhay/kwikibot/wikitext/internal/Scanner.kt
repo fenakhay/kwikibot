@@ -62,8 +62,6 @@ internal class Scanner(
         return if (kind == TEMPLATE || kind == ARGUMENT || kind == COMMENT) pp.end(at) else -1
     }
 
-    // ------------------------------------------------------------------ links
-
     /**
      * Where the link opening at [start] ends, or -1 if MediaWiki would not make it a link.
      *
@@ -79,10 +77,10 @@ internal class Scanner(
     /**
      * Whether the `[[` at [start] makes a link, by MediaWiki's rules.
      *
-     * The target has to be made of characters a title may hold, and must not be a URL. The text after the `|`
-     * must not be empty and must not hold another `[[`, except in a file link, whose caption can. And
-     * MediaWiki splits a run of `[` into pairs from the left, so in `[[[x]]]` the pair the preprocessor
-     * closed is not the pair MediaWiki reads as a link.
+     * The target has to be made of characters a title may hold, and must not start with a URL scheme, `//`
+     * included. The text after the `|` must not be empty and must not hold another `[[`, except in a file
+     * link, whose caption can. And MediaWiki splits a run of `[` into pairs from the left, so in `[[[x]]]`
+     * the pair the preprocessor closed is not the pair MediaWiki reads as a link.
      */
     private fun isValidLink(start: Int): Boolean {
         val end = pp.end(start)
@@ -91,7 +89,6 @@ internal class Scanner(
         val valid =
             (start - bracketRunStart(start)) % 2 == 0 &&
                 targetEnd >= 0 &&
-                // A target starting with a URL scheme, `//` included, is no link.
                 schemeAt(skipSpaces(start + LINK_BRACKETS, inner), inner) == null &&
                 (targetEnd == inner || labelAllowed(start + LINK_BRACKETS, targetEnd, inner))
 
@@ -165,8 +162,10 @@ internal class Scanner(
         return false
     }
 
-    // The last run of `[` measured, so the links opening in one long run measure it once.
+    /** Where the last run of `[` measured starts, so the links opening in one long run measure it once. */
     private var bracketRunFrom = -1
+
+    /** Where the last run of `[` measured ends. */
     private var bracketRunTo = -1
 
     /** Where the run of `[` that [start] is in begins. */
@@ -234,15 +233,15 @@ internal class Scanner(
         return at
     }
 
-    // ------------------------------------------------------------------ external links
-
-    // What [bracketedLinkAt] found.
+    /** Where the URL of the link [bracketedLinkAt] found ends. */
     var urlEnd: Int = 0
         private set
 
+    /** Where the text of the link [bracketedLinkAt] found starts. */
     var labelStart: Int = 0
         private set
 
+    /** Where the text of the link [bracketedLinkAt] found ends. */
     var labelEnd: Int = 0
         private set
 
@@ -338,16 +337,19 @@ internal class Scanner(
             else -> false
         }
 
-    /** Where a bare URL running from [from] to [to] ends once trailing punctuation is left out. */
+    /**
+     * Where a bare URL running from [from] to [to] ends once trailing punctuation is left out.
+     *
+     * A template at the end could expand to anything, so only the text after the last one is trimmed, and
+     * `&amp;` keeps its semicolon.
+     */
     private fun trimUrl(from: Int, to: Int): Int {
-        // A template at the end could expand to anything, so only the text after the last one is trimmed.
         val textStart = urlTextStart
         val parenthesis = text.indexOf('(', from) in from until to
 
         var end = to
         while (end > textStart && trims(text[end - 1], parenthesis)) end--
 
-        // `&amp;` keeps its semicolon.
         if (end < to && text[end] == ';' && endsWithEntityName(textStart, end)) end++
         return end
     }
@@ -422,27 +424,29 @@ internal class Scanner(
     private fun absoluteSchemeAt(position: Int, limit: Int): String? =
         schemeAt(position, limit)?.takeIf { it != PROTOCOL_RELATIVE }
 
-    // ------------------------------------------------------------------ HTML tags
-
-    // What [htmlTagAt] found, kept in fields so recognising a tag allocates nothing.
+    /** Where the name of the tag [htmlTagAt] found ends. */
     var tagNameEnd: Int = 0
         private set
 
+    /** Where the tag [htmlTagAt] found ends. */
     var tagEnd: Int = 0
         private set
 
+    /** Whether the tag [htmlTagAt] found is a closing tag. */
     var tagClosing: Boolean = false
         private set
 
+    /** Whether the tag [htmlTagAt] found is written self-closing. */
     var tagSelfClosing: Boolean = false
         private set
 
+    /** Whether the tag [htmlTagAt] found is a void element. */
     var tagVoid: Boolean = false
         private set
 
     /**
      * Whether an HTML tag the wiki allows starts at [start] and ends by [limit], setting [tagNameEnd],
-     * [tagEnd] and the flags if so.
+     * [tagEnd] and the flags if so. What it found is kept in fields so recognising a tag allocates nothing.
      *
      * MediaWiki's sanitizer reads a tag as `<`, a name, anything but `>`, and `>` or `/>`, and lets it
      * through only if the name is one it allows: `<img>` and `<foo>` are text. A template or comment among
@@ -506,8 +510,6 @@ internal class Scanner(
     fun pairTags(from: Int, limit: Int, mode: BodyMode) {
         pairing.pair(from, limit, mode, documentStart)
     }
-
-    // ------------------------------------------------------------------ bold and italic
 
     private val styleMemoLimit = intArrayOf(-1, -1)
     private val styleMemoFrom = intArrayOf(-1, -1)

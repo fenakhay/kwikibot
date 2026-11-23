@@ -53,6 +53,11 @@ internal class ApiListService(
             "cmlimit" to limitParam(limit),
         )
 
+    /**
+     * Sends `blredirect` when [includeRedirects] is set, since without it a page linked only through a
+     * redirect is invisible to the query. Such a page comes back nested under that redirect, so the nested
+     * entries are read as well as the top level.
+     */
     override fun backlinks(
         target: PageRef,
         namespaces: Set<Namespace>,
@@ -66,14 +71,11 @@ internal class ApiListService(
                     "list" to "backlinks",
                     "bltitle" to title(target),
                     "blnamespace" to namespaces.toParam(),
-                    // Without this a page linked only through a redirect is invisible to the query.
                     "blredirect" to if (includeRedirects) "1" else null,
                     "bllimit" to limitParam(limit),
                 ),
                 "backlinks",
             )
-            // A page that links through a redirect comes back nested under that redirect, so the
-            // nested entries are read as well as the top level.
             .transform { entry ->
                 decoder.refOf(entry)?.let { emit(it) }
                 entry.array("redirlinks").objects().forEach { linked ->
@@ -272,6 +274,9 @@ internal class ApiListService(
      * Both modules that do this answer with a bare name: no namespace, no "title". Decoding them like every
      * other list drops every entry, and a generator that emits nothing does not stop - it pages to the end of
      * the wiki looking for a limit it will never reach.
+     *
+     * The names come with spaces here and with underscores from `action=parse`, and MediaWiki treats the two
+     * as the same character in a title, so both are normalised to the spelling used elsewhere.
      */
     private fun categoryNames(
         module: String,
@@ -284,8 +289,6 @@ internal class ApiListService(
                 entry
                     .string("category")
                     ?.takeIf { it.isNotEmpty() }
-                    // Spaces here, underscores from action=parse, and MediaWiki treats the two as the
-                    // same character in a title, so both are normalised to the spelling used elsewhere.
                     ?.let { decoder.refOf(it.replace('_', ' '), Namespace.CATEGORY.id) }
             }
             .limitedTo(limit)
@@ -370,13 +373,15 @@ internal class ApiListService(
             "eulimit" to limitParam(limit),
         )
 
+    /**
+     * Never asks for `max`, which the module does not accept: it caps a request at [RANDOM_BATCH] for
+     * everybody, and the continuation is what gets more.
+     */
     override fun randomPages(namespaces: Set<Namespace>, limit: Int?): Flow<PageRef> =
         list(
             "random",
             limit,
             "rnnamespace" to namespaces.toParam(),
-            // "max" is not accepted here: the module caps a request at ten for everybody, and the
-            // continuation is what gets more.
             "rnlimit" to (limit?.coerceAtMost(RANDOM_BATCH) ?: RANDOM_BATCH).toString(),
         )
 

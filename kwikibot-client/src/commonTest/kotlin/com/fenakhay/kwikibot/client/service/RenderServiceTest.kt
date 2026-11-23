@@ -58,6 +58,11 @@ class RenderServiceTest {
         sections[0].byteOffset shouldBe 17
     }
 
+    /**
+     * `tocdata` leaves out every key at its default: no offset for a heading a template produced, and no
+     * `linkAnchor` when it equals the anchor. The third heading leaves out more than a wiki would, to check
+     * the defaults.
+     */
     @Test
     fun `a current wiki is asked for its table of contents and the headings read the same`() = runTest {
         val sent = mutableListOf<String>()
@@ -66,9 +71,6 @@ class RenderServiceTest {
                 respondJson(paramInfo("""["sections","text","tocdata"]""", deprecated = """["sections"]"""))
             } else {
                 sent += request.url.parameters["prop"].orEmpty()
-                // tocdata leaves out every key at its default: no offset for a heading a template
-                // produced, and no linkAnchor when it equals the anchor. The third heading leaves out
-                // more than a wiki would, to check the defaults.
                 respondJson(
                     """{"parse":{"title":"volcano","tocdata":{"sections":[
                        {"tocLevel":1,"hLevel":2,"line":"English","number":"1","index":"1",

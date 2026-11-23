@@ -434,6 +434,7 @@ class FakeWikiTest {
         }
     }
 
+    /** A service that was not handed in still refuses, rather than answering with nothing. */
     @Test
     fun `a transport handed in is the one the fake wiki and its tokens talk to`() = runTest {
         val transport = MockTransport { request ->
@@ -447,7 +448,6 @@ class FakeWikiTest {
         wiki.tokens.token() shouldBe "abc+\\"
         transport.requests.map { it.params["meta"] } shouldBe listOf("siteinfo", "tokens")
         wiki.pages shouldBe pages
-        // What was not handed in still refuses, rather than answering with nothing.
         assertFailsWith<NotImplementedError> { wiki.lists }
     }
 

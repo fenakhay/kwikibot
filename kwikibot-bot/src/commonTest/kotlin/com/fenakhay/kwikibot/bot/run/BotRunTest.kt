@@ -162,6 +162,7 @@ class BotRunTest {
         report.clean shouldBe false
     }
 
+    /** Only what was already in hand is reported, and the source is not drained to report the rest. */
     @Test
     fun `a dead session stops the run instead of failing every page the same way`() = runTest {
         val pages =
@@ -185,7 +186,6 @@ class BotRunTest {
         report.failed shouldBe 1
         report.skipped shouldBe 0
         report.stopReason shouldBe StopReason.AUTH
-        // Only what was already in hand is reported, and the source is not drained to report the rest.
         (report.notAttempted <= 1) shouldBe true
         seen.count { it is PageOutcome.NotAttempted } shouldBe report.notAttempted
         (pulled <= 3) shouldBe true
@@ -230,6 +230,10 @@ class BotRunTest {
         report.stopped shouldBe true
     }
 
+    /**
+     * The stop policy says yes before the run starts and before the first save, then no. The page refused its
+     * save and what was already in hand are reported; the rest are never asked for.
+     */
     @Test
     fun `a stop by the stop policy takes no more pages from the source`() = runTest {
         val pages = FakePageService((1..20).associate { "page$it" to "text" })
@@ -243,7 +247,6 @@ class BotRunTest {
                 transform { Edit("new", "s") }
                 dryRun = false
                 readConcurrency = 1
-                // Yes before the run starts and before the first save, then no.
                 stopPolicy = StopPolicy { allowed-- > 0 }
                 onOutcome = { seen += it }
             }
@@ -251,7 +254,6 @@ class BotRunTest {
         report.saved shouldBe 1
         report.stopReason shouldBe StopReason.POLICY
         pages.edits.size shouldBe 1
-        // The page refused its save and what was already in hand are reported; the rest are never asked for.
         (report.notAttempted <= 2) shouldBe true
         seen.count { it is PageOutcome.NotAttempted } shouldBe report.notAttempted
         (pulled <= 4) shouldBe true
@@ -278,6 +280,7 @@ class BotRunTest {
         stops shouldBe listOf(StopReason.READ_ONLY, StopReason.CONFIGURATION)
     }
 
+    /** A section edit is always sent, since only the wiki can say whether it changes the page. */
     @Test
     fun `a save the wiki finds changes nothing is unchanged not saved`() = runTest {
         val fake = FakePageService(mapOf("a" to "==One==\nx"))
@@ -291,7 +294,6 @@ class BotRunTest {
         val report =
             botRun(pages, StopPolicy.NONE, null) {
                 source(listOf(ref("a")).asFlow())
-                // A section edit is always sent, since only the wiki can say whether it changes the page.
                 transform { Edit("==One==\nx", "s", section = "1") }
                 dryRun = false
                 onOutcome = { seen += it }
@@ -421,6 +423,10 @@ class BotRunTest {
         pages.singles shouldBe 0
     }
 
+    /**
+     * Pages in a batch are worked on side by side, so they are reported as they finish, and only the set of
+     * pages is compared.
+     */
     @Test
     fun `batching reaches the same verdict on every page`() = runTest {
         val texts = (1..7).associate { "p$it" to "old text" }
@@ -443,7 +449,6 @@ class BotRunTest {
                 onOutcome = { batched += it }
             }
 
-        // Pages in a batch are worked on side by side, so they are reported as they finish.
         batched.map { it.ref }.toSet() shouldBe singly.map { it.ref }.toSet()
         batched.size shouldBe singly.size
         many.pending shouldBe one.pending

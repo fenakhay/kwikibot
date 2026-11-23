@@ -88,14 +88,17 @@ public object EntityDecoder {
         }
     }
 
-    /** Decodes every entity in a `wbgetentities` response, keyed by id. */
+    /**
+     * Decodes every entity in a `wbgetentities` response, keyed by id.
+     *
+     * A requested id that does not exist comes back flagged rather than omitted, and is left out. So is one
+     * that was merged away: it has a redirect and no content, and decoding it as an entity would produce an
+     * empty item that overwrites the real one on save.
+     */
     public fun decodeAll(response: JsonObject): Map<EntityId, Entity> {
         val entities = response.obj("entities") ?: return emptyMap()
         return entities.values
             .map { it.jsonObject }
-            // A requested id that does not exist comes back flagged rather than omitted. So does
-            // one that was merged away: it has a redirect and no content, and decoding it as an
-            // entity would produce an empty item that overwrites the real one on save.
             .filterNot { it.containsKey("missing") || it.containsKey("redirects") }
             .associate {
                 val entity = decode(it)
@@ -237,10 +240,10 @@ public object EntityDecoder {
             globe = value.string("globe").orEmpty(),
         )
 
-    // ---------------------------------------------------------------- shapes
-
+    /**
+     * The statements of an entity. Items call them `claims`; the newer serialization calls them `statements`.
+     */
     private fun JsonObject.statements(): Map<EntityId, List<Statement>> {
-        // Items call them "claims"; the newer serialization calls them "statements".
         val groups = obj("claims") ?: obj("statements") ?: return emptyMap()
         return groups.keys.associate { property ->
             EntityId(property) to groups.array(property).objects().map { decodeStatement(it) }

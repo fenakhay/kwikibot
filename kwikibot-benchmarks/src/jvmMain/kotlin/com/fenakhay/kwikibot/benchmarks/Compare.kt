@@ -39,7 +39,11 @@ public fun main(args: Array<String>) {
 
 /**
  * What [main] does with [args], printing the table to [out] and a usage line to [err]. Returns the status to
- * exit with: 2 when the arguments are wrong, 1 when something got slower, 0 otherwise.
+ * exit with: 2 when the arguments are wrong, 1 when something got slower, 0 otherwise. The scores are
+ * averages, so lower is better and a rise is the regression.
+ *
+ * Every benchmark here is an average in the same unit, so naming it once in the header is enough; a
+ * mixed-mode report would need it per row.
  */
 internal fun compare(args: Array<String>, out: Appendable, err: Appendable): Int {
     if (args.size != 2) {
@@ -53,8 +57,6 @@ internal fun compare(args: Array<String>, out: Appendable, err: Appendable): Int
     val names = (baseline.keys + current.keys).sorted()
     var regressions = 0
 
-    // Every benchmark here is an average in the same unit, so naming it once in the header is
-    // enough; a mixed-mode report would need it per row.
     val results = baseline.values + current.values
     val unit = if (results.isEmpty()) "?" else results.first().unit
 
@@ -95,14 +97,16 @@ internal fun compare(args: Array<String>, out: Appendable, err: Appendable): Int
         }
     )
 
-    // These are averages: lower is better, so a rise is the regression.
     return if (regressions > 0) 1 else 0
 }
 
 /** One line of the table, with the decimal point the same on every machine. */
 private fun row(format: String, vararg values: Any): String = format.format(Locale.ROOT, *values)
 
-/** Reads a JMH JSON report into scores by benchmark name, with the package prefix dropped. */
+/**
+ * Reads a JMH JSON report into scores by benchmark name, with the package prefix dropped. JMH reports a NaN
+ * error when a run had too few iterations to say anything about spread, which is read as no error at all.
+ */
 private fun read(path: String): Map<String, Result> =
     Json.parseToJsonElement(Path(path).readText()).jsonArray.associate { element ->
         val entry = element.jsonObject
@@ -112,7 +116,6 @@ private fun read(path: String): Map<String, Result> =
         name to
             Result(
                 score = metric.getValue("score").jsonPrimitive.double,
-                // JMH reports NaN when a run had too few iterations to say anything about spread.
                 error = metric.getValue("scoreError").jsonPrimitive.double.takeIf { it.isFinite() } ?: 0.0,
                 unit = metric.getValue("scoreUnit").jsonPrimitive.content,
             )

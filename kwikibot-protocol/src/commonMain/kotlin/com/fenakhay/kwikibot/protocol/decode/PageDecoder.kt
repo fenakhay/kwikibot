@@ -120,13 +120,15 @@ public class PageDecoder(
         }
     }
 
-    /** Decodes one revision entry, from `prop=revisions` or from a log or history query. */
+    /**
+     * Decodes one revision entry, from `prop=revisions` or from a log or history query. The user is absent
+     * rather than empty when revision-deleted, which is how hiding is reported.
+     */
     public fun decodeRevision(revision: JsonObject): Revision =
         Revision(
             id = RevisionId(revision.long("revid") ?: 0L),
             parentId = revision.long("parentid")?.takeIf { it != 0L }?.let { RevisionId(it) },
             timestamp = revision.time("timestamp") ?: MwTimestamp.parse(EPOCH),
-            // Absent rather than empty when revision-deleted, which is how hiding is reported.
             user = revision.string("user"),
             comment = revision.string("comment"),
             isMinor = revision.flag("minor"),
@@ -187,11 +189,12 @@ public class PageDecoder(
         )
     }
 
-    /** Reads the wikitext out of a revision, from either the slot or the flat shape. */
+    /**
+     * Reads the wikitext out of a revision, from either the slot or the flat shape. Without `rvslots` the
+     * content sits directly on the revision.
+     */
     private fun JsonObject.slotContent(): String? =
-        obj("slots")?.obj("main")?.string("content")
-            // Without rvslots the content sits directly on the revision.
-            ?: string("content")
+        obj("slots")?.obj("main")?.string("content") ?: string("content")
 
     /**
      * The target of a redirect, read from the page text.

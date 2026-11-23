@@ -17,7 +17,7 @@ application {
 
 val surfaceFile = rootProject.layout.projectDirectory.file("api-surface.tsv")
 
-// Written by :kwikibot-client:wireContractTest, so the report can mark what the library sends.
+/** Written by :kwikibot-client:wireContractTest, so the report can mark what the library sends. */
 val wireRegistry = rootProject.layout.projectDirectory.file("kwikibot-client/build/wire-registry.tsv")
 val reports = layout.buildDirectory.dir("reports/api-surface")
 
@@ -53,13 +53,12 @@ val corpusFile =
 tasks.register<JavaExec>("wikitextCorpusDump") {
     group = "verification"
     description =
-        "Records what MediaWiki makes of each wikitext case, for the parser to be checked against: " +
-            "from en.wiktionary, or from the wiki -PcorpusWiki names."
+        "Records what MediaWiki makes of each new wikitext case, or of every case with -PcorpusAll, " +
+            "for the parser to be checked against: from en.wiktionary, or from the wiki -PcorpusWiki names."
 
     classpath = sourceSets["main"].runtimeClasspath
     mainClass.set("com.fenakhay.kwikibot.tools.WikitextCorpusKt")
     args(corpusFile.asFile.absolutePath)
-    // Only new cases are recorded unless asked for everything with -PcorpusAll.
     if (providers.gradleProperty("corpusAll").isPresent) args("--all")
     providers.gradleProperty("corpusWiki").orNull?.let { args("--wiki=$it") }
 }

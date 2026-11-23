@@ -91,6 +91,10 @@ public class EditBuilder {
             prependText?.let { "prependtext" to it },
         )
 
+    /**
+     * The parameters of the edit request. They assert a logged-in user, which catches a session that died
+     * between reading and saving, so the edit is not made anonymously from the bot's IP.
+     */
     internal fun parameters(title: String, token: String): Map<String, String> {
         validate()
 
@@ -102,8 +106,6 @@ public class EditBuilder {
             putFlags()
             putPlacement()
             baseRevision?.let { put("baserevid", it.value.toString()) }
-            // Catches a session that died between reading and saving, so the edit is not made
-            // anonymously from the bot's IP.
             put("assert", "user")
             put("token", token)
         }

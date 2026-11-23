@@ -57,11 +57,13 @@ private val log = KotlinLogging.logger("com.fenakhay.kwikibot.protocol.ApiWarnin
 @OptIn(ExperimentalAtomicApi::class)
 private class LoggingWarningListener : ApiWarningListener {
 
+    /**
+     * The warnings already logged, each logged only the first time. Bounded, since a warning can quote a
+     * value the request sent and so come in many versions. Past the bound, every warning is logged.
+     */
     private val seen = AtomicReference(emptySet<Triple<String, String?, String>>())
 
     override fun onWarning(request: ApiRequest, warning: ApiWarning) {
-        // Bounded, since a warning can quote a value the request sent and so come in many versions. Past the
-        // bound, every warning is logged.
         val key = Triple(warning.module, warning.code, warning.text)
         val before = seen.fetchAndUpdate { if (it.size < MAX_REMEMBERED) it + key else it }
         val first = before.size >= MAX_REMEMBERED || key !in before

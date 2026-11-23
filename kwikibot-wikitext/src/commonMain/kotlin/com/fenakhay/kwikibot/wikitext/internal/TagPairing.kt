@@ -52,7 +52,7 @@ internal class TagPairing(
     private val events = Events()
     private val tables = WikiTables()
 
-    // What the line being read is to the table pass.
+    /** What the line being read is to the table pass: [PLAIN], or one of [TABLE_START] to [ROW]. */
     private var lineKind = PLAIN
     private var colons = 0
 
@@ -77,8 +77,6 @@ internal class TagPairing(
         }
         if (mode != BodyMode.PER_LINE) blocks.finish()
     }
-
-    // ------------------------------------------------------------------ reading a line
 
     /** Reads the line starting at [start] into [facts] and [events], and returns where it ends. */
     private fun readLine(start: Int, limit: Int): Int {
@@ -313,8 +311,6 @@ internal class TagPairing(
 
     private fun hasComment(start: Int, end: Int): Boolean = (start until end).any { kinds[it] == COMMENT }
 
-    // ------------------------------------------------------------------ wikitext tables
-
     /**
      * Whether the line starting at [from] is a wikitext table's markup, noted in [lineKind]; returns where
      * its content starts.
@@ -384,8 +380,6 @@ internal class TagPairing(
         if (!separates && char == '|') events.attributesEnd()
         return separates
     }
-
-    // ------------------------------------------------------------------ replaying a line
 
     private fun startLine() {
         when (lineKind) {
@@ -539,7 +533,7 @@ internal class TagPairing(
         var size = 0
             private set
 
-        // Where the current cell's events start, while its attributes may still be ahead.
+        /** Where the current cell's events start, while its attributes may still be ahead. */
         private var cellStart = -1
 
         fun clear() {
@@ -592,7 +586,7 @@ internal class TagPairing(
         const val BLOCK = 4
         const val CELL_SEPARATOR = 5
 
-        // What a line is to the table pass.
+        /** A line that is nothing to the table pass, unlike [TABLE_START] to [ROW], which say what it is. */
         const val PLAIN = 0
         const val TABLE_START = 6
         const val TABLE_END = 7
@@ -614,13 +608,19 @@ internal class TagPairing(
          */
         private val STOPS = BooleanArray(128).apply { for (char in "<{[=|!_\n") this[char.code] = true }
 
-        // MediaWiki's behaviour switches (`MagicWordFactory`'s double-underscore words), by their case rule.
+        /** What a behaviour switch is written between. */
         const val SWITCH = "__"
         const val TOC = "TOC"
         const val LONGEST_SWITCH = 30
+
+        /**
+         * MediaWiki's behaviour switches (`MagicWordFactory`'s double-underscore words) whose case matters.
+         */
         val SWITCHES =
             setOf("EXPECTSHORTPAGE", "EXPECTUNUSEDCATEGORY", "EXPECTUNUSEDTEMPLATE", "HIDDENCAT", "INDEX") +
                 setOf("NEWSECTIONLINK", "NOINDEX", "NONEWSECTIONLINK", "STATICREDIRECT")
+
+        /** MediaWiki's behaviour switches whose case does not matter. */
         val SWITCHES_IGNORING_CASE =
             setOf("FORCETOC", "NOCONTENTCONVERT", "NOCC", "NOEDITSECTION", "NOGALLERY", "NOTITLECONVERT") +
                 setOf("NOTC", "NOTOC", "TOC")

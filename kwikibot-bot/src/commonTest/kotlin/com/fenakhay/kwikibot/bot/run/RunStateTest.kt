@@ -64,12 +64,12 @@ class RunStateTest {
         pages.edits.size shouldBe before
     }
 
+    /** Finished pages are skipped before a pin is consulted, so the test takes `b` off the finished list. */
     @Test
     fun `a page read at the revision it was decided on is not decided again`() = runTest {
         RunState(directory).use { state ->
             state.record(PageOutcome.Unchanged(pages.ref("b")), RevisionId(FakePageService.INITIAL_REVISION))
         }
-        // Finished pages are skipped before a pin is consulted, so take "b" off the finished list.
         Path(directory, "finished.tsv").write("")
 
         var transformed = 0

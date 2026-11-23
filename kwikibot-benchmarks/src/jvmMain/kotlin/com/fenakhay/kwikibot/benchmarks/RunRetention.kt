@@ -24,7 +24,8 @@ public fun main() {
 
 /**
  * What [main] does: a dry run over [pages] pages of [sentences] sentences each, printing to [out] what the
- * report it returns holds, as the difference between two readings of [heapInUse].
+ * report it returns holds, as the difference between two readings of [heapInUse]. The run is dry, which is
+ * the default, so each `Pending` it reports carries the new text and the old.
  */
 internal fun measureRetention(pages: Int, sentences: Int, out: Appendable, heapInUse: () -> Long) {
     val wiki = WikiId("testwiki")
@@ -36,7 +37,6 @@ internal fun measureRetention(pages: Int, sentences: Int, out: Appendable, heapI
     val megabytes = pages.toLong() * text.length / KB / KB
     out.appendLine("pages: $pages, ${text.length} chars each, $megabytes MB of text")
 
-    // A dry run, which is the default: a `Pending` carries the new text and the old.
     var report: BotReport? = runBlocking {
         botRun(service, StopPolicy.NONE, null) {
             source(refs.asFlow())

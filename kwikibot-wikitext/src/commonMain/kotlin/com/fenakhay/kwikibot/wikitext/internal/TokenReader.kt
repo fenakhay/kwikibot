@@ -104,7 +104,10 @@ internal abstract class TokenReader(protected val options: ParseOptions) {
 
     protected fun atLineStart(): Boolean = head == scan.documentStart || text[head - 1] == '\n'
 
-    // The segments being read, innermost last: where each starts and ends, and whether its tags are paired.
+    /**
+     * Where each segment being read starts, innermost last. [segmentLimits], [segmentPaired] and
+     * [segmentModes] hold where it ends, whether its tags are paired and how it is read.
+     */
     private var segmentStarts = IntArray(INITIAL_DEPTH)
     private var segmentLimits = IntArray(INITIAL_DEPTH)
     private var segmentPaired = BooleanArray(INITIAL_DEPTH)
@@ -196,7 +199,10 @@ internal abstract class TokenReader(protected val options: ParseOptions) {
         }
     }
 
-    /** Emits the start of the attribute at the cursor and reads its name. */
+    /**
+     * Emits the start of the attribute at the cursor and reads its name. The whitespace after a bare
+     * attribute, one with no `=`, belongs to whatever comes next.
+     */
     private fun attributeStart(frame: Int, to: Int, raw: Boolean): Boolean {
         val padFirst = text.substring(frames[frame, D], head)
         val nameStart = head
@@ -215,7 +221,6 @@ internal abstract class TokenReader(protected val options: ParseOptions) {
             frames[frame, E] = valueStart
             next(frame, ATTRIBUTE_NAME_READ)
         } else {
-            // A bare attribute: the whitespace after it belongs to whatever comes next.
             emit(Token.AttributeStart(padFirst, "", ""))
             frames[frame, E] = nameEnd
             next(frame, ATTRIBUTE_READ)

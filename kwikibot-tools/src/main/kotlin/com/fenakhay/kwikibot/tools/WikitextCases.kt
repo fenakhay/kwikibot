@@ -29,10 +29,26 @@ internal object WikitextCases {
      *
      * Small and single-purpose on purpose: a case that exercises three constructs at once cannot say which
      * one broke.
+     *
+     * `template/unclosed-style` and `template/five-braces` came off real pages that broke the parser, and are
+     * here so they cannot break it again quietly. The first hung it: an unclosed `'''` inside a template
+     * sends the style route scanning forward, and a page with fifty of them never finished. The second
+     * reordered the page: five braces open a template whose name is the argument the next three open, which
+     * is nesting rather than two constructs side by side.
+     *
+     * The `braces/` cases are brace runs, which are where the reading is least obvious and a rewrite has
+     * least to go on. Two braces open a template and three an argument, but a longer run has to be cut up
+     * somehow and only MediaWiki can say where. They are recorded rather than reasoned about, because the one
+     * brace case that was reasoned about, `template/five-braces`, was reasoned about wrongly.
+     *
+     * The cases from `bracket/` on each pin one rule of MediaWiki's parser. A single bracket is never an
+     * opening for the preprocessor, so it cannot hide what follows; an unclosed pair is on the stack when the
+     * braces close, and hides them. Only the preprocessor's own constructs decide where a `|` or `=` belongs:
+     * templates, arguments, links, language conversions, comments and extension tags. An external link, an
+     * HTML tag or bold text does not, since those are read after the templates are.
      */
     val ALL: List<Case> =
         listOf(
-            // ------------------------------------------------------------------------------ text
             Case("text/plain", "just some words"),
             Case("text/empty", ""),
             Case("text/unicode", "café, Ωmega, 日本語, 🌋"),
@@ -40,15 +56,11 @@ internal object WikitextCases {
             Case("text/lone-open-brace", "a { b"),
             Case("text/lone-open-bracket", "a [ b"),
             Case("text/ampersand", "a & b"),
-
-            // --------------------------------------------------------------------------- comments
             Case("comment/simple", "before <!-- hidden --> after"),
             Case("comment/empty", "a <!----> b"),
             Case("comment/multiline", "a <!-- one\ntwo\nthree --> b"),
             Case("comment/unclosed", "a <!-- never ends"),
             Case("comment/around-markup", "a <!-- [[Zqx page]] --> b"),
-
-            // --------------------------------------------------------------------------- headings
             Case("heading/level2", "== Heading =="),
             Case("heading/level3", "=== Deeper ==="),
             Case("heading/level6", "====== Deepest ======"),
@@ -56,8 +68,6 @@ internal object WikitextCases {
             Case("heading/not-at-line-start", "text == not a heading =="),
             Case("heading/with-markup", "== A [[Zqx page]] in a heading =="),
             Case("heading/empty", "==  =="),
-
-            // -------------------------------------------------------------------------- wikilinks
             Case("wikilink/simple", "[[Zqx page]]"),
             Case("wikilink/piped", "[[Zqx page|shown text]]"),
             Case("wikilink/fragment", "[[Zqx page#Section]]"),
@@ -67,8 +77,6 @@ internal object WikitextCases {
             Case("wikilink/unclosed", "[[Zqx page"),
             Case("wikilink/two-adjacent", "[[Zqx one]][[Zqx two]]"),
             Case("wikilink/trailing-letters", "[[Zqx page]]s"),
-
-            // -------------------------------------------------------------------------- templates
             Case("template/bare", "{{Zqx template}}"),
             Case("template/positional", "{{Zqx template|first|second}}"),
             Case("template/named", "{{Zqx template|key=value}}"),
@@ -81,49 +89,31 @@ internal object WikitextCases {
             Case("template/link-inside", "{{Zqx template|[[Zqx page]]}}"),
             Case("template/unclosed", "{{Zqx template"),
             Case("template/adjacent", "{{Zqx one}}{{Zqx two}}"),
-            // Both of these came off real pages that broke the parser, and are here so they cannot
-            // break it again quietly. The first hung it: an unclosed ''' inside a template sends the
-            // style route scanning forward, and a page with fifty of them never finished. The second
-            // reordered the page: five braces open a template whose name is the argument the next
-            // three open, which is nesting rather than two constructs side by side.
             Case("template/unclosed-style", "{{Zqx template|'''}}"),
             Case("template/five-braces", "{{{{{|safesubst:}}}Zqx template}}"),
-
-            // Brace runs, which are where the reading is least obvious and a rewrite has least to go
-            // on. Two braces open a template and three an argument, but a longer run has to be cut up
-            // somehow and only MediaWiki can say where. Recorded rather than reasoned about, because
-            // the one case above that was reasoned about was reasoned about wrongly.
             Case("braces/four", "{{{{Zqx template}}}}"),
             Case("braces/five-balanced", "{{{{{Zqx template}}}}}"),
             Case("braces/six", "{{{{{{Zqx template}}}}}}"),
             Case("braces/five-open-three-close", "{{{{{Zqx template}}}"),
             Case("braces/argument-in-template", "{{Zqx template|{{{1|fallback}}}}}"),
             Case("braces/template-in-argument", "{{{1|{{Zqx template}}}}}"),
-
-            // -------------------------------------------------------------------------- arguments
             Case("argument/simple", "{{{1}}}"),
             Case("argument/default", "{{{1|fallback}}}"),
             Case("argument/named", "{{{param|}}}"),
             Case("argument/in-template", "{{Zqx template|{{{1|}}}}}"),
             Case("argument/unclosed", "{{{1"),
-
-            // --------------------------------------------------------------------------- entities
             Case("entity/named", "a &amp; b"),
             Case("entity/numeric", "a &#233; b"),
             Case("entity/hex", "a &#xE9; b"),
             Case("entity/hex-uppercase", "a &#XE9; b"),
             Case("entity/unknown", "a &notanentity; b"),
             Case("entity/bare-ampersand", "a & b &"),
-
-            // ---------------------------------------------------------------------- external links
             Case("extlink/bare", "see https://example.org/x here"),
             Case("extlink/bracketed", "[https://example.org/x]"),
             Case("extlink/labelled", "[https://example.org/x a label]"),
             Case("extlink/in-template", "{{Zqx template|[https://example.org/x l]}}"),
             Case("extlink/unclosed", "[https://example.org/x a label"),
             Case("extlink/protocol-relative", "[//example.org/x l]"),
-
-            // ------------------------------------------------------------------------------- tags
             Case("tag/nowiki", "<nowiki>{{Zqx template}}</nowiki>"),
             Case("tag/ref", "text<ref>a note</ref>"),
             Case("tag/ref-attribute", "text<ref name=\"a\">a note</ref>"),
@@ -133,31 +123,20 @@ internal object WikitextCases {
             Case("tag/pre", "<pre>{{Zqx template}}</pre>"),
             Case("tag/unclosed", "a <ref>never ends"),
             Case("tag/nested", "<div><span>a</span></div>"),
-
-            // ------------------------------------------------------------------ formatting markup
             Case("format/bold", "''' bold '''"),
             Case("format/italic", "'' italic ''"),
             Case("format/bold-italic", "''''' both '''''"),
             Case("format/unclosed-bold", "''' never closed"),
             Case("format/apostrophe", "it's a thing"),
-
-            // ------------------------------------------------------------------------------ lists
             Case("list/bullets", "* one\n* two"),
             Case("list/numbered", "# one\n# two"),
             Case("list/nested", "* one\n** deeper"),
             Case("list/definition", "; term\n: definition"),
             Case("list/indent", ": indented"),
-
-            // ------------------------------------------------------------------------ combinations
             Case("mixed/link-in-list", "* [[Zqx page]] and [[Zqx other|text]]"),
             Case("mixed/template-in-heading", "== {{Zqx template}} =="),
             Case("mixed/comment-in-template", "{{Zqx template|<!-- note -->value}}"),
             Case("mixed/entry-shape", "==English==\n\n===Noun===\n{{Zqx head}}\n\n# A [[Zqx page]].\n"),
-
-            // The cases below each pin one rule of MediaWiki's parser.
-
-            // ---------------------------------------------------------------------------- brackets
-            // A single bracket is never an opening for the preprocessor, so it cannot hide what follows.
             Case("bracket/single-open-in-template", "{{Zqx template|x [ y}}"),
             Case("bracket/single-close-in-template", "{{Zqx template|x ] y}}"),
             Case("bracket/single-in-word", "{{Zqx template|vn:كتابة[rare]|b}}"),
@@ -165,7 +144,6 @@ internal object WikitextCases {
             Case("bracket/quadruple", "[[[[Zqx page]]]]"),
             Case("bracket/extra-close", "[[Zqx page|text]]]"),
             Case("bracket/stray-close-in-template", "{{Zqx template|a]]b}}"),
-            // An unclosed pair is on the stack when the braces close, and hides them.
             Case("bracket/unclosed-hides-template", "{{Zqx template|[[Zqx page}}"),
             Case("bracket/extlink-in-link-text", "[[Zqx page|[https://example.org/x l]]]"),
             Case("bracket/protocol-target", "[[https://example.org/x]]"),
@@ -180,11 +158,6 @@ internal object WikitextCases {
             Case("bracket/bracket-in-text", "[[Zqx page|b]c]]"),
             Case("bracket/illegal-target", "[[Zqx<page]]"),
             Case("bracket/braces-in-target", "[[Zqx}page]]"),
-
-            // ---------------------------------------------------------------------- part separators
-            // Only the preprocessor's own constructs decide where a `|` or `=` belongs: templates,
-            // arguments, links, language conversions, comments and extension tags. An external link, an
-            // HTML tag or bold text does not, since those are read after the templates are.
             Case("separator/equals-in-extlink", "{{Zqx template|[https://example.org/?a=b label]}}"),
             Case("separator/equals-in-bare-url", "{{Zqx template|https://example.org/?a=b}}"),
             Case("separator/equals-in-link", "{{Zqx template|[[Zqx page|a=b]]}}"),
@@ -205,8 +178,6 @@ internal object WikitextCases {
             Case("separator/parser-function", "{{#if:a|{{Zqx template}}|c}}"),
             Case("separator/template-as-name", "{{{{Zqx template}}|b}}"),
             Case("separator/extra-close-brace", "{{Zqx template|a}}}"),
-
-            // ----------------------------------------------------------------------------- headings
             Case("heading/surplus-opening", "===Zqx heading=="),
             Case("heading/trailing-comment", "== Zqx heading == <!-- c -->"),
             Case("heading/trailing-spaces", "== Zqx heading ==   "),
@@ -226,8 +197,6 @@ internal object WikitextCases {
             Case("heading/in-template", "{{Zqx template|\n== Zqx heading ==\n}}"),
             Case("heading/swallows-braces", "{{Zqx template|a\n== b }}"),
             Case("heading/in-link", "[[Zqx page|\n== Zqx heading ==\n]]"),
-
-            // --------------------------------------------------------------------------------- tags
             Case("tag/closer-padding", "<i>x</i >"),
             Case("tag/closer-case", "<I>x</i>"),
             Case("tag/raw-closer-exact", "<pre>a</prex>b</pre>"),
@@ -257,8 +226,6 @@ internal object WikitextCases {
             Case("tag/noinclude-splits-template", "{{Zqx template<noinclude>|a</noinclude>}}"),
             Case("tag/includeonly", "<includeonly>{{Zqx template}}</includeonly>"),
             Case("tag/onlyinclude", "<onlyinclude>{{Zqx template}}</onlyinclude>"),
-
-            // ------------------------------------------------------------------------ external links
             Case("extlink/two-spaces", "[https://example.org/x  two spaces]"),
             Case("extlink/ideographic-space", "[https://example.org/x　label]"),
             Case("extlink/quote-ends-url", "[https://example.org/x\"quoted\"]"),
@@ -275,22 +242,16 @@ internal object WikitextCases {
             Case("extlink/extra-close", "[https://example.org/x]]"),
             Case("extlink/before-nbsp", "https://example.org/x&nbsp;y"),
             Case("extlink/mailto", "[mailto:a@example.org mail]"),
-
-            // ------------------------------------------------------------------------- formatting
             Case("format/closer-inside-template", "''a {{Zqx template|''}} b''"),
             Case("format/closer-inside-link", "''a [[Zqx page|b'']] c''"),
             Case("format/interleaved", "'''a''b'''c''"),
             Case("format/across-lines", "''a\nb''"),
             Case("format/four", "''''x''''"),
-
-            // ---------------------------------------------------------------------------- comments
             Case("comment/hides-braces", "{{Zqx template|<!--}}-->}}"),
             Case("comment/unclosed-hides", "a <!-- unclosed {{Zqx template}}"),
             Case("comment/adjacent", "a <!-- x --><!-- y --> b"),
             Case("comment/lines-before-heading", "<!--a-->\n<!--b-->\n== Zqx heading =="),
             Case("comment/in-link", "[[Zqx page<!-- c -->]]"),
-
-            // ---------------------------------------------------------------- extension tag bodies
             Case("body/pre-wikitext", "<pre format=\"wikitext\">{{Zqx template}} [[Zqx page]]</pre>"),
             Case("body/pre-format-case", "<pre format=\"WikiText\">{{Zqx template}}</pre>"),
             Case("body/inputbox", "x<inputbox>type=search\ndefault={{Zqx template}} [[Zqx page]]</inputbox>"),
@@ -298,8 +259,6 @@ internal object WikitextCases {
                 "body/page-list",
                 "x<DynamicPageList>\ncategory={{Zqx template}}\ncount={{Zqx other}}\n</DynamicPageList>",
             ),
-
-            // ------------------------------------------------------------------------ tag pairing
             Case("pairing/div-across-heading", "<div>alpha\n== Zqx one ==\nbeta</div> gamma"),
             Case("pairing/span-across-heading", "<span>alpha\n== Zqx one ==\nbeta</span> gamma"),
             Case("pairing/bold-across-heading", "<b>alpha\n== Zqx one ==\nbeta</b> gamma"),

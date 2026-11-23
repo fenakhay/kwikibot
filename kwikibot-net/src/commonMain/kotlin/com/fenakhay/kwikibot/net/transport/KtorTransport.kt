@@ -72,10 +72,12 @@ public class KtorTransport(
 
     private val crossSiteOrigin: String? = corsOrigin(pageOrigin(), endpoint)
 
+    /**
+     * Sends [request], or answers it from the cache. The cache is asked before the throttle, not after: a
+     * cached answer costs the wiki nothing, so making the caller wait for a rate limit it is not going to use
+     * would be pure delay. A request that needs the current answer skips the cache.
+     */
     override suspend fun call(request: ApiRequest): JsonObject {
-        // Before the throttle, not after: a cached answer costs the wiki nothing, so making the
-        // caller wait for a rate limit it is not going to use would be pure delay. A request that
-        // needs the current answer skips the cache.
         if (request.cacheable) {
             cache.get(request)?.let {
                 listener.onCacheHit(request)
@@ -96,7 +98,14 @@ public class KtorTransport(
         return body
     }
 
-    /** What the wiki answers [request] with, once it has been retried as often as it needs. */
+    /**
+     * What the wiki answers [request] with, once it has been retried as often as it needs.
+     *
+     * Once the retries are spent, an error the wiki reported in its body is returned as the answer, so the
+     * caller sees the read-only or database error itself. Each retry is logged at INFO, since a run that
+     * spends its time waiting otherwise looks like a slow bot. A server that asked for a wait is telling the
+     * whole client to slow down, not just this call, so the pause goes through the throttle as well.
+     */
     private suspend fun answer(request: ApiRequest): JsonObject {
         val params = withDefaults(request)
         var attempt = 0
@@ -115,8 +124,6 @@ public class KtorTransport(
             val deferral = outcome as Attempt.Deferred
             if (attempt >= retry.maxRetries) {
                 when (deferral) {
-                    // Once the retries are spent, an error the wiki reported in its body is returned as
-                    // the answer, so the caller sees the read-only or database error itself.
                     is Attempt.Deferred.Transient -> {
                         listener.onResponse(request, deferral.body)
                         return deferral.body
@@ -127,13 +134,10 @@ public class KtorTransport(
 
             attempt++
             val wait = retry.delayFor(attempt, deferral.retryAfter)
-            // At INFO, since a run that spends its time waiting otherwise looks like a slow bot.
             log.info {
                 "action=${request.action}: ${deferral.reason}; retry $attempt of ${retry.maxRetries} in $wait"
             }
             listener.onRetry(request, attempt, wait, deferral.reason)
-            // A server that asked us to wait is telling the whole client to slow down, not just
-            // this call, so the pause goes through the throttle as well.
             deferral.retryAfter?.let {
                 throttle.penalize(it)
                 listener.onPenalty(it)
@@ -170,23 +174,29 @@ public class KtorTransport(
             json.parseToJsonElement(body).jsonObject
         }
             .getOrElse {
-                // A body that is not JSON comes from something between us and MediaWiki. After a 4xx
-                // it is a refusal, such as a block on the user agent or the address, or a URL with no
-                // API behind it, and asking again gets the same answer. Otherwise it is a proxy error
-                // page or a captive portal, which passes.
-                if (response.status.isRefusal()) {
-                    return Attempt.Refused(
-                        WikiError.Transport.Refused(response.status.value, endpoint.apiUrl, body.gist())
-                    )
-                }
-                return Attempt.Deferred.Server(
-                    response.status.value,
-                    endpoint.apiUrl,
-                    response.retryAfter(),
-                )
+                return notJson(response, body)
             }
 
         return answered(parsed, response)
+    }
+
+    /**
+     * What a [body] that is not JSON calls for. It comes from something between the client and MediaWiki.
+     * After a 4xx it is a refusal, such as a block on the user agent or the address, or a URL with no API
+     * behind it, and asking again gets the same answer. Otherwise it is a proxy error page or a captive
+     * portal, which passes.
+     */
+    private fun notJson(response: HttpResponse, body: String): Attempt {
+        if (response.status.isRefusal()) {
+            return Attempt.Refused(
+                WikiError.Transport.Refused(response.status.value, endpoint.apiUrl, body.gist())
+            )
+        }
+        return Attempt.Deferred.Server(
+            response.status.value,
+            endpoint.apiUrl,
+            response.retryAfter(),
+        )
     }
 
     /** What an answer in JSON calls for: waiting out the error it reports, or handing it back. */

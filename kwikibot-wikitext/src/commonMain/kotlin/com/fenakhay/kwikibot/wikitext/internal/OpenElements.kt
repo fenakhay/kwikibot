@@ -43,7 +43,6 @@ internal class OpenElements(
     private var count = 0
     private val topOf = IntArray(table.size) { NONE }
 
-    // The kinds of entry each query needs the topmost of.
     private val plain = Stack()
     private val synthetic = Stack()
     private val formatting = Stack()
@@ -56,6 +55,8 @@ internal class OpenElements(
     private val markers = Stack()
     private val itemStops = Stack()
     private val headings = Stack()
+
+    /** Every stack, one for each kind of entry some query needs the topmost of. */
     private val all =
         arrayOf(plain, synthetic, formatting, transparent, specials, writtenSpecials) +
             arrayOf(scopes, listScopes, tableScopes, markers, itemStops, headings)
@@ -66,15 +67,15 @@ internal class OpenElements(
     private val listItem = table.id("li")
     private val caption = table.id("caption")
 
-    /** Forgets everything, for a new segment. */
+    /**
+     * Forgets everything, for a new segment. Only the names opened since the last reset can have anything but
+     * NONE in [topOf], so only those are cleared there.
+     */
     fun reset() {
-        // Only the names opened since the last reset can be anything but NONE.
         for (entry in 0 until count) topOf[element[entry]] = NONE
         count = 0
         for (stack in all) stack.clear()
     }
-
-    // ------------------------------------------------------------------ tags the page wrote
 
     /** An opening tag the page wrote at [at], or a self-closing one, which opens a phantom. */
     fun start(id: Int, at: Int, selfClosing: Boolean) {
@@ -97,8 +98,6 @@ internal class OpenElements(
             else -> endOther(id, closerEnd)
         }
     }
-
-    // ------------------------------------------------------------------ what wikitext markup makes
 
     /** Opens an element MediaWiki writes for wikitext markup, such as a paragraph or a list item. */
     fun openSynthetic(id: Int) = open(id, SYNTHETIC)
@@ -135,8 +134,6 @@ internal class OpenElements(
         endImplied(NONE)
         while (formatting.top() != NONE) remove(formatting.top())
     }
-
-    // ------------------------------------------------------------------ opening
 
     private fun open(id: Int, at: Int) {
         when {
@@ -194,8 +191,6 @@ internal class OpenElements(
             remove(heading)
         }
     }
-
-    // ------------------------------------------------------------------ closing
 
     /** `</div>`, `</p>`, `</li>`, `</td>` and their kind: the element is closed if it is in its scope. */
     private fun endInScope(id: Int, closerEnd: Int) {
@@ -273,8 +268,6 @@ internal class OpenElements(
         if (opener[entry] >= 0) onPair(opener[entry], closerEnd)
         remove(entry)
     }
-
-    // ------------------------------------------------------------------ the stacks
 
     private fun push(id: Int, at: Int) {
         grow()
@@ -361,7 +354,7 @@ internal class OpenElements(
     private companion object {
         const val INITIAL = 16
 
-        // Most stacks hold a handful of entries, so each starts small.
+        /** The starting size of a stack: most hold a handful of entries, so each starts small. */
         const val STACK_INITIAL = 4
         const val NONE = -1
 

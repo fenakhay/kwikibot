@@ -362,9 +362,9 @@ class UserAndLogServiceTest {
         url.contains("wlallrev=1") shouldBe true
     }
 
+    /** MediaWiki refuses `rcprop=patrolled` to such a session, failing the whole query. */
     @Test
     fun `a session without the patrol right is not refused its recent changes`() = runTest {
-        // MediaWiki refuses rcprop=patrolled to such a session, failing the whole query.
         val sent = mutableMapOf<String, List<String>>()
         val transport = transport { request ->
             val list = request.url.parameters["list"].orEmpty()
@@ -424,10 +424,12 @@ class UserAndLogServiceTest {
         props shouldContain "patrolled"
     }
 
+    /**
+     * The defaults are public API: `block()` without them must still send a usable request, and "prevent
+     * account creation" defaulting to off would be a quiet safety hole.
+     */
     @Test
     fun `a block relies on its defaults when only a reason is given`() = runTest {
-        // The defaults are public API: block() without them must still send a usable request,
-        // and "prevent account creation" defaulting to off would be a quiet safety hole.
         var body = ""
         val transport = transport { request ->
             if (request.url.parameters["meta"] == "tokens") {

@@ -49,12 +49,12 @@ class BotReportTest {
         BotReport().clean shouldBe true
     }
 
+    /** Two went wrong and one was kept, so the list is not the whole of it. */
     @Test
     fun `the problems it kept are the refusals and failures`() {
         val report = BotReport(processed = 2, refused = 1, failed = 1, problems = listOf(refused("f")))
 
         report.problems shouldHaveSize 1
-        // Two went wrong and one was kept, so the list is not the whole of it.
         report.problemsTruncated shouldBe true
     }
 

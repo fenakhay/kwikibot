@@ -75,7 +75,9 @@ public object DatePages {
      * The month and day a title names, or `null` if it is not a day page in this language.
      *
      * Matching is case-insensitive on the month, since a title arrives capitalised on wikis where MediaWiki
-     * capitalises the first letter and not on the ones where it does not.
+     * capitalises the first letter and not on the ones where it does not. The month name is removed before
+     * the day is read: a language whose month contains a digit, or a wiki whose format puts the month before
+     * the day, would otherwise yield the wrong number.
      */
     public fun parseDayTitle(title: String, language: String = "en"): Pair<Int, Int>? {
         val format = formats[language] ?: return null
@@ -86,8 +88,6 @@ public object DatePages {
             }
         if (monthIndex < 0) return null
 
-        // The month name is removed first: a language whose month contains a digit, or a wiki
-        // whose format puts the month before the day, would otherwise yield the wrong number.
         val withoutMonth = title.replace(format.months[monthIndex], "", ignoreCase = true)
         val day = DAY.find(withoutMonth)?.value?.toIntOrNull()
         val month = monthIndex + 1

@@ -138,7 +138,6 @@ public object ExternalSources {
     ): T {
         val form = Parameters.build {
             parameters.forEach { [name, value] -> append(name, value) }
-            // One title per line.
             append("format", "plain")
             append("doit", "1")
         }
@@ -285,7 +284,8 @@ public object ExternalSources {
  * Repeats a source, emitting only what it has not emitted before.
  *
  * The shape of a bot that watches a wiki rather than sweeping it: poll, act on what is new, wait, poll again.
- * The seen set is bounded so that a long-running process does not accumulate every title it has encountered.
+ * The seen set is bounded on purpose: a bot watching a wiki for a month would otherwise hold a month of
+ * titles, and the oldest of them can no longer come round again.
  *
  * The flow never ends on its own. Cancel the collecting coroutine to stop it.
  *
@@ -306,8 +306,6 @@ public fun PageSource.repeating(
             pages(wiki).collect { ref ->
                 if (seenSet.add(ref)) {
                     seen.addLast(ref)
-                    // Bounded on purpose: a bot watching a wiki for a month would otherwise hold
-                    // a month of titles, and the oldest of them can no longer come round again.
                     if (seen.size > remember) seenSet.remove(seen.removeFirst())
                     emit(ref)
                 }

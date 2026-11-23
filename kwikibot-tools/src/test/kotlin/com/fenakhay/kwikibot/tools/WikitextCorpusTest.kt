@@ -30,6 +30,10 @@ class WikitextCorpusTest {
     private val target = directory.resolve("wikitext-cases.json")
     private val cases = WikitextCases.ALL
 
+    /**
+     * The whitespace MediaWiki varies between releases is taken out of the HTML, and a heading the wiki gives
+     * no level or no text for is left out of the sections.
+     */
     @Test
     fun `each case is recorded with what MediaWiki made of it`() = runTest {
         val wikis = wiki()
@@ -44,11 +48,9 @@ class WikitextCorpusTest {
 
         recorded.single { it.text("name") == "heading/level2" }.getValue("mediawiki") shouldBe
             buildJsonObject {
-                // The whitespace MediaWiki varies between releases is taken out.
                 put("html", "<h2>== Heading ==</h2>")
                 putJsonArray("templates") { add("Template:Zqx template") }
                 putJsonArray("links") { add("Zqx page") }
-                // A heading the wiki gives no level or no text for is left out.
                 putJsonArray("sections") { add("2:Heading") }
                 putJsonArray("externallinks") { add("https://example.org/zqx") }
                 put("parsetree", "<root>== Heading ==</root>")

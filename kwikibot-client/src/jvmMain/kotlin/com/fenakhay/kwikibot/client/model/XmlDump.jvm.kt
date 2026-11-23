@@ -283,6 +283,9 @@ public actual object XmlDump {
      * Only the first revision is kept. A current-pages dump has exactly one; a full-history dump has
      * thousands per page, and holding them all in a single object is not what any caller of this wants —
      * later revisions are skipped rather than merged over the first.
+     *
+     * A dump puts a page's namespace before its text, so an unwanted page goes unread. A dump that ends
+     * mid-page is truncated, and gives no page to report.
      */
     private fun readPage(reader: XMLStreamReader, namespaces: Set<Int>): DumpPage? {
         val page = PageBuilder()
@@ -291,7 +294,6 @@ public actual object XmlDump {
             when (reader.next()) {
                 XMLStreamConstants.START_ELEMENT -> {
                     page.startElement(reader)
-                    // A dump puts a page's namespace before its text, so an unwanted page goes unread.
                     if (page.namespaceRead && namespaces.isNotEmpty() && page.namespace !in namespaces) {
                         skipPage(reader)
                         return null
@@ -305,7 +307,6 @@ public actual object XmlDump {
             }
         }
 
-        // A dump that ends mid-page is truncated; there is no page to report.
         return null
     }
 
@@ -342,8 +343,12 @@ public actual object XmlDump {
         private var inContributor = false
         private var revisionsSeen = 0
 
+        /**
+         * Takes in the element [reader] is at. Everything after the first revision belongs to a version that
+         * is not requested and is passed over. A page and its revision both have an `<id>`, and which one it
+         * is depends on where the parser is, not on the element name.
+         */
         fun startElement(reader: XMLStreamReader) {
-            // Everything after the first revision belongs to a version that is not requested.
             if (revisionsSeen > 0 && reader.localName != REVISION) return
 
             when (reader.localName) {
@@ -353,8 +358,6 @@ public actual object XmlDump {
                     redirectTarget = reader.getAttributeValue(null, "title")
                 }
 
-                // A page and its revision both have an <id>; which one it is depends on where
-                // the parser is, not on the element name.
                 "contributor" -> inContributor = true
                 "id" -> {
                     val id = reader.elementText.trim().toLongOrNull() ?: 0L
@@ -438,11 +441,13 @@ public actual object XmlDump {
     /** One factory per thread: a factory is not promised to be thread-safe, and [scan] reads on several. */
     private val FACTORY: ThreadLocal<XMLInputFactory> = ThreadLocal.withInitial(::factory)
 
+    /**
+     * A factory for reading a dump, which is untrusted input. Entity expansion and external references are
+     * how an XML parser is induced to read the rest of the filesystem, so neither is allowed; with neither,
+     * the size limits protect against nothing a dump can do, and [ENTITY_LIMITS] are lifted.
+     */
     private fun factory(): XMLInputFactory =
         XMLInputFactory.newInstance().apply {
-            // A dump is untrusted input. Entity expansion and external references are how an
-            // XML parser is induced to read the rest of the filesystem; with neither allowed,
-            // the size limits protect against nothing a dump can do.
             setProperty(XMLInputFactory.IS_SUPPORTING_EXTERNAL_ENTITIES, false)
             setProperty(XMLInputFactory.SUPPORT_DTD, false)
             for (limit in ENTITY_LIMITS) {

@@ -505,6 +505,13 @@ internal class ApiEntityService(
         return found
     }
 
+    /**
+     * The items linked to [titles] on [site], keyed by the title asked for.
+     *
+     * The response says nothing about which requested title produced which entity, so the mapping is rebuilt
+     * from the sitelinks: the same relation, read back. A title differing only in the case of its first
+     * letter is the same page, since MediaWiki capitalizes it, and the caller should not have to.
+     */
     override suspend fun forPages(site: String, titles: Collection<String>): Map<String, Entity> {
         if (titles.isEmpty()) return emptyMap()
 
@@ -521,8 +528,6 @@ internal class ApiEntityService(
                     )
                     .throwOnError()
 
-            // The response says nothing about which requested title produced which entity, so
-            // the mapping is rebuilt from the sitelinks — the same relation, read back.
             val linked =
                 EntityDecoder.decodeAll(response)
                     .values
@@ -533,8 +538,6 @@ internal class ApiEntityService(
             for (title in batch) {
                 val entity =
                     linked[title]
-                        // A title differing only in the case of its first letter is the same page:
-                        // MediaWiki capitalizes it, and the caller should not have to.
                         ?: linked.entries.firstOrNull { it.key.equals(title, ignoreCase = true) }?.value
                 if (entity != null) byTitle[title] = entity
             }
@@ -542,14 +545,17 @@ internal class ApiEntityService(
         return byTitle
     }
 
+    /**
+     * Searches for entities of [kind] by label or alias in [language]. `wbsearchentities` does not list
+     * mediainfo among the types it takes: Commons answers `type=mediainfo` with a `badvalue` error rather
+     * than an empty list, so a search for one is refused here.
+     */
     override suspend fun search(
         query: String,
         language: String,
         kind: EntityId.Kind,
         limit: Int,
     ): List<EntityMatch> {
-        // wbsearchentities does not list mediainfo among the types it takes: Commons answers
-        // type=mediainfo with a badvalue error rather than an empty list.
         require(kind != EntityId.Kind.MEDIA_INFO && kind != EntityId.Kind.UNKNOWN) {
             "wbsearchentities cannot search for $kind entities; search the File namespace with list=search"
         }
@@ -900,7 +906,11 @@ internal class ApiEntityService(
         return EntityDecoder.decode(entity)
     }
 
-    /** Runs one write, refreshing the token if the repository rejects it. */
+    /**
+     * Runs one write, refreshing the token if the repository rejects it. The transport hands error blocks
+     * back rather than throwing, so a stale token is raised here for [TokenStore.withFreshToken] to see it
+     * and retry.
+     */
     private suspend fun write(
         action: String,
         error: (ApiFailure) -> WikiError = ApiFailure::toWikiError,
@@ -919,8 +929,6 @@ internal class ApiEntityService(
                 )
             )
 
-        // The transport hands error blocks back rather than throwing, so a stale token has to be
-        // raised here for withFreshToken to see it and retry.
         ApiFailure.from(response)?.let { failure ->
             if (failure.code == BAD_TOKEN) throw WikiError.Auth.BadToken(TokenStore.CSRF)
             throw error(failure)

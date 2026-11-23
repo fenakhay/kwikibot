@@ -54,7 +54,8 @@ public object WikiHttpClient {
     ): HttpClient = create(HttpSettings(timeout = timeout), credentials, engine)
 
     /**
-     * Builds a client configured the way a wiki expects, with [settings] for its connections.
+     * Builds a client configured the way a wiki expects, with [settings] for its connections. It follows
+     * redirects, which MediaWiki uses for canonical hosts.
      *
      * @param settings how many requests may be in flight at once, how many idle connections are kept, and the
      *   timeout. The limit on requests in flight holds whatever the engine. The connection settings apply to
@@ -86,7 +87,6 @@ public object WikiHttpClient {
 
             if (credentials is Credentials.OAuth1) install(oauth1Signing(OAuth1Signer(credentials), hosts))
 
-            // Redirects are followed by default; MediaWiki uses them for canonical hosts.
             expectSuccess = false
         }
 

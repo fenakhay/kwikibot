@@ -24,7 +24,8 @@ import kotlinx.serialization.json.jsonObject
 public class Continuation(private val transport: MediaWikiTransport) {
 
     /**
-     * Emits each response batch of [request], following `continue` until the query is exhausted.
+     * Emits each response batch of [request], following `continue` until the query is exhausted. The
+     * `continue` object replaces its own keys and leaves the rest of the query alone.
      *
      * @param request the query to run. Must be a read: a write cannot be continued.
      * @param maxBatches a ceiling on the number of round trips, guarding against a query that continues
@@ -44,7 +45,6 @@ public class Continuation(private val transport: MediaWikiTransport) {
             if (maxBatches != null && batches >= maxBatches) return@flow
 
             val next = response.nextBatchParams() ?: return@flow
-            // The continue object replaces its own keys and leaves the rest of the query alone.
             params = params + next
         }
     }

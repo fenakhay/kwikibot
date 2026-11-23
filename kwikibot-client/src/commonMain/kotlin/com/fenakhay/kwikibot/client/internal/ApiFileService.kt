@@ -88,7 +88,9 @@ internal class ApiFileService(
     private val userAgent: UserAgent,
     private val batchSize: Int = DEFAULT_BATCH,
     private val onWarning: TransportListener = TransportListener.NONE,
-    // Uploads skip the session transport, so they assert the account themselves.
+    /**
+     * What uploads assert about the account: they skip the session transport, so they assert it themselves.
+     */
     private val assertion: String? = null,
     private val throttle: Throttle = Throttle.unpaced(),
     private val retry: RetryPolicy = RetryPolicy.NONE,
@@ -192,6 +194,7 @@ internal class ApiFileService(
             .mapNotNull { decoder.refOf(it) }
             .limitedTo(limit)
 
+    /** Read from under `repos`, not under the module's own name as every list module is. */
     override suspend fun repositories(): List<FileRepository> {
         val response =
             transport
@@ -204,7 +207,6 @@ internal class ApiFileService(
                 )
                 .throwOnError()
 
-        // Answered under "repos", not under the module's own name as every list module is.
         return response.obj("query")?.array("repos").objects().map { entry ->
             FileRepository(
                 name = entry.string("name").orEmpty(),
@@ -217,6 +219,9 @@ internal class ApiFileService(
         }
     }
 
+    /**
+     * `allimages` reports a bare file name, without the namespace the rest of the API uses, so it is added.
+     */
     override suspend fun duplicatesOf(sha1: String, limit: Int): List<PageRef> =
         continuation
             .list(
@@ -229,7 +234,6 @@ internal class ApiFileService(
                 "allimages",
             )
             .map { entry ->
-                // allimages reports a bare file name, without the namespace the rest of the API uses.
                 val name = entry.string("title") ?: entry.string("name").orEmpty()
                 decoder.refOf(name, Namespace.FILE.id)
             }
@@ -237,6 +241,10 @@ internal class ApiFileService(
             .filterNotNull()
             .take(limit)
 
+    /**
+     * Streams the file straight to disk through a channel: buffering a video to write it out again is a way
+     * to exhaust the heap on a large file.
+     */
     override suspend fun download(ref: PageRef, destination: Path): Path {
         val info = latest(ref) ?: throw WikiError.Page.Missing(ref.title)
         require(info.url.isNotEmpty()) { "the wiki reported no URL for ${ref.title}" }
@@ -249,8 +257,6 @@ internal class ApiFileService(
             }
         target.parent?.let { SystemFileSystem.createDirectories(it) }
 
-        // Straight to disk through a channel: buffering a video to write it out again is a way
-        // to exhaust the heap on a large upload.
         http.withRequestPermit {
             http
                 .prepareGet(info.url) { identifyAs(userAgent) }
@@ -373,8 +379,6 @@ internal class ApiFileService(
             .substringAfter('@')
             .replace(PORT, "")
 
-    // ------------------------------------------------------------------------- uploading
-
     private suspend fun singleRequestUpload(
         file: Path,
         fileName: String,
@@ -396,7 +400,8 @@ internal class ApiFileService(
         )
 
     /**
-     * Sends a file in chunks, returning the key that names it on the server.
+     * Sends a file in chunks, returning the key that names it on the server. Only one chunk is in memory at a
+     * time.
      *
      * Each chunk after the first carries the key the wiki gave for the one before, which is what ties them
      * together and what makes an interrupted upload resumable rather than wasted. The key of the last chunk
@@ -419,7 +424,6 @@ internal class ApiFileService(
         chunkSize: Int,
         mayRestart: Boolean = true,
     ): String {
-        // One chunk in memory at a time.
         var offset = 0L
         var fileKey: String? = null
 
@@ -746,8 +750,6 @@ internal class ApiFileService(
                 )
         }
     }
-
-    // ---------------------------------------------------------------------------- decoding
 
     private fun decodeInfo(entry: JsonObject) =
         FileInfo(

@@ -29,6 +29,7 @@ internal data class Sent(val host: String, val parameters: Map<String, String>) 
 /**
  * Wikis that answer from [answer] rather than over the network, and everything a tool sent and printed while
  * it asked them. A relative path the tool is given is taken from [workingDirectory], a directory of its own.
+ * A read too long for a URL is POSTed, so its parameters are read from the body instead.
  */
 internal class FakeWikis(
     scope: TestScope,
@@ -45,7 +46,6 @@ internal class FakeWikis(
         ToolEnvironment(
             engine =
                 MockEngine { request ->
-                    // A read too long for a URL is POSTed, so its parameters are in the body instead.
                     val parameters =
                         if (request.method == HttpMethod.Get) request.url.parameters
                         else parseQueryString(request.body.toByteArray().decodeToString())

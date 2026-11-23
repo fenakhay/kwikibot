@@ -27,7 +27,7 @@ import kotlinx.coroutines.test.runTest
 
 class ParamInfoTest {
 
-    // The shape MediaWiki answers with for helpformat=none, trimmed to the parameters under test.
+    /** The shape MediaWiki answers with for `helpformat=none`, trimmed to the parameters under test. */
     private val categoryMembers =
         """
         {"paraminfo":{"modules":[{

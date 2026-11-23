@@ -115,6 +115,13 @@ private fun wikiFrom(args: Array<String>): CorpusWiki {
 
 private const val WIKI_OPTION = "--wiki="
 
+/**
+ * The corpus as a JSON document, recording from [source] only the cases [known] does not already hold.
+ *
+ * The reads are politely slow, since this is somebody else's production wiki and the corpus is recorded once
+ * rather than on every build. They ignore replica lag: `action=parse` is answered from the parser rather than
+ * from a database replica, so lag is no reason to refuse it.
+ */
 private suspend fun record(
     known: Map<Pair<String?, String?>, JsonObject>,
     source: CorpusWiki,
@@ -133,11 +140,7 @@ private suspend fun record(
                 client = client,
                 endpoint = source.endpoint,
                 userAgent = userAgent,
-                // Politely slow: this is somebody else's production wiki, and the corpus is recorded
-                // once rather than on every build.
                 throttle = Throttle(read = 500.milliseconds, timeSource = environment.timeSource),
-                // action=parse is answered from the parser rather than from a database replica, so
-                // replica lag is no reason to refuse it.
                 maxlag = null,
             )
 
@@ -164,6 +167,10 @@ private suspend fun record(
     }
 }
 
+/**
+ * What [transport]'s wiki makes of [case]. The output is asked for without its wrapping div, whose classes
+ * vary between skins and releases and would make the recording churn for no reason.
+ */
 private suspend fun record(
     transport: MediaWikiTransport,
     case: WikitextCases.Case,
@@ -180,8 +187,6 @@ private suspend fun record(
                     "prop" to PROPERTIES,
                     "disablelimitreport" to "1",
                     "disableeditsection" to "1",
-                    // Without this the output is wrapped in a div whose classes vary between skins and
-                    // releases, which would make the recording churn for no reason.
                     "wrapoutputclass" to "",
                 )
             )

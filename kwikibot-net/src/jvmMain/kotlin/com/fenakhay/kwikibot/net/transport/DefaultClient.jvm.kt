@@ -8,6 +8,11 @@ import kotlinx.io.IOException
 import okhttp3.ConnectionPool
 import okhttp3.Dispatcher
 
+/**
+ * A client on OkHttp. OkHttp allows five requests to one host at once by default, and every request of a run
+ * goes to one host, so that would cap the run whatever concurrency it asks for; the dispatcher here lets
+ * through as many as [settings] allows.
+ */
 internal actual fun defaultClient(
     settings: HttpSettings,
     configure: HttpClientConfig<*>.() -> Unit,
@@ -15,8 +20,6 @@ internal actual fun defaultClient(
     HttpClient(OkHttp) {
         engine {
             config {
-                // OkHttp allows five requests to one host at once by default. Every request of a run
-                // goes to one host, so that would cap the run whatever concurrency it asks for.
                 dispatcher(
                     Dispatcher().apply {
                         maxRequests = settings.maxConcurrentRequests

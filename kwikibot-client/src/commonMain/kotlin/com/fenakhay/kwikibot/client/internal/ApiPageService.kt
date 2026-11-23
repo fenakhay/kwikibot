@@ -46,6 +46,33 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 
+/**
+ * The [PageService] of a wiki, over its Action API.
+ *
+ * What it asks for and why:
+ * - A read asks for `prop=info`, which says whether a page is a redirect and without which the target is
+ *   never read. Redirects are not followed, since a bot editing a redirect needs the redirect's own text.
+ *   What comes back is keyed by the caller's own refs, so what goes in is what comes back out.
+ * - [testActions] asks for full detail. Without it the wiki answers yes or no, and a bot cannot say why it
+ *   skipped.
+ * - [mergeHistory] names the last revision to move only when one is given. Without it the wiki moves the
+ *   whole history.
+ * - [contributors] reads the anonymous count beside the `contributors` array, not in it: a decoder that reads
+ *   only the array loses it silently.
+ * - [categoryInfo] reads `hidden` by its value. It is sent on every category, as false on most, so its
+ *   presence says nothing.
+ * - [protect] passes an empty list of protections through rather than refusing it, since an empty restriction
+ *   set is how MediaWiki spells "unprotect".
+ * - [rollback] returns a refusal because the page was edited first rather than throwing it: that is the
+ *   mechanism working rather than a fault, and is the reason to prefer a rollback over an undo.
+ * - [undo] sends `undoafter`, which names the older end of a range, only for a range, so a single-revision
+ *   undo leaves it unset rather than repeating the same id.
+ * - Purging and expanding change no content, so they are paced as reads rather than burning the write budget
+ *   a bot needs for actual edits.
+ * - Watching uses its own token type, as rollback does.
+ * - An edit whose text matched what was already there comes back as a success with `nochange` set and no new
+ *   revision. That is a no-op, not a save.
+ */
 internal class ApiPageService(
     private val transport: MediaWikiTransport,
     private val tokens: TokenStore,
@@ -73,12 +100,9 @@ internal class ApiPageService(
             val request =
                 ApiRequest.of(
                         "query",
-                        // info says whether a page is a redirect; without it the target is never read.
                         "prop" to "info|revisions",
                         "rvprop" to Registry.PAGE_CONTENT.joined,
                         "rvslots" to "main",
-                        // Redirects are not followed: a bot editing a redirect needs the redirect's own
-                        // text.
                         "titles" to batch.joinToString("|") { namespaces.format(it) },
                     )
                     .copy(cacheable = cacheable)
@@ -90,7 +114,6 @@ internal class ApiPageService(
             }
         }
 
-        // Keyed by the caller's own refs, so what goes in is what comes back out.
         return refs.mapNotNull { ref -> found[ref.title]?.let { ref to it } }.toMap()
     }
 
@@ -219,7 +242,6 @@ internal class ApiPageService(
             refs,
             "info",
             "intestactions" to actions.joinToString("|"),
-            // Without this the wiki answers yes or no, and a bot cannot say why it skipped.
             "intestactionsdetail" to "full",
         ) { entry ->
             val tested = entry.obj("actions") ?: return@byPage null
@@ -240,7 +262,6 @@ internal class ApiPageService(
         write("mergehistory") {
             put("from", namespaces.format(from.title))
             put("to", namespaces.format(to.title))
-            // Names the last revision to move. Without it the wiki moves the whole history.
             upTo?.let { put("timestamp", MwTimestamp.format(it)) }
             put("reason", reason)
         }
@@ -303,8 +324,6 @@ internal class ApiPageService(
     override suspend fun contributors(refs: Collection<PageRef>): Map<PageRef, Contributors> =
         byPage(refs, "contributors", "pclimit" to "max") { entry ->
             val users = entry.array("contributors").objects()
-            // The anonymous count is a sibling of the array, not a member of it: a decoder that
-            // reads only "contributors" loses it silently.
             val anonymous = entry.int("anoncontributors") ?: 0
 
             if (users.isEmpty() && anonymous == 0) {
@@ -329,7 +348,6 @@ internal class ApiPageService(
                 pages = info.int("pages") ?: 0,
                 files = info.int("files") ?: 0,
                 subcategories = info.int("subcats") ?: 0,
-                // Sent on every category, as false on most: its presence says nothing.
                 hidden = info.flag("hidden"),
             )
         }
@@ -437,8 +455,6 @@ internal class ApiPageService(
                             put("action", "protect")
                             watchlist.applyTo(this)
                             put("title", namespaces.format(ref.title))
-                            // An empty restriction set is how MediaWiki spells "unprotect", so an
-                            // empty list is passed through rather than refused.
                             put(
                                 "protections",
                                 protections.joinToString("|") { "${it.action}=${it.level}" },
@@ -485,8 +501,6 @@ internal class ApiPageService(
             }
 
         ApiFailure.from(response)?.let { failure ->
-            // A rollback refused because the page was edited first is the mechanism working
-            // rather than a fault, and is the reason to prefer a rollback over an undo.
             return failure.toEditRefusal(ref)?.withDetails(continuation, namespaces)
                 ?: throw failure.toWikiError()
         }
@@ -519,8 +533,6 @@ internal class ApiPageService(
                             put("action", "edit")
                             put("title", namespaces.format(ref.title))
                             put("undo", revision.value.toString())
-                            // "undoafter" names the older end of the range, so a single-revision
-                            // undo leaves it unset rather than repeating the same id.
                             through?.let { put("undoafter", it.value.toString()) }
                             put("summary", summary)
                             put("bot", "1")
@@ -556,8 +568,6 @@ internal class ApiPageService(
                             put("titles", batch.joinToString("|"))
                             if (forceLinkUpdate) put("forcelinkupdate", "1")
                         },
-                        // Purging changes no content, so it is paced as a read rather than burning
-                        // the write budget a bot needs for actual edits.
                         RequestKind.READ,
                     )
                 )
@@ -596,7 +606,6 @@ internal class ApiPageService(
         if (refs.isEmpty()) return
 
         for (batch in refs.map { namespaces.format(it.title) }.distinct().chunked(batchSize)) {
-            // Watching uses its own token type, as rollback does.
             tokens.withFreshToken(TokenStore.WATCH) { token ->
                 transport
                     .call(
@@ -706,7 +715,6 @@ internal class ApiPageService(
                         "revid" to expansion.revision?.value?.toString(),
                         "prop" to
                             if (categories) Registry.EXPANSION.joined else Registry.EXPANSION.values.first(),
-                        // Expanding changes nothing on the wiki, so it is paced as a read.
                         kind = RequestKind.READ,
                     )
                 )
@@ -745,8 +753,6 @@ internal class ApiPageService(
         val newRevision = long("newrevid")
         val oldRevision = long("oldrevid")?.takeIf { it != 0L }
 
-        // An edit whose text matched what was already there comes back as a success with
-        // nochange set and no new revision. That is a no-op, not a save.
         return if (containsKey("nochange") || newRevision == null) {
             EditOutcome.NoChange(ref, oldRevision?.let { RevisionId(it) })
         } else {

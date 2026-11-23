@@ -165,7 +165,9 @@ public object EntryLayout {
      * Splits a section's own content from the page furniture that must stay beneath it.
      *
      * Categories, topic templates and a `----` rule belong at the very bottom of a language section, so a
-     * subsection appended at the end has to land above them rather than below.
+     * subsection appended at the end has to land above them rather than below. A `----` rule shares a text
+     * node with the prose above it, so that node is split rather than classified whole: otherwise a new
+     * section would land below the rule, outside the language it belongs to.
      */
     public fun splitTrailingFurniture(nodes: List<Node>): Pair<List<Node>, List<Node>> {
         var cut = nodes.size
@@ -174,9 +176,6 @@ public object EntryLayout {
         val content = nodes.take(cut).toMutableList()
         val furniture = nodes.drop(cut).toMutableList()
 
-        // A `----` rule shares a text node with the prose above it, so the node has to be split
-        // rather than classified whole: otherwise a new section lands below the rule, outside
-        // the language it belongs to.
         val last = content.lastOrNull()
         if (last is TextNode) {
             val [kept, trailing] = splitTrailingLines(last.text)
@@ -222,10 +221,12 @@ public object EntryLayout {
         return if (following < 0) section.subsections.size else following
     }
 
-    /** Whether a node is page furniture rather than content. */
+    /**
+     * Whether a node is page furniture rather than content. Whitespace between furniture is furniture too,
+     * but real text is not.
+     */
     private fun Node.isFurniture(): Boolean =
         when (this) {
-            // Whitespace between furniture is furniture too, but real text is not.
             is TextNode ->
                 text.isBlank() || text.trim().all { it == '-' } && text.trim().length >= RULE_LENGTH
             is WikiLink -> title.trimStart(':').substringBefore(':').equals("Category", ignoreCase = true)

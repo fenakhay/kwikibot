@@ -64,8 +64,9 @@ public class Unlinker(
      * Whether a link points at [target].
      *
      * Titles are compared the way MediaWiki compares them: underscores are spaces, surrounding whitespace
-     * does not count, and the first letter is case-insensitive where the wiki capitalises it. A section
-     * anchor is ignored — `[[volcano#English]]` is still a link to `volcano`.
+     * does not count, and the first letter is case-insensitive where the wiki capitalises it. The rest of the
+     * title is case-sensitive on every wiki. A section anchor is ignored — `[[volcano#English]]` is still a
+     * link to `volcano`.
      */
     private fun matches(link: WikiLink, target: Title.Local): Boolean {
         val linked = normalise(link.target.text.substringBefore('#'))
@@ -73,8 +74,6 @@ public class Unlinker(
 
         if (linked == wanted) return true
 
-        // Only the first letter is case-insensitive, and only where the wiki capitalises it.
-        // The rest of the title is case-sensitive on every wiki.
         return capitalLinks && capitalised(linked) == capitalised(wanted)
     }
 

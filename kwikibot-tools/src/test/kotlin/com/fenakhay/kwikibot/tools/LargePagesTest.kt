@@ -20,6 +20,7 @@ class LargePagesTest {
 
     private val target = Files.createTempDirectory("kwikibot-large").resolve("large-pages.json.gz")
 
+    /** A wiki with nothing that large from some letter on answers without pages at all. */
     @Test
     fun `the first usable large page from each part of the alphabet is recorded, gzipped`() = runTest {
         val wikis =
@@ -43,7 +44,6 @@ class LargePagesTest {
                                 )
                             )
                         )
-                    // A wiki with nothing that large from here on answers without pages at all.
                     sent["gapfrom"] == "F" -> respondJson("""{"batchcomplete":true}""")
                     sent["gapfrom"] == "L" -> respondJson(pages(emptyList()))
                     else -> respondJson(pages(listOf(page("Zqx largest", "s".repeat(400_000)))))
@@ -102,6 +102,10 @@ class LargePagesTest {
             read().getValue("pages").jsonArray.size shouldBe 0
         }
 
+    /**
+     * 250,000 characters of `é` are twice that in bytes, over the largest worth recording. 100,000 of them
+     * are 200,000 bytes, which the wiki's own `gapminsize` let through.
+     */
     @Test
     fun `a page is measured in bytes, as the wiki measures it`() = runTest {
         val wikis =
@@ -110,11 +114,7 @@ class LargePagesTest {
                     respondJson(
                         pages(
                             listOf(
-                                // 250,000 characters, and twice that in bytes: over the largest worth
-                                // recording.
                                 page("Zqx café too big", "é".repeat(250_000)),
-                                // 100,000 characters and 200,000 bytes: the wiki's own gapminsize let it
-                                // through.
                                 page("Zqx café", "é".repeat(100_000)),
                             )
                         )

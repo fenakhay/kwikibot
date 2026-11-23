@@ -84,8 +84,15 @@ public object DerivedTerms {
         }
     }
 
-    /** Works out and applies the edit, once the section to change is known. */
-    @Suppress("LongParameterList") // Each argument is a distinct fact about the job.
+    /**
+     * Works out and applies the edit, once the section to change is known. It takes many arguments because
+     * each is a distinct fact about the job.
+     *
+     * A section with anything after it needs a blank line below it; one at the end of the page does not, and
+     * adding one there would leave a stray newline in the diff. The last section of the page being *inside*
+     * this one still means nothing follows it.
+     */
+    @Suppress("LongParameterList")
     private fun edit(
         page: Markup,
         located: Located.Found,
@@ -107,9 +114,6 @@ public object DerivedTerms {
             derived.size > 1 -> return skip(text, "multiple_derived_sections")
         }
 
-        // A section with anything after it needs a blank line below it; one at the end of the
-        // page does not, and adding one there would leave a stray newline in the diff. The last
-        // section of the page being *inside* this one still means nothing follows it.
         val followed = page.outline().all().last() !in pos.all().toSet()
 
         val updated =
@@ -198,7 +202,13 @@ public object DerivedTerms {
             extendSection(pos, derived, lang, wanted)
         }
 
-    /** A part-of-speech section with the new terms merged into its existing list. */
+    /**
+     * A part-of-speech section with the new terms merged into its existing list.
+     *
+     * Whatever blank lines followed the old list follow the new one, so the section's spacing is not quietly
+     * rewritten along with its contents. A normalization is claimed only when the existing content was
+     * actually rewritten; appending to an already-canonical `{{col}}` is a plain addition.
+     */
     private fun extendSection(
         pos: Section,
         derived: Section,
@@ -216,14 +226,10 @@ public object DerivedTerms {
         val merged = container.entries + wanted.map { Entry(it, it) }
         val rendered = Containers.render(lang, merged, container)
 
-        // Whatever blank lines followed the old list follow the new one, so the section's
-        // spacing is not quietly rewritten along with its contents.
         val trailing = body.takeLastWhile { it == '\n' }.ifEmpty { "\n" }
         val updatedDerived = derived.withContent(Wikitext.parse("\n" + rendered + trailing))
 
         val rules = mutableSetOf(TransformResult.Rule.ADD_DERIVED_TERMS)
-        // Only claim a normalization when the existing content was actually rewritten;
-        // appending to an already-canonical {{col}} is a plain addition.
         val canonical = Containers.render(lang, container.entries, container)
         if (container.kind != Container.Kind.EMPTY && canonical != body.trim()) {
             rules += TransformResult.Rule.NORMALIZE_CONTAINER
@@ -232,7 +238,15 @@ public object DerivedTerms {
         return Outcome.Ok(Update(pos.replace(derived, updatedDerived), rules))
     }
 
-    /** A part-of-speech section with a new derived terms subsection in the right place. */
+    /**
+     * A part-of-speech section with a new derived terms subsection in the right place.
+     *
+     * When the subsection is appended, the page furniture at the end (categories, topic templates, a rule)
+     * has to stay below it rather than above it. A blank line goes below the list whenever something follows
+     * it: the furniture that just moved past it, or the next section. Furniture that already begins with a
+     * newline supplies its own, and at the very end of a page a blank line would only be a stray newline in
+     * the diff.
+     */
     private fun createSection(
         pos: Section,
         lang: String,
@@ -248,13 +262,7 @@ public object DerivedTerms {
                 val newSection = Section(heading, Wikitext.parse("\n$rendered\n\n").nodes)
                 pos.copy(subsections = pos.subsections.take(index) + newSection + pos.subsections.drop(index))
             } else {
-                // Appending: the page furniture at the end — categories, topic templates, a rule —
-                // has to stay below the new section rather than above it.
                 val [stripped, furniture] = takeTrailingFurniture(pos)
-                // A blank line goes below the list whenever something follows it: the furniture
-                // that just moved past it, or the next section. Furniture that already begins with
-                // a newline supplies its own, and at the very end of a page a blank line would only
-                // be a stray newline in the diff.
                 val furnitureText = furniture.joinToString("") { it.serialize() }
                 val below =
                     when {

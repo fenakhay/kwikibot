@@ -22,7 +22,10 @@ import kotlinx.coroutines.test.runTest
 
 class SurfaceTest {
 
-    // Two wikis' answers for the same modules, in the shape paraminfo gives them with helpformat=none.
+    /**
+     * Commons' answer for the same modules as [wikidata], in the shape paraminfo gives them with
+     * `helpformat=none`.
+     */
     private val commons =
         """{"paraminfo":{"modules":[
           {"name":"abusefilters","path":"query+abusefilters","group":"list","prefix":"abf","source":"Abuse Filter",
@@ -37,6 +40,7 @@ class SurfaceTest {
           {"name":"wbeditentity","path":"wbeditentity","prefix":"","source":"WikibaseRepository",
            "parameters":[{"name":"new","type":["mediainfo"]}]}]}}"""
 
+    /** Wikidata's answer for the same modules as [commons]. */
     private val wikidata =
         """{"paraminfo":{"modules":[
           {"name":"edit","path":"edit","group":"action","prefix":"","source":"MediaWiki","writerights":true,
@@ -60,6 +64,7 @@ class SurfaceTest {
         rows.getValue("edit" to NO_PARAMETER).render() shouldBe "edit\t-\taction\tMediaWiki\t\twrite post"
     }
 
+    /** `grouptypes` ends like a group list, and is a fixed set of three. */
     @Test
     fun `site configuration is recorded as such rather than value by value`() = runTest {
         val tags = rows(commons).single { it.key == ("edit" to "tags") }
@@ -70,7 +75,6 @@ class SurfaceTest {
         isConfiguration("wbgetentities", "sitefilter") shouldBe true
         isConfiguration("userrights", "add") shouldBe true
         isConfiguration("query+globalusage", "gusite") shouldBe true
-        // Ends like a group list, and is a fixed set of three.
         isConfiguration("translationentitysearch", "grouptypes") shouldBe false
         isConfiguration("edit", "watchlist") shouldBe false
     }

@@ -1353,7 +1353,12 @@ read from production wikis and write **only** to `test.wikipedia.org` sandbox pa
 ```
 
 The same tests can run against a throwaway MediaWiki in Docker, where they may write anywhere. Any
-tag of the official image works, such as `lts`, `latest` or `1.39`:
+tag of the official image works, such as `lts`, `latest` or `1.39`, and a port can follow it, 8080
+by default. `start.sh` installs the wiki on SQLite with an account, `Admin`, that the tests log in to
+through a bot password, and enables AbuseFilter where the release bundles it. Every password in it is
+test data for a container that is thrown away. `createBotPassword.php` refuses a bot password shorter
+than 32 characters; `KWIKI_MEDIAWIKI_BOT_PASSWORD` replaces the default one, which `LocalWikiTest`
+also defaults to:
 
 ```bash
 bash .github/mediawiki/start.sh lts

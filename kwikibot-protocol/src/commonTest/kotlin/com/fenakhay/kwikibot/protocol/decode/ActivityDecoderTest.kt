@@ -132,6 +132,7 @@ class ActivityDecoderTest {
         recentChanges("recentchanges").first { it.type == "edit" }.sizeChange shouldBe expected
     }
 
+    /** The recorded queries did not ask for the flag. */
     @Test
     fun `an unpatrolled change is told apart from one nobody asked about`() {
         val asked =
@@ -142,7 +143,6 @@ class ActivityDecoderTest {
                 .jsonObject
 
         decoder.decodeRecentChange(asked).patrolled shouldBe false
-        // The recorded queries did not ask for the flag.
         recentChanges("recentchanges").all { it.patrolled == null && !it.isPatrolled } shouldBe true
     }
 

@@ -145,9 +145,9 @@ class PreprocessorTest {
         pp.kinds[5] shouldBe Preprocessor.TEMPLATE
     }
 
+    /** Each of these would search to the end once per opening without the caches. */
     @Test
     fun `a failed search is not repeated`() {
-        // Each of these would search to the end once per opening without the caches.
         val text = "<ref>a".repeat(5) + "<ref b".repeat(5)
         val pp = preprocess(text)
 

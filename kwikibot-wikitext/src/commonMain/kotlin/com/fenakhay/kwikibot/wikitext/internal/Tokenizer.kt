@@ -133,8 +133,6 @@ internal class Tokenizer(options: ParseOptions = ParseOptions.DEFAULT) : TokenRe
         frames.pop()
     }
 
-    // ------------------------------------------------------------------ content
-
     /**
      * Consumes content up to [limit], which is always where the enclosing construct's closing markup starts,
      * and says whether it got there: it stops before, with the construct's frame on top, at a construct that
@@ -142,8 +140,10 @@ internal class Tokenizer(options: ParseOptions = ParseOptions.DEFAULT) : TokenRe
      *
      * Every construct found here is known to close by [limit] before it is parsed, so nested constructs are
      * read once each and the cursor ends at [limit].
+     *
+     * It is one long dispatch, since a tokenizer's dispatch is a table and splitting it hides it.
      */
-    @Suppress("CyclomaticComplexMethod") // A tokenizer's dispatch is a table; splitting it hides it.
+    @Suppress("CyclomaticComplexMethod")
     override fun content(limit: Int): Boolean {
         val depth = frames.depth
         while (head < limit) {
@@ -187,8 +187,6 @@ internal class Tokenizer(options: ParseOptions = ParseOptions.DEFAULT) : TokenRe
         }
         return true
     }
-
-    // ------------------------------------------------------------------ templates and arguments
 
     /** Opens whatever a `{` opens, or emits it as the text it is. */
     private fun braces(limit: Int) {
@@ -284,8 +282,6 @@ internal class Tokenizer(options: ParseOptions = ParseOptions.DEFAULT) : TokenRe
         frames.pop()
     }
 
-    // ------------------------------------------------------------------ links
-
     /** Opens whatever a `[` opens, or emits it as the text it is. */
     private fun brackets(limit: Int) {
         val link = head + 1 < limit && text[head + 1] == '[' && isLink(kinds[head])
@@ -367,8 +363,6 @@ internal class Tokenizer(options: ParseOptions = ParseOptions.DEFAULT) : TokenRe
         emit(Token.ExternalLinkClose)
         frames.pop()
     }
-
-    // ------------------------------------------------------------------ comments and tags
 
     /** Opens whatever a `<` opens, or emits it as the text it is. */
     private fun angle(limit: Int) {
@@ -560,6 +554,9 @@ internal class Tokenizer(options: ParseOptions = ParseOptions.DEFAULT) : TokenRe
      * A tag paired with its closing tag in this segment wraps what is between them. One that is not stands
      * alone, written as it was: `<br>`, an `<li>` left open, or a `<div>` whose `</div>` is in another
      * segment. A closing tag with no opening is text.
+     *
+     * The first opening tag in a segment that can pair pairs the segment's tags. Pairing reads tags too, so
+     * this one is read again after it.
      */
     private fun htmlTag(limit: Int) {
         val start = head
@@ -567,8 +564,6 @@ internal class Tokenizer(options: ParseOptions = ParseOptions.DEFAULT) : TokenRe
             emitChar()
             return
         }
-        // The first opening tag in a segment that can pair pairs the segment's tags. Pairing reads tags too,
-        // so this one is read again after it.
         if (!scan.tagVoid && !scan.tagSelfClosing && pairSegment()) scan.htmlTagAt(start, limit)
 
         val nameEnd = scan.tagNameEnd
@@ -613,8 +608,6 @@ internal class Tokenizer(options: ParseOptions = ParseOptions.DEFAULT) : TokenRe
         next(frame, TAG_CONTENTS)
         startPart(frame, CONTENT, closerStart)
     }
-
-    // ------------------------------------------------------------------ styles and lists
 
     /**
      * Opens `''italic''` and `'''bold'''`, or emits the apostrophes as text.
@@ -664,8 +657,6 @@ internal class Tokenizer(options: ParseOptions = ParseOptions.DEFAULT) : TokenRe
         head++
     }
 
-    // ------------------------------------------------------------------ headings
-
     /**
      * Opens the heading the preprocessor found at the cursor, and starts on its text.
      *
@@ -691,8 +682,6 @@ internal class Tokenizer(options: ParseOptions = ParseOptions.DEFAULT) : TokenRe
         emit(Token.HeadingEnd)
         frames.pop()
     }
-
-    // ------------------------------------------------------------------ entities
 
     /**
      * Parses `&amp;`, `&#65;` or `&#x41;`.

@@ -37,7 +37,9 @@ public fun main(args: Array<String>) {
 
 /**
  * What [main] does with [args], reading the wikis and printing through [environment]. Returns the status to
- * exit with: 1 when a wiki could not be read or has drifted from the file, 0 otherwise.
+ * exit with: 1 when a wiki could not be read or has drifted from the file, 0 otherwise. A wiki that refuses
+ * or cannot be reached ends the run with one line, which also goes to the report, so the job's artifacts keep
+ * the reason.
  */
 internal suspend fun writeOrCheckSurface(args: Array<String>, environment: ToolEnvironment): Int {
     val options = Options.parse(args, environment.workingDirectory)
@@ -45,8 +47,6 @@ internal suspend fun writeOrCheckSurface(args: Array<String>, environment: ToolE
         try {
             collect(options.lane, environment)
         } catch (e: WikiError) {
-            // A wiki that refuses or cannot be reached ends the run with one line, which also goes to
-            // the report, so the job's artifacts keep the reason.
             val message = "${options.lane.title}: could not read the surface: ${e.message}"
             environment.log.appendLine(message)
             options.report?.createParentDirectories()?.writeText("$message\n")
@@ -109,8 +109,13 @@ private class Options(
     }
 }
 
+/**
+ * The surface [lane]'s wikis report, rendered. The reads are politely slow, and read-only, since these are
+ * somebody else's production wikis. They ignore replica lag: paraminfo describes how a wiki is set up, which
+ * replica lag does not change, so lag is no reason to hold it back, and left on, a lagging Wikidata fails the
+ * run.
+ */
 private suspend fun collect(lane: Lane, environment: ToolEnvironment): String {
-    // Politely slow, and read-only: this is somebody else's production wiki.
     val userAgent =
         UserAgent(
             "kwikibot-api-surface",
@@ -127,8 +132,6 @@ private suspend fun collect(lane: Lane, environment: ToolEnvironment): String {
                         endpoint = ApiEndpoint(server = server),
                         userAgent = userAgent,
                         throttle = Throttle(read = 500.milliseconds, timeSource = environment.timeSource),
-                        // paraminfo describes how the wiki is set up, which replica lag does not change,
-                        // so lag is no reason to hold it back. Left on, a lagging Wikidata fails the run.
                         maxlag = null,
                     )
 

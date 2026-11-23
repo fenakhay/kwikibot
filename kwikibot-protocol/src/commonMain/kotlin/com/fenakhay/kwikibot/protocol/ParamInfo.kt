@@ -190,10 +190,13 @@ public class ParamInfo(private val transport: MediaWikiTransport) {
         return described
     }
 
+    /**
+     * The description of [module], or `null` if the wiki does not have it. A module the wiki does not have
+     * comes back flagged rather than omitted.
+     */
     private suspend fun fetch(module: String): ModuleDescription? {
         val described = request(module).firstOrNull() ?: return null
 
-        // A module the wiki does not have comes back flagged rather than omitted.
         if (described.containsKey("missing")) return null
 
         return described.toModule(module)
@@ -232,14 +235,18 @@ public class ParamInfo(private val transport: MediaWikiTransport) {
             internal = flag("internal"),
         )
 
+    /**
+     * The parameter called [name] this object describes.
+     *
+     * Its `type` is a string for a simple type and a list when the parameter takes a fixed set. Its `limit`
+     * and `highlimit` count the values a multi-valued parameter takes, not the results a query returns; a
+     * `type=limit` parameter reports those as `max` and `highmax`.
+     */
     private fun JsonObject.toDescription(name: String) =
         ParamDescription(
             name = name,
-            // "type" is a string for a simple type and a list when the parameter takes a fixed set.
             type = string("type"),
             values = array("type").strings(),
-            // "limit" and "highlimit" count the values a multi-valued parameter takes, not the results a
-            // query returns; a type=limit parameter reports those as "max" and "highmax".
             limit = int("max"),
             highLimit = int("highmax"),
             required = flag("required"),

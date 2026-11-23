@@ -94,16 +94,16 @@ public class LoginManager(
      * A session can end before the client is done with it: after long enough without requests, when the bot
      * password is reset or deleted, or when the wiki's session store loses it. Every request after that is
      * made anonymously, or refused if it asserts a user. Unlike [logout] this tells the wiki nothing, since
-     * there is no session left to end: it forgets the old session and its tokens and starts another. For
-     * OAuth 2.0 the token is what logs in, and an owner-only token never expires, though it can be revoked,
-     * so this only checks that the token is still accepted. The same goes for an OAuth 1.0a consumer, whose
-     * signature on every request is what logs in.
+     * there is no session left to end: it forgets the old session and starts another. The cached tokens go
+     * with it, since tokens belong to the session that issued them. For OAuth 2.0 the token is what logs in,
+     * and an owner-only token never expires, though it can be revoked, so this only checks that the token is
+     * still accepted. The same goes for an OAuth 1.0a consumer, whose signature on every request is what logs
+     * in.
      *
      * @throws WikiError.Auth if the wiki refuses the credentials this time.
      */
     public suspend fun relogin(): Identity = mutex.withLock {
         identity = null
-        // Tokens belong to the session that issued them, so the cached ones ended with it.
         tokens.clear()
         performLogin().also { identity = it }
     }
@@ -146,12 +146,15 @@ public class LoginManager(
         )
     }
 
+    /**
+     * Establishes the session [credentials] call for and says who it is. Anonymous credentials have nothing
+     * to establish, since the wiki treats the caller as the requesting IP. OAuth 2.0 already has a session,
+     * since the HTTP client attaches the bearer header.
+     */
     private suspend fun performLogin(): Identity =
         when (credentials) {
-            // Nothing to establish; the wiki will treat us as the requesting IP.
             is Credentials.Anonymous -> whoAmI()
 
-            // The bearer header is attached by the HTTP client, so a session already exists.
             is Credentials.OAuth2 -> whoAmI().also { verifyNotAnonymous(it) }
 
             is Credentials.OAuth1 -> whoAmI().also { verifyNotAnonymous(it) }

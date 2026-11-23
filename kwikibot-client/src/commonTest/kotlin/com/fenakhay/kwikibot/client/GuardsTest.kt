@@ -70,6 +70,10 @@ class GuardsTest {
         wiki(extensions = listOf("ProofreadPage")).hasExtension("proofreadpage") shouldBe true
     }
 
+    /**
+     * The refusal names the version required and the one running, so the other way round it tells the
+     * operator to downgrade.
+     */
     @Test
     fun `a new enough wiki passes and an older one stops the run`() = runTest {
         val wiki = wiki(generator = "MediaWiki 1.47.0")
@@ -83,7 +87,6 @@ class GuardsTest {
                 wiki.requireVersion(MediaWikiVersion.parse("1.50.0"))
             }
 
-        // The other way round, the message tells the operator to downgrade.
         error.required shouldBe "1.50.0"
         error.actual shouldBe "1.47.0"
     }
@@ -104,10 +107,12 @@ class GuardsTest {
         wiki.requireVersion(MediaWikiVersion.parse("1.47.0"))
     }
 
+    /**
+     * Wikimedia runs 1.47.0-wmf.17 before 1.47.0 exists, so a bot requiring 1.47.0 must not treat the wmf
+     * build as good enough.
+     */
     @Test
     fun `a wmf build loses to the release it leads to`() = runTest {
-        // Wikimedia runs 1.47.0-wmf.17 before 1.47.0 exists, so a bot requiring 1.47.0 must not
-        // treat the wmf build as good enough.
         val wiki = wiki(generator = "MediaWiki 1.47.0-wmf.17")
 
         wiki.hasVersion(MediaWikiVersion.parse("1.47.0")) shouldBe false

@@ -67,9 +67,9 @@ public class NonInteractive(
         return answer
     }
 
+    /** The first choice, because a caller that lists options puts the safe one first. */
     override suspend fun choose(question: String, choices: List<Choice<String>>): String {
         asked++
-        // The first choice, because a caller that lists options puts the safe one first.
         return choices.first().value
     }
 

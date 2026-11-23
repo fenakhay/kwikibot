@@ -130,13 +130,27 @@ internal class Preprocessor(private val text: String, private val options: Parse
      *
      * Called once for the page, and again for the body of each extension tag whose body is wikitext, which is
      * how MediaWiki's extensions treat it: a fresh parse that starts at a line start.
+     *
+     * It is one long method because it is kept in the shape of MediaWiki's `buildDomTreeArrayFromText`, whose
+     * rules it follows:
+     * - once one search for an extension tag's `>` has failed, MediaWiki makes no other, which keeps a page
+     *   of `<ref` with no `>` linear;
+     * - an extension tag that is never closed is text, and is skipped whole, so whatever is inside it is not
+     *   looked at again. It is remembered by name, as MediaWiki does. MediaWiki lower-cases the name; keeping
+     *   it as written gives the same answers, since the closing tag is looked for ignoring case;
+     * - when a comment ends a heading's line, the heading's closing run of `=` is the one before the comment,
+     *   and a line of nothing but equals signs is read as `handleHeadings` reads it. The line break that ends
+     *   a heading is not consumed, since it may open the next heading;
+     * - `-{{` is a template after a hyphen, because the rightmost opening wins. In `-{{{x}}` the template
+     *   takes two braces and leaves `-{`, which opens a language conversion after all;
+     * - whatever is still open at the end never closed, and is text: nothing is recorded for it.
      */
     @Suppress(
         "CyclomaticComplexMethod",
         "LongMethod",
         "NestedBlockDepth",
         "LoopWithTooManyJumpStatements",
-    ) // Kept in the shape of buildDomTreeArrayFromText, whose rules it follows.
+    )
     fun run(from: Int, to: Int) {
         val stack = ArrayList<Piece>()
         val partStack = PartStack()
@@ -213,8 +227,6 @@ internal class Preprocessor(private val text: String, private val options: Parse
 
                     val tagEnd = if (noMoreGT) -1 else indexOf('>', nameEnd, to)
                     if (tagEnd < 0) {
-                        // MediaWiki stops looking for `>` once one search has failed, which keeps a page
-                        // of `<ref` with no `>` linear.
                         noMoreGT = true
                         i++
                         continue
@@ -230,10 +242,6 @@ internal class Preprocessor(private val text: String, private val options: Parse
                     val unclosed = known != null && known.any { failed -> sameName(failed, i + 1, nameEnd) }
                     val closed = if (unclosed) -1 else closingTagEnd(i + 1, nameEnd, tagEnd + 1, to)
                     if (closed < 0) {
-                        // The opening tag is text, and is skipped whole: whatever is inside it is not
-                        // looked at again. Remembered by name, as MediaWiki does. MediaWiki lower-cases
-                        // the name; keeping it as written gives the same answers, since the closing tag
-                        // is looked for ignoring case.
                         if (!unclosed) {
                             val name = text.substring(i + 1, nameEnd)
                             (known ?: ArrayList<String>().also { noMoreClosingTag = it }).add(name)
@@ -250,10 +258,7 @@ internal class Preprocessor(private val text: String, private val options: Parse
                     if (fakeLineStart) fakeLineStart = false else i++
 
                     val count = run('=', i, minOf(to, i + MAX_HEADING))
-                    if (count == 1 && top != null && top.findEquals) {
-                        // MediaWiki's own heuristic: a lone `=` at the start of a line, in a template part
-                        // with no `=` yet, is left to name the parameter rather than open a heading.
-                    } else if (count > 0) {
+                    if (count > 0 && !namesParameter(count, top)) {
                         stack += Piece(HEADING_PIECE, count, i, savedPrefix = false, partStack)
                         i += count
                     }
@@ -263,7 +268,6 @@ internal class Preprocessor(private val text: String, private val options: Parse
                     val piece = top!!
                     var searchStart = i - runBack(' ', '\t', i, from)
                     if (piece.commentEnd != -1 && searchStart - 1 == piece.commentEnd) {
-                        // A comment at the end of the line: the closing run is the one before it.
                         searchStart = piece.visualEnd
                         searchStart -= runBack(' ', '\t', searchStart, from)
                     }
@@ -272,7 +276,6 @@ internal class Preprocessor(private val text: String, private val options: Parse
                     if (equalsLength > 0) {
                         val level =
                             if (searchStart - equalsLength == piece.start) {
-                                // A line of nothing but equals signs, read as `handleHeadings` reads it.
                                 if (equalsLength < MIN_EQUALS_LINE) 0
                                 else minOf(MAX_HEADING, (equalsLength - 1) / 2)
                             } else {
@@ -282,14 +285,12 @@ internal class Preprocessor(private val text: String, private val options: Parse
                     }
 
                     stack.removeAt(stack.lastIndex).release()
-                    // The line break is not consumed: it may open the next heading.
                 }
 
                 OPEN -> {
                     var count = if (width > 1) run('{', i + 1, to) + 1 else run(text[i], i, to)
                     var savedPrefix = false
                     if (rule == CONVERSION && count > width) {
-                        // `-{{` is a template after a hyphen, because the rightmost opening wins.
                         savedPrefix = true
                         i++
                         rule = BRACE
@@ -326,8 +327,6 @@ internal class Preprocessor(private val text: String, private val options: Parse
                         if (piece.count >= MIN_OPENING) {
                             stack += piece
                         } else if (piece.count == 1 && piece.open == BRACE && piece.savedPrefix) {
-                            // In `-{{{x}}` the template takes two braces and leaves `-{`, which opens a
-                            // language conversion after all.
                             piece.savedPrefix = false
                             piece.open = CONVERSION
                             piece.count = 2
@@ -348,8 +347,13 @@ internal class Preprocessor(private val text: String, private val options: Parse
                 }
             }
         }
-        // Whatever is still open never closed, and is text: nothing was recorded for it.
     }
+
+    /**
+     * Whether a run of [count] `=` at the start of a line is left to name a parameter of [top] rather than
+     * open a heading. This is MediaWiki's own heuristic: a lone `=`, in a template part with no `=` yet.
+     */
+    private fun namesParameter(count: Int, top: Piece?): Boolean = count == 1 && top != null && top.findEquals
 
     /** Whether [char] can change anything given what is open, which is MediaWiki's search set. */
     private fun significant(char: Char, top: Piece?): Boolean {
@@ -384,12 +388,14 @@ internal class Preprocessor(private val text: String, private val options: Parse
      * Records a comment starting at [start] and returns where to carry on.
      *
      * A comment alone on its line takes the line break with it, so the line after it is a line start; and a
-     * run of comments separated by spaces or tabs is taken together. Both matter only for headings.
+     * run of comments separated by spaces or tabs is taken together. Both matter only for headings. The
+     * comments that follow the first are recorded as they are found; if they turn out not to fill the line,
+     * each is found again on its own later and recorded the same way. An unclosed comment runs to the end of
+     * the text.
      */
     private fun comment(start: Int, from: Int, to: Int, top: Piece?): Int {
         val close = indexOf(COMMENT_CLOSE, start + COMMENT_OPEN.length, to)
         if (close < 0) {
-            // An unclosed comment runs to the end of the text.
             record(start, to, COMMENT_OPEN_ENDED)
             return to
         }
@@ -399,8 +405,6 @@ internal class Preprocessor(private val text: String, private val options: Parse
         var wsEnd = close + 2 + run(' ', '\t', firstClose, to)
         record(start, firstClose, COMMENT)
 
-        // The comments that follow, separated by spaces, are recorded as they are found. If they turn out
-        // not to fill the line, each is found again on its own later and recorded the same way.
         while (wsEnd + 1 + COMMENT_OPEN.length <= to && text.startsWith(COMMENT_OPEN, wsEnd + 1)) {
             val next = indexOf(COMMENT_CLOSE, wsEnd + 1 + COMMENT_OPEN.length, to)
             if (next < 0) break
@@ -410,7 +414,6 @@ internal class Preprocessor(private val text: String, private val options: Parse
 
         val endPos: Int
         if (fillsLine(wsStart, wsEnd, from, to)) {
-            // The comments fill their line, which disappears with them.
             fakeLineAfterComment = true
             endPos = wsEnd + 1
         } else {
@@ -520,8 +523,12 @@ internal class Preprocessor(private val text: String, private val options: Parse
         return if (at >= 0 && at + string.length <= to) at else -1
     }
 
+    /**
+     * The constants come in three groups: what the preprocessor found at the offset it is looking at, from
+     * [PIPE] to [CLOSE]; the kinds of opening the stack holds, from [BRACE] to [HEADING_PIECE]; and what
+     * [kinds] records at an offset, from [TEMPLATE] on.
+     */
     internal companion object {
-        // What the preprocessor found at the offset it is looking at.
         private const val PIPE = 1
         private const val EQUALS = 2
         private const val ANGLE = 3
@@ -530,13 +537,11 @@ internal class Preprocessor(private val text: String, private val options: Parse
         private const val OPEN = 6
         private const val CLOSE = 7
 
-        // The kinds of opening the stack holds.
         private const val BRACE = 1
         private const val BRACKET = 2
         private const val CONVERSION = 3
         private const val HEADING_PIECE = 4
 
-        // What [kinds] records at an offset.
         const val TEMPLATE: Byte = 1
         const val ARGUMENT: Byte = 2
 

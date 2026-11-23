@@ -30,6 +30,7 @@ class BotRunSafetyTest {
         assertFailsWith<IllegalStateException> { StopPolicy { error("the page could not be read") }.check() }
     }
 
+    /** The transform deletes the page, as somebody might while the bot is working on it. */
     @Test
     fun `a page deleted after it was read is refused not recreated`() = runTest {
         val pages = FakePageService("volcano" to "old")
@@ -38,7 +39,6 @@ class BotRunSafetyTest {
             botRun(pages, StopPolicy.NONE, null) {
                 source(flowOf(pages.ref("volcano")))
                 transform { page ->
-                    // Somebody deletes the page while the bot is working on it.
                     pages.delete(page.ref, reason = "")
                     Edit("new", "s")
                 }
@@ -67,6 +67,7 @@ class BotRunSafetyTest {
         sent.tags shouldBe listOf("bot-tag")
     }
 
+    /** The page `Raced` is created by somebody else after the run finds it missing and before it saves. */
     @Test
     fun `a missing page is created only when the run asks for that and only if nobody beat it to it`() =
         runTest {
@@ -80,7 +81,6 @@ class BotRunSafetyTest {
                         when (ref.title.text) {
                             "Fresh" -> Edit("created", "creating")
                             "Raced" -> {
-                                // Somebody else creates it first.
                                 pages.edit(ref) { text = "theirs" }
                                 Edit("mine", "creating")
                             }
@@ -198,6 +198,10 @@ class BotRunSafetyTest {
         unreachable.notAttempted shouldBe 1
     }
 
+    /**
+     * The slow page waits until the fast one has been reported, which only happens if a batch reports each
+     * page as it finishes.
+     */
     @Test
     fun `a batch reports each page as it finishes rather than when the whole batch has`() = runTest {
         val pages = FakePageService("slow" to "x", "fast" to "x")
@@ -208,8 +212,6 @@ class BotRunSafetyTest {
             source(listOf(pages.ref("slow"), pages.ref("fast")).asFlow())
             readBatch = 2
             transform { page ->
-                // The slow page waits until the fast one has been reported, which only happens if a
-                // batch reports each page as it finishes.
                 if (page.ref.title.text == "slow") fastDone.await()
                 Edit("y", "s")
             }

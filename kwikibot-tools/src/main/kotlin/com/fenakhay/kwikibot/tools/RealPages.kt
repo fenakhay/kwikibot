@@ -37,22 +37,22 @@ import kotlinx.serialization.json.put
  *
  * The pages are drawn at random rather than chosen. A case somebody picks is a case somebody was already
  * thinking about, and those are already in [WikitextCases].
+ *
+ * en.wiktionary gives entries and the templates behind them: short, dense, and heavy on the constructs a
+ * Wiktionary bot actually meets. en.wikipedia gives articles, with tables, references, infoboxes and the
+ * longest text in the sample, and template space, which is where the parser functions and the deliberate
+ * unbalanced braces live. The other languages are there for non-Latin text and localised template syntax, and
+ * Commons for file description pages: licence template soup, and almost nothing else.
  */
 private val SOURCES =
     listOf(
-        // Entries and the templates behind them: short, dense, and heavy on the constructs
-        // a Wiktionary bot actually meets.
         Source("en.wiktionary.org", namespace = 0, pages = 60),
         Source("en.wiktionary.org", namespace = 10, pages = 25),
-        // Articles: tables, references, infoboxes, and the longest text in the sample.
         Source("en.wikipedia.org", namespace = 0, pages = 40),
-        // Template space is where the parser functions and the deliberate unbalanced braces live.
         Source("en.wikipedia.org", namespace = 10, pages = 25),
-        // Other languages, for non-Latin text and localised template syntax.
         Source("fr.wikipedia.org", namespace = 0, pages = 20),
         Source("de.wikipedia.org", namespace = 0, pages = 20),
         Source("ja.wikipedia.org", namespace = 0, pages = 20),
-        // File description pages: licence template soup, and almost nothing else.
         Source("commons.wikimedia.org", namespace = 6, pages = 20),
     )
 
@@ -60,7 +60,7 @@ private val SOURCES =
 private data class Source(val wiki: String, val namespace: Int, val pages: Int)
 
 /**
- * The largest page worth recording.
+ * The largest page worth recording, in bytes as the wiki measures a page.
  *
  * Above this a page is a list or an archive, which is the same few constructs repeated thousands of times. It
  * stresses the repository more than it stresses the parser.
@@ -90,6 +90,10 @@ internal suspend fun recordRealPages(args: Array<String>, environment: ToolEnvir
     environment.output.appendLine("wrote $target")
 }
 
+/**
+ * The recorded pages as a JSON document. The wikis are somebody else's production wikis, and this is recorded
+ * once rather than on every build, so the reads are in no hurry.
+ */
 private suspend fun record(environment: ToolEnvironment): String {
     val userAgent =
         UserAgent(
@@ -109,8 +113,6 @@ private suspend fun record(environment: ToolEnvironment): String {
                         client = client,
                         endpoint = ApiEndpoint(server = source.wiki),
                         userAgent = userAgent,
-                        // Somebody else's production wiki, and this is recorded once rather than on
-                        // every build. There is no hurry.
                         throttle = Throttle(read = 500.milliseconds, timeSource = environment.timeSource),
                         maxlag = null,
                     )
@@ -120,7 +122,6 @@ private suspend fun record(environment: ToolEnvironment): String {
                     val batch = randomPages(transport, source, RANDOM_BATCH)
                     if (batch.isEmpty()) break
 
-                    // In bytes, as the wiki measures a page.
                     val usable = batch.filter { [_, text] -> text.encodeToByteArray().size <= MAX_PAGE_BYTES }
                     skipped += batch.size - usable.size
 

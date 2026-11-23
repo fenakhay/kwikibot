@@ -210,6 +210,9 @@ private fun ModuleDescription.rows(): List<Row> {
  * `paraminfo` reports names without the module's prefix and gives the prefix separately, so its `show` on
  * `query+usercontribs` is the `ucshow` a caller sends. Recording the wire name makes this file searchable
  * against the code that sends it.
+ *
+ * The parameter's values are read as `this@row.values`, since inside `buildMap` a bare `values` is the map
+ * being built.
  */
 private fun ParamDescription.row(module: ModuleDescription) =
     Row(
@@ -226,7 +229,6 @@ private fun ParamDescription.row(module: ModuleDescription) =
             ),
         detail =
             buildMap {
-                // Qualified: inside buildMap, a bare "values" is the map being built.
                 this@row.values.takeIf { it.isNotEmpty() }?.let { put("enum", it.sorted().joinToString("|")) }
                 type?.let { put("type", it) }
                 default?.takeIf { it.isNotEmpty() }?.let { put("default", it) }

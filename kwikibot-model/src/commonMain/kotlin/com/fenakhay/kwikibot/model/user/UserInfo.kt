@@ -81,6 +81,10 @@ public data class TempAccountConfig(
     public fun matches(name: String): Boolean =
         enabled && matchPatterns.any { pattern -> name.fitsPattern(pattern) }
 
+    /**
+     * Whether this name fits [pattern], whose placeholder stands for a part that must not be empty: the
+     * pattern's fixed text alone is somebody else's account name.
+     */
     private fun String.fitsPattern(pattern: String): Boolean {
         val marker = pattern.indexOf(PLACEHOLDER)
         if (marker < 0) return this == pattern
@@ -88,7 +92,6 @@ public data class TempAccountConfig(
         val prefix = pattern.take(marker)
         val suffix = pattern.drop(marker + PLACEHOLDER.length)
 
-        // The variable part must not be empty: the prefix alone is somebody else's account name.
         return length > prefix.length + suffix.length && startsWith(prefix) && endsWith(suffix)
     }
 

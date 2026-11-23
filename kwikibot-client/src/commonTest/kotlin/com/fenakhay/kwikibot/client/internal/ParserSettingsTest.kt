@@ -62,9 +62,9 @@ class ParserSettingsTest {
         options.fileNamespaces shouldBe setOf("File", "Image")
     }
 
+    /** `gallery` is not one of this wiki's tags, so its body is ordinary wikitext here. */
     @Test
     fun `parsing with them reads the page as the wiki does`() {
-        // `gallery` is not one of this wiki's tags, so its body is ordinary wikitext here.
         Wikitext.parse("<gallery>{{t}}</gallery>", options).tags().size shouldBe 0
         Wikitext.parse("{{t|-{a|b}-}}", options).templates().single().parameters.size shouldBe 2
     }

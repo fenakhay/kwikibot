@@ -105,7 +105,8 @@ public object Containers {
 
     /**
      * Reads a derived terms body, or `null` when it is written in a form that cannot safely be rewritten — in
-     * which case the page is left alone.
+     * which case the page is left alone. A template with anything alongside it is content this cannot account
+     * for.
      */
     public fun read(body: String): Container? {
         val stripped = body.trim()
@@ -115,25 +116,27 @@ public object Containers {
         val containers = code.templates().filter { isContainerName(it.title) }
 
         if (containers.isNotEmpty()) {
-            // Anything alongside the template is content this cannot account for.
             if (containers.size != 1 || containers.single().serialize().trim() != stripped) return null
             return readTemplate(containers.single())
         }
         return readBullets(stripped)
     }
 
+    /**
+     * Reads a container template, or `null` when it uses `keepfirst` or `keeplast`: those pin rows out of the
+     * sort, and reproducing that is not worth guessing. An empty slot carries no term, and normalizing drops
+     * it.
+     */
     private fun readTemplate(template: Template): Container? {
         val positional = template.parameters.filter { !it.showKey }
         val named = template.parameters.filter { it.showKey }.map { it.key to it.value.serialize().trim() }
 
         if (positional.isEmpty()) return null
-        // keepfirst and keeplast pin rows out of the sort; reproducing that is not worth guessing.
         if (named.any { it.first.trim().lowercase() in UNSUPPORTED }) return null
 
         val entries = mutableListOf<Entry>()
         for (parameter in positional.drop(1)) {
             val value = parameter.value.serialize().trim()
-            // An empty slot carries no term; normalizing drops it.
             if (value.isEmpty()) continue
             entries += entryFromParameter(value) ?: return null
         }
@@ -151,6 +154,10 @@ public object Containers {
      *
      * `null` means the slot holds something this cannot rewrite safely, which makes the whole section
      * unrecognised rather than partly understood.
+     *
+     * A plain link is emitted unwrapped, with the indent prefix rebuilt around it. Otherwise the slot is a
+     * bare term, possibly carrying inline modifiers such as `foo<t:gloss>`; anything with markup in it is a
+     * shape this cannot rewrite.
      */
     private fun entryFromParameter(value: String): Entry? {
         val text = value.trim()
@@ -158,24 +165,21 @@ public object Containers {
 
         val [indent, body] = splitIndent(text)
         plainLinkTarget(body)?.let { term ->
-            // A plain link is emitted unwrapped; the indent prefix is rebuilt around it.
             return Entry(term, if (indent > 0) "${"*".repeat(indent)} $term" else term, indent)
         }
 
-        // A bare term, possibly carrying inline modifiers such as foo<t:gloss>. Anything with
-        // markup in it is a shape this cannot rewrite, which makes the whole list unrecognised.
         if (MARKUP.any { it in body }) return null
         val base = TodoList.normalizeTitle(body.substringBefore('<'))
         return if (base.isEmpty()) null else Entry(base, text, indent)
     }
 
+    /** Reads a bullet list, or `null` when it nests one, which is a shape this does not reproduce. */
     private fun readBullets(body: String): Container? {
         val entries = mutableListOf<Entry>()
 
         for (line in body.lines()) {
             val stripped = line.trim()
             if (stripped.isEmpty()) continue
-            // A nested bullet list is a shape this does not reproduce.
             if (!stripped.startsWith("*") || stripped.startsWith("**")) return null
             entries += entryFromBullet(stripped.drop(1)) ?: return null
         }
@@ -194,13 +198,16 @@ public object Containers {
         return Entry(term, term)
     }
 
-    /** A bullet holding a single `{{l|en|term}}`, which is the other way lists are written. */
+    /**
+     * A bullet holding a single `{{l|en|term}}` and nothing else on the line, which is the other way lists
+     * are written.
+     */
     private fun entryFromLinkTemplate(text: String, templates: List<Template>): Entry? {
         val template = templates.singleOrNull() ?: return null
         val positional = template.parameters.filter { !it.showKey }
 
         val usable =
-            template.serialize().trim() == text && // nothing else on the line
+            template.serialize().trim() == text &&
                 template.title.lowercase() in LINK_TEMPLATES &&
                 template.parameters.none { it.showKey } &&
                 positional.size == LINK_TEMPLATE_ARITY
@@ -210,11 +217,13 @@ public object Containers {
         return if (term.isEmpty()) null else Entry(term, term)
     }
 
-    /** The target of a bare `[[link]]`, or `null` if the text is anything else. */
+    /**
+     * The target of a bare `[[link]]`, or `null` if the text is anything else. A piped or anchored link is
+     * anything else, since it carries display text this would silently drop.
+     */
     private fun plainLinkTarget(text: String): String? {
         val code = Wikitext.parse(text.trim())
         val link = code.nodes.singleOrNull() as? WikiLink ?: return null
-        // A piped or anchored link carries display text this would silently drop.
         if (link.text != null || '#' in link.title) return null
         return TodoList.normalizeTitle(link.title).ifEmpty { null }
     }
@@ -224,7 +233,8 @@ public object Containers {
      *
      * Each indented sublist is tethered to the item above it and sorts as one unit, and sublists sort
      * internally, so a child never drifts away from its parent. With `|sort=0` the order is left exactly as
-     * given, which for a merge means existing terms keep their sequence and new ones land at the end.
+     * given, which for a merge means existing terms keep their sequence and new ones land at the end. An
+     * indented item with nothing above it is malformed, and lands at the top level.
      */
     public fun order(entries: List<Entry>, container: Container? = null): List<Entry> {
         if (container?.sortingDisabled == true) return entries
@@ -235,7 +245,6 @@ public object Containers {
         for (entry in entries) {
             val node = Node(entry)
             while (stack.isNotEmpty() && stack.last().entry.indent >= entry.indent) stack.removeLast()
-            // An indented item with nothing above it is malformed; it lands at the top level.
             (stack.lastOrNull()?.children ?: roots) += node
             stack += node
         }

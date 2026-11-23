@@ -33,8 +33,11 @@ class SessionTransportTest {
 
         val transport = MockTransport { request -> answer(request) }
 
+        /**
+         * What the wiki answers [request] with, after a yield that lets concurrent callers interleave as they
+         * would over a network.
+         */
         private suspend fun answer(request: ApiRequest): JsonObject {
-            // Lets concurrent callers interleave, as they would over a network.
             yield()
             val params = request.params
             return when {

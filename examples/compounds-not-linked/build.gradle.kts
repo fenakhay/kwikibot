@@ -3,11 +3,15 @@ plugins {
     application
 }
 
+/**
+ * The SLF4J binding the program logs through. The library logs through SLF4J and ships no binding, so a
+ * program chooses one. Without one, SLF4J prints a warning and drops every log line.
+ */
+val logBinding = libs.slf4j.simple
+
 dependencies {
     implementation(project(":kwikibot-bot"))
-    // The library logs through SLF4J and ships no binding, so a program chooses one. Without one, SLF4J
-    // prints a warning and drops every log line.
-    runtimeOnly(libs.slf4j.simple)
+    runtimeOnly(logBinding)
 
     testImplementation(project(":kwikibot-testkit"))
     testImplementation(libs.kotlinx.serialization.json)

@@ -126,7 +126,12 @@ public class WikiClient(
     /** Opens the wiki of a family, such as `en` + [Family.WIKTIONARY]. */
     public suspend fun wiki(code: LangCode, family: Family): Wiki = wiki(family.endpoint(code))
 
-    /** Opens the wiki served at [endpoint]. */
+    /**
+     * Opens the wiki served at [endpoint].
+     *
+     * Everything after logging in goes through the session, so a session the wiki drops is restored instead
+     * of carried on anonymously. Logging in and fetching tokens go around it.
+     */
     public suspend fun wiki(endpoint: ApiEndpoint): Wiki {
         val listeners = TransportListener.of(config.onWarning, config.listener)
         val transport =
@@ -146,8 +151,6 @@ public class WikiClient(
         val identity = login.login()
         val info = fetchSiteInfo(transport)
 
-        // Everything after logging in goes through the session, so a dropped one is restored instead of
-        // carried on anonymously. Logging in and fetching tokens must not.
         val session =
             SessionTransport(
                 transport,
@@ -170,8 +173,6 @@ public class WikiClient(
             }
         }
 
-        // The HTTP client is handed through for uploads alone: they need a multipart body
-        // carrying bytes, which the transport deliberately cannot express.
         return ApiWiki(
             info,
             identity,

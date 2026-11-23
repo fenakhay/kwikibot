@@ -125,6 +125,7 @@ internal class ApiExtensionService(
         }
     }
 
+    /** Asks for `exlimit=max`, without which the API silently drops all but the first page of a batch. */
     override suspend fun extracts(
         refs: Collection<PageRef>,
         sentences: Int,
@@ -136,7 +137,6 @@ internal class ApiExtensionService(
             "explaintext" to "1",
             "exintro" to "1",
             "exsentences" to sentences.takeIf { it > 0 }?.toString(),
-            // Without this the API silently drops all but the first page of a batch.
             "exlimit" to "max",
         ) { page ->
             page.string("extract")?.takeIf { it.isNotBlank() }
@@ -150,10 +150,11 @@ internal class ApiExtensionService(
         }
     }
 
+    /**
+     * Not a suspend function, so the extension check happens when the flow is collected rather than when it
+     * is built. Making it fail early would mean making this suspend for no other reason.
+     */
     override fun lintErrors(category: String?, limit: Int?): Flow<LintError> = flow {
-        // Not a suspend function, so the check happens when the flow is collected rather than
-        // when it is built; making it fail early would mean making this suspend for no other
-        // reason.
         requireExtension(ExtensionService.LINTER)
 
         val errors =
@@ -190,6 +191,7 @@ internal class ApiExtensionService(
         emitAll(errors.limitedTo(limit))
     }
 
+    /** Echo marks a notification read by giving it a read timestamp, so its presence is the flag. */
     override suspend fun notifications(unreadOnly: Boolean, limit: Int): List<Notification> {
         requireExtension(ExtensionService.ECHO)
 
@@ -213,7 +215,6 @@ internal class ApiExtensionService(
                 title = fields.obj("title")?.string("full"),
                 agent = fields.obj("agent")?.string("name"),
                 timestamp = fields.obj("timestamp")?.time("utciso8601"),
-                // Echo marks a notification read by giving it a read timestamp.
                 isRead = fields.containsKey("read"),
             )
         }
@@ -239,11 +240,13 @@ internal class ApiExtensionService(
         }
     }
 
+    /**
+     * Posted as a write, but with no token: `shortenurl` takes none, and one sent anyway draws an
+     * "unrecognized parameter" warning on every call.
+     */
     override suspend fun shortenUrl(url: String): String {
         requireExtension(ExtensionService.URL_SHORTENER)
 
-        // Posted as a write, but with no token: shortenurl takes none, and one sent anyway draws an
-        // "unrecognized parameter" warning on every call.
         val response =
             transport
                 .call(ApiRequest(mapOf("action" to "shortenurl", "url" to url), RequestKind.WRITE))
@@ -253,6 +256,7 @@ internal class ApiExtensionService(
             ?: throw WikiError.Api("noshorturl", "the wiki returned no short URL", "shortenurl")
     }
 
+    /** `pending_since` is sent only while edits are waiting, which is what makes it the signal. */
     override suspend fun flagged(refs: Collection<PageRef>): Map<PageRef, FlaggedInfo> {
         requireExtension(ExtensionService.FLAGGED_REVS)
         return byPage(refs, "flagged") { page ->
@@ -263,7 +267,6 @@ internal class ApiExtensionService(
                 stableRevisionId = stable,
                 level = flagged.int("level") ?: 0,
                 levelText = flagged.string("level_text"),
-                // Sent only while edits are waiting, which is what makes it the signal.
                 pendingSince = flagged.time("pending_since"),
             )
         }
@@ -294,6 +297,7 @@ internal class ApiExtensionService(
         }
     }
 
+    /** Always reads the id, which names the filter and is what continuation resumes from. */
     override fun abuseFilters(
         show: OptionSet,
         properties: Set<AbuseFilterProperty>,
@@ -302,7 +306,6 @@ internal class ApiExtensionService(
     ): Flow<AbuseFilter> = flow {
         requireExtension(ExtensionService.ABUSE_FILTER)
 
-        // The id names the filter and is what continuation resumes from, so it is always read.
         val asked = properties + AbuseFilterProperty.ID
         val filters =
             continuation
@@ -359,6 +362,17 @@ internal class ApiExtensionService(
         emitAll(entries.limitedTo(limit))
     }
 
+    /**
+     * PageTriage pages by hand: the next request starts after the last page of this one, by its timestamp and
+     * then its id, because several pages can share a timestamp.
+     *
+     * Sending neither `showreviewed` nor `showunreviewed` means no pages at all rather than every page, so
+     * both are sent when [reviewed] is `null`. Articles are the pages that are not redirects, nominated for
+     * deletion or not.
+     *
+     * A page with no metadata is left out of the list but counts towards the batch, so a short batch means
+     * the feed ran out only when those are counted too.
+     */
     override fun newPages(
         namespace: Namespace,
         reviewed: Boolean?,
@@ -371,8 +385,6 @@ internal class ApiExtensionService(
         requireExtension(ExtensionService.PAGE_TRIAGE)
         requireCreators(creators)
 
-        // PageTriage pages by hand: the next request starts after the last page of this one, by
-        // its timestamp and then its id, because several pages can share a timestamp.
         var resume: Array<Pair<String, String?>> = emptyArray()
         var sent = 0
         while (true) {
@@ -383,10 +395,8 @@ internal class ApiExtensionService(
                         ApiRequest.of(
                             "pagetriagelist",
                             *triageFilters(namespace, creators, hideOwnPages),
-                            // Neither of these means no pages at all, rather than every page.
                             "showreviewed" to "1".takeIf { reviewed != false },
                             "showunreviewed" to "1".takeIf { reviewed != true },
-                            // Articles are the pages that are not redirects, nominated for deletion or not.
                             "showothers" to "1".takeIf { !redirects },
                             "showdeleted" to "1".takeIf { !redirects },
                             "dir" to order.apiValue,
@@ -401,8 +411,6 @@ internal class ApiExtensionService(
             pages.forEach { entry -> decodeTriagePage(entry, namespace)?.let { emit(it) } }
             sent += pages.size
 
-            // A page with no metadata is left out of the list but counts towards the batch, so a short
-            // batch means the feed ran out only when those are counted too.
             val answered = pages.size + response?.array("pages_missing_metadata").orEmpty().size
             val done = answered < wanted || (limit != null && sent >= limit)
             val last = pages.lastOrNull()
@@ -417,6 +425,7 @@ internal class ApiExtensionService(
         }
     }
 
+    /** Asks for articles, reviewed or not, which is what the matching count covers. */
     override suspend fun newPageStats(
         namespace: Namespace,
         creators: Set<String>,
@@ -431,7 +440,6 @@ internal class ApiExtensionService(
                     ApiRequest.of(
                         "pagetriagestats",
                         *triageFilters(namespace, creators, hideOwnPages),
-                        // What the matching count covers: articles, reviewed or not.
                         "showreviewed" to "1",
                         "showunreviewed" to "1",
                         "showothers" to "1",
@@ -565,7 +573,12 @@ internal class ApiExtensionService(
     private fun JsonObject.actions(): List<String> =
         array("actions")?.strings() ?: string("actions").orEmpty().split(',').filter { it.isNotEmpty() }
 
-    /** One feed entry, or `null` for one whose title cannot be read, which is skipped rather than fatal. */
+    /**
+     * One feed entry, or `null` for one whose title cannot be read, which is skipped rather than fatal.
+     *
+     * The feed sends the inbound link count it compiled, and `is_orphan` only for a single page, so the count
+     * says whether the page is an orphan.
+     */
     private fun decodeTriagePage(entry: JsonObject, namespace: Namespace): TriagePage? {
         val page =
             decoder.refOf(
@@ -584,7 +597,6 @@ internal class ApiExtensionService(
                 entry.string("reviewer")?.takeIf { it.isNotEmpty() && !entry.lenientFlag("reviewer_hidden") },
             reviewUpdated = entry.time("ptrp_reviewed_updated"),
             isRedirect = entry.lenientFlag("is_redirect"),
-            // The feed sends the inbound link count it compiled; `is_orphan` comes only for a single page.
             isOrphan = entry.long("linkcount") == 0L,
         )
     }
@@ -606,11 +618,14 @@ internal class ApiExtensionService(
         }
     }
 
+    /**
+     * The queue under [key], or `null` for one the wiki does not keep, which comes back as an empty list
+     * rather than as nothing. For an empty queue PageTriage sends the current time as the oldest entry, which
+     * is left out.
+     */
     private fun JsonObject.backlog(key: String): TriageBacklog? {
-        // A queue the wiki does not keep comes back as an empty list rather than as nothing.
         val queue = obj(key) ?: return null
         val count = queue.long("count") ?: 0
-        // For an empty queue PageTriage sends the current time as the oldest entry.
         val oldest = queue.time("oldest")?.takeIf { count > 0 }
         return TriageBacklog(count, oldest)
     }
@@ -639,7 +654,10 @@ internal class ApiExtensionService(
         if (!has(extension)) throw WikiError.Configuration.MissingExtension(extension)
     }
 
-    /** A `prop=` query over a batch of pages, keeping whatever [read] finds on each. */
+    /**
+     * A `prop=` query over a batch of pages, keeping whatever [read] finds on each, keyed by the caller's own
+     * ref so that what goes in is what comes back out.
+     */
     private suspend fun <T : Any> byPage(
         refs: Collection<PageRef>,
         prop: String,
@@ -663,7 +681,6 @@ internal class ApiExtensionService(
                 .forEach { page ->
                     val ref = decoder.refOf(page) ?: return@forEach
                     val value = read(page) ?: return@forEach
-                    // Keyed by the caller's own ref, so what goes in is what comes back out.
                     batch.firstOrNull { it.title == ref.title }?.let { found[it] = value }
                 }
         }

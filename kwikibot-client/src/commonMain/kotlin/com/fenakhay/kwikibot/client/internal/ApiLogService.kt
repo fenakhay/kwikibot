@@ -43,6 +43,7 @@ internal class ApiLogService(
 
     private val watchlistProps = if (seesPatrol) Registry.WATCHLIST else Registry.WATCHLIST_WITHOUT_PATROL
 
+    /** Sends the type only without an action: the API takes one or the other, and an action names its log. */
     override fun events(
         type: String?,
         action: String?,
@@ -59,7 +60,6 @@ internal class ApiLogService(
                 ApiRequest.of(
                     "query",
                     "list" to "logevents",
-                    // The API takes one or the other: "action" already names its log.
                     "leaction" to action,
                     "letype" to type?.takeIf { action == null },
                     "leuser" to user,

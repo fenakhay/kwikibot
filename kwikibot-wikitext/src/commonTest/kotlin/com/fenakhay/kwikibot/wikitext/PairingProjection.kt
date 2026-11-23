@@ -35,8 +35,6 @@ internal object PairingProjection {
         return paired(events, rendered) ?: stray(events, rendered)
     }
 
-    // ------------------------------------------------------------------ the parser's side
-
     private sealed interface Event {
         data class Word(val word: String, val tags: List<Tag>) : Event
 
@@ -79,14 +77,15 @@ internal object PairingProjection {
         }
     }
 
-    // ------------------------------------------------------------------ MediaWiki's side
-
     /** An element in MediaWiki's HTML: its name and which one it is. */
     private data class Element(val name: String, val id: Int)
 
-    /** For each marker word in [html], the elements of [names] around it; `null` if a word appears twice. */
+    /**
+     * For each marker word in [html], the elements of [names] around it; `null` if a word appears twice.
+     *
+     * Every open element is kept by name, with the element itself when it is one the comparison counts.
+     */
     private fun enclosing(html: String, names: Set<String>): Map<String, List<Element>>? {
-        // Every open element by name, with the element itself when it is one the comparison counts.
         val stack = ArrayList<Pair<String, Element?>>()
         val words = HashMap<String, List<Element>>()
         var next = 0
@@ -122,8 +121,6 @@ internal object PairingProjection {
         val index = stack.indexOfLast { it.first == name }
         if (index >= 0) while (stack.size > index) stack.removeAt(stack.lastIndex)
     }
-
-    // ------------------------------------------------------------------ the checks
 
     private fun paired(events: List<Event>, rendered: Map<String, List<Element>>): String? =
         events.withIndex().firstNotNullOfOrNull { [index, event] ->
@@ -184,8 +181,6 @@ internal object PairingProjection {
         events.drop(index + 1).firstOrNull { it is Event.Word } as? Event.Word
 
     private fun List<Event.Word>.words(): String = joinToString(" ") { it.word }
-
-    // ------------------------------------------------------------------ which names
 
     private fun comparedNames(input: String): Set<String> {
         val written = WRITTEN_TAG.findAll(input).map { it.groupValues[1].lowercase() }.toSet()

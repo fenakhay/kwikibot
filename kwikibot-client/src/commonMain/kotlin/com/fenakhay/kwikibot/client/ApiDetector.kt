@@ -84,17 +84,19 @@ public object ApiDetector {
      *
      * Separated from fetching so it can be tested against recorded pages, and so a caller that already has
      * the HTML does not fetch it twice.
+     *
+     * The advertised link points at `api.php` with a query attached, as in
+     * `//example.org/w/api.php?action=rsd`. The script path is what comes before `api.php`: `/w/api.php` has
+     * a script path of `/w`, and `/api.php` an empty one.
      */
     public fun endpointFrom(html: String, pageUrl: String): ApiEndpoint? {
         val advertised = advertisedHref(html)?.let(::unescape) ?: return null
 
-        // The link points at api.php with a query attached: "//example.org/w/api.php?action=rsd".
         val apiUrl = absolute(advertised.substringBefore('?'), pageUrl)
         if (!apiUrl.endsWith("/api.php") || "://" !in apiUrl) return null
 
         val withoutScheme = apiUrl.substringAfter("://")
         val server = withoutScheme.substringBefore('/')
-        // "/w/api.php" is a script path of "/w"; "/api.php" is a script path of "".
         val scriptPath = withoutScheme.substringAfter('/', "").removeSuffix("api.php").trim('/')
 
         return ApiEndpoint(server = server, scriptPath = if (scriptPath.isEmpty()) "" else "/$scriptPath")

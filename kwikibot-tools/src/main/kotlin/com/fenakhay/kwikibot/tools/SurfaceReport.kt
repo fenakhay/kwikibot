@@ -9,7 +9,8 @@ internal class Usage(private val symbols: Map<Pair<String, String>, Map<String, 
 
     /**
      * The declarations that send [values] of [parameter] on [module], or that send it at all if [values] is
-     * null.
+     * null. For named values that is each symbol; for a whole parameter, each enum once rather than every
+     * entry.
      */
     fun of(module: String, parameter: String, values: Collection<String>? = null): List<String> {
         val sent =
@@ -24,7 +25,6 @@ internal class Usage(private val symbols: Map<Pair<String, String>, Map<String, 
             }
 
         val all = sent.flatten().toSortedSet()
-        // For named values, each symbol. For a whole parameter, each enum once rather than every entry.
         return if (values == null) all.map { it.substringBeforeLast('.') }.distinct() else all.toList()
     }
 
@@ -156,12 +156,14 @@ internal class SurfaceReport(
             return Change(after.module, after.parameter, text, used)
         }
 
-        /** Every way [after] differs from [before], other than becoming deprecated. */
+        /**
+         * Every way [after] differs from [before], other than becoming deprecated, which has its own section.
+         * Ceasing to be deprecated is a change like any other.
+         */
         private fun differences(before: Row, after: Row): List<String> = buildList {
             if (before.group != after.group) add("group ${before.group.orNone()} → ${after.group.orNone()}")
             if (before.source != after.source)
                 add("source ${before.source.orNone()} → ${after.source.orNone()}")
-            // Becoming deprecated has its own section; ceasing to be is a change like any other.
             val newlyDeprecated = "deprecated" in after.flags && "deprecated" !in before.flags
             setChange("flags", before.flags, if (newlyDeprecated) after.flags - "deprecated" else after.flags)
                 ?.let { add(it) }

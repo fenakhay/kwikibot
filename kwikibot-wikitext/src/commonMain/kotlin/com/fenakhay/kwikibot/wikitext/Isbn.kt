@@ -71,8 +71,10 @@ private constructor(
         /** Whether [raw] is a well-formed ISBN, check digit included. */
         public fun isValid(raw: String): Boolean = parse(raw) != null
 
+        /**
+         * Whether the ten [digits] add up: weighted 10..1, with X standing for ten in the last place only.
+         */
         private fun isValid10(digits: String): Boolean {
-            // Weighted 10..1, with X standing for ten in the last place only.
             val sum =
                 digits.withIndex().sumOf { [index, character] ->
                     val value =
@@ -108,7 +110,7 @@ private constructor(
  * Two things, both optional, and neither of them hyphenation:
  *
  * - an ISBN whose check digit does not add up is left exactly as written, because it is a typo and a bot
- *   cannot know which digit was mistyped;
+ *   cannot know which digit was mistyped, and tidying a number that identifies nothing serves no purpose;
  * - a valid ten-digit ISBN can be converted to thirteen digits, which is what most projects asked for when
  *   the format changed. It keeps the hyphens or spaces it was written with, `978` taking the first of them,
  *   and an ISBN that already has thirteen digits is left as written.
@@ -127,8 +129,6 @@ public class ReformatIsbns(
         return code.replaceText(ISBN, TextScope.PROSE) { match ->
             val written = match.groupValues[1]
             val parsed = Isbn.parse(written)
-            // Left alone when it does not parse: a wrong check digit is a typo, and tidying the
-            // formatting of a number that identifies nothing serves no purpose.
             if (parsed == null || parsed.isIsbn13) match.value
             else match.value.removeSuffix(written) + thirteenDigits(written, parsed)
         }

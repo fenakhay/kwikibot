@@ -253,7 +253,6 @@ public class EventStreams(
                     data.clear()
                 }
 
-                // A comment line: the server sends one every so often to hold the connection.
                 line.startsWith(":") -> Unit
                 line.startsWith("id:") -> id = line.removePrefix("id:").trim()
                 line.startsWith("data:") -> data.append(line.removePrefix("data:").trim())

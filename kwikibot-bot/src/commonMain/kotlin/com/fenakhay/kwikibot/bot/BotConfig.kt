@@ -387,6 +387,10 @@ public data class BotConfig(
 
         private val lenient = Toml(inputConfig = TomlInputConfig(ignoreUnknownNames = true))
 
+        /**
+         * How ktoml's message for an unknown key starts. ktoml keeps that exception internal, so it is
+         * recognised by its message.
+         */
         private const val UNKNOWN_KEY = "Unknown key received"
 
         /**
@@ -398,7 +402,6 @@ public data class BotConfig(
             try {
                 strict.decodeFromString(serializer(), text)
             } catch (e: SerializationException) {
-                // ktoml keeps its unknown-key exception internal, so it is recognised by its message.
                 val message = e.message.orEmpty()
                 if (!message.startsWith(UNKNOWN_KEY)) throw e
                 log.warn { "kwikibot.toml: ${message.substringBefore(". Switch")}; ignored" }

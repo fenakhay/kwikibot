@@ -100,6 +100,10 @@ class LocalWikiTest {
             }
         }
 
+    /**
+     * Runs [block] against the wiki `KWIKI_MEDIAWIKI` names, logged in through a bot password unless
+     * [anonymous]. The account and the bot password default to the ones `.github/mediawiki/start.sh` sets up.
+     */
     private fun onLocalWiki(
         listener: TransportListener = TransportListener.NONE,
         warnings: ApiWarningListener = strict,
@@ -123,7 +127,6 @@ class LocalWikiTest {
                 onWarning = warnings,
                 listener = listener,
             )
-        // The defaults are the ones .github/mediawiki/start.sh sets up.
         val credentials =
             if (anonymous) {
                 Credentials.Anonymous
@@ -366,12 +369,12 @@ class LocalWikiTest {
         wiki.pages.content(existing)?.text shouldBe "Here already."
     }
 
+    /** The test logs out to end the session from under the client, as a wiki can at any time. */
     @Test
     fun `a session the wiki ends is logged back into and the request goes through`(): Unit =
         onLocalWiki(listener = relogins) { wiki ->
             val page = wiki.ref("Kwikibot test ${UUID.randomUUID()}")
 
-            // Ends the session from under the client, as a wiki can at any time.
             val token = wiki.tokens.token()
             wiki.transport.call(ApiRequest(mapOf("action" to "logout", "token" to token), RequestKind.WRITE))
 

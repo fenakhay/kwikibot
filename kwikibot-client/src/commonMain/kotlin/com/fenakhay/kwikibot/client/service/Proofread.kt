@@ -2,13 +2,25 @@ package com.fenakhay.kwikibot.client.service
 
 import com.fenakhay.kwikibot.model.page.PageRef
 
-// The levels the extension stores. Named at the top level rather than in a companion, because an
-// enum constructor cannot see its own companion object, and a bare 3 in that position is the kind
-// of number that gets edited into the wrong case.
+/**
+ * The level the extension stores for [ProofreadQuality.WITHOUT_TEXT].
+ *
+ * The levels are named at the top level rather than in a companion, because an enum constructor cannot see
+ * its own companion object, and a bare 3 in that position is the kind of number that gets edited into the
+ * wrong case.
+ */
 private const val WITHOUT_TEXT_LEVEL = 0
+
+/** The level the extension stores for [ProofreadQuality.NOT_PROOFREAD]. */
 private const val NOT_PROOFREAD_LEVEL = 1
+
+/** The level the extension stores for [ProofreadQuality.PROBLEMATIC]. */
 private const val PROBLEMATIC_LEVEL = 2
+
+/** The level the extension stores for [ProofreadQuality.PROOFREAD]. */
 private const val PROOFREAD_LEVEL = 3
+
+/** The level the extension stores for [ProofreadQuality.VALIDATED]. */
 private const val VALIDATED_LEVEL = 4
 
 /**

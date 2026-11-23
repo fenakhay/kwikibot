@@ -37,11 +37,13 @@ public object MwTimestamp {
         return runCatching { Instant.parse(iso) }.getOrNull()
     }
 
-    /** Renders [instant] in the ISO 8601 form the API expects, to whole seconds. */
+    /**
+     * Renders [instant] in the ISO 8601 form the API expects, to whole seconds. kotlinx-datetime prints
+     * sub-second precision when it is non-zero, and MediaWiki does not accept fractional seconds in timestamp
+     * parameters.
+     */
     public fun format(instant: Instant): String {
         val text = instant.toString()
-        // kotlinx-datetime prints sub-second precision when it is non-zero; MediaWiki does not
-        // accept fractional seconds in timestamp parameters.
         val withoutFraction = text.substringBefore('.').removeSuffix("Z")
         return "${withoutFraction}Z"
     }

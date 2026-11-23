@@ -162,6 +162,9 @@ public sealed interface Title {
          * namespace — then classifies the result. Percent-escapes are rejected rather than decoded, as
          * MediaWiki does.
          *
+         * A leading colon suppresses the special meaning of a category or file link; the namespace itself
+         * still applies, so `:Category:Foo` is a page in Category space.
+         *
          * @param raw the title as it was written, before any normalisation.
          * @param namespaces the namespaces of the wiki; defaults to the canonical English set.
          * @param interwiki the interwiki prefixes of the wiki; defaults to none, which makes every prefix
@@ -177,8 +180,6 @@ public sealed interface Title {
         ): Title {
             var text = normalizeWhitespace(decodeEntities(raw))
 
-            // A leading colon suppresses the special meaning of a category or file link; the
-            // namespace itself still applies, so ":Category:Foo" is a page in Category space.
             if (text.startsWith(":")) text = text.removePrefix(":").trim()
 
             val [beforeFragment, fragment] = splitFragment(text)
@@ -193,6 +194,10 @@ public sealed interface Title {
             }
         }
 
+        /**
+         * The local title [prefixes] resolved to, or why it is invalid. Only a default namespace can be one
+         * the wiki lacks: a prefix resolves to the wiki's own.
+         */
         private fun localTitle(
             raw: String,
             prefixes: Prefixes.Local,
@@ -204,7 +209,6 @@ public sealed interface Title {
                 return Invalid(raw, it)
             }
 
-            // Only a default namespace can be one the wiki lacks: a prefix resolves to the wiki's own.
             val namespace = namespaces[prefixes.namespace]
             if (namespace == null && prefixes.namespace != Namespace.MAIN) {
                 return Invalid(raw, Invalid.Reason.UNKNOWN_NAMESPACE)
@@ -239,6 +243,9 @@ public sealed interface Title {
          * On en.wiktionary `Wiktionary` is both the project namespace and an interwiki prefix, and MediaWiki
          * reads `Wiktionary:Todo` as the local project page. Once a namespace is found no further prefix is
          * interpreted, so `Wiktionary:w:Etsy` stays a local page whose name happens to contain a colon.
+         *
+         * A prefix naming this same wiki is stripped, and what follows is parsed as an ordinary local title,
+         * including its own namespace prefix.
          */
         private fun resolvePrefixes(
             text: String,
@@ -260,8 +267,6 @@ public sealed interface Title {
                     return namespaced(namespace, remainder, namespaces)
                 }
 
-                // A prefix naming this same wiki is stripped, and what follows is parsed as an
-                // ordinary local title — including its own namespace prefix.
                 if (!interwiki.isSelf(prefix)) {
                     return if (prefix in interwiki) {
                         Prefixes.OffWiki(prefix.replace('_', ' ').trim(), remainder)
@@ -275,14 +280,16 @@ public sealed interface Title {
             }
         }
 
+        /**
+         * What follows [namespace]'s prefix resolves to. `Category:` names a namespace and nothing in it,
+         * which MediaWiki rejects rather than reading as a page literally called `Category:`.
+         */
         private fun namespaced(
             namespace: NamespaceInfo,
             remainder: String,
             namespaces: NamespaceMap,
         ): Prefixes =
             when {
-                // "Category:" names a namespace and nothing in it, which MediaWiki rejects rather
-                // than reading as a page literally called "Category:".
                 remainder.isEmpty() -> Prefixes.Rejected(Invalid.Reason.EMPTY)
 
                 namespace.id == Namespace.TALK && startsWithNamespace(remainder, namespaces) ->

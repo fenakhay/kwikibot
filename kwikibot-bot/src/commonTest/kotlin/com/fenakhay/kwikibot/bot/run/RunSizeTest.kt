@@ -31,6 +31,7 @@ class RunSizeTest {
     private fun pages(count: Int) =
         FakePageService((1..count).associate { "page$it" to "the text of page $it, which is not short" })
 
+    /** Every one of them would have been edited, and none is retained. */
     @Test
     fun `a dry run over many pages keeps none of their text`() = runTest {
         val many = 5_000
@@ -43,10 +44,10 @@ class RunSizeTest {
 
         report.processed shouldBe many
         report.pending shouldBe many
-        // Every one of them would have been edited, and none is retained.
         report.problems.shouldHaveSize(0)
     }
 
+    /** Fifty times the work retains the same amount. */
     @Test
     fun `what a report holds does not grow with the length of the run`() = runTest {
         suspend fun runOver(count: Int): BotReport =
@@ -60,10 +61,14 @@ class RunSizeTest {
 
         small.pending shouldBe 100
         large.pending shouldBe 5_000
-        // Fifty times the work retains the same amount.
         large.problems.size shouldBe small.problems.size
     }
 
+    /**
+     * The transform fails with an Api error, which is recorded against the page while the run carries on. An
+     * Auth or ReadOnly one would stop it, and a plain exception is a bug in the transform and is left to
+     * propagate.
+     */
     @Test
     fun `the refusals it keeps are capped and it says when there were more`() = runTest {
         val many = BotReport.PROBLEM_LIMIT * 3
@@ -71,9 +76,6 @@ class RunSizeTest {
         val report =
             botRun(pages(many), StopPolicy.NONE, null) {
                 source((1..many).map { ref("page$it") }.asFlow())
-                // An Api error is recorded against the page and the run carries on; an Auth or
-                // ReadOnly one would stop it, and a plain exception is a bug in the transform and
-                // is left to propagate.
                 transform { throw WikiError.Api("badvalue", "this one went wrong", "edit") }
             }
 
@@ -83,6 +85,7 @@ class RunSizeTest {
         report.problemsTruncated shouldBe true
     }
 
+    /** The report counts them; the hook has them all. */
     @Test
     fun `every outcome still reaches a caller that asks for them`() = runTest {
         val many = 500
@@ -95,7 +98,6 @@ class RunSizeTest {
                 onOutcome = { seen += it }
             }
 
-        // The report counts them; the hook has them all.
         seen shouldHaveSize many
         report.processed shouldBe many
     }

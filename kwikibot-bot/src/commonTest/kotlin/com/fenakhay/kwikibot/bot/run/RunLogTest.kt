@@ -346,13 +346,13 @@ class ProgressTest {
         (line.length < 30) shouldBe true
     }
 
+    /** One column is left free, so the cursor does not wrap onto the next line. */
     @Test
     fun `a terminal too narrow even for the counts gets as much of them as fits`() {
         val out = Buffer()
 
         progress(total = 10, out, width = 12).record(PageOutcome.Unchanged(ref("a")))
 
-        // One column is left free, so the cursor does not wrap onto the next line.
         out.text().removePrefix("\r") shouldBe "1/10  unchanged 1".take(11)
     }
 

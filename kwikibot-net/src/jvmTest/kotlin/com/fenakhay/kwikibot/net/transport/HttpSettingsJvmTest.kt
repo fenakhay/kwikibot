@@ -16,6 +16,10 @@ import kotlinx.coroutines.runBlocking
 
 class HttpSettingsJvmTest {
 
+    /**
+     * The server holds each request until every one is in flight, which only happens if the client lets them
+     * all go.
+     */
     @Test
     fun `more requests than the HTTP library's default of five reach one host at once`() {
         val wanted = 8
@@ -28,7 +32,6 @@ class HttpSettingsJvmTest {
         server.createContext("/") { exchange ->
             most.accumulateAndGet(inFlight.incrementAndGet(), ::maxOf)
             arrived.countDown()
-            // Held until every request is in flight, which only happens if the client lets them all go.
             arrived.await(5, TimeUnit.SECONDS)
             inFlight.decrementAndGet()
             exchange.sendResponseHeaders(200, 2)

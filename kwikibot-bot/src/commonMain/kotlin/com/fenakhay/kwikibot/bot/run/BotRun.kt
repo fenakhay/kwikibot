@@ -547,6 +547,12 @@ private suspend fun run(
 public suspend fun botRun(pages: PageService, block: BotRunBuilder.() -> Unit): BotReport =
     run(pages, null, block)
 
+/**
+ * The run [block] describes, over [pages] of [wiki].
+ *
+ * A run that saves checks its stop policy before anything is read, failing closed, so a stopped bot does not
+ * even start.
+ */
 private suspend fun run(pages: PageService, wiki: WikiId?, block: BotRunBuilder.() -> Unit): BotReport {
     val config = BotRunBuilder().apply(block)
     val state = config.state
@@ -557,7 +563,6 @@ private suspend fun run(pages: PageService, wiki: WikiId?, block: BotRunBuilder.
     val transform = requireNotNull(config.transform) { "a run needs a transform" }
     state?.prepare(wiki, config.stateVersion)
 
-    // Fail-closed before anything is read, so a stopped bot does not even start.
     if (!config.dryRun) {
         if (!config.stopPolicyChosen) {
             log.warn {
@@ -681,6 +686,10 @@ private class Runner(
     private val stopped: Boolean
         get() = stopReason.load() != null || capReached.load()
 
+    /**
+     * Works through [source] and reports on it. A stopped run asks the source for no more pages, so it does
+     * not go on listing a category it will never edit.
+     */
     @OptIn(ExperimentalAtomicApi::class)
     suspend fun run(source: Flow<PageRef>): BotReport {
         val state = config.state
@@ -694,8 +703,6 @@ private class Runner(
 
         coroutineScope {
             limited
-                // A stopped run asks the source for no more pages, so it does not go on listing a
-                // category it will never edit.
                 .takeWhile { !stopped }
                 .chunked(config.readBatch)
                 .collect { batch ->
@@ -729,7 +736,7 @@ private class Runner(
      * One batch: read it, then work on its pages side by side, reporting each as it is done.
      *
      * A batch of one is read as a single page, so a run that has not asked for batching asks the wiki for one
-     * page at a time.
+     * page at a time. The batch is one request, so a failure to fetch is a failure for all of it.
      */
     private suspend fun work(batch: List<PageRef>, send: suspend (PageOutcome) -> Unit) {
         if (stopped) return batch.forEach { send(notAttempted(it)) }
@@ -740,7 +747,6 @@ private class Runner(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: WikiError) {
-                // The batch is one request, so a failure to fetch is a failure for all of it.
                 stopOn(e)
                 return batch.forEach { send(PageOutcome.Failed(it, e)) }
             }
@@ -797,6 +803,18 @@ private class Runner(
     /**
      * What to do with a page whose content has been read, with [retries] tries left after an edit conflict
      * and the edit already [claimed] from the cap by an earlier try.
+     *
+     * A resumed run leaves a page it already decided at this revision unchanged, since the transform would
+     * decide the same again.
+     *
+     * The exclusion policy and the transform run on [Dispatchers.Default]. Parsing a page and working out an
+     * edit is the one part of a run that is real work for the processor rather than waiting on a wiki, and
+     * `suspend fun main` gives a bot a single thread. Left where it lands, every page's parse would queue
+     * behind the last: the reads would overlap and the thinking would not. Dispatching is what makes
+     * readConcurrency mean pages in parallel rather than only requests in flight.
+     *
+     * The exclusion policy is checked before the transform runs, not before the save: computing an edit for
+     * an excluded page wastes the work and leaves a computed edit that could still be saved.
      */
     private suspend fun decide(
         ref: PageRef,
@@ -804,18 +822,10 @@ private class Runner(
         retries: Int = config.conflictRetries,
         claimed: Boolean = false,
     ): PageOutcome {
-        // Already decided at this revision, and the transform would decide the same again.
         if (config.resume && config.state?.pin(ref) == content.revisionId) return PageOutcome.Unchanged(ref)
 
-        // Parsing a page and working out an edit is the one part of a run that is real work for
-        // the processor rather than waiting on a wiki, and `suspend fun main` gives a bot a
-        // single thread. Left where it lands, every page's parse would queue behind the last -
-        // the reads would overlap and the thinking would not. Dispatchers.Default is what makes
-        // readConcurrency mean pages in parallel rather than only requests in flight.
         val edit =
             withContext(Dispatchers.Default) {
-                // Checked before the transform runs, not before the save: computing an edit for an
-                // excluded page wastes the work and leaves a computed edit that could still be saved.
                 val exclusion = config.exclusionPolicy?.check(content.text)
                 if (exclusion is EditPermission.Denied) {
                     return@withContext Refusal(exclusion.reason)
@@ -858,16 +868,18 @@ private class Runner(
         }
     }
 
-    /** Records that the run must stop, if [error] means it must. */
+    /**
+     * Records that the run must stop, if [error] means it must. A refusal from the server stops it, since
+     * every request after that one would be refused the same way. A transport hiccup or an error about one
+     * page is worth recording and moving on from.
+     */
     private fun stopOn(error: WikiError) {
         val reason =
             when (error) {
                 is WikiError.Auth -> StopReason.AUTH
                 is WikiError.ReadOnly -> StopReason.READ_ONLY
                 is WikiError.Configuration -> StopReason.CONFIGURATION
-                // Every request after this one would be refused the same way.
                 is WikiError.Transport.Refused -> StopReason.REFUSED
-                // A transport hiccup or an error about this page is worth recording and moving on from.
                 is WikiError.Transport,
                 is WikiError.Api,
                 is WikiError.Page -> null

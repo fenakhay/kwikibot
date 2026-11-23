@@ -34,12 +34,14 @@ import kotlinx.serialization.json.put
  * So these are recorded separately and used only by the benchmark. They are not round-tripped and not part of
  * the correctness contract: the pages the parser has to be *right* about are the ones a bot meets, and those
  * are in the other file.
+ *
+ * Both come from en.wikipedia: its main namespace has the long lists, discographies and filmographies, which
+ * are templates and table rows by the thousand, and its talk namespace has the archives, which are prose,
+ * signatures and deep indentation instead.
  */
 private val SOURCES =
     listOf(
-        // Long lists, discographies and filmographies: templates and table rows by the thousand.
         LargeSource("en.wikipedia.org", namespace = 0),
-        // Talk archives, which are prose, signatures and deep indentation instead.
         LargeSource("en.wikipedia.org", namespace = 1),
     )
 

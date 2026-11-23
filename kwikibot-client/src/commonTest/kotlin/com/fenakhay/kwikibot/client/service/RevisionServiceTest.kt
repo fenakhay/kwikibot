@@ -203,7 +203,10 @@ class RevisionServiceTest {
                 override suspend fun contentAt(revision: RevisionId): PageContent? =
                     texts[revision.value]?.let { PageContent(page, revision, it) }
 
-                // Delegation would hand this to the API service too; the interface's own is the one tested.
+                /**
+                 * The interface's own, which is the one tested: delegation would hand this to the API
+                 * service.
+                 */
                 override suspend fun contentsAt(revisions: Collection<RevisionId>) =
                     super<RevisionService>.contentsAt(revisions)
             }

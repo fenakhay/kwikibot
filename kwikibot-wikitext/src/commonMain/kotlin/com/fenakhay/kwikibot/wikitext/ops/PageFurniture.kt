@@ -17,7 +17,8 @@ import com.fenakhay.kwikibot.wikitext.node.WikiLink
  *
  * Placed at the end, after the existing categories, which is where every project puts them. A page whose
  * categories are somewhere else keeps them there: moving them would be a second change that was not
- * requested.
+ * requested. A page with no categories yet gains a blank line and then the category, which is the shape every
+ * project's footer has.
  *
  * @param name the category to add, with or without its prefix.
  * @param sortKey the key to file it under, or `null` to file it under the page name.
@@ -38,8 +39,6 @@ public fun Markup.addCategory(
 
     val last = nodes.indexOfLast { it is WikiLink && it.isCategory(prefix) }
     return if (last < 0) {
-        // No categories yet: the page gains a blank line and then the category, which is the
-        // shape every project's footer has.
         Markup(nodes + TextNode("\n") + link + TextNode("\n"))
     } else {
         Markup(nodes.take(last + 1) + TextNode("\n") + link + nodes.drop(last + 1))

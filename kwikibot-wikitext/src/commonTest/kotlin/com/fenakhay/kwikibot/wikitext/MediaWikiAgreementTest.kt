@@ -93,10 +93,10 @@ class MediaWikiAgreementTest {
         }
     }
 
+    /** MediaWiki reports a URL with a `|` in it percent-encoded, so the recording is decoded to compare. */
     @Test
     fun `the parser finds the external links MediaWiki found`() {
         check("externallinks") { case ->
-            // MediaWiki reports a URL with a `|` in it percent-encoded.
             val expected = case.recorded("externallinks").map { it.replace("%7C", "|") }.sorted()
             val actual =
                 visible<ExternalLink>(Wikitext.parse(case.input).nodes).map { it.url.text.trim() }.sorted()
@@ -136,8 +136,6 @@ class MediaWikiAgreementTest {
             "the table cases hold ${counts.sumOf { it.first }} tables in ${counts.size} cases"
         }
     }
-
-    // ------------------------------------------------------------------ checking
 
     private fun check(property: String, compare: (JsonObject) -> String?) {
         val pending = PENDING[property].orEmpty()
@@ -181,8 +179,6 @@ class MediaWikiAgreementTest {
 
     private fun JsonObject.recorded(property: String): List<String> =
         mediawiki[property]!!.jsonArray.map { it.jsonPrimitive.content }
-
-    // ------------------------------------------------------------------ the preprocessor's tree
 
     /**
      * MediaWiki's `parsetree` as a string that says only what the preprocessor decided.
@@ -285,10 +281,13 @@ class MediaWikiAgreementTest {
 
     private fun project(markup: Markup?): String = markup?.let { project(it.nodes) }.orEmpty()
 
-    @Suppress("CyclomaticComplexMethod") // One branch per node type.
+    /**
+     * Writes [node] to [out] as [project] writes the tree, with one branch per node type. A transclusion tag
+     * nothing paired is text here, and nothing to the preprocessor, so it is left out.
+     */
+    @Suppress("CyclomaticComplexMethod")
     private fun project(node: Node, out: StringBuilder) {
         when (node) {
-            // A transclusion tag nothing paired is text here, and nothing to the preprocessor.
             is TextNode -> out.append(node.text.replace(TRANSCLUSION_MARKER, "").withoutWhitespace())
             is Comment -> Unit
             is Template -> {
@@ -353,8 +352,6 @@ class MediaWikiAgreementTest {
         }
     }
 
-    // ------------------------------------------------------------------ what the page shows
-
     /**
      * The templates MediaWiki would transclude: the top-level ones, any a template's name is built from, and
      * those in a parser function's arguments. A function such as `#if` expands only the branch it takes, so
@@ -375,8 +372,11 @@ class MediaWikiAgreementTest {
     private inline fun <reified T : Node> visible(nodes: List<Node>): List<T> =
         visibleNodes(nodes).filterIsInstance<T>()
 
-    /** Every node outside a template's parameters, which MediaWiki only reaches by expanding the template. */
-    @Suppress("CyclomaticComplexMethod") // One branch per node type.
+    /**
+     * Every node outside a template's parameters, which MediaWiki only reaches by expanding the template,
+     * with one branch per node type.
+     */
+    @Suppress("CyclomaticComplexMethod")
     private fun visibleNodes(nodes: List<Node>): List<Node> = buildList {
         for (node in nodes) {
             add(node)
@@ -436,54 +436,37 @@ class MediaWikiAgreementTest {
          * Two come from the table view, and are the limit its documentation states: a `||` inside bold text,
          * and a `|` inside an external link's label, are inside one node of the parser's, where MediaWiki,
          * reading tables before bold or links, splits the cell. Split there, the external link is not one.
+         *
+         * The others, by case:
+         * - `tag/includeonly`: `<includeonly>` is read as the source of a template, where it wraps text to
+         *   keep; MediaWiki viewing the page hides what is inside it. This holds for the parse tree and for
+         *   the templates alike;
+         * - `tag/ext-nested` and `tag/ext-short`: en.wiktionary reports a `<ref>` it cannot place with a
+         *   template of its own;
+         * - `body/page-list`: DynamicPageList expands its category with a parser of its own, so the page
+         *   records no template there, though one is used;
+         * - `bracket/template-in-target`: the template inside the target expands to a red link, so the target
+         *   is no title;
+         * - `bracket/extlink-in-link-text`: MediaWiki leaves an external link in a link's text unlinked; the
+         *   parser reads it;
+         * - `pairing/bold-into-div` and `pairing/bold-out-of-div`: MediaWiki ends a `<b>` at its closer
+         *   across a `<div>`'s start or end, which a tree cannot show without overlapping the div, so the
+         *   `<b>` is left unpaired;
+         * - `pairing/self-closing-span`: `<span/>` opens a span MediaWiki closes at the next `</span>`; a
+         *   self-closing tag here has no body to pair;
+         * - `heading/empty`: tocdata leaves out a heading's text when it is empty, and the recording then
+         *   skips the heading.
          */
         val PENDING: Map<String, Set<String>> =
             mapOf(
-                "parsetree" to
-                    setOf(
-                        // `<includeonly>` is read as the source of a template, where it wraps text to keep;
-                        // MediaWiki viewing the page hides what is inside it.
-                        "tag/includeonly"
-                    ),
-                "templates" to
-                    setOf(
-                        // en.wiktionary reports a `<ref>` it cannot place with a template of its own.
-                        "tag/ext-nested",
-                        "tag/ext-short",
-                        // As for the parse tree.
-                        "tag/includeonly",
-                        // DynamicPageList expands its category with a parser of its own, so the page records
-                        // no template there, though one is used.
-                        "body/page-list",
-                    ),
-                "links" to
-                    setOf(
-                        // The template inside the target expands to a red link, so the target is no title.
-                        "bracket/template-in-target"
-                    ),
-                "externallinks" to
-                    setOf(
-                        // MediaWiki leaves an external link in a link's text unlinked; the parser reads it.
-                        "bracket/extlink-in-link-text",
-                        "table/pipe-in-extlink",
-                    ),
+                "parsetree" to setOf("tag/includeonly"),
+                "templates" to setOf("tag/ext-nested", "tag/ext-short", "tag/includeonly", "body/page-list"),
+                "links" to setOf("bracket/template-in-target"),
+                "externallinks" to setOf("bracket/extlink-in-link-text", "table/pipe-in-extlink"),
                 "pairing" to
-                    setOf(
-                        // MediaWiki ends a `<b>` at its closer across a `<div>`'s start or end, which a tree
-                        // cannot show without overlapping the div, so the `<b>` is left unpaired.
-                        "pairing/bold-into-div",
-                        "pairing/bold-out-of-div",
-                        // `<span/>` opens a span MediaWiki closes at the next `</span>`; a self-closing tag
-                        // here has no body to pair.
-                        "pairing/self-closing-span",
-                    ),
+                    setOf("pairing/bold-into-div", "pairing/bold-out-of-div", "pairing/self-closing-span"),
                 "tables" to setOf("table/bold-across-cells", "table/pipe-in-extlink"),
-                "sections" to
-                    setOf(
-                        // tocdata leaves out a heading's text when it is empty, and the recording then skips
-                        // the heading.
-                        "heading/empty"
-                    ),
+                "sections" to setOf("heading/empty"),
             )
     }
 }

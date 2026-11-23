@@ -90,7 +90,7 @@ internal class BlockLevels(
     private val term = table.id("dt")
     private val description = table.id("dd")
 
-    // The list prefix of the last line, with `;` read as `:`.
+    /** The list prefix of the last line, with `;` read as `:`. */
     private var lastPrefix = CharArray(INITIAL_PREFIX)
     private var lastPrefixLength = 0
     private var termOpen = false
@@ -100,6 +100,8 @@ internal class BlockLevels(
     private var inBlockquote = false
     private var lastParagraph = NONE
     private var pending = NONE
+
+    /** Whether the first line follows the list item MediaWiki opens for a reference, on the same line. */
     private var glueFirstLine = false
     private var blankIsText = false
     private var noIndentPre = false
@@ -121,7 +123,6 @@ internal class BlockLevels(
     /** Reads one line, before anything on it is opened or closed. */
     fun line(facts: LineFacts) {
         if (glueFirstLine) {
-            // The first line follows the list item MediaWiki opens for a reference, on the same line.
             glueFirstLine = false
             facts.prefixEnd = facts.prefixStart
             facts.openMatch = true
@@ -142,8 +143,6 @@ internal class BlockLevels(
         }
         closeParagraph()
     }
-
-    // ------------------------------------------------------------------ lists
 
     private fun lists(start: Int, length: Int) {
         if (length == 0 && lastPrefixLength == 0) return
@@ -229,8 +228,6 @@ internal class BlockLevels(
         elements.closeSynthetic(entry)
         elements.closeSynthetic(list)
     }
-
-    // ------------------------------------------------------------------ paragraphs
 
     private fun paragraph(facts: LineFacts) {
         when {

@@ -101,8 +101,6 @@ private constructor(
             if (mine != theirs) return mine.compareTo(theirs)
         }
 
-        // A release candidate or a wmf build is older than the release it leads to, so having a
-        // suffix loses to having none.
         return when {
             suffix == other.suffix -> 0
             suffix.isEmpty() -> 1

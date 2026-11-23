@@ -84,6 +84,9 @@ public object PageSourceSpec {
      * How each kind builds its source from the argument, in the order [kinds] lists them.
      *
      * One map holds both, so every listed kind has a builder.
+     *
+     * A `file` is a file of titles, one per line, which is how a bot run is resumed or a list from somewhere
+     * else is fed in. Blank lines and `#` comments are ignored.
      */
     private val SOURCES: Map<String, (String) -> PageSource> =
         linkedMapOf(
@@ -132,8 +135,6 @@ public object PageSourceSpec {
                         }
                     }
                 },
-            // A file of titles, one per line, which is how a bot run is resumed or a list from
-            // somewhere else is fed in. Blank lines and "#" comments are ignored.
             "file" to
                 { argument ->
                     PageSource { wiki ->
@@ -153,8 +154,10 @@ public object PageSourceSpec {
 
     private val ARGUMENTLESS = setOf("allpages", "recentchanges")
 
-    // "cat:Foo" and "cat:Category:Foo" name the same category; resolving against the category
-    // namespace by default means a bot author does not have to remember which one to write.
+    /**
+     * The category [name] names. `cat:Foo` and `cat:Category:Foo` name the same category; resolving against
+     * the category namespace by default means a bot author does not have to remember which one to write.
+     */
     private fun Wiki.category(name: String): PageRef = ref(name, Namespace.CATEGORY)
 
     private const val DEFAULT_RECENT = 100

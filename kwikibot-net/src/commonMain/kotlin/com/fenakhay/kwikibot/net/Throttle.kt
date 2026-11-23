@@ -49,28 +49,33 @@ public class Throttle(
     /** What every time below is measured from, since marks from an arbitrary clock cannot be compared. */
     private val origin: TimeMark = timeSource.markNow()
 
-    // The earliest moment the next request of each kind may start, and the end of any penalty.
+    /** The earliest moment the next read may start. */
     private var nextRead = Duration.ZERO
+
+    /** The earliest moment the next write may start. */
     private var nextWrite = Duration.ZERO
+
+    /** The end of any penalty. */
     private var penaltyUntil = Duration.ZERO
 
-    // The start of each pending or recent write: no read may start within [read] after one.
-    // Writes are few, so this stays short.
+    /**
+     * The start of each pending or recent write: no read may start within [read] after one. Writes are few,
+     * so this stays short.
+     */
     private val writes = ArrayDeque<Duration>()
 
     /**
      * Suspends until the next request of this [kind] may go out, and records it as sent.
      *
      * The slot is taken under the lock and waited for outside it, so callers of the other kind are not held
-     * up behind this wait. Cancellable: a caller cancelled while it waits gives its slot back, unless a later
-     * caller already holds the next one.
+     * up behind this wait. A penalty asked for while this caller slept still applies to it. Cancellable: a
+     * caller cancelled while it waits gives its slot back, unless a later caller already holds the next one.
      */
     public suspend fun acquire(kind: RequestKind) {
         val slot = mutex.withLock { reserve(kind) }
 
         try {
             if (slot.wait > Duration.ZERO) delay(slot.wait)
-            // A penalty asked for while this caller slept still applies to it.
             val penalty = penaltyRemaining()
             if (penalty > Duration.ZERO) delay(penalty)
         } catch (e: CancellationException) {
@@ -79,7 +84,12 @@ public class Throttle(
         }
     }
 
-    /** Takes the next slot of [kind] and says how long until it. */
+    /**
+     * Takes the next slot of [kind] and says how long until it.
+     *
+     * A write is also traffic, so a read should not follow it instantly. Only a read that would land just
+     * after a write is moved; a read due before a pending write still goes first.
+     */
     private fun reserve(kind: RequestKind): Slot {
         val now = origin.elapsedNow()
         val next =
@@ -89,8 +99,6 @@ public class Throttle(
             }
         var at = maxOf(now, next, penaltyUntil)
 
-        // A write is also traffic, so a read should not follow it instantly. Only a read that would land
-        // just after a write is moved; a read due before a pending write still goes first.
         while (writes.isNotEmpty() && writes.first() + read <= now) writes.removeFirst()
         if (kind == RequestKind.READ) {
             for (start in writes) if (at >= start && at < start + read) at = start + read

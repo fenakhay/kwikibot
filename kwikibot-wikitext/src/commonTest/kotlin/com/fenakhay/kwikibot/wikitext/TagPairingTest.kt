@@ -28,8 +28,6 @@ class TagPairingTest {
     private fun closerIsText(text: String, name: String = "span"): Boolean =
         parse(text).allNodes().any { it is TextNode && "</$name>" in it.text }
 
-    // ------------------------------------------------------------------ headings
-
     @Test
     fun `a div stays open around a heading and the heading is still a section`() {
         val code = parse("<div>a\n== h ==\nb</div>")
@@ -62,8 +60,6 @@ class TagPairingTest {
     fun `a span inside a div holds a heading since no paragraph is open there`() {
         paired("<div><span>a\n== h ==\nb</span>c</div>") shouldBe true
     }
-
-    // ------------------------------------------------------------------ paragraphs and blocks
 
     @Test
     fun `a span ends at a paragraph break a div and bold do not`() {
@@ -112,8 +108,6 @@ class TagPairingTest {
         paired("<span>a [[X|thumb]] b</span>") shouldBe true
     }
 
-    // ------------------------------------------------------------------ closers MediaWiki ignores
-
     @Test
     fun `a span's closer inside a div or a paragraph is ignored as MediaWiki ignores it`() {
         paired("<span>a<div>b</span>c</div>") shouldBe false
@@ -133,8 +127,6 @@ class TagPairingTest {
         paired("<b>a\n\n<div>b</b>c</div>", "b") shouldBe false
         paired("<div><b>a</div>b</b>", "b") shouldBe false
     }
-
-    // ------------------------------------------------------------------ lists and tables
 
     @Test
     fun `a list item ends the span before it and bold runs on through a list`() {
@@ -166,8 +158,6 @@ class TagPairingTest {
         paired("<dl><dt>a<dd>b</dl>", "dl") shouldBe true
         paired("<dl><dt><span>a<dd>b</span></dl>") shouldBe false
     }
-
-    // ------------------------------------------------------------------ bodies and parameters
 
     @Test
     fun `a reference a poem and a wikitext pre keep a span across a blank line`() {
@@ -202,8 +192,6 @@ class TagPairingTest {
         } shouldBe true
         parse("x<ref>a\n* b</ref>").allNodes().any { it is Tag && it.wikiMarkup == "*" } shouldBe true
     }
-
-    // ------------------------------------------------------------------ odd tags
 
     @Test
     fun `a self-closing span opens nothing that pairs and the closer after it is text`() {

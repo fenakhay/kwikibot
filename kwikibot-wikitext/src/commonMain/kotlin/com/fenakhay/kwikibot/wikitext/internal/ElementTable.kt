@@ -71,11 +71,19 @@ internal class ElementTable(htmlTags: Set<String>) {
         /** A special element that a new `li` does not look past for an open one. */
         const val STOPS_ITEM = 4096
 
-        // What a tag means to the paragraph pass, by `BlockLevelPass`'s two lists: its line holds a block
-        // (an open match) or ends one (a close match).
+        /**
+         * A tag whose start makes its line hold a block for the paragraph pass: an open match, by
+         * `BlockLevelPass`'s lists.
+         */
         const val OPENS_ON_START = 1
+
+        /** A tag whose end makes its line hold a block for the paragraph pass: an open match. */
         const val OPENS_ON_END = 2
+
+        /** A tag whose start makes its line end a block for the paragraph pass: a close match. */
         const val CLOSES_ON_START = 4
+
+        /** A tag whose end makes its line end a block for the paragraph pass: a close match. */
         const val CLOSES_ON_END = 8
 
         private val OPEN_MATCH_START =
@@ -103,10 +111,13 @@ internal class ElementTable(htmlTags: Set<String>) {
         private val BLOCK_NAMES = setOf("div", "center", "blockquote", "ol", "ul", "dl", "pre")
         private val VOID_NAMES = setOf("br", "wbr", "hr", "meta", "link")
 
+        /**
+         * The kind of [name], with [STOPS_ITEM] for every special element but `div` and `p`: a new item looks
+         * past an open `div` or `p` for the item it closes, and stops at any other special element, an item
+         * of another kind included.
+         */
         private fun flagsOf(name: String): Int {
             val flags = kindOf(name)
-            // A new item looks past an open `div` or `p` for the item it closes, and stops at any other
-            // special element, an item of another kind included.
             val stops = flags and SPECIAL != 0 && name != "div" && name != "p"
             return if (stops) flags or STOPS_ITEM else flags
         }

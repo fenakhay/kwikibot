@@ -152,6 +152,9 @@ public class SparqlClient(
      * POSTed rather than sent as a query string: a real query is longer than many proxies allow in a URL, and
      * truncating one produces a query that is still valid and answers something else.
      *
+     * The service answers a bad query with an HTML error page, so a body that is not JSON is the query being
+     * wrong rather than the library being wrong.
+     *
      * @throws WikiError.Api if the service rejects the query, with what it said.
      */
     public suspend fun select(query: String): List<SparqlRow> {
@@ -161,8 +164,6 @@ public class SparqlClient(
             json.parseToJsonElement(body).jsonObject
         }
             .getOrElse {
-                // The service answers a bad query with an HTML error page, so a parse failure here
-                // is the query being wrong rather than the library being wrong.
                 throw WikiError.Api(
                     "sparqlfailed",
                     "the query service did not return results: ${body.take(ERROR_EXCERPT)}",
@@ -218,13 +219,17 @@ public class SparqlClient(
             val lines = spooled.lines().iterator()
             if (!lines.hasNext()) return@use use(emptySequence())
 
-            // The header names the variables, each written as it was in the query: `?item`.
             val names = lines.next().split(TAB).map { it.trim().removePrefix("?") }
 
             use(lines.asSequence().map { line -> rowOf(names, line) })
         }
 
-    /** One TSV line as a row, matched up with the variables the header named. */
+    /**
+     * One TSV line as a row, matched up with the variables the header named, each written there as it was in
+     * the query: `?item`.
+     *
+     * An unbound variable is an empty cell, and reads back as absent rather than as an empty value.
+     */
     private fun rowOf(names: List<String>, line: String): SparqlRow {
         val cells = line.split(TAB)
 
@@ -232,8 +237,6 @@ public class SparqlClient(
             .withIndex()
             .mapNotNull { [index, name] ->
                 val cell = cells.getOrNull(index)?.trim().orEmpty()
-                // An unbound variable is an empty cell, and reads back as absent rather than as an
-                // empty value.
                 if (cell.isEmpty()) null else name to termOf(cell)
             }
             .toMap()
@@ -285,6 +288,11 @@ public class SparqlClient(
      * Writes the answer to [target], retrying while the service says it is busy.
      *
      * The body goes from the socket to the file in chunks and is never held as a string.
+     *
+     * TSV is asked for by header and by header only. A `format` parameter the service does not recognise is
+     * not an error there: it stops honouring the header and answers in its own default, which is XML, and a
+     * line-oriented reader takes that for rows. The service escapes tabs and newlines inside a literal, so a
+     * line is one row.
      */
     private suspend fun fetchInto(target: Spool, query: String) {
         var attempt = 0
@@ -294,11 +302,6 @@ public class SparqlClient(
                 http
                     .preparePost(endpoint) {
                         identifyAs(userAgent)
-                        // The service escapes tabs and newlines inside a literal, so a line is one row.
-                        //
-                        // Asked for by header and by header only. A `format` parameter the service does not
-                        // recognise is not an error there: it stops honouring the header and answers in its
-                        // own default, which is XML, and a line-oriented reader takes that for rows.
                         header(HttpHeaders.Accept, "text/tab-separated-values")
                         setBody(FormDataContent(Parameters.build { append("query", query) }))
                     }

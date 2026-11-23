@@ -122,7 +122,6 @@ public fun Markup.outline(): Section {
             continue
         }
 
-        // Close every section this heading is not nested inside.
         while (stack.size > 1 && stack.last().level >= node.level) {
             val finished = stack.last()
             stack = stack.dropLast(1)

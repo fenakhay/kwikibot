@@ -34,6 +34,7 @@ class ExternalSourcesTest {
         ExternalSources.titlesFromPagePile("""{"status":"OK"}""") shouldBe emptyList()
     }
 
+    /** The titles are counted rather than collected, so the test never holds them all. */
     @Test
     fun `a petscan answer is read a line at a time whatever its size`() = runTest {
         val many = 50_000
@@ -50,7 +51,6 @@ class ExternalSourcesTest {
                 }
             )
 
-        // Counted rather than collected, so the test never holds them all.
         ExternalSources.withPetScanTitles(mapOf("psid" to "7"), client, userAgent) { titles ->
             titles.forEach { peak++ }
         }

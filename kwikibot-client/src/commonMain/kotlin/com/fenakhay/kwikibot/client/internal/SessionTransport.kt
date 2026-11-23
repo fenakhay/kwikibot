@@ -64,8 +64,10 @@ internal class SessionTransport(
 
     private val anonymous = identity.isAnonymous
 
-    // assert=bot checks the `bot` right, not the group: a bot password without the high-volume grant logs
-    // a bot-group account in without it. So the right decides, as read at login.
+    /**
+     * What every request asserts. `assert=bot` checks the `bot` right, not the group: a bot password without
+     * the high-volume grant logs a bot-group account in without it. So the right decides, as read at login.
+     */
     private val assertion = if (BOT_RIGHT in identity.rights) "bot" else "user"
 
     private val mutex = Mutex()

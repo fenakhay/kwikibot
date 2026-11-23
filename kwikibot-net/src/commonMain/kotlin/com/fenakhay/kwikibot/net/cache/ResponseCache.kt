@@ -155,6 +155,11 @@ public class DiskCache(
 
     @OptIn(ExperimentalAtomicApi::class) private val nextShard = AtomicInt(Random.nextInt(SHARDS))
 
+    /**
+     * The stored answer to [request], if there is a fresh one. A file that cannot be read, does not say when
+     * it was written or what was answered, or is older than the time to live, is a miss. It is deleted so the
+     * next run does not read it again.
+     */
     override suspend fun get(request: ApiRequest): JsonObject? {
         if (!ResponseCache.isCacheable(request)) return null
 
@@ -165,8 +170,6 @@ public class DiskCache(
         val storedAt = entry?.long("storedAt")
         val response = entry?.obj("response")
 
-        // A file that cannot be read, does not say when it was written or what was answered, or is older
-        // than the time to live, is a miss. It is deleted so the next run does not read it again.
         if (storedAt == null || response == null || !isFresh(storedAt)) {
             file.deleteQuietly()
             return null
@@ -186,9 +189,12 @@ public class DiskCache(
         return age >= Duration.ZERO && age <= ttl
     }
 
+    /**
+     * Stores [response] as the answer to [request], unless it is an error: storing one would serve the same
+     * failure for hours.
+     */
     override suspend fun put(request: ApiRequest, response: JsonObject) {
         if (!ResponseCache.isCacheable(request)) return
-        // An error is not an answer: storing one would serve the same failure for hours.
         if (response.containsKey("errors") || response.containsKey("error")) return
 
         val entry = buildJsonObject {
@@ -281,9 +287,11 @@ public class DiskCache(
         return Path(root, key.take(2), "$key.json")
     }
 
+    /**
+     * The hash [request] is stored under. Its parameters are sorted first, so two requests differing only in
+     * the order their parameters were built in share one entry.
+     */
     private fun keyOf(request: ApiRequest): String {
-        // Sorted, so two requests differing only in the order their parameters were built in
-        // share one entry.
         val canonical =
             request.params.entries.sortedBy { it.key }.joinToString("&") { "${it.key}=${it.value}" }
 

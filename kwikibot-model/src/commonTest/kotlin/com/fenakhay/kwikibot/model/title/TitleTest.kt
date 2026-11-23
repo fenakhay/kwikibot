@@ -74,10 +74,12 @@ class TitleTest {
         Title.parse("AT&AMP;T").shouldBeInstanceOf<Title.Local>().text shouldBe "AT&T"
     }
 
+    /**
+     * The references point past U+10FFFF, or are too large to read at all. MediaWiki decodes these to U+FFFD
+     * and then refuses the title.
+     */
     @Test
     fun `a character reference to no character is an illegal character not a crash`() {
-        // Past U+10FFFF, or too large to read at all. MediaWiki decodes these to U+FFFD and then
-        // refuses the title.
         for (raw in listOf("&#x110000;", "&#1114112;", "&#99999999999;", "Foo�")) {
             Title.parse(raw).shouldBeInstanceOf<Title.Invalid>().reason shouldBe
                 Title.Invalid.Reason.ILLEGAL_CHARACTER

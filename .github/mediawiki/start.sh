@@ -1,14 +1,4 @@
 #!/usr/bin/env bash
-#
-# Starts a throwaway MediaWiki in Docker, for LocalWikiTest to run against.
-#
-#   .github/mediawiki/start.sh [image tag] [port]
-#   KWIKI_MEDIAWIKI=http://localhost:8080 ./gradlew :kwikibot-client:liveTest --tests '*LocalWikiTest'
-#   docker rm -f kwikibot-mediawiki
-#
-# The tag is one of the official image's: 1.39, lts, latest. The wiki is installed on SQLite with an
-# account, Admin, that the tests log in to through a bot password, and with AbuseFilter enabled where the
-# release bundles it. Everything here is test data for a container that is thrown away.
 
 set -euo pipefail
 
@@ -19,8 +9,6 @@ server="http://localhost:$port"
 
 admin="Admin"
 admin_password="kwikibot-admin-password"
-# createBotPassword.php refuses a bot password shorter than 32 characters. LocalWikiTest defaults to the
-# same one.
 bot_name="kwikibot"
 bot_password="${KWIKI_MEDIAWIKI_BOT_PASSWORD:-kwikibotkwikibotkwikibotkwikibot}"
 no_mail_bot="nomail"
@@ -71,8 +59,6 @@ for _ in $(seq 60); do
     sleep 1
 done
 
-# Inside the container: install, then give the web server the database the installer created as root.
-# maintenance/run.php arrived in 1.40; older releases run each script directly.
 docker exec --interactive "$name" bash -s -- "$server" "$admin" "$admin_password" "$bot_name" "$bot_password" \
     "$mailbox" "$mailbox_password" "$no_mail_bot" "$no_mail_password" <<'INSIDE'
 set -euo pipefail

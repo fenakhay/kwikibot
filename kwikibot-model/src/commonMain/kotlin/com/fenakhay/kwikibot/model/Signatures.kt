@@ -68,8 +68,6 @@ public class Signatures(
         public val ENGLISH: Signatures =
             Signatures(
                 listOf(
-                    // Named groups rather than positions: the field order differs between wikis, and
-                    // a pattern that says which group is the month cannot be mismatched to it.
                     SignatureFormat(
                         "en",
                         Regex(
@@ -214,6 +212,10 @@ private constructor(
     public fun findAll(wikitext: String): List<SignatureTime> =
         pattern.findAll(withoutComments(wikitext)).mapNotNull { toTime(it, wikitext) }.toList()
 
+    /**
+     * The time [match] names, or `null` if it names none. Its text is read back from [original], since
+     * masking the comments preserves offsets but not characters.
+     */
     private fun toTime(match: MatchResult, original: String): SignatureTime? {
         val name = match.text("month")?.lowercase()?.trimEnd('.')
         val month = months[name] ?: return null
@@ -221,7 +223,6 @@ private constructor(
 
         return SignatureTime(
             instant = instantOf(moment),
-            // Read back from the original text: masking preserves offsets but not characters.
             text = original.substring(match.range),
             range = match.range,
             language = language,

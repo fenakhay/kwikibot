@@ -34,6 +34,10 @@ internal class ApiWiki(
     override val identity: Identity,
     override val transport: MediaWikiTransport,
     override val tokens: TokenStore,
+    /**
+     * The HTTP client, handed through for uploads alone: they need a multipart body carrying bytes, which the
+     * transport deliberately cannot express.
+     */
     private val http: HttpClient,
     private val endpoint: ApiEndpoint,
     private val userAgent: UserAgent,

@@ -139,7 +139,7 @@ public sealed interface Entity {
         override val statements: Map<EntityId, List<Statement>> = emptyMap(),
         override val lastRevisionId: Long? = null,
     ) : Entity {
-        // A lexeme has lemmas rather than labels; these keep the interface honest.
+        /** The lemmas, since a lexeme has lemmas rather than labels. */
         override val labels: Map<String, LanguageValue>
             get() = lemmas
 
@@ -157,7 +157,8 @@ public sealed interface Entity {
      * The structured data of a file: `M12345`, on Commons.
      *
      * The id is the page id of the file description page, not an id of its own, which is why a MediaInfo
-     * entity cannot exist without the file it describes.
+     * entity cannot exist without the file it describes. It has captions, which are its labels, and no
+     * descriptions or aliases.
      */
     public data class MediaInfo(
         override val id: EntityId,
@@ -165,7 +166,6 @@ public sealed interface Entity {
         override val statements: Map<EntityId, List<Statement>> = emptyMap(),
         override val lastRevisionId: Long? = null,
     ) : Entity {
-        // MediaInfo has captions, which are labels, and nothing else of the kind.
         override val descriptions: Map<String, LanguageValue>
             get() = emptyMap()
 

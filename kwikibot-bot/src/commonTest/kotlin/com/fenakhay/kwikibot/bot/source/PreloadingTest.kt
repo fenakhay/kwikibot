@@ -71,11 +71,11 @@ class PreloadingTest {
         error.isFailure shouldBe true
     }
 
+    /** The first batch is the slowest, so anything that emitted in completion order would show it. */
     @Test
     fun `batches are fetched side by side and still come out in the order they went in`() = runTest {
         val letters = listOf("a", "b", "c", "d", "e", "f")
         val seeded = FakePageService(letters.associateWith { "text" })
-        // The first batch is the slowest, so anything that emitted in completion order would show it.
         val recording =
             Recording(seeded) { refs ->
                 if (refs.first().title.text == "a") 300.milliseconds else 100.milliseconds
@@ -93,6 +93,7 @@ class PreloadingTest {
         (currentTime < 600) shouldBe true
     }
 
+    /** Two batches cover the three pages taken, and no more than two may be held at once. */
     @Test
     fun `a collector that stops early stops the fetching too`() = runTest {
         val letters = List(20) { "p$it" }
@@ -106,7 +107,6 @@ class PreloadingTest {
             .take(3)
             .toList()
 
-        // Two batches cover the three pages taken, and no more than two may be held at once.
         (recording.batches.size <= 4) shouldBe true
     }
 

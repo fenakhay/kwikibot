@@ -117,9 +117,11 @@ internal abstract class WikiCommand(name: String, private val environment: CliEn
     /** Does the work, with the wiki already open. */
     protected abstract suspend fun run(wiki: Wiki)
 
+    /**
+     * Opens the wiki and runs the command on it. The configuration file supplies what the flags do not, so a
+     * configured checkout needs no flags and a one-off invocation needs no file.
+     */
     final override suspend fun run() {
-        // The file supplies what the flags do not, so a configured checkout needs no flags and
-        // a one-off invocation needs no file.
         val file = (configPath ?: environment.configFile())?.let(::readConfiguration)
         val config = reportingMisconfiguration { wikiConfig(file) }
         val credentials = reportingMisconfiguration { credentials(file) }

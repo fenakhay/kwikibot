@@ -198,7 +198,7 @@ class FileServiceTest {
         outcome.shouldBeInstanceOf<UploadOutcome.Uploaded>()
     }
 
-    /** Each chunk carries its own part of the file, in order. */
+    /** Each chunk carries its own part of the file, in order, and nothing from any other chunk. */
     @Test
     fun `each chunk carries its own bytes in order`() = runTest {
         val requests = mutableListOf<String>()
@@ -222,7 +222,6 @@ class FileServiceTest {
 
         letters.forEachIndexed { index, letter ->
             requests[index].contains(letter.repeat(CHUNK_SIZE)) shouldBe true
-            // And nothing from any other chunk.
             letters
                 .filterNot { it == letter }
                 .forEach { other ->
@@ -231,7 +230,12 @@ class FileServiceTest {
         }
     }
 
-    /** A file that is not a whole number of chunks still sends all of it, with a short last chunk. */
+    /**
+     * A file that is not a whole number of chunks still sends all of it, with a short last chunk.
+     *
+     * Eleven bytes in eight-byte chunks is two chunks, then the publish; both chunks are stashed and so both
+     * answer with a key. The short chunk is three bytes, not a chunk-sized buffer with padding on the end.
+     */
     @Test
     fun `a final short chunk is sent whole rather than padded`() = runTest {
         val requests = mutableListOf<String>()
@@ -240,8 +244,6 @@ class FileServiceTest {
                 respondJson("""{"query":{"tokens":{"csrftoken":"T"}}}""")
             } else {
                 requests += request.body.toByteArray().decodeToString()
-                // Eleven bytes in eight-byte chunks is two chunks, then the publish; both chunks are
-                // stashed and so both answer with a key.
                 if (requests.size <= 2) {
                     respondJson("""{"upload":{"result":"Continue","filekey":"KEY${requests.size}"}}""")
                 } else {
@@ -259,7 +261,6 @@ class FileServiceTest {
 
         requests[0].contains("A".repeat(CHUNK_SIZE)) shouldBe true
         requests[1].contains(tail) shouldBe true
-        // The short chunk is three bytes, not a chunk-sized buffer with padding on the end.
         requests[1].contains("$tail ") shouldBe false
     }
 
