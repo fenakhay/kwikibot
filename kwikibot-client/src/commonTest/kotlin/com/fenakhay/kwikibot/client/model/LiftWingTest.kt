@@ -384,9 +384,9 @@ class LiftWingTest : LiftWingFixtures() {
 
     @Test
     fun `a failure that says nothing about the connection is passed on as it is`() = runTest {
-        val service = client(RetryPolicy(maxRetries = 3)) { throw IllegalStateException("a bug") }
+        val service = client(RetryPolicy(maxRetries = 3)) { throw IllegalArgumentException("a bug") }
 
-        shouldThrow<IllegalStateException> { service.damaging("enwiki", einstein) }
+        shouldThrow<IllegalArgumentException> { service.damaging("enwiki", einstein) }
         asked.size shouldBe 1
     }
 
