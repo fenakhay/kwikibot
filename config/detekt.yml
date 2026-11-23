@@ -6,7 +6,7 @@ complexity:
     allowedFunctionsPerInterface: 29
     allowedFunctionsPerClass: 59
     allowedFunctionsPerObject: 29
-    excludes: &tests ['**/test/**', '**/androidTest/**', '**/commonTest/**', '**/jvmTest/**', '**/androidUnitTest/**', '**/androidInstrumentedTest/**', '**/jsTest/**', '**/iosTest/**', '**/nativeTest/**']
+    excludes: &tests ['**/test/**', '**/androidTest/**', '**/commonTest/**', '**/jvmTest/**', '**/androidUnitTest/**', '**/androidInstrumentedTest/**', '**/jsTest/**', '**/iosTest/**', '**/nativeTest/**', '**/linuxTest/**']
 
 style:
   MaxLineLength:
