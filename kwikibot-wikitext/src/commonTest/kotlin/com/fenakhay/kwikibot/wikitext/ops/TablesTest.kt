@@ -390,6 +390,18 @@ class TablesTest {
     }
 
     @Test
+    fun `a cell refuses content that opens a comment it does not close`() {
+        val cell = Wikitext.parse(sample).tables().single().rows[1].cells[0]
+
+        listOf("<!--", "x <!-- y").forEach { content ->
+            assertFailsWith<IllegalArgumentException> { cell.withContent(content) }
+            assertFailsWith<IllegalArgumentException> { cell.withContent(Wikitext.parse(content)) }
+        }
+        cell.withContent("x <!-- y -->").tables().single().rows.size shouldBe
+            Wikitext.parse(sample).tables().single().rows.size
+    }
+
+    @Test
     fun `an edit leaves every node outside the table the instance it was`() {
         val page = Wikitext.parse(sample)
         val edited = page.tables().single().rows[1].cells[1].withContent("3,403 m")

@@ -14,6 +14,7 @@ import com.fenakhay.kwikibot.wikitext.internal.TableSource
 import com.fenakhay.kwikibot.wikitext.internal.TableWriter
 import com.fenakhay.kwikibot.wikitext.internal.TagAttributes
 import com.fenakhay.kwikibot.wikitext.internal.TagNames
+import com.fenakhay.kwikibot.wikitext.node.Comment
 import com.fenakhay.kwikibot.wikitext.node.Node
 import com.fenakhay.kwikibot.wikitext.node.Tag
 import com.fenakhay.kwikibot.wikitext.node.TextNode
@@ -450,8 +451,9 @@ public class Table internal constructor(private val context: TableContext, priva
          *
          * Text that MediaWiki would read as table markup is escaped, as [TableBuilder.Cell] describes.
          *
-         * @throws IllegalArgumentException if [content] holds what escaping cannot make safe, a `{{!}}` or a
-         *   table it does not close, or runs over several lines in a cell another one follows on its line.
+         * @throws IllegalArgumentException if [content] holds what escaping cannot make safe, a `{{!}}`, a
+         *   table or a comment it does not close, or runs over several lines in a cell another one follows on
+         *   its line.
          */
         public fun withContent(content: String): Markup =
             replaceContent(CellText.escape(Wikitext.parse(content).nodes, data.header))
@@ -462,8 +464,8 @@ public class Table internal constructor(private val context: TableContext, priva
          * changes nothing.
          *
          * @throws IllegalArgumentException if [content] would be read as more than this cell: a `|` on its
-         *   first line, or `!!` in a header cell, a line starting with `|` or `!`, or a table it does not
-         *   close; or if it runs over several lines in a cell another one follows on its line.
+         *   first line, or `!!` in a header cell, a line starting with `|` or `!`, or a table or comment it
+         *   does not close; or if it runs over several lines in a cell another one follows on its line.
          */
         public fun withContent(content: Markup): Markup = replaceContent(content.nodes)
 
@@ -515,8 +517,11 @@ public class Table internal constructor(private val context: TableContext, priva
             require(!data.followed || !CellText.multiline(nodes)) {
                 "the content runs over several lines, and another cell follows this one on its line"
             }
-            val old = table.context.text(data.contentStart, data.contentEnd)
             val written = nodes.joinToString("") { it.serialize() }
+            require(Wikitext.parse(written).nodes.none { it is Comment && !it.closed }) {
+                "the content cannot go in this cell: it opens a comment it does not close"
+            }
+            val old = table.context.text(data.contentStart, data.contentEnd)
             val [lead, trail] = padding(old, written)
             val replacement = listOf(TextNode(lead)) + nodes + TextNode(trail)
             val expected = lead + written + trail
