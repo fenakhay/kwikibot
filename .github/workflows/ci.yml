@@ -79,6 +79,7 @@ jobs:
           node build/typed/all.js
           cd "$GITHUB_WORKSPACE"
           python3 .github/scripts/test_release_updates.py
+          python3 .github/scripts/test_man_commands.py
           python3 .github/scripts/test_check_ts_coverage.py
           python3 .github/scripts/check_ts_coverage.py
           python3 .github/scripts/test_check_ts_unions.py

@@ -142,6 +142,23 @@ jobs:
       - name: Build the native binary
         run: ./gradlew :kwikibot-cli:${{ matrix.target }}AppArchive -PreleaseVersion=${{ needs.version.outputs.version }} --stacktrace
 
+      - name: Write the completion scripts and the manual page the Linux packages install
+        if: matrix.os == 'ubuntu-latest'
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+          binary: ${{ matrix.binary }}
+        run: |
+          share=kwikibot-cli/build/share
+          tool="$RUNNER_TEMP/tool/kwikibot"
+          mkdir -p "$share"
+          install -D "$binary" "$tool"
+          "$tool" completion bash > "$share/kwikibot.bash"
+          "$tool" completion fish > "$share/kwikibot.fish"
+          sudo apt-get install -y -qq help2man > /dev/null
+          python3 .github/scripts/man_commands.py "$tool" "$RUNNER_TEMP/commands.h2m"
+          help2man --no-info --version-string="$VERSION" --name="talk to a MediaWiki wiki" \
+            --include="$RUNNER_TEMP/commands.h2m" "$tool" | gzip -9n > "$share/kwikibot.1.gz"
+
       - name: Build the Linux packages
         if: matrix.os == 'ubuntu-latest'
         env:

@@ -1270,6 +1270,7 @@ Commands:
   detect       Find the api.php of the wiki at a URL.
   version      Show the library and runtime versions.
   toolforge    Run a bot on Wikimedia Toolforge.
+  completion   Print the tab-completion script for bash, zsh or fish.
 
 $ kwikibot detect https://en.wiktionary.org
 api:        https://en.wiktionary.org/w/api.php
@@ -1284,6 +1285,11 @@ With the last two the password is read from `KWIKIBOT_PASSWORD`, and without the
 from `kwikibot.toml`. Without a `kwikibot.toml`, `--contact` is required. It logs to standard
 error. `toolforge init` writes the job that runs a bot on Toolforge, as
 [Deploying to Toolforge](#deploying-to-toolforge) shows.
+
+The Linux packages install the bash and fish completions and a manual page, `man kwikibot`, and
+Homebrew installs the completions. `kwikibot completion bash`, `zsh` or `fish` prints the script for
+any other install; for zsh, add `source <(kwikibot completion zsh)` to `~/.zshrc`, since the script
+sets up completion itself and is not one to put on `fpath`.
 
 ## Compatibility
 

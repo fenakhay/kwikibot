@@ -101,6 +101,15 @@ class Homebrew(unittest.TestCase):
             self.write(out, "1.10.0")
             self.assertIn('version "1.10.0"', out.read_text(encoding="utf-8"))
 
+    def test_the_formula_installs_the_completions(self):
+        with tempfile.TemporaryDirectory() as directory:
+            out = pathlib.Path(directory) / "Formula" / "kwikibot.rb"
+            self.write(out, "1.10.0")
+            self.assertIn(
+                'generate_completions_from_executable(bin/"kwikibot", "completion", shells: [:bash, :fish])',
+                out.read_text(encoding="utf-8"),
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

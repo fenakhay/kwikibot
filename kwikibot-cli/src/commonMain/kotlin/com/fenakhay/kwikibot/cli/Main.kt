@@ -15,6 +15,7 @@ import com.fenakhay.kwikibot.net.transport.ApiEndpoint
 import com.fenakhay.kwikibot.net.transport.WikiHttpClient
 import com.github.ajalt.clikt.command.SuspendingCliktCommand
 import com.github.ajalt.clikt.command.main
+import com.github.ajalt.clikt.completion.SuspendingCompletionCommand
 import com.github.ajalt.clikt.core.CliktError
 import com.github.ajalt.clikt.core.Context
 import com.github.ajalt.clikt.core.context
@@ -388,6 +389,10 @@ internal fun kwikibot(environment: CliEnvironment): SuspendingCliktCommand =
             Detect(environment),
             Version(),
             Toolforge().subcommands(ToolforgeInit(environment)),
+            SuspendingCompletionCommand(
+                help = "Print the tab-completion script for bash, zsh or fish.",
+                name = "completion",
+            ),
         )
 
 /** How this tool identifies itself to a wiki, for the operator [contact] reaches. */

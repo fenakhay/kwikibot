@@ -28,6 +28,7 @@ TEMPLATE = '''class Kwikibot < Formula
 
   def install
     bin.install "kwikibot"
+    generate_completions_from_executable(bin/"kwikibot", "completion", shells: [:bash, :fish])
   end
 
   test do

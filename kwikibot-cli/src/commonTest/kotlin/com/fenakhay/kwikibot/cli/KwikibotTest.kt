@@ -4,6 +4,7 @@ import com.fenakhay.kwikibot.bot.BotConfig
 import com.fenakhay.kwikibot.net.Kwikibot
 import com.github.ajalt.clikt.command.test
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import kotlin.test.Test
 import kotlinx.coroutines.test.runTest
 
@@ -33,7 +34,28 @@ class KwikibotTest {
                 "detect" to "Find the api.php of the wiki at a URL.",
                 "version" to "Show the library and runtime versions.",
                 "toolforge" to "Run a bot on Wikimedia Toolforge.",
+                "completion" to "Print the tab-completion script for bash, zsh or fish.",
             )
+    }
+
+    @Test
+    fun `completion prints a script for each shell that knows every command`() = runTest {
+        for (shell in listOf("bash", "zsh", "fish")) {
+            val result = kwikibot(environment).test("completion $shell")
+
+            result.statusCode shouldBe 0
+            for (command in listOf("whoami", "get", "toolforge", "completion")) {
+                result.stdout shouldContain command
+            }
+        }
+    }
+
+    @Test
+    fun `completion refuses a shell it cannot write for`() = runTest {
+        val result = kwikibot(environment).test("completion powershell")
+
+        result.statusCode shouldBe 1
+        result.stderr shouldContain "powershell"
     }
 
     @Test
