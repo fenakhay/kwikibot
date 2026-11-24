@@ -251,7 +251,7 @@ internal class ApiFileService(
 
         val target =
             if (SystemFileSystem.metadataOrNull(destination)?.isDirectory == true) {
-                Path(destination, ref.title.text)
+                Path(destination, fileNameOf(ref.title.text))
             } else {
                 destination
             }
@@ -271,6 +271,20 @@ internal class ApiFileService(
         }
 
         return target
+    }
+
+    /**
+     * The title [text] as one file name inside a destination directory.
+     *
+     * Title text comes from the wiki, so a hostile wiki could name a file `../../x` and write outside the
+     * directory. Path separators, `:` and control characters become `_`, which no wiki allows in a file name
+     * anyway, and a name of only dots is refused.
+     */
+    private fun fileNameOf(text: String): String {
+        val name =
+            text.map { if (it in UNSAFE_IN_FILE_NAME || it.isISOControl()) '_' else it }.joinToString("")
+        require(name.isNotBlank() && name.any { it != '.' }) { "no safe file name for $text" }
+        return name
     }
 
     override suspend fun upload(
@@ -785,5 +799,8 @@ internal class ApiFileService(
 
         /** Answers saying the moment is wrong, for which MediaWiki has applied nothing. */
         val RETRYABLE_CODES = setOf("maxlag", "ratelimited", "readonly")
+
+        /** Characters a downloaded file's name must not keep, because a file system reads them as a path. */
+        val UNSAFE_IN_FILE_NAME = setOf('/', '\\', ':')
     }
 }

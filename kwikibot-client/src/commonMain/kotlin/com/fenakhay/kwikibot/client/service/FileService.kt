@@ -75,7 +75,10 @@ public interface FileService {
      * a bot has any business buffering.
      *
      * @param ref the file to fetch.
-     * @param destination a file to write, or a directory to write into under the file's own name.
+     * @param destination a file to write, or a directory to write into under the file's own name. In a
+     *   directory, any path separator, `:` or control character in the name becomes `_`, so the file always
+     *   lands directly inside it.
+     * @throws IllegalArgumentException if [destination] is a directory and the name is only dots.
      */
     public suspend fun download(ref: PageRef, destination: Path): Path
 

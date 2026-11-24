@@ -154,6 +154,34 @@ class FileAnswersTest {
     }
 
     @Test
+    fun `a downloaded file lands directly in its directory whatever path its title spells`() = runTest {
+        val service = service { request ->
+            if (request.url.host == "upload.example.org") {
+                respond("data", HttpStatusCode.OK)
+            } else {
+                val title = request.url.parameters["titles"].orEmpty().replace("\\", "\\\\")
+                respondJson(
+                    """{"query":{"pages":[{"ns":6,"title":"$title","imageinfo":[
+                    {"url":"https://upload.example.org/x","size":4}]}]}}"""
+                )
+            }
+        }
+        val directory = temporaryDirectory("kwikibot-download")
+
+        listOf("../escaped.jpg", "../../escaped.jpg", "a/../../escaped.jpg", "..\\escaped.jpg", "/abs.jpg")
+            .forEach { text ->
+                val target = service.download(PageRef(wiki, Title.Local(Namespace.FILE, text)), directory)
+
+                target.parent shouldBe directory
+                SystemFileSystem.exists(target) shouldBe true
+            }
+        SystemFileSystem.exists(Path(directory.parent!!, "escaped.jpg")) shouldBe false
+        shouldThrow<IllegalArgumentException> {
+            service.download(PageRef(wiki, Title.Local(Namespace.FILE, "..")), directory)
+        }
+    }
+
+    @Test
     fun `a chunk size must be positive`() = runTest {
         val service = service { respondJson("{}") }
 
