@@ -198,6 +198,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
@@ -206,11 +208,30 @@ jobs:
           path: artifacts
           merge-multiple: true
 
+      - name: Export the SPDX SBOM of the dependency graph CI submits from main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/dependency-graph/sbom" --jq .sbom > "artifacts/kwikibot-$VERSION.spdx.json"
+          jq -e '.spdxVersion and (.packages | length > 0)' "artifacts/kwikibot-$VERSION.spdx.json" > /dev/null
+
       - name: Checksum everything
         working-directory: artifacts
         run: |
-          sha256sum * > SHA256SUMS
+          sha256sum -- * > SHA256SUMS
           cat SHA256SUMS
+
+      - name: Attest where every file was built
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8
+        with:
+          subject-checksums: artifacts/SHA256SUMS
+
+      - name: Attest the SBOM for every file
+        uses: actions/attest-sbom@c604332985a26aa8cf1bdc465b92731239ec6b9e
+        with:
+          subject-checksums: artifacts/SHA256SUMS
+          sbom-path: artifacts/kwikibot-${{ needs.version.outputs.version }}.spdx.json
 
       - name: Publish the release
         env:

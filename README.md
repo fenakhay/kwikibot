@@ -1255,6 +1255,10 @@ brings it in: glibc 2.17 or later, zlib, `libcrypt.so.1` and the system's truste
 binary is built against glibc, so Alpine and other musl systems cannot run it. It finds the certificate
 bundle where Debian, Fedora, openSUSE and Arch keep it, and `SSL_CERT_FILE` names another.
 
+Each release also carries `kwikibot-<version>.spdx.json`, the SPDX bill of materials of the
+repository's dependencies, and GitHub attests where every file was built and which SBOM goes with it.
+`gh attestation verify kwikibot_1.5.0_amd64.deb --repo fenakhay/kwikibot` checks a download.
+
 ```
 $ kwikibot --help
 Usage: kwikibot [<options>] <command> [<args>]...
