@@ -267,6 +267,20 @@ class MarkupTest {
     }
 
     @Test
+    fun `a value that opens a comment or conversion it does not close is refused`() {
+        val template = Wikitext.parse("{{t|a}}").templates().single()
+
+        listOf("<!--", "x <!-- y", "-{x", "a -{zh-hans:b").forEach { value ->
+            assertFailsWith<IllegalArgumentException> { template.withParameter("2", value) }
+        }
+        listOf("<!-- note -->", "-{zh-hans:a;zh-hant:b}-").forEach { value ->
+            val written = template.withParameter("2", value).serialize()
+
+            Wikitext.parse("$written tail").templates().single().parameters.size shouldBe 2
+        }
+    }
+
+    @Test
     fun `a parameter the template lacks is added at the end`() {
         val template = Wikitext.parse("{{t|a|key=old}}").templates().single()
 

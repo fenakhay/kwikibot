@@ -2,9 +2,11 @@ package com.fenakhay.kwikibot.wikitext.internal
 
 import com.fenakhay.kwikibot.wikitext.ParseOptions
 import com.fenakhay.kwikibot.wikitext.Wikitext
+import com.fenakhay.kwikibot.wikitext.node.Comment
 import com.fenakhay.kwikibot.wikitext.node.ExternalLink
 import com.fenakhay.kwikibot.wikitext.node.Node
 import com.fenakhay.kwikibot.wikitext.node.Tag
+import com.fenakhay.kwikibot.wikitext.node.Template
 import com.fenakhay.kwikibot.wikitext.node.TextNode
 
 /**
@@ -21,7 +23,9 @@ import com.fenakhay.kwikibot.wikitext.node.TextNode
  * the caller avoids by writing the position as a name: `2=a=b`.
  *
  * Braces and brackets that would open or close a construct of their own cannot be made safe without changing
- * what the value says, so they are refused.
+ * what the value says, so they are refused. So is a comment or language conversion the value opens and does
+ * not close, which would swallow the rest of the template and of the page once saved. As a last check, the
+ * escaped value is parsed inside a template and must come back as that template's one parameter.
  */
 internal class ParameterValue private constructor(val text: String, val splitsAtEquals: Boolean) {
 
@@ -39,11 +43,16 @@ internal class ParameterValue private constructor(val text: String, val splitsAt
          * [value] made safe for a parameter.
          *
          * @throws IllegalArgumentException if the value opens or closes a template or a link it does not also
-         *   close or open, which would change the template it is put into.
+         *   close or open, or opens a comment or language conversion it does not close, which would change
+         *   the template it is put into.
          */
         fun of(value: String): ParameterValue {
             val escaper = Escaper(value)
             val escaped = escaper.rebuild(Wikitext.parse(value)).serialize()
+            val probe = Wikitext.parse("{{x|1=$escaped}}").nodes.singleOrNull() as? Template
+            require(probe != null && probe.parameters.singleOrNull()?.value?.serialize() == escaped) {
+                "the value '$value' would not stay one parameter of the template it is put into"
+            }
             return ParameterValue(escaped, escaper.equals)
         }
     }
@@ -60,6 +69,9 @@ internal class ParameterValue private constructor(val text: String, val splitsAt
         override fun enters(node: Node): Boolean = node is ExternalLink || (node is Tag && opens(node))
 
         override fun rebuilt(original: Node, node: Node): Node {
+            require(node !is Comment || node.closed) {
+                "the value '$value' opens a comment it does not close"
+            }
             if (node is TextNode) return TextNode(escape(node.text))
             if (node is Tag && opens(node) && node.attributes.any { it.value != null }) equals = true
             return node

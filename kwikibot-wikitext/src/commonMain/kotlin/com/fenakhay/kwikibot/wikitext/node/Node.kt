@@ -193,7 +193,8 @@ public data class Template(
      * named one is written with its position as the name, `2=a=b`.
      *
      * @throws IllegalArgumentException if [value] opens or closes a template or link it does not also close
-     *   or open, which would change the template it is put into rather than one of its parameters.
+     *   or open, or opens a comment or language conversion it does not close, which would change the template
+     *   it is put into rather than one of its parameters.
      */
     public fun withParameter(key: String, value: String): Template {
         val existing = parameter(key)
