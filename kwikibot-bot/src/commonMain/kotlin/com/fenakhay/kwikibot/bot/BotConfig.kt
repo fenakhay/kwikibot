@@ -161,6 +161,20 @@ public data class BotConfig(
         return consumer
     }
 
+    /**
+     * Refuses a file found in the working directory that would send a login to a server it names itself.
+     *
+     * Anyone who can write to the directory a bot is started in could have put the file there, and it names
+     * both the server and the variables the secrets are read from.
+     */
+    private fun checkFoundImplicitly() {
+        val server = wiki.server ?: return
+        check(login == null && oauth == null && oauth1 == null) {
+            "$FILE_NAME in the working directory would send a login to $server; set KWIKIBOT_CONFIG to its " +
+                "absolute path, or pass it to BotConfig.find, if you trust it"
+        }
+    }
+
     /** The family named in the file. */
     public fun family(): Family =
         Family.named(wiki.family)
@@ -414,32 +428,48 @@ public data class BotConfig(
         /**
          * Finds and reads the configuration, or `null` if there is none.
          *
-         * Searched in the order of [searchPath]: the working directory first, so a bot in a checkout uses
-         * that checkout's configuration rather than whatever is in the home directory.
+         * Searched in the order of [searchPath]: `KWIKIBOT_CONFIG` first, then the working directory, so a
+         * bot in a checkout uses that checkout's configuration rather than whatever is in the home directory.
+         *
+         * A file found in the working directory was put there by whoever could write to it, not chosen by the
+         * operator, so it may not send a login to a server of its own: one that names `wiki.server` and has a
+         * `[login]`, `[oauth]` or `[oauth1]` section is refused. Pass it as [explicit], or set
+         * `KWIKIBOT_CONFIG` to its absolute path, to use it anyway.
+         *
+         * @throws IllegalStateException if [explicit] does not exist, or the working directory's file names a
+         *   server and a login.
          */
         public fun find(explicit: Path? = null): BotConfig? = find(explicit, searchPath())
 
-        /** [find] with [candidates] in place of [searchPath]. */
-        internal fun find(explicit: Path?, candidates: List<Path>): BotConfig? {
+        /**
+         * [find] with [candidates] in place of [searchPath], and [workingDirectoryFile] as the file nobody
+         * chose by naming it.
+         */
+        internal fun find(
+            explicit: Path?,
+            candidates: List<Path>,
+            workingDirectoryFile: Path = Path(FILE_NAME),
+        ): BotConfig? {
             explicit?.let {
                 check(SystemFileSystem.exists(it)) { "no configuration at $it" }
                 return read(it)
             }
-            return candidates.firstOrNull { SystemFileSystem.exists(it) }?.let { read(it) }
+            val path = candidates.firstOrNull { SystemFileSystem.exists(it) } ?: return null
+            return read(path).also { if (path == workingDirectoryFile) it.checkFoundImplicitly() }
         }
 
         /**
-         * Where a configuration is looked for, in order: the working directory, the home directory,
-         * `KWIKIBOT_CONFIG`, the user configuration directory, and on Windows `%APPDATA%\kwikibot`.
+         * Where a configuration is looked for, in order: `KWIKIBOT_CONFIG`, the working directory, the home
+         * directory, the user configuration directory, and on Windows `%APPDATA%\kwikibot`.
          */
         public fun searchPath(): List<Path> = searchPath(::environmentVariable, homeDirectory())
 
         /** [searchPath] for a given environment and home directory. */
         internal fun searchPath(environment: (String) -> String?, home: String?): List<Path> =
             listOfNotNull(
+                    environment("KWIKIBOT_CONFIG")?.let { Path(it) },
                     Path(FILE_NAME),
                     home?.let { Path(it, FILE_NAME) },
-                    environment("KWIKIBOT_CONFIG")?.let { Path(it) },
                     configHome(environment, home)?.let { Path(it, "kwikibot", FILE_NAME) },
                     environment("APPDATA")?.let { Path(it, "kwikibot", FILE_NAME) },
                 )

@@ -377,6 +377,9 @@ public fun readBotConfig(path: String): BotConfig {
 /**
  * Reads the configuration at [explicit], throwing when it cannot, or when none is given finds it along
  * `botConfigSearchPath`, or `null` if there is none. Node only.
+ *
+ * A file found in the working directory that names `wiki.server` and a login is refused, since whoever could
+ * write to that directory chose where the login goes: pass it as [explicit] to use it anyway.
  */
 @JsExport
 public fun findBotConfig(explicit: String? = null): BotConfig? {
@@ -385,8 +388,8 @@ public fun findBotConfig(explicit: String? = null): BotConfig? {
 }
 
 /**
- * Where a configuration is looked for, in order: the working directory, the home directory,
- * `KWIKIBOT_CONFIG`, the user configuration directory, and on Windows `%APPDATA%\kwikibot`.
+ * Where a configuration is looked for, in order: `KWIKIBOT_CONFIG`, the working directory, the home
+ * directory, the user configuration directory, and on Windows `%APPDATA%\kwikibot`.
  */
 @JsExport
 public fun botConfigSearchPath(): Array<String> =

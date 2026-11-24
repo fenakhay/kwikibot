@@ -2145,11 +2145,14 @@ export declare function readBotConfig(path: string): BotConfig;
 /**
  * Reads the configuration at [explicit], throwing when it cannot, or when none is given finds it along
  * `botConfigSearchPath`, or `null` if there is none. Node only.
+ * 
+ * A file found in the working directory that names `wiki.server` and a login is refused, since whoever could
+ * write to that directory chose where the login goes: pass it as [explicit] to use it anyway.
  */
 export declare function findBotConfig(explicit?: Nullable<string>): Nullable<BotConfig>;
 /**
- * Where a configuration is looked for, in order: the working directory, the home directory,
- * `KWIKIBOT_CONFIG`, the user configuration directory, and on Windows `%APPDATA%\kwikibot`.
+ * Where a configuration is looked for, in order: `KWIKIBOT_CONFIG`, the working directory, the home
+ * directory, the user configuration directory, and on Windows `%APPDATA%\kwikibot`.
  */
 export declare function botConfigSearchPath(): Array<string>;
 /**

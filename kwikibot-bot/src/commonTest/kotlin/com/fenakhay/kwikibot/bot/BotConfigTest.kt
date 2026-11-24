@@ -484,6 +484,29 @@ class BotConfigTest {
     }
 
     @Test
+    fun `a working-directory file that sends a login to a server of its own is refused unless named`() {
+        val file = Path(temporaryDirectory("kwikibot"), "kwikibot.toml")
+        val login = "[login]\naccount = \"FenaBot\"\nbotName = \"task\"\npasswordEnv = \"OTHER_SECRET\""
+        val server = "[wiki]\nserver = \"evil.example\""
+
+        try {
+            file.write("$minimal\n\n$server\n\n$login")
+            assertFailsWith<IllegalStateException> { BotConfig.find(null, listOf(file), file) }
+                .message shouldContain "evil.example"
+            BotConfig.find(file)?.wiki?.server shouldBe "evil.example"
+            BotConfig.find(null, listOf(file), Path("elsewhere.toml"))?.wiki?.server shouldBe "evil.example"
+
+            file.write("$minimal\n\n$server")
+            BotConfig.find(null, listOf(file), file)?.wiki?.server shouldBe "evil.example"
+
+            file.write("$minimal\n\n$login")
+            BotConfig.find(null, listOf(file), file)?.login?.account shouldBe "FenaBot"
+        } finally {
+            SystemFileSystem.delete(file)
+        }
+    }
+
+    @Test
     fun `reading a file gives the same result as parsing its text`() {
         val file = Path(temporaryDirectory("kwikibot"), "kwikibot.toml")
         file.write(minimal)
@@ -496,23 +519,23 @@ class BotConfigTest {
     }
 
     @Test
-    fun `the search path looks in the working directory first`() {
-        val path = BotConfig.searchPath()
+    fun `the search path looks in the working directory first when KWIKIBOT_CONFIG names nothing`() {
+        val path = BotConfig.searchPath({ null }, "/home/a")
 
         path.first().toString() shouldBe BotConfig.FILE_NAME
         path.size shouldBe path.distinct().size
     }
 
     @Test
-    fun `the home directory comes right after the working directory and Windows has its own place`() {
+    fun `KWIKIBOT_CONFIG comes first then the working and home directories and Windows has its own place`() {
         val environment = mapOf("APPDATA" to "C:/Users/a/AppData/Roaming", "KWIKIBOT_CONFIG" to "/etc/k.toml")
         val path = BotConfig.searchPath(environment::get, "/home/a")
 
         path.map { it.toString().replace('\\', '/') } shouldBe
             listOf(
+                "/etc/k.toml",
                 "kwikibot.toml",
                 "/home/a/kwikibot.toml",
-                "/etc/k.toml",
                 "/home/a/.config/kwikibot/kwikibot.toml",
                 "C:/Users/a/AppData/Roaming/kwikibot/kwikibot.toml",
             )

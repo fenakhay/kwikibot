@@ -988,9 +988,14 @@ cannot be recorded.
 
 ### kwikibot.toml
 
-`kwikibot init-config` writes a commented starter file. kwikibot looks for one in the working
-directory, then the home directory, then at `$KWIKIBOT_CONFIG`, then in
+`kwikibot init-config` writes a commented starter file. kwikibot looks for one at
+`$KWIKIBOT_CONFIG`, then in the working directory, then the home directory, then in
 `$XDG_CONFIG_HOME/kwikibot` (or `~/.config/kwikibot`), then in `%APPDATA%\kwikibot`.
+
+A file found in the working directory was not chosen by name, and anyone who can write to that
+directory could have put it there. So kwikibot refuses to log in to a `server` such a file names:
+name the file with `--config`, or set `$KWIKIBOT_CONFIG` to its absolute path, to use it with a
+login. A file that names a Wikimedia wiki with `lang` and `family` needs neither.
 
 | Section | Keys |
 |---|---|
@@ -1011,8 +1016,8 @@ Durations are written `"100ms"` or `"10s"`. An unknown key is a warning, not an 
 its token is set. The file holds no secrets: `passwordEnv` and `tokenEnv` name the environment
 variables to read them from, `KWIKIBOT_PASSWORD` and `KWIKIBOT_OAUTH_TOKEN` unless they say
 otherwise, and `[oauth1]` names four, `KWIKIBOT_OAUTH_CONSUMER_KEY`, `KWIKIBOT_OAUTH_CONSUMER_SECRET`,
-`KWIKIBOT_OAUTH_ACCESS_TOKEN` and `KWIKIBOT_OAUTH_ACCESS_SECRET` unless it says otherwise. Since the working and home directories are searched first, `$KWIKIBOT_CONFIG` does not
-override a file in either.
+`KWIKIBOT_OAUTH_ACCESS_TOKEN` and `KWIKIBOT_OAUTH_ACCESS_SECRET` unless it says otherwise. Since `$KWIKIBOT_CONFIG` is searched first, it overrides a file in the working or home
+directory.
 
 ### Logging
 

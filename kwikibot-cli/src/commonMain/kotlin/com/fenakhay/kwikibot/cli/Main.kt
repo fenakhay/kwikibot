@@ -53,10 +53,12 @@ internal class Kwikibot : SuspendingCliktCommand(name = "kwikibot") {
  *
  * @param searchPath where a configuration is looked for when `--config` names none, in order.
  * @param engine the HTTP engine wikis are reached through, or `null` for the one on the classpath.
+ * @param workingDirectoryFile the entry of [searchPath] nobody chose by naming it: the working directory's.
  */
 internal class CliEnvironment(
     val searchPath: () -> List<Path>,
     val engine: HttpClientEngine? = null,
+    val workingDirectoryFile: Path = Path(BotConfig.FILE_NAME),
 ) {
     /** The first configuration on [searchPath] that exists, or `null` if none does. */
     fun configFile(): Path? = searchPath().firstOrNull { SystemFileSystem.exists(it) }
@@ -121,12 +123,22 @@ internal abstract class WikiCommand(name: String, private val environment: CliEn
     /**
      * Opens the wiki and runs the command on it. The configuration file supplies what the flags do not, so a
      * configured checkout needs no flags and a one-off invocation needs no file.
+     *
+     * A file found in the working directory rather than named with `--config` may not choose the server a
+     * login goes to: anyone who can write to that directory could have put it there.
      */
     final override suspend fun run() {
-        val file = (configPath ?: environment.configFile())?.let(::readConfiguration)
+        val path = configPath ?: environment.configFile()
+        val file = path?.let(::readConfiguration)
         val config = reportingMisconfiguration { wikiConfig(file) }
         val credentials = reportingMisconfiguration { credentials(file) }
         val endpoint = reportingMisconfiguration { endpoint(file) }
+        if (credentials != Credentials.Anonymous && choosesServerUnasked(path, file)) {
+            throw CliktError(
+                "${BotConfig.FILE_NAME} in the working directory would send your login to " +
+                    "${endpoint.server}; pass --config ${BotConfig.FILE_NAME} if you trust it"
+            )
+        }
 
         WikiClient(config, credentials, engine = environment.engine).use { client ->
             try {
@@ -135,6 +147,15 @@ internal abstract class WikiCommand(name: String, private val environment: CliEn
                 throw CliktError(e.message ?: e.toString(), e)
             }
         }
+    }
+
+    /**
+     * Whether [file], read from [path], is the working directory's own and picks the server: no `--config`
+     * named it and no `--lang` or `--family` overrides the server it names.
+     */
+    private fun choosesServerUnasked(path: Path?, file: BotConfig?): Boolean {
+        val implicit = configPath == null && path == environment.workingDirectoryFile
+        return implicit && lang == null && family == null && file?.wiki?.server != null
     }
 
     /** Flags win over the file, and the file wins over editing anonymously. */

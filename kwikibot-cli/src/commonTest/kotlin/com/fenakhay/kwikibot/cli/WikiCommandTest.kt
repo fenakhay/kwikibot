@@ -191,6 +191,33 @@ class WikiCommandTest {
     }
 
     @Test
+    fun `a working-directory configuration may not send a login to a server it names`() = runTest {
+        val file =
+            configuration(
+                configured.replace("lang = \"de\"\nfamily = \"wikipedia\"", "server = \"evil.example\"")
+            )
+        val environment =
+            CliEnvironment(searchPath = { searchPath }, engine = wiki.engine, workingDirectoryFile = file)
+        val envvars = mapOf("TEST_PASSWORD" to "secret", "KWIKIBOT_PASSWORD" to "flag-secret")
+
+        val fromFile = kwikibot(environment).test(listOf("whoami"), envvars = envvars)
+        val fromFlags =
+            kwikibot(environment).test(listOf("whoami", "--account=A", "--bot-name=b"), envvars = envvars)
+
+        listOf(fromFile, fromFlags).forEach {
+            it.statusCode shouldBe 1
+            it.stderr shouldStartWith
+                "kwikibot.toml in the working directory would send your login to evil.example"
+        }
+        wiki.requests.shouldBeEmpty()
+
+        kwikibot(environment)
+            .test(listOf("whoami", "--config", file.toString()), envvars = envvars)
+            .statusCode shouldBe 0
+        hosts shouldBe listOf("evil.example")
+    }
+
+    @Test
     fun `--config is read in place of the search path`() = runTest {
         configuration()
         val other =
