@@ -439,8 +439,9 @@ internal class Preprocessor(private val text: String, private val options: Parse
      * The name has to be one the wiki has, followed by whitespace, `/>` or `>`, as MediaWiki's regex says.
      */
     private fun extensionNameEnd(from: Int, to: Int): Int {
+        val stop = minOf(to, from + MAX_TAG_NAME + 1)
         var i = from
-        while (i < to && !endsTagName(text[i])) i++
+        while (i < stop && !endsTagName(text[i])) i++
         if (i == from || i - from > MAX_TAG_NAME || i >= to) return -1
         if (text[i] == '/' && (i + 1 >= to || text[i + 1] != '>')) return -1
         if (!text[from].isLetter()) return -1

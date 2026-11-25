@@ -10,9 +10,12 @@ import com.fenakhay.kwikibot.wikitext.node.WikiLink
 import com.fenakhay.kwikibot.wikitext.ops.replaceText
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.comparables.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.measureTime
 
 /**
  * The rules of MediaWiki's preprocessor, stated as what each means for a bot reading the tree.
@@ -22,6 +25,13 @@ import kotlin.test.Test
 class PreprocessorRulesTest {
 
     private fun parse(text: String): Markup = Wikitext.parse(text).also { it.serialize() shouldBe text }
+
+    @Test
+    fun `a long run of angle brackets is read in time that grows with its length`() {
+        listOf("<".repeat(LONG_RUN), "<a".repeat(LONG_RUN / 2), "<${"x".repeat(LONG_RUN)}").forEach { text ->
+            measureTime { Wikitext.parse(text).serialize() shouldBe text } shouldBeLessThan 5.seconds
+        }
+    }
 
     @Test
     fun `a single bracket in a parameter does not hide the parameters after it`() {
@@ -359,5 +369,10 @@ class PreprocessorRulesTest {
 
         italic.wikiMarkup shouldBe "''"
         italic.contents!!.templates() shouldHaveSize 1
+    }
+
+    private companion object {
+        /** Long enough that scanning the rest of the text from every `<` would take minutes. */
+        const val LONG_RUN = 400_000
     }
 }
