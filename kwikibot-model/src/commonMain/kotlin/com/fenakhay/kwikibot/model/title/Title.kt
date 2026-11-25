@@ -162,6 +162,9 @@ public sealed interface Title {
          * namespace — then classifies the result. Percent-escapes are rejected rather than decoded, as
          * MediaWiki does.
          *
+         * A `#fragment` may hold what a heading can, but a `|` or a control character in it makes the title
+         * [Invalid.Reason.ILLEGAL_CHARACTER], as it would in the title text.
+         *
          * A leading colon suppresses the special meaning of a category or file link; the namespace itself
          * still applies, so `:Category:Foo` is a page in Category space.
          *
@@ -186,6 +189,8 @@ public sealed interface Title {
             text = normalizeWhitespace(beforeFragment)
 
             if (text.isEmpty()) return Invalid(raw, Invalid.Reason.EMPTY)
+            if (fragment != null && !validFragment(fragment))
+                return Invalid(raw, Invalid.Reason.ILLEGAL_CHARACTER)
 
             return when (val prefixes = resolvePrefixes(text, namespaces, interwiki, defaultNamespace)) {
                 is Prefixes.OffWiki -> Interwiki(prefixes.prefix, prefixes.rest, fragment)
@@ -309,6 +314,14 @@ public sealed interface Title {
                 text.encodeToByteArray().size > MAX_BYTES -> Invalid.Reason.TOO_LONG
                 else -> null
             }
+
+        /**
+         * Whether [fragment] can follow a title: a heading may hold brackets and braces, but not the `|` that
+         * separates titles in a request, nor a control character.
+         */
+        private fun validFragment(fragment: String): Boolean = fragment.none {
+            it == '|' || it.code < FIRST_PRINTABLE || it.code == DELETE || it == REPLACEMENT
+        }
 
         private fun startsWithNamespace(text: String, namespaces: NamespaceMap): Boolean {
             val colon = text.indexOf(':')

@@ -411,6 +411,7 @@ public final class com/fenakhay/kwikibot/bot/BotMain {
 public final class com/fenakhay/kwikibot/bot/BotPolicy {
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Lcom/fenakhay/kwikibot/wikitext/TitleRules;)V
 	public final fun check (Lcom/fenakhay/kwikibot/wikitext/Markup;)Lcom/fenakhay/kwikibot/bot/EditPermission;
 	public final fun check (Ljava/lang/String;)Lcom/fenakhay/kwikibot/bot/EditPermission;
 }

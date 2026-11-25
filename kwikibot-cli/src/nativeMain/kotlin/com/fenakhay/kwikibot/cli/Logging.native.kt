@@ -1,5 +1,6 @@
 package com.fenakhay.kwikibot.cli
 
+import com.fenakhay.kwikibot.net.displayable
 import io.github.oshai.kotlinlogging.Appender
 import io.github.oshai.kotlinlogging.DirectLoggerFactory
 import io.github.oshai.kotlinlogging.KLoggingEvent
@@ -19,12 +20,20 @@ internal actual fun configureLogging() {
     KotlinLoggingConfiguration.direct.appender = StandardErrorAppender()
 }
 
-/** Formats each event and passes it to [write], leaving out what [LOGIN_MANAGER] logs below WARN. */
+/**
+ * Formats each event and passes it to [write], leaving out what [LOGIN_MANAGER] logs below WARN. A control
+ * character in a message, which may quote what a wiki sent, is written as a visible escape.
+ */
 internal class StandardErrorAppender(private val write: (String) -> Unit = ::writeToStandardError) :
     Appender {
     override fun log(loggingEvent: KLoggingEvent) {
         if (loggingEvent.loggerName == LOGIN_MANAGER && loggingEvent.level < Level.WARN) return
-        write(KotlinLoggingConfiguration.direct.formatter.formatMessage(loggingEvent))
+        write(
+            displayable(
+                KotlinLoggingConfiguration.direct.formatter.formatMessage(loggingEvent),
+                multiline = true,
+            )
+        )
     }
 }
 

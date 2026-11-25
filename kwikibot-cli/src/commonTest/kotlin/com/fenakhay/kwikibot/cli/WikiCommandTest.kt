@@ -155,6 +155,19 @@ class WikiCommandTest {
     }
 
     @Test
+    fun `what the wiki says is shown with its terminal controls escaped`() = runTest {
+        configuration()
+        val hostile = MockWiki(groups = listOf("bot\\u001B]0;owned\\u0007"))
+        val environment = CliEnvironment(searchPath = { searchPath }, engine = hostile.engine)
+
+        val whoami =
+            kwikibot(environment).test(listOf("whoami"), envvars = mapOf("TEST_PASSWORD" to "secret"))
+
+        whoami.stdout.lines()[2] shouldBe "groups: bot\\u001B]0;owned\\u0007"
+        whoami.stdout.none { it == '\u001B' || it == '\u0007' } shouldBe true
+    }
+
+    @Test
     fun `a language or family flag keeps the rest of the wiki the configuration names`() = runTest {
         configuration()
 

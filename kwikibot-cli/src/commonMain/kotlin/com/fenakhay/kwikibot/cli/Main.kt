@@ -11,6 +11,7 @@ import com.fenakhay.kwikibot.model.WikiError
 import com.fenakhay.kwikibot.net.Kwikibot
 import com.fenakhay.kwikibot.net.UserAgent
 import com.fenakhay.kwikibot.net.auth.Credentials
+import com.fenakhay.kwikibot.net.displayable
 import com.fenakhay.kwikibot.net.transport.ApiEndpoint
 import com.fenakhay.kwikibot.net.transport.WikiHttpClient
 import com.github.ajalt.clikt.command.SuspendingCliktCommand
@@ -20,6 +21,7 @@ import com.github.ajalt.clikt.core.CliktError
 import com.github.ajalt.clikt.core.Context
 import com.github.ajalt.clikt.core.context
 import com.github.ajalt.clikt.core.subcommands
+import com.github.ajalt.clikt.core.terminal
 import com.github.ajalt.clikt.parameters.arguments.argument
 import com.github.ajalt.clikt.parameters.options.convert
 import com.github.ajalt.clikt.parameters.options.default
@@ -136,7 +138,7 @@ internal abstract class WikiCommand(name: String, private val environment: CliEn
         if (credentials != Credentials.Anonymous && choosesServerUnasked(path, file)) {
             throw CliktError(
                 "${BotConfig.FILE_NAME} in the working directory would send your login to " +
-                    "${endpoint.server}; pass --config ${BotConfig.FILE_NAME} if you trust it"
+                    "${displayable(endpoint.server)}; pass --config ${BotConfig.FILE_NAME} if you trust it"
             )
         }
 
@@ -144,7 +146,7 @@ internal abstract class WikiCommand(name: String, private val environment: CliEn
             try {
                 run(client.wiki(endpoint))
             } catch (e: WikiError) {
-                throw CliktError(e.message ?: e.toString(), e)
+                throw CliktError(displayable(e.message ?: e.toString()), e)
             }
         }
     }
@@ -210,10 +212,10 @@ internal class WhoAmI(environment: CliEnvironment) : WikiCommand("whoami", envir
 
     override suspend fun run(wiki: Wiki) {
         val identity = wiki.identity
-        echo("wiki:   ${wiki.id} (${wiki.info.siteName}, MediaWiki ${wiki.info.version})")
-        echo("user:   ${identity.name}${if (identity.isAnonymous) " (anonymous)" else ""}")
-        echo("groups: ${identity.groups.sorted().joinToString(", ").ifEmpty { "none" }}")
-        echo("bot:    ${identity.isBot}")
+        echo(displayable("wiki:   ${wiki.id} (${wiki.info.siteName}, MediaWiki ${wiki.info.version})"))
+        echo(displayable("user:   ${identity.name}${if (identity.isAnonymous) " (anonymous)" else ""}"))
+        echo(displayable("groups: ${identity.groups.sorted().joinToString(", ").ifEmpty { "none" }}"))
+        echo(displayable("bot:    ${identity.isBot}"))
     }
 }
 
@@ -225,7 +227,8 @@ internal class GetPage(environment: CliEnvironment) : WikiCommand("get", environ
 
     override suspend fun run(wiki: Wiki) {
         val content = wiki.pages.content(wiki.ref(title)) ?: throw CliktError("no such page: $title")
-        echo(content.text)
+        val onTerminal = currentContext.terminal.terminalInfo.outputInteractive
+        echo(if (onTerminal) displayable(content.text, multiline = true) else content.text)
     }
 }
 
@@ -249,8 +252,8 @@ internal class InitConfig : SuspendingCliktCommand(name = "init-config") {
         }
 
         SystemFileSystem.sink(out).buffered().use { it.writeString(BotConfig.template()) }
-        echo("wrote $out")
-        echo("Set the password with: export KWIKIBOT_PASSWORD=...")
+        echo(displayable("wrote $out"))
+        echo(displayable("Set the password with: export KWIKIBOT_PASSWORD=..."))
     }
 }
 
@@ -268,27 +271,31 @@ internal class ShowConfig(private val environment: CliEnvironment) : SuspendingC
                 )
 
         val config = readConfiguration(found)
-        echo("file:      $found")
-        echo("bot:       ${config.bot.name}/${config.bot.version} (${config.bot.contact})")
-        echo("wiki:      ${wiki(config.wiki)}")
-        echo("throttle:  read ${config.throttle.read}, write ${config.throttle.write}")
-        echo("maxlag:    ${config.maxlag.takeIf { it > 0 } ?: "not sent"}")
+        echo(displayable("file:      $found"))
+        echo(displayable("bot:       ${config.bot.name}/${config.bot.version} (${config.bot.contact})"))
+        echo(displayable("wiki:      ${wiki(config.wiki)}"))
+        echo(displayable("throttle:  read ${config.throttle.read}, write ${config.throttle.write}"))
+        echo(displayable("maxlag:    ${config.maxlag.takeIf { it > 0 } ?: "not sent"}"))
         echo(
             "http:      ${config.http.maxConcurrentRequests} requests at once, timeout ${config.http.timeout}"
         )
-        echo("relogins:  ${config.retry.relogins} in ten minutes")
-        run(config.run)?.let { echo("run:       $it") }
-        config.oauth?.let { echo("oauth:     ${secret(it.tokenEnv, it.optional)}") }
+        echo(displayable("relogins:  ${config.retry.relogins} in ten minutes"))
+        run(config.run)?.let { echo(displayable("run:       $it")) }
+        config.oauth?.let { echo(displayable("oauth:     ${secret(it.tokenEnv, it.optional)}")) }
         config.oauth1?.let { settings ->
-            echo("oauth1:    ${settings.variables.joinToString(", ") { secret(it, settings.optional) }}")
+            echo(
+                displayable(
+                    "oauth1:    ${settings.variables.joinToString(", ") { secret(it, settings.optional) }}"
+                )
+            )
         }
 
         val login = config.login
         if (login == null) {
-            echo("login:     anonymous")
+            echo(displayable("login:     anonymous"))
         } else {
-            echo("login:     ${login.account}@${login.botName}")
-            echo("password:  ${secret(login.passwordEnv, login.optional)}")
+            echo(displayable("login:     ${login.account}@${login.botName}"))
+            echo(displayable("password:  ${secret(login.passwordEnv, login.optional)}"))
         }
     }
 
@@ -339,12 +346,12 @@ internal class Detect(private val environment: CliEnvironment) : SuspendingClikt
                     ApiDetector.discover(url, client, userAgent(contact))
                 }
             } catch (e: WikiError) {
-                throw CliktError(e.message ?: e.toString(), e)
+                throw CliktError(displayable(e.message ?: e.toString()), e)
             } ?: throw CliktError("no MediaWiki API advertised at $url")
 
-        echo("api:        ${endpoint.apiUrl}")
-        echo("server:     ${endpoint.server}")
-        echo("scriptPath: ${endpoint.scriptPath.ifEmpty { "(none)" }}")
+        echo(displayable("api:        ${endpoint.apiUrl}"))
+        echo(displayable("server:     ${endpoint.server}"))
+        echo(displayable("scriptPath: ${endpoint.scriptPath.ifEmpty { "(none)" }}"))
     }
 }
 
@@ -355,8 +362,8 @@ internal class Login(environment: CliEnvironment) : WikiCommand("login", environ
     override suspend fun run(wiki: Wiki) {
         val identity = wiki.identity
         if (identity.isAnonymous) throw CliktError("not logged in: no credentials were configured")
-        echo("logged in to ${wiki.id} as ${identity.name}")
-        echo("groups: ${identity.groups.sorted().joinToString(", ").ifEmpty { "none" }}")
+        echo(displayable("logged in to ${wiki.id} as ${identity.name}"))
+        echo(displayable("groups: ${identity.groups.sorted().joinToString(", ").ifEmpty { "none" }}"))
     }
 }
 
@@ -432,7 +439,7 @@ internal fun readConfiguration(path: Path): BotConfig =
             else "no configuration at $path"
         throw CliktError(problem, e)
     } catch (e: IllegalArgumentException) {
-        throw CliktError("$path is not valid: ${e.message}", e)
+        throw CliktError(displayable("$path is not valid: ${e.message}"), e)
     }
 
 /**
@@ -443,7 +450,7 @@ private inline fun <T> reportingMisconfiguration(block: () -> T): T =
     try {
         block()
     } catch (e: IllegalStateException) {
-        throw CliktError(e.message ?: e.toString(), e)
+        throw CliktError(displayable(e.message ?: e.toString()), e)
     } catch (e: IllegalArgumentException) {
-        throw CliktError(e.message ?: e.toString(), e)
+        throw CliktError(displayable(e.message ?: e.toString()), e)
     }

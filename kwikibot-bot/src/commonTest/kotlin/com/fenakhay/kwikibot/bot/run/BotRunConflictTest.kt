@@ -1,7 +1,9 @@
 package com.fenakhay.kwikibot.bot.run
 
 import com.fenakhay.kwikibot.bot.BotPolicy
+import com.fenakhay.kwikibot.client.service.PageService
 import com.fenakhay.kwikibot.model.edit.EditOutcome
+import com.fenakhay.kwikibot.model.page.PageContent
 import com.fenakhay.kwikibot.model.page.PageRef
 import com.fenakhay.kwikibot.testkit.FakePageService
 import io.kotest.matchers.shouldBe
@@ -45,6 +47,29 @@ class BotRunConflictTest {
         tries.load() shouldBe 2
         report.saved shouldBe 1
         report.refused shouldBe 0
+        pages.text("volcano") shouldBe "theirs and ours"
+    }
+
+    @Test
+    fun `a conflicted save reads the page again from the wiki and not from a cache`() = runTest {
+        val tries = AtomicInt(0)
+        val cached =
+            object : PageService by pages {
+                override suspend fun content(ref: PageRef): PageContent? =
+                    pages.content(ref)?.copy(text = "stale")
+            }
+
+        val report =
+            botRun(cached, StopPolicy.NONE, null) {
+                source(flowOf(pages.ref("volcano")))
+                transform { page ->
+                    if (tries.incrementAndFetch() == 1) somebodySaves(page.ref, "theirs")
+                    Edit(page.text + " and ours", "s")
+                }
+                dryRun = false
+            }
+
+        report.saved shouldBe 1
         pages.text("volcano") shouldBe "theirs and ours"
     }
 

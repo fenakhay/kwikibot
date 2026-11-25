@@ -1,7 +1,9 @@
 package com.fenakhay.kwikibot.bot
 
 import com.fenakhay.kwikibot.wikitext.Markup
+import com.fenakhay.kwikibot.wikitext.TitleRules
 import com.fenakhay.kwikibot.wikitext.Wikitext
+import com.fenakhay.kwikibot.wikitext.node.Template
 
 /** Why a page may or may not be edited by this bot. */
 public sealed interface EditPermission {
@@ -35,6 +37,10 @@ public sealed interface EditPermission {
  * - `{{bots|deny=…}}` and `{{bots|allow=…}}` mean the same as their `nobots` equivalents.
  * - `{{bots|optout=all}}` denies bots that respect opt-outs, which is what this is.
  *
+ * A template counts under any name MediaWiki reads as the same page: `{{Template:Nobots}}`, `{{nobots_}}` and
+ * `{{subst:nobots}}` exclude as `{{nobots}}` does. Pass the wiki's [TitleRules] for its own namespace
+ * aliases.
+ *
  * ```
  * if (!BotPolicy("FenaBot").check(page.text).isAllowed) skip("excluded by {{nobots}}")
  * ```
@@ -50,14 +56,20 @@ public class BotPolicy(
      */
     private val task: String? = null,
 ) {
+    private var rules: TitleRules = TitleRules.DEFAULT
+
+    /** A policy that reads template names as a wiki with [rules] does, its namespace aliases included. */
+    public constructor(botName: String, task: String?, rules: TitleRules) : this(botName, task) {
+        this.rules = rules
+    }
 
     /** Whether this bot may edit a page. */
     public fun check(code: Markup): EditPermission {
-        val templates = code.templates().filter { it.name.text.trim().lowercase() in NAMES }
+        val templates =
+            code.templates().mapNotNull { template -> exclusion(template)?.let { template to it } }
         if (templates.isEmpty()) return EditPermission.Allowed
 
-        return templates.firstNotNullOfOrNull { template ->
-            val name = template.name.text.trim().lowercase()
+        return templates.firstNotNullOfOrNull { [template, name] ->
             val deny = template.value("deny")
             val allow = template.value("allow")
             val optout = template.value("optout")
@@ -74,6 +86,16 @@ public class BotPolicy(
                 else -> null
             }
         } ?: EditPermission.Allowed
+    }
+
+    /**
+     * `bots` or `nobots` when [template] is one of them, under the name as written or the page it resolves
+     * to, or `null`.
+     */
+    private fun exclusion(template: Template): String? {
+        val written = template.name.text.trim().lowercase()
+        if (written in NAMES) return written
+        return template.key(rules)?.lowercase()?.takeIf { it in NAMES }
     }
 
     /** Whether this bot may edit wikitext. */

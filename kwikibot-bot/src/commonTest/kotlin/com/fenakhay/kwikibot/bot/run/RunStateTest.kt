@@ -110,6 +110,23 @@ class RunStateTest {
     }
 
     @Test
+    fun `a title whose fragment holds tabs and line breaks adds no record for another page`() = runTest {
+        val hostile = pages.ref("a").let { it.copy(title = it.title.copy(fragment = "x\nb\tsaved\nc")) }
+
+        RunState(directory).use { state ->
+            state.record(PageOutcome.Missing(hostile), null)
+            state.record(PageOutcome.Failed(hostile, IllegalStateException("x")), null)
+        }
+
+        RunState(directory).use { state ->
+            state.isFinished(pages.ref("b")) shouldBe false
+            state.isFinished(pages.ref("c")) shouldBe false
+        }
+        Path(directory, "finished.tsv").readLines() shouldBe listOf("a\tmissing")
+        Path(directory, "failures.tsv").readLines().map { it.substringBefore('\t') } shouldBe listOf("a")
+    }
+
+    @Test
     fun `a page recorded again is written once and its pin only when the revision changed`() = runTest {
         RunState(directory).use { state ->
             state.record(PageOutcome.Skipped(pages.ref("a"), "no"), RevisionId(1))

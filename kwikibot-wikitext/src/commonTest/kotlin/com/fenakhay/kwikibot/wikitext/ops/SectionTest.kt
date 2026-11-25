@@ -135,6 +135,16 @@ class SectionTest {
     }
 
     @Test
+    fun `a section that holds the same as another cannot be replaced by what it holds`() {
+        val code = Wikitext.parse("==English==\n===Noun===\ntext\n==Dutch==\n===Noun===\ntext\n")
+        val noun = code.outline().all().last()
+        val renamed = noun.copy(heading = Heading(Markup.of("Verb"), level = 3))
+
+        assertFailsWith<IllegalArgumentException> { code.replaceSection(noun, renamed) }
+        code.replaceSection(renamed, noun).serialize() shouldBe code.serialize()
+    }
+
+    @Test
     fun `a subsection can be added at a chosen position`() {
         val code = Wikitext.parse("==English==\n\n===Etymology===\nfrom vog\n\n===Noun===\ntext\n")
         val english = checkNotNull(code.outline().find("English"))

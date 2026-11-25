@@ -5,6 +5,7 @@ import com.fenakhay.kwikibot.client.WikiClient
 import com.fenakhay.kwikibot.client.WikiConfig
 import com.fenakhay.kwikibot.model.WikiError
 import com.fenakhay.kwikibot.net.auth.Credentials
+import com.fenakhay.kwikibot.net.displayable
 import com.fenakhay.kwikibot.net.environmentVariable
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.io.IOException
@@ -216,9 +217,12 @@ private fun checkAccount(wiki: Wiki, options: CommonOptions, mayBeAnonymous: Boo
 private const val FAILED = 1
 private const val USAGE = 2
 
-/** Writes [text] as one line and flushes it, so it shows before whatever the bot prints next. */
+/**
+ * Writes [text] as one line and flushes it, so it shows before whatever the bot prints next. What the wiki
+ * named, such as an account or an error, may hold control characters, which are written as visible escapes.
+ */
 private fun Sink.line(text: String?) {
-    writeString(text.orEmpty())
+    writeString(displayable(text.orEmpty(), multiline = true))
     writeString("\n")
     flush()
 }

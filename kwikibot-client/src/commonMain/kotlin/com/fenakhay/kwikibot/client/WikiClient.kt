@@ -13,6 +13,7 @@ import com.fenakhay.kwikibot.net.auth.LoginManager
 import com.fenakhay.kwikibot.net.auth.TokenStore
 import com.fenakhay.kwikibot.net.cache.ResponseCache
 import com.fenakhay.kwikibot.net.cache.scopedTo
+import com.fenakhay.kwikibot.net.displayable
 import com.fenakhay.kwikibot.net.transport.ApiEndpoint
 import com.fenakhay.kwikibot.net.transport.ApiRequest
 import com.fenakhay.kwikibot.net.transport.HttpSettings
@@ -168,7 +169,8 @@ public class WikiClient(
         val oldest = MediaWikiBehaviour.OLDEST_SUPPORTED
         if (!info.hasVersion(oldest)) {
             log.warn {
-                "${info.server} runs MediaWiki ${info.version}, older than the $oldest this library is " +
+                "${displayable(info.server)} runs MediaWiki ${displayable(info.version)}, older than the " +
+                    "$oldest this library is " +
                     "tested against. Most of the API will work; report what does not."
             }
         }

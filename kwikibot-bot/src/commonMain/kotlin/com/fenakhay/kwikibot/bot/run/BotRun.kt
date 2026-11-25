@@ -846,13 +846,14 @@ private class Runner(
 
     /**
      * [outcome], or what trying the page again gives when it was refused for an edit conflict and [retries]
-     * tries are left. The page is read again for that, and a page deleted meanwhile keeps the conflict.
+     * tries are left. The page is read again for that, from the wiki and not a cache, since a cached copy is
+     * the text that conflicted; a page deleted meanwhile keeps the conflict.
      */
     private suspend fun retried(ref: PageRef, outcome: PageOutcome, retries: Int): PageOutcome {
         if (retries == 0 || outcome !is PageOutcome.Refused || outcome.outcome !is EditOutcome.Conflict) {
             return outcome
         }
-        val fresh = pages.content(ref) ?: return outcome
+        val fresh = pages.freshContents(listOf(ref))[ref] ?: return outcome
         return decide(ref, fresh, retries - 1, claimed = true)
     }
 

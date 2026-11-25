@@ -56,20 +56,21 @@ import kotlinx.io.writeString
  * **Matching.** A request is answered with the response recorded for the same method, scheme, host, port and
  * path, and the same parameters, from the query, the form or the multipart body, whatever their order. Some
  * parameters change from run to run without changing what is asked, and are left out of the comparison and
- * out of the file: `maxlag`, `origin`, `curtimestamp`, `password`, `lgpassword`, and every parameter whose
- * name ends in `token`. Headers are not compared, so neither is an OAuth `Authorization` header. A file sent
- * in a multipart body is compared by its part name, file name, size and SHA-256, and only those are kept,
- * never its bytes; any other body by its text. A request asked more than once is answered with each recorded
- * answer in turn, in the order they were recorded. A request with no recorded answer left fails with an
- * [AssertionError] that names it and the recorded request nearest to it. On JavaScript the transport counts
- * that error as a failed connection, so a call through it retries and then fails with the error as its cause.
+ * out of the file: `maxlag`, `origin`, `curtimestamp`, `password`, `lgpassword`, `retype`, `oldpassword`, and
+ * every parameter whose name ends in `token`. Headers are not compared, so neither is an OAuth
+ * `Authorization` header. A file sent in a multipart body is compared by its part name, file name, size and
+ * SHA-256, and only those are kept, never its bytes; any other body by its text. A request asked more than
+ * once is answered with each recorded answer in turn, in the order they were recorded. A request with no
+ * recorded answer left fails with an [AssertionError] that names it and the recorded request nearest to it.
+ * On JavaScript the transport counts that error as a failed connection, so a call through it retries and then
+ * fails with the error as its cause.
  *
  * **Secrets.** Nothing secret is written. The parameters above are left out; no request header is kept, so no
  * `Authorization` or `Cookie`; of the response headers only `Location` and `Retry-After` are kept, and the
  * content type, so no `Set-Cookie`. In a JSON answer, a string field whose name ends in `token`, such as
- * `query.tokens.csrftoken`, becomes `[redacted]+\`, and one named `password` or `lgpassword` becomes
- * `[redacted]`. The `+\` an anonymous session is given in place of a token is no secret and is kept as it
- * was, so a replayed token still tells the client whether the session was logged in.
+ * `query.tokens.csrftoken`, becomes `[redacted]+\`, and one named `password`, `lgpassword`, `retype` or
+ * `oldpassword` becomes `[redacted]`. The `+\` an anonymous session is given in place of a token is no secret
+ * and is kept as it was, so a replayed token still tells the client whether the session was logged in.
  *
  * **The file.** JSON, written with two-space indentation, one entry per request in the order the answers
  * came: the request's method, URL and sorted parameters, and the response's status, kept headers, content

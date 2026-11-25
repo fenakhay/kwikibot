@@ -11,10 +11,10 @@ import kotlinx.io.files.Path
  *
  * A request is answered with the one recorded for the same method, URL and parameters, whatever their order,
  * each recorded answer in turn when it was asked more than once. `maxlag`, `origin`, `curtimestamp`,
- * `password`, `lgpassword` and every parameter whose name ends in `token` are not compared, and not written.
- * Nor is any request header, nor any response header but `Location` and `Retry-After`, and a token in an
- * answer is written as `[redacted]+\`. A file in an upload is kept as its name, size and SHA-256. A request
- * with no recorded answer fails, naming the recorded request nearest to it.
+ * `password`, `lgpassword`, `retype`, `oldpassword` and every parameter whose name ends in `token` are not
+ * compared, and not written. Nor is any request header, nor any response header but `Location` and
+ * `Retry-After`, and a token in an answer is written as `[redacted]+\`. A file in an upload is kept as its
+ * name, size and SHA-256. A request with no recorded answer fails, naming the recorded request nearest to it.
  *
  * Works in Node only: in a browser, which has no filesystem, making one throws.
  */

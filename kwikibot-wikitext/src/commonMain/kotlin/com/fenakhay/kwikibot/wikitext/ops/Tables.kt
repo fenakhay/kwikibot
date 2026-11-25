@@ -110,6 +110,9 @@ public class Table internal constructor(private val context: TableContext, priva
      *
      * A `rowspan` reaching past the last row stops there, and `rowspan="0"` reaches to the last row. Where
      * two cells would cover the same place, the one that came first keeps it.
+     *
+     * @throws IllegalStateException if the grid would hold more than a million places. A few kilobytes of
+     *   spans multiply out to far more than that, enough to run a bot out of memory.
      */
     public val grid: List<List<Cell?>> by lazy { layOut() }
 
@@ -310,22 +313,32 @@ public class Table internal constructor(private val context: TableContext, priva
     private fun layOut(): List<List<Cell?>> {
         val places = ArrayList<ArrayList<Cell?>>()
         repeat(rows.size) { places += ArrayList<Cell?>() }
+        var allocated = 0L
         for ([y, row] in rows.withIndex()) {
             var x = 0
             for (cell in row.cells) {
                 while (x < places[y].size && places[y][x] != null) x++
-                val down = if (cell.rowspan == 0) rows.size - y else minOf(cell.rowspan, rows.size - y)
+                val rowspan = cell.rowspan
+                val colspan = cell.colspan
+                val down = if (rowspan == 0) rows.size - y else minOf(rowspan, rows.size - y)
                 for (dy in 0 until down) {
                     val line = places[y + dy]
-                    while (line.size < x + cell.colspan) line += null
-                    for (dx in 0 until cell.colspan) if (line[x + dx] == null) line[x + dx] = cell
+                    allocated += maxOf(0, x + colspan - line.size)
+                    checkGridSize(allocated)
+                    while (line.size < x + colspan) line += null
+                    for (dx in 0 until colspan) if (line[x + dx] == null) line[x + dx] = cell
                 }
-                x += cell.colspan
+                x += colspan
             }
         }
         val width = places.maxOfOrNull { it.size } ?: 0
+        checkGridSize(width.toLong() * places.size)
         for (line in places) while (line.size < width) line += null
         return places
+    }
+
+    private fun checkGridSize(places: Long) {
+        check(places <= GRID_LIMIT) { "the table's spans lay it out over more than $GRID_LIMIT places" }
     }
 
     /** One row: the `|-` line that opened it, when one did, and its cells. */
@@ -576,6 +589,11 @@ public class Table internal constructor(private val context: TableContext, priva
         private const val COLSPAN = "colspan"
         private const val ROWSPAN_LIMIT = 65534
         private const val COLSPAN_LIMIT = 1000
+
+        /**
+         * The most places [grid] lays a table out over: far more than any real table, far less than a heap.
+         */
+        private const val GRID_LIMIT = 1_000_000L
 
         /** What makes `|-`, `|}` and `|+` of a `|` that starts a line. */
         private const val ROW_MARKERS = "-}+"

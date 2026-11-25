@@ -1,5 +1,6 @@
 package com.fenakhay.kwikibot.protocol
 
+import com.fenakhay.kwikibot.net.displayable
 import com.fenakhay.kwikibot.net.transport.ApiRequest
 import com.fenakhay.kwikibot.net.transport.TransportListener
 import io.github.oshai.kotlinlogging.KotlinLogging
@@ -70,9 +71,14 @@ private class LoggingWarningListener : ApiWarningListener {
         if (!first) return
 
         if (warning.isDeprecation) {
-            log.warn { "action=${request.action} uses something MediaWiki has deprecated. $warning" }
+            log.warn {
+                "action=${request.action} uses something MediaWiki has deprecated. ${displayable("$warning")}"
+            }
         } else {
-            log.debug { "action=${request.action} drew a warning (${warning.code ?: "no code"}). $warning" }
+            log.debug {
+                "action=${request.action} drew a warning (${displayable(warning.code ?: "no code")}). " +
+                    displayable("$warning")
+            }
         }
     }
 

@@ -93,11 +93,31 @@ public data class Section(
         return copy(subsections = subsections.toMutableList().apply { add(index, subsection) })
     }
 
-    /** This section with [target] replaced by [replacement] wherever it is nested. */
-    public fun replace(target: Section, replacement: Section): Section =
+    /**
+     * This section with [target] replaced by [replacement] wherever it is nested, or unchanged if [target] is
+     * not in it.
+     *
+     * Sections are found by what they hold, so two that hold the same are the same section here.
+     *
+     * @throws IllegalArgumentException if more than one section holds what [target] holds: which one the
+     *   caller meant cannot be told, and replacing them all would edit sections it never looked at. Build the
+     *   new tree from [subsections] and [withSubsectionAt] to edit one of them.
+     */
+    public fun replace(target: Section, replacement: Section): Section {
+        val matches = matching(target)
+        require(matches <= 1) {
+            "$matches sections hold the same as ${target.title ?: "the lead"}; say which one by its position"
+        }
+        return if (matches == 0) this else replaced(target, replacement)
+    }
+
+    private fun matching(target: Section): Int =
+        if (this == target) 1 else subsections.sumOf { it.matching(target) }
+
+    private fun replaced(target: Section, replacement: Section): Section =
         when {
             this == target -> replacement
-            else -> copy(subsections = subsections.map { it.replace(target, replacement) })
+            else -> copy(subsections = subsections.map { it.replaced(target, replacement) })
         }
 }
 
@@ -140,13 +160,21 @@ public fun Markup.outline(): Section {
     return root.build()
 }
 
-/** Replaces a section anywhere in the page, keeping everything else exactly as it was. */
+/**
+ * Replaces a section anywhere in the page, keeping everything else exactly as it was.
+ *
+ * @throws IllegalArgumentException if more than one section holds what [target] holds, as [Section.replace]
+ *   says.
+ */
 public fun Markup.replaceSection(target: Section, replacement: Section): Markup =
     replaceSection(target, replacement, ParseOptions.DEFAULT)
 
 /**
  * Replaces a section anywhere in the page, and reads the result back with [options], which should be the
  * wiki's own: the page is parsed again so the sections it has afterwards are the sections it shows.
+ *
+ * @throws IllegalArgumentException if more than one section holds what [target] holds, as [Section.replace]
+ *   says.
  */
 public fun Markup.replaceSection(target: Section, replacement: Section, options: ParseOptions): Markup {
     val updated = outline().replace(target, replacement)

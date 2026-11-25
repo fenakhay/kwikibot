@@ -158,7 +158,12 @@ internal class ToolforgeInit(private val environment: CliEnvironment) :
         )
     }
 
-    /** Prints the `toolforge envvars create` line for each credential variable of [config], with no value. */
+    /**
+     * Prints the `toolforge envvars create` line for each credential variable of [config], with no value.
+     *
+     * Only for a name Toolforge takes, which needs no quoting; any other gets a warning instead, the name
+     * written as a YAML string so that a line break or a terminal control in it shows rather than acts.
+     */
     private fun envvars(config: BotConfig) {
         val variables = config.credentialVariables()
         if (variables.isEmpty()) {
@@ -166,11 +171,11 @@ internal class ToolforgeInit(private val environment: CliEnvironment) :
             return
         }
         echo("Create the envvars the credentials are read from; each command asks for its value:")
-        variables.forEach { echo("  toolforge envvars create ${shellWord(it)}") }
+        variables.filter(::isEnvvarName).forEach { echo("  toolforge envvars create ${shellWord(it)}") }
         variables.filterNot(::isEnvvarName).forEach {
             echo(
-                "warning: Toolforge refuses $it as an envvar name: it takes four or more upper-case " +
-                    "letters, digits and underscores, not starting with a digit or TOOL_.",
+                "warning: Toolforge refuses ${yamlString(it)} as an envvar name: it takes four or more " +
+                    "upper-case letters, digits and underscores, not starting with a digit or TOOL_.",
                 err = true,
             )
         }

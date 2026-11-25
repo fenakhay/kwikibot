@@ -566,5 +566,15 @@ class CassetteTest {
         bytesOf("text" to JsonPrimitive("t")).decodeToString() shouldBe "t"
     }
 
+    @Test
+    fun `every parameter the library counts as a password is left out and redacted`() {
+        listOf("password", "lgpassword", "retype", "oldpassword", "Retype").forEach {
+            isIgnored(it) shouldBe true
+        }
+
+        redacted(Json.parseToJsonElement("""{"retype":"p","oldpassword":"q"}""")).toString() shouldBe
+            """{"retype":"[redacted]","oldpassword":"[redacted]"}"""
+    }
+
     private fun sha256Of(text: String): String = io.ktor.util.sha256(text.encodeToByteArray()).toHexString()
 }

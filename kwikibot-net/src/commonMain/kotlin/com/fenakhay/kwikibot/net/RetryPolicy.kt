@@ -1,7 +1,17 @@
 package com.fenakhay.kwikibot.net
 
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+
+/**
+ * The longest a server's `Retry-After` is waited, whatever it says. A wiki that names a wait of years would
+ * otherwise stall every wiki that shares the client's throttle, and no error would ever be raised.
+ */
+internal val SERVER_WAIT_CEILING: Duration = 10.minutes
+
+/** [wait] as long as the server asked, up to [SERVER_WAIT_CEILING]. */
+internal fun serverWait(wait: Duration): Duration = minOf(wait, SERVER_WAIT_CEILING)
 
 /**
  * How long to wait before trying a failed request again.
@@ -42,10 +52,10 @@ public data class RetryPolicy(
      * The wait to use when the server named one.
      *
      * A server that says `Retry-After` is telling us something the backoff curve does not know, so it wins —
-     * but never shortens the wait we would have taken anyway.
+     * but never shortens the wait we would have taken anyway, and never waits more than ten minutes.
      */
     public fun delayFor(attempt: Int, retryAfter: Duration?): Duration =
-        maxOf(delayFor(attempt), retryAfter ?: Duration.ZERO)
+        maxOf(delayFor(attempt), serverWait(retryAfter ?: Duration.ZERO))
 
     /** The policy for a caller that would rather handle failure itself. */
     public companion object {

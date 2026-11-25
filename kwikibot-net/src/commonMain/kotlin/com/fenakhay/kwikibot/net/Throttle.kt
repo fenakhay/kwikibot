@@ -131,11 +131,12 @@ public class Throttle(
      * Holds back every subsequent request for [pause], because the server asked.
      *
      * Extends an existing penalty rather than shortening it, so overlapping `Retry-After` responses cannot
-     * talk the client into going faster.
+     * talk the client into going faster. A pause longer than ten minutes is cut to ten, so one wiki naming a
+     * wait of years cannot stall every other wiki that shares this throttle.
      */
     public suspend fun penalize(pause: Duration) {
         if (pause <= Duration.ZERO) return
-        mutex.withLock { penaltyUntil = maxOf(penaltyUntil, origin.elapsedNow() + pause) }
+        mutex.withLock { penaltyUntil = maxOf(penaltyUntil, origin.elapsedNow() + serverWait(pause)) }
     }
 
     /** How long a request of this [kind] would have to wait right now. For diagnostics. */

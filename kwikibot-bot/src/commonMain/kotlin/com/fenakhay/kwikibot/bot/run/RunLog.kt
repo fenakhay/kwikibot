@@ -4,6 +4,7 @@ import com.fenakhay.kwikibot.bot.fix.Diffs
 import com.fenakhay.kwikibot.bot.standardError
 import com.fenakhay.kwikibot.model.page.PageRef
 import com.fenakhay.kwikibot.model.title.NamespaceMap
+import com.fenakhay.kwikibot.net.displayable
 import com.fenakhay.kwikibot.net.environmentVariable
 import kotlin.math.roundToLong
 import kotlin.time.Duration
@@ -62,7 +63,8 @@ public class RunLog(
         }
     }
 
-    private fun name(ref: PageRef): String = namespaces?.format(ref.title) ?: ref.title.toString()
+    private fun name(ref: PageRef): String =
+        displayable(namespaces?.format(ref.title) ?: ref.title.toString())
 
     /**
      * Writes the diff [edit] makes to [before] under [label], if there are diffs to write. A section edit

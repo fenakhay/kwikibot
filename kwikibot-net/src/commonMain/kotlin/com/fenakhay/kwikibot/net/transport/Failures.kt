@@ -1,6 +1,7 @@
 package com.fenakhay.kwikibot.net.transport
 
 import com.fenakhay.kwikibot.model.WikiError
+import com.fenakhay.kwikibot.net.serverWait
 import io.ktor.client.network.sockets.ConnectTimeoutException
 import io.ktor.client.network.sockets.SocketTimeoutException
 import io.ktor.client.plugins.HttpRequestTimeoutException
@@ -52,8 +53,26 @@ internal fun Throwable.isTimeout(): Boolean =
         }
 
 /** How long the server asked us to wait, when it said so in seconds rather than as a date. */
-internal fun HttpResponse.retryAfter(): Duration? =
-    headers[HttpHeaders.RetryAfter]?.trim()?.toLongOrNull()?.seconds
+internal fun HttpResponse.retryAfter(): Duration? {
+    val seconds = headers[HttpHeaders.RetryAfter]?.trim()?.toLongOrNull() ?: return null
+    return if (seconds < 0) null else serverWait(seconds.seconds)
+}
+
+/**
+ * Whether this failure came before the request left the client: no connection was made, so nothing reached
+ * the wiki and even a write is safe to send again. A failure after connecting may have come after the wiki
+ * acted on it.
+ */
+internal fun Throwable.failedToConnect(): Boolean =
+    generateSequence(this) { it.cause }
+        .take(MAX_CAUSES)
+        .any { it is ConnectTimeoutException || simpleNameOf(it) in CONNECT_FAILURES }
+
+private fun simpleNameOf(failure: Throwable): String? = failure::class.simpleName
+
+/** What each platform's engine throws when it cannot connect at all. */
+private val CONNECT_FAILURES =
+    setOf("ConnectException", "UnknownHostException", "NoRouteToHostException", "UnresolvedAddressException")
 
 /** The start of an error page as one line of text, without its markup. */
 internal fun String.gist(): String = replace(MARKUP, " ").replace(WHITESPACE, " ").trim().take(MAX_DETAIL)

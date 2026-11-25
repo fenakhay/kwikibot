@@ -390,6 +390,15 @@ class TablesTest {
     }
 
     @Test
+    fun `spans that would lay a table out over millions of places are refused rather than allocated`() {
+        val text = "{|\n" + "|-\n| rowspan=65534 colspan=1000 | x\n".repeat(80) + "|}"
+        val table = Wikitext.parse(text).tables().single()
+
+        assertFailsWith<IllegalStateException> { table.grid }
+        Wikitext.parse("{|\n| colspan=1000 | x\n|-\n| y\n|}").tables().single().columnCount shouldBe 1000
+    }
+
+    @Test
     fun `a cell refuses content that opens a comment it does not close`() {
         val cell = Wikitext.parse(sample).tables().single().rows[1].cells[0]
 

@@ -921,6 +921,7 @@ final class com.fenakhay.kwikibot.bot/BotConfig { // com.fenakhay.kwikibot.bot/B
 
 final class com.fenakhay.kwikibot.bot/BotPolicy { // com.fenakhay.kwikibot.bot/BotPolicy|null[0]
     constructor <init>(kotlin/String, kotlin/String? = ...) // com.fenakhay.kwikibot.bot/BotPolicy.<init>|<init>(kotlin.String;kotlin.String?){}[0]
+    constructor <init>(kotlin/String, kotlin/String?, com.fenakhay.kwikibot.wikitext/TitleRules) // com.fenakhay.kwikibot.bot/BotPolicy.<init>|<init>(kotlin.String;kotlin.String?;com.fenakhay.kwikibot.wikitext.TitleRules){}[0]
 
     final fun check(com.fenakhay.kwikibot.wikitext/Markup): com.fenakhay.kwikibot.bot/EditPermission // com.fenakhay.kwikibot.bot/BotPolicy.check|check(com.fenakhay.kwikibot.wikitext.Markup){}[0]
     final fun check(kotlin/String): com.fenakhay.kwikibot.bot/EditPermission // com.fenakhay.kwikibot.bot/BotPolicy.check|check(kotlin.String){}[0]

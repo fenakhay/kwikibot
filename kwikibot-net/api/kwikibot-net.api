@@ -1,3 +1,8 @@
+public final class com/fenakhay/kwikibot/net/DisplayableKt {
+	public static final fun displayable (Ljava/lang/String;Z)Ljava/lang/String;
+	public static synthetic fun displayable$default (Ljava/lang/String;ZILjava/lang/Object;)Ljava/lang/String;
+}
+
 public final class com/fenakhay/kwikibot/net/Environment {
 	public static final fun environmentVariable (Ljava/lang/String;)Ljava/lang/String;
 }

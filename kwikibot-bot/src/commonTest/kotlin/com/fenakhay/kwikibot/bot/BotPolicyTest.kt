@@ -5,6 +5,7 @@ import com.fenakhay.kwikibot.bot.run.PageOutcome
 import com.fenakhay.kwikibot.bot.run.StopPolicy
 import com.fenakhay.kwikibot.bot.run.botRun
 import com.fenakhay.kwikibot.testkit.FakePageService
+import com.fenakhay.kwikibot.wikitext.TitleRules
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -34,6 +35,18 @@ class BotPolicyTest {
         val denied = policy.check("{{nobots}}\n\nText.").shouldBeInstanceOf<EditPermission.Denied>()
 
         denied.reason shouldContain "nobots"
+    }
+
+    @Test
+    fun `nobots and bots count under every name MediaWiki reads as the same page`() {
+        listOf("{{Template:Nobots}}", "{{nobots_}}", "{{subst:nobots}}", "{{msg:nobots}}", "{{ NOBOTS }}")
+            .forEach { policy.check(it).isAllowed shouldBe false }
+        policy.check("{{Template:Bots|deny=FenaBot}}").isAllowed shouldBe false
+        policy.check("{{Template:Bots|allow=FenaBot}}").isAllowed shouldBe true
+        policy.check("{{Vorlage:Nobots}}").isAllowed shouldBe true
+        BotPolicy("FenaBot", null, TitleRules(namespaces = TitleRules.DEFAULT.namespaces + ("Vorlage" to 10)))
+            .check("{{Vorlage:Nobots}}")
+            .isAllowed shouldBe false
     }
 
     @Test

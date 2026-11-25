@@ -113,6 +113,14 @@ class PathologicalInputTest {
         }
     }
 
+    @Test
+    fun `tidying a long run of spaces with no line break after it stays linear`() {
+        val spaces = "x" + " \t".repeat(SPACES) + "y"
+
+        within { CosmeticChanges.SAFE.apply(Wikitext.parse(spaces)).serialize() shouldBe spaces }
+        CosmeticChanges.SAFE.apply(Wikitext.parse("a  \nb\t \n\nc \t")).serialize() shouldBe "a\nb\n\nc \t"
+    }
+
     private fun parseWithin(wikitext: String) {
         within { Wikitext.parse(wikitext).serialize() }
     }
@@ -135,6 +143,9 @@ class PathologicalInputTest {
 
         /** Long enough that a quadratic search takes minutes; a linear one takes milliseconds. */
         const val LONG = 20_000
+
+        /** Pairs of a space and a tab: enough that backtracking over them all from each one takes hours. */
+        const val SPACES = 500_000
 
         /** As deep as the tree is made to nest where it is the clock that matters, not the depth. */
         const val NESTED = 100

@@ -207,7 +207,7 @@ public class RunState(
         val namespace = ref.title.namespace.id
         val _ = failures.remove(title)
         failures[title] = Failure(namespace, ref.title.text)
-        failuresFile.line("$title\t$kind\t${oneLine(reason)}\t$namespace\t${ref.title.text}")
+        failuresFile.line("$title\t$kind\t${oneLine(reason)}\t$namespace\t${oneLine(ref.title.text)}")
     }
 
     /** Closes the files. Called once the run that records into them is over. */
@@ -260,7 +260,11 @@ public class RunState(
         }
     }
 
-    private fun key(ref: PageRef): String = ref.title.toString()
+    /**
+     * The page [ref] names, as its records key it: without a `#fragment`, which names a part of the page and
+     * not another one, and on one line, so that no title can add a record of its own to the file.
+     */
+    private fun key(ref: PageRef): String = oneLine(ref.title.copy(fragment = null).toString())
 
     private fun read(name: String): List<String> {
         val file = Path(directory, name)

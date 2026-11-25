@@ -3,8 +3,10 @@ package com.fenakhay.kwikibot.cli
 import com.fenakhay.kwikibot.bot.BotConfig
 import com.github.ajalt.clikt.command.test
 import com.github.ajalt.clikt.testing.CliktCommandTestResult
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import kotlin.test.Test
 import kotlinx.coroutines.test.runTest
@@ -127,20 +129,31 @@ class ToolforgeCredentialsTest {
         val result = init()
 
         result.statusCode shouldBe 0
-        result.envvars() shouldContainExactly
-            listOf(
-                "  toolforge envvars create TOOL_PASSWORD",
-                "  toolforge envvars create TOK",
-                "  toolforge envvars create 1_KEY",
-                "  toolforge envvars create lower_case",
-                "  toolforge envvars create 'WITH SPACE'",
-                "  toolforge envvars create GOOD_NAME",
-            )
+        result.envvars() shouldContainExactly listOf("  toolforge envvars create GOOD_NAME")
         result.stderr shouldBe
             listOf("TOOL_PASSWORD", "TOK", "1_KEY", "lower_case", "WITH SPACE").joinToString("") {
-                "warning: Toolforge refuses $it as an envvar name: it takes four or more upper-case " +
+                "warning: Toolforge refuses \"$it\" as an envvar name: it takes four or more upper-case " +
                     "letters, digits and underscores, not starting with a digit or TOOL_.\n"
             }
+    }
+
+    @Test
+    fun `a name with a carriage return in it gets no command and shows the return escaped`() = runTest {
+        configure(
+            """
+            [login]
+            account = "MyBot"
+            botName = "task"
+            passwordEnv = "X\r  toolforge envvars create Y; id #"
+            """
+        )
+
+        val result = init()
+
+        result.statusCode shouldBe 0
+        result.stdout shouldNotContain "\r"
+        result.envvars().shouldBeEmpty()
+        result.stderr shouldContain "\"X\\r  toolforge envvars create Y; id #\""
     }
 
     @Test

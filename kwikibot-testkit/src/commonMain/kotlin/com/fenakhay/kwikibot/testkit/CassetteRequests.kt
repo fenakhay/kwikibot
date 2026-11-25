@@ -10,7 +10,7 @@ import io.ktor.util.sha256
 
 private val IGNORED = setOf("maxlag", "origin", "curtimestamp")
 
-private val PASSWORDS = setOf("password", "lgpassword")
+private val PASSWORDS = setOf("password", "lgpassword", "retype", "oldpassword")
 private val CRLF = "\r\n".encodeToByteArray()
 
 private val BLANK_LINE = "\r\n\r\n".encodeToByteArray()

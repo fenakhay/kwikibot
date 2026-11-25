@@ -71,7 +71,7 @@ public class CosmeticChanges(private val passes: List<CosmeticPass>) {
          * Invisible both in the rendered page and in a diff, which is why it accumulates. Nothing inside
          * `<pre>` or `<nowiki>` is touched, where whitespace is content rather than formatting.
          */
-        public val TRAILING_WHITESPACE: CosmeticPass = textPass { it.replace(TRAILING, "") }
+        public val TRAILING_WHITESPACE: CosmeticPass = textPass(::trimLineEnds)
 
         /**
          * Three or more blank lines in a row, reduced to two.
@@ -184,8 +184,22 @@ public class CosmeticChanges(private val passes: List<CosmeticPass>) {
          */
         private val KEEP_ENCODED = setOf("lt", "gt", "amp", "nbsp", "quot")
 
-        private val TRAILING = Regex("""[ \t]+(?=\n)""")
         private val BLANK_RUN = Regex("""\n{4,}""")
+
+        /**
+         * [text] with the spaces and tabs before each line break taken off, and the end after the last break
+         * kept as it is: that text may go on in the next node.
+         *
+         * A scan rather than a regex, whose backtracking over a long run of spaces with no break after it
+         * takes time that grows with the square of the run.
+         */
+        private fun trimLineEnds(text: String): String {
+            if ('\n' !in text) return text
+            val lines = text.split('\n')
+            return lines
+                .mapIndexed { i, line -> if (i < lines.lastIndex) line.trimEnd(' ', '\t') else line }
+                .joinToString("\n")
+        }
 
         /** A pass that rewrites the text nodes of a page and leaves its structure alone. */
         private fun textPass(transform: (String) -> String): CosmeticPass = CosmeticPass { code ->

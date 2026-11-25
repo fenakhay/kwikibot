@@ -7,6 +7,7 @@ import com.fenakhay.kwikibot.net.UserAgent
 import com.fenakhay.kwikibot.net.array
 import com.fenakhay.kwikibot.net.cache.ResponseCache
 import com.fenakhay.kwikibot.net.cache.scopedTo
+import com.fenakhay.kwikibot.net.displayable
 import com.fenakhay.kwikibot.net.identifyAs
 import com.fenakhay.kwikibot.net.obj
 import com.fenakhay.kwikibot.net.objects
@@ -102,9 +103,12 @@ public class KtorTransport(
      * What the wiki answers [request] with, once it has been retried as often as it needs.
      *
      * Once the retries are spent, an error the wiki reported in its body is returned as the answer, so the
-     * caller sees the read-only or database error itself. Each retry is logged at INFO, since a run that
-     * spends its time waiting otherwise looks like a slow bot. A server that asked for a wait is telling the
-     * whole client to slow down, not just this call, so the pause goes through the throttle as well.
+     * caller sees the read-only or database error itself. A write is retried only when the failure shows the
+     * wiki did not act on it, such as a lag or rate-limit answer or a connection never made: after a timeout
+     * or a server error it may already have been saved, and sending it again would save it twice. Each retry
+     * is logged at INFO, since a run that spends its time waiting otherwise looks like a slow bot. A server
+     * that asked for a wait is telling the whole client to slow down, not just this call, so the pause goes
+     * through the throttle as well.
      */
     private suspend fun answer(request: ApiRequest): JsonObject {
         val params = withDefaults(request)
@@ -122,7 +126,7 @@ public class KtorTransport(
             if (outcome is Attempt.Refused) throw outcome.error
 
             val deferral = outcome as Attempt.Deferred
-            if (attempt >= retry.maxRetries) {
+            if (attempt >= retry.maxRetries || deferral.unsafeToRepeat(request)) {
                 when (deferral) {
                     is Attempt.Deferred.Transient -> {
                         listener.onResponse(request, deferral.body)
@@ -135,7 +139,8 @@ public class KtorTransport(
             attempt++
             val wait = retry.delayFor(attempt, deferral.retryAfter)
             log.info {
-                "action=${request.action}: ${deferral.reason}; retry $attempt of ${retry.maxRetries} in $wait"
+                "action=${request.action}: ${displayable(deferral.reason)}; retry $attempt of " +
+                    "${retry.maxRetries} in $wait"
             }
             listener.onRetry(request, attempt, wait, deferral.reason)
             deferral.retryAfter?.let {
@@ -145,6 +150,10 @@ public class KtorTransport(
             delay(wait)
         }
     }
+
+    /** Whether sending [request] again could make the wiki act on it twice. */
+    private fun Attempt.Deferred.unsafeToRepeat(request: ApiRequest): Boolean =
+        request.isWrite && this is Attempt.Deferred.Unanswered && mayHaveApplied
 
     private suspend fun attemptOnce(request: ApiRequest, params: List<Pair<String, String>>): Attempt {
         val answered = runCatching {
@@ -306,9 +315,16 @@ public class KtorTransport(
             sealed interface Unanswered : Deferred {
                 /** The failure to raise once the retry budget is spent. */
                 fun toError(): WikiError.Transport
+
+                /** Whether the wiki may have acted on the request, so that a write is not safe to repeat. */
+                val mayHaveApplied: Boolean
+                    get() = false
             }
 
             data class Network(val url: String, val cause: Throwable) : Unanswered {
+                override val mayHaveApplied: Boolean
+                    get() = !cause.failedToConnect()
+
                 override val reason: String
                     get() = "could not reach $url (${cause.message ?: cause::class.simpleName})"
 
@@ -319,6 +335,9 @@ public class KtorTransport(
             }
 
             data class TimedOut(val url: String, val cause: Throwable) : Unanswered {
+                override val mayHaveApplied: Boolean
+                    get() = !cause.failedToConnect()
+
                 override val reason: String
                     get() = "$url did not answer in time"
 
@@ -335,6 +354,9 @@ public class KtorTransport(
             ) : Unanswered {
                 override val reason: String
                     get() = "the server answered HTTP $status"
+
+                override val mayHaveApplied: Boolean
+                    get() = true
 
                 override fun toError(): WikiError.Transport = WikiError.Transport.ServerError(status, url)
             }

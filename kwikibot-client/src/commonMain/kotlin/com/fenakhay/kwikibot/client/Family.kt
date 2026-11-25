@@ -25,8 +25,22 @@ public sealed interface Family {
         /** The domain its wikis sit under, `wiktionary.org`. */
         val domain: String,
     ) : Family {
-        override fun endpoint(code: LangCode): ApiEndpoint =
-            ApiEndpoint(server = "${code.code}.$domain", scriptPath = "/w")
+        /**
+         * The wiki at `<code>.<domain>`.
+         *
+         * @throws IllegalArgumentException if [code] is not one host name label, letters, digits and inner
+         *   hyphens: a `/`, `.` or `@` in it would put the wiki, and the login sent to it, on another host.
+         */
+        override fun endpoint(code: LangCode): ApiEndpoint {
+            require(HOST_LABEL.matches(code.code)) {
+                "'${code.code}' is not a language code a host can start with"
+            }
+            return ApiEndpoint(server = "${code.code}.$domain", scriptPath = "/w")
+        }
+
+        private companion object {
+            val HOST_LABEL = Regex("[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?")
+        }
     }
 
     /** A Wikimedia project that has one wiki rather than one per language. */

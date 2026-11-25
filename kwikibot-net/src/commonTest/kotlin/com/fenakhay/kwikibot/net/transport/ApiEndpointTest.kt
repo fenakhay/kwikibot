@@ -29,4 +29,20 @@ class ApiEndpointTest {
         assertFailsWith<IllegalArgumentException> { ApiEndpoint("https://en.wiktionary.org") }
         assertFailsWith<IllegalArgumentException> { ApiEndpoint("en.wiktionary.org", scriptPath = "w") }
     }
+
+    @Test
+    fun `a server that would put the wiki on another host is refused`() {
+        listOf(
+                "evil.example/.wikipedia.org",
+                "evil.example?.wikipedia.org",
+                "evil.example#x",
+                "a@evil.example",
+                "evil.example\\x",
+                "en wiktionary.org",
+            )
+            .forEach { server ->
+                assertFailsWith<IllegalArgumentException> { ApiEndpoint(server) }
+            }
+        ApiEndpoint("[::1]:8080", secure = false).apiUrl shouldBe "http://[::1]:8080/w/api.php"
+    }
 }

@@ -54,6 +54,17 @@ class TitleTest {
     }
 
     @Test
+    fun `a fragment that holds a pipe or a control character makes the title invalid`() {
+        listOf("Sandbox#a|Main Page", "Sandbox#a\tb", "Sandbox#a\nb", "Sandbox#a\u007Fb", "Sandbox#a&#124;b")
+            .forEach {
+                Title.parse(it).shouldBeInstanceOf<Title.Invalid>().reason shouldBe
+                    Title.Invalid.Reason.ILLEGAL_CHARACTER
+            }
+        Title.parse("Sandbox#Notes [1] {x}").shouldBeInstanceOf<Title.Local>().fragment shouldBe
+            "Notes [1] {x}"
+    }
+
+    @Test
     fun `an empty fragment is dropped`() {
         Title.parse("volcano#").shouldBeInstanceOf<Title.Local>().fragment shouldBe null
     }

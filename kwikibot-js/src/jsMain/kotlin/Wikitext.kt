@@ -77,7 +77,10 @@ public class Wikitext internal constructor(internal val markup: Markup) {
     public fun replaceTemplate(old: Template, replacement: Template): Wikitext =
         Wikitext(markup.replace(old.template, replacement.template))
 
-    /** This text with [old], one of its sections, replaced by [replacement]. */
+    /**
+     * This text with [old], one of its sections, replaced by [replacement]. Throws when another section holds
+     * the same as [old], since which one was meant cannot be told.
+     */
     public fun replaceSection(old: Section, replacement: Section): Wikitext =
         Wikitext(markup.replaceSection(old.section, replacement.section))
 
@@ -227,7 +230,10 @@ public class Wikitext internal constructor(internal val markup: Markup) {
             else markup.sortLanguageLinks(codes.toSet(), Comparator(order))
         )
 
-    /** This text with [old] replaced by [replacement], read back as a wiki with [options] reads it. */
+    /**
+     * This text with [old] replaced by [replacement], read back as a wiki with [options] reads it. Throws
+     * when another section holds the same as [old], since which one was meant cannot be told.
+     */
     public fun replaceSectionWith(old: Section, replacement: Section, options: ParseOptions): Wikitext =
         Wikitext(markup.replaceSection(old.section, replacement.section, options.options))
 

@@ -7,6 +7,7 @@ import com.fenakhay.kwikibot.client.model.spool
 import com.fenakhay.kwikibot.model.WikiError
 import com.fenakhay.kwikibot.model.page.PageRef
 import com.fenakhay.kwikibot.net.UserAgent
+import com.fenakhay.kwikibot.net.displayable
 import com.fenakhay.kwikibot.net.identifyAs
 import com.fenakhay.kwikibot.protocol.decode.array
 import com.fenakhay.kwikibot.protocol.decode.strings
@@ -266,7 +267,8 @@ public object ExternalSources {
 
         private fun drop(title: String, reason: WikiError): PageRef? {
             dropped++
-            if (dropped <= LOGGED_TITLES) log.warn { "Passing over '$title' from $source: ${reason.message}" }
+            if (dropped <= LOGGED_TITLES)
+                log.warn { displayable("Passing over '$title' from $source: ${reason.message}") }
             return null
         }
 
