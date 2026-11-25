@@ -644,6 +644,7 @@ public final class com/fenakhay/kwikibot/bot/fix/Unlinker {
 	public fun <init> ()V
 	public fun <init> (Z)V
 	public synthetic fun <init> (ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (ZLcom/fenakhay/kwikibot/model/title/NamespaceMap;)V
 	public final fun linksTo (Lcom/fenakhay/kwikibot/wikitext/Markup;Lcom/fenakhay/kwikibot/model/title/Title$Local;)Z
 	public final fun linksTo (Ljava/lang/String;Lcom/fenakhay/kwikibot/model/title/Title$Local;)Z
 	public final fun unlink (Lcom/fenakhay/kwikibot/wikitext/Markup;Lcom/fenakhay/kwikibot/model/title/Title$Local;)Lcom/fenakhay/kwikibot/wikitext/Markup;

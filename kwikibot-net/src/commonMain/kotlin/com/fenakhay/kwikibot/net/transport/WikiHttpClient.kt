@@ -42,7 +42,8 @@ public object WikiHttpClient {
      * Builds a client configured the way a wiki expects.
      *
      * @param credentials decide whether a bearer header is set or each request is signed; a bot password logs
-     *   in later, through [LoginManager], and needs the cookie jar this installs.
+     *   in later, through [LoginManager], and needs the cookie jar this installs. The jar keeps a cookie only
+     *   for the host that set it or a domain that host is in, so no other site can plant one in the session.
      * @param engine the Ktor engine to use, or `null` for this platform's own.
      * @param timeout applies to the connection, the request and the socket alike; on JavaScript to the
      *   request only, as [HttpSettings.timeout] says.
@@ -62,7 +63,8 @@ public object WikiHttpClient {
      *   this platform's own engine as far as it lets them be set, which [HttpSettings] lists; one passed as
      *   [engine] keeps its own.
      * @param credentials decide whether a bearer header is set or each request is signed; a bot password logs
-     *   in later, through [LoginManager], and needs the cookie jar this installs.
+     *   in later, through [LoginManager], and needs the cookie jar this installs. The jar keeps a cookie only
+     *   for the host that set it or a domain that host is in, so no other site can plant one in the session.
      * @param engine the Ktor engine to use, or `null` for this platform's own.
      */
     public fun create(
@@ -73,7 +75,7 @@ public object WikiHttpClient {
         val timeout = settings.timeout
         val hosts = CredentialHosts()
         val configure: HttpClientConfig<*>.() -> Unit = {
-            install(HttpCookies)
+            install(HttpCookies) { storage = HostBoundCookies() }
 
             install(HttpTimeout) {
                 requestTimeoutMillis = timeout.inWholeMilliseconds

@@ -323,6 +323,7 @@ final class com.fenakhay.kwikibot.bot.fix/Replacement { // com.fenakhay.kwikibot
 
 final class com.fenakhay.kwikibot.bot.fix/Unlinker { // com.fenakhay.kwikibot.bot.fix/Unlinker|null[0]
     constructor <init>(kotlin/Boolean = ...) // com.fenakhay.kwikibot.bot.fix/Unlinker.<init>|<init>(kotlin.Boolean){}[0]
+    constructor <init>(kotlin/Boolean, com.fenakhay.kwikibot.model.title/NamespaceMap) // com.fenakhay.kwikibot.bot.fix/Unlinker.<init>|<init>(kotlin.Boolean;com.fenakhay.kwikibot.model.title.NamespaceMap){}[0]
 
     final fun linksTo(com.fenakhay.kwikibot.wikitext/Markup, com.fenakhay.kwikibot.model.title/Title.Local): kotlin/Boolean // com.fenakhay.kwikibot.bot.fix/Unlinker.linksTo|linksTo(com.fenakhay.kwikibot.wikitext.Markup;com.fenakhay.kwikibot.model.title.Title.Local){}[0]
     final fun linksTo(kotlin/String, com.fenakhay.kwikibot.model.title/Title.Local): kotlin/Boolean // com.fenakhay.kwikibot.bot.fix/Unlinker.linksTo|linksTo(kotlin.String;com.fenakhay.kwikibot.model.title.Title.Local){}[0]

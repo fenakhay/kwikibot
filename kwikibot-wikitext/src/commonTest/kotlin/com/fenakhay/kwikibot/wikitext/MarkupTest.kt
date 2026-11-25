@@ -253,6 +253,18 @@ class MarkupTest {
     }
 
     @Test
+    fun `each template is mapped once even when one becomes another on the page`() {
+        val renamed = mapOf("b" to "c", "c" to "d")
+        val code = Wikitext.parse("{{b}} {{c}} {{swap|x|y}} {{swap|y|x}}")
+
+        code
+            .mapTemplates { renamed[it.title]?.let { name -> it.copy(name = Markup.of(name)) } ?: it }
+            .serialize() shouldBe "{{c}} {{d}} {{swap|x|y}} {{swap|y|x}}"
+        code.mapTemplates("swap") { it.copy(parameters = it.parameters.reversed()) }.serialize() shouldBe
+            "{{b}} {{c}} {{swap|y|x}} {{swap|x|y}}"
+    }
+
+    @Test
     fun `a value set on a template stays one parameter when the wiki reads it back`() {
         val template = Wikitext.parse("{{t|a|key=old}}").templates().single()
 

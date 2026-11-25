@@ -9,6 +9,18 @@ class PageFurnitureTest {
     private fun parse(text: String) = Wikitext.parse(text)
 
     @Test
+    fun `a link to a category's page in the text is not one of the page's categories`() {
+        val before = "See [[:Category:A|the list]].\n[[Category:B]]\n"
+
+        parse(before).removeCategory("A").serialize() shouldBe before
+        parse(before).changeCategory("A", "C").serialize() shouldBe before
+        parse("See [[:Category:A]].").addCategory("Z").serialize() shouldBe
+            "See [[:Category:A]].\n[[Category:Z]]\n"
+        parse(before).addCategory("A").serialize() shouldBe
+            "See [[:Category:A|the list]].\n[[Category:B]]\n[[Category:A]]\n"
+    }
+
+    @Test
     fun `a category is added after the ones already there`() {
         val before = "Text.\n\n[[Category:English lemmas]]\n"
 

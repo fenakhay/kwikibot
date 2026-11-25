@@ -202,7 +202,9 @@ public class Markup private constructor(nodes: List<Node>, owned: Boolean) {
      * This wikitext with every template named [name] passed through [transform].
      *
      * The common shape of a bot edit: find the templates that matter, change them, leave everything else
-     * exactly as it was.
+     * exactly as it was. Each template is passed through once, where it is, even when what [transform] makes
+     * of one is the same as another on the page. A template inside another is passed through first, so the
+     * outer one comes to [transform] with it already changed.
      */
     public fun mapTemplates(name: String? = null, transform: (Template) -> Template): Markup =
         mapEach(templates(name), transform)
@@ -217,12 +219,17 @@ public class Markup private constructor(nodes: List<Node>, owned: Boolean) {
     ): Markup = mapEach(templates(names, rules), transform)
 
     private fun mapEach(templates: List<Template>, transform: (Template) -> Template): Markup {
-        var result = this
-        for (template in templates) {
-            val updated = transform(template)
-            if (updated != template) result = result.replace(template, updated)
-        }
-        return result
+        if (templates.isEmpty()) return this
+        val chosen = identityMap<Template, Template>()
+        templates.forEach { chosen[it] = it }
+        return object : Rebuild() {
+                override fun rebuilt(original: Node, node: Node): Node {
+                    if (original !is Template || chosen[original] == null) return node
+                    val updated = transform(node as Template)
+                    return if (updated == node) node else updated
+                }
+            }
+            .rebuild(this)
     }
 
     /** This wikitext followed by [other]. */

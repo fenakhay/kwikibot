@@ -29,7 +29,8 @@ public fun Markup.addCategory(
     sortKey: String? = null,
     prefix: String = CATEGORY,
 ): Markup {
-    if (categoryNames(setOf(prefix)).any { it.equals(name, ignoreCase = true) }) return this
+    if (wikilinks().any { it.isCategory(prefix) && it.categoryName().equals(name, ignoreCase = true) })
+        return this
 
     val link =
         WikiLink(
@@ -113,10 +114,17 @@ internal fun WikiLink.languageCode(codes: Set<String>): String? {
     return prefix.takeIf { it.isNotEmpty() && it in codes.map { code -> code.lowercase() } }
 }
 
-private fun WikiLink.isCategory(prefix: String): Boolean =
-    title.trimStart(':').substringBefore(':', "").trim().equals(prefix, ignoreCase = true)
+/**
+ * Whether this link puts the page in a category. `[[:Category:X]]`, with a leading colon, is a link to the
+ * category's page shown in the text, and puts the page in no category.
+ */
+private fun WikiLink.isCategory(prefix: String): Boolean {
+    val written = title.trimStart()
+    return !written.startsWith(':') &&
+        written.substringBefore(':', "").trim().equals(prefix, ignoreCase = true)
+}
 
-private fun WikiLink.categoryName(): String = title.trimStart(':').substringAfter(':').trim()
+private fun WikiLink.categoryName(): String = title.trimStart().substringAfter(':').trim()
 
 /**
  * The nodes without a category link, and without the line break that held it on a line of its own.

@@ -9,6 +9,7 @@ import com.fenakhay.kwikibot.model.page.PageRef
 import com.fenakhay.kwikibot.net.UserAgent
 import com.fenakhay.kwikibot.net.displayable
 import com.fenakhay.kwikibot.net.identifyAs
+import com.fenakhay.kwikibot.net.transport.statusFailure
 import com.fenakhay.kwikibot.protocol.decode.array
 import com.fenakhay.kwikibot.protocol.decode.strings
 import io.github.oshai.kotlinlogging.KotlinLogging
@@ -23,6 +24,7 @@ import io.ktor.client.statement.bodyAsChannel
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpMethod
 import io.ktor.http.Parameters
+import io.ktor.http.isSuccess
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.delay
@@ -154,7 +156,8 @@ public object ExternalSources {
      * Asks PetScan and reads the answer back a line at a time.
      *
      * The body is spooled as it arrives, to a temporary file where there is a filesystem, and is never held
-     * as one string. The spool is let go of before this returns.
+     * as one string. The spool is let go of before this returns. An answer whose status says it failed is
+     * raised as the [WikiError.Transport] it is, never read as a list of titles.
      */
     private suspend fun <T> titlesFrom(
         client: HttpClient,
@@ -164,7 +167,12 @@ public object ExternalSources {
         spool("petscan").use { spooled ->
             client
                 .prepareRequest(PETSCAN) { request() }
-                .execute { response -> spooled.fill(response.bodyAsChannel()) }
+                .execute { response ->
+                    if (!response.status.isSuccess()) {
+                        statusFailure(PETSCAN, response, response.bodyAsText())?.let { throw it }
+                    }
+                    spooled.fill(response.bodyAsChannel())
+                }
 
             use(spooled.lines().mapNotNull { line -> line.trim().takeIf { it.isNotEmpty() } })
         }
@@ -207,21 +215,22 @@ public object ExternalSources {
     /**
      * The pages of a PagePile.
      *
-     * A pile is a saved, fixed list: it returns the same pages next week, which a category does not.
+     * A pile is a saved, fixed list: it returns the same pages next week, which a category does not. An
+     * answer whose status says it failed is raised as the [WikiError.Transport] it is.
      */
     public fun pagePile(id: String, client: HttpClient, userAgent: UserAgent): PageSource =
         PageSource { wiki ->
             flow {
-                val body =
-                    client
-                        .get(PAGE_PILE) {
-                            identifyAs(userAgent)
-                            parameter("id", id)
-                            parameter("action", "get_data")
-                            parameter("format", "json")
-                            parameter("doit", "1")
-                        }
-                        .bodyAsText()
+                val response =
+                    client.get(PAGE_PILE) {
+                        identifyAs(userAgent)
+                        parameter("id", id)
+                        parameter("action", "get_data")
+                        parameter("format", "json")
+                        parameter("doit", "1")
+                    }
+                val body = response.bodyAsText()
+                statusFailure(PAGE_PILE, response, body)?.let { throw it }
 
                 wiki.filteringTitles("PagePile") { filter ->
                     titlesFromPagePile(body).forEach { title ->

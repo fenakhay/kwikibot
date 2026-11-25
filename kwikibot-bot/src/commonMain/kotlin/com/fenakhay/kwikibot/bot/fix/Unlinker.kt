@@ -1,5 +1,7 @@
 package com.fenakhay.kwikibot.bot.fix
 
+import com.fenakhay.kwikibot.model.title.Namespace
+import com.fenakhay.kwikibot.model.title.NamespaceMap
 import com.fenakhay.kwikibot.model.title.Title
 import com.fenakhay.kwikibot.wikitext.Markup
 import com.fenakhay.kwikibot.wikitext.Wikitext
@@ -19,7 +21,7 @@ import com.fenakhay.kwikibot.wikitext.ops.mapNodes
  * a caption from the outside in.
  *
  * ```
- * val cleaned = Unlinker(wiki.namespaces).unlink(Wikitext.parse(page.text), target)
+ * val cleaned = Unlinker(capitalLinks = true, wiki.namespaces).unlink(Wikitext.parse(page.text), target)
  * ```
  */
 public class Unlinker(
@@ -31,6 +33,15 @@ public class Unlinker(
      */
     private val capitalLinks: Boolean = true
 ) {
+    private var namespaces: NamespaceMap = NamespaceMap.CANONICAL
+
+    /**
+     * An unlinker that reads a link's namespace prefix as a wiki with [namespaces] does, its local names and
+     * aliases included, so `[[Fichier:Volcan.jpg]]` is a link to a file on a French wiki.
+     */
+    public constructor(capitalLinks: Boolean, namespaces: NamespaceMap) : this(capitalLinks) {
+        this.namespaces = namespaces
+    }
 
     /**
      * The page with every link to [target] replaced by the words it was showing.
@@ -66,15 +77,26 @@ public class Unlinker(
      * Titles are compared the way MediaWiki compares them: underscores are spaces, surrounding whitespace
      * does not count, and the first letter is case-insensitive where the wiki capitalises it. The rest of the
      * title is case-sensitive on every wiki. A section anchor is ignored — `[[volcano#English]]` is still a
-     * link to `volcano`.
+     * link to `volcano`. The namespace has to be the target's: `[[File:Volcano.jpg]]` and `[[Volcano]]` are
+     * links to two different pages.
      */
     private fun matches(link: WikiLink, target: Title.Local): Boolean {
-        val linked = normalise(link.target.text.substringBefore('#'))
+        val [namespace, linked] = resolve(normalise(link.target.text.substringBefore('#')))
+        if (namespace != target.namespace) return false
         val wanted = normalise(target.text)
 
         if (linked == wanted) return true
 
         return capitalLinks && capitalised(linked) == capitalised(wanted)
+    }
+
+    /** The namespace [title] names with its prefix, if any, and the title after the prefix. */
+    private fun resolve(title: String): Pair<Namespace, String> {
+        val unprefixed = title.removePrefix(":").trimStart()
+        val colon = unprefixed.indexOf(':')
+        val namespace = if (colon > 0) namespaces.byPrefix(unprefixed.substring(0, colon).trim()) else null
+        return if (namespace == null) Namespace.MAIN to unprefixed
+        else namespace.id to unprefixed.substring(colon + 1).trim()
     }
 
     private fun normalise(raw: String): String = raw.trim().replace('_', ' ')
@@ -85,10 +107,11 @@ public class Unlinker(
      * The words the link was showing.
      *
      * A piped link shows its text; a plain one shows its target. `[[volcano|]]` — the pipe trick — is written
-     * by an editor and expanded by MediaWiki, so the empty text means the target.
+     * by an editor and expanded by MediaWiki, so the empty text means the target. A leading colon, as in
+     * `[[:File:Volcano.jpg]]`, only says the link is not an embedding, and MediaWiki does not show it.
      */
     private fun WikiLink.displayText(): String {
         val shown = text?.serialize()?.takeIf { it.isNotEmpty() }
-        return shown ?: target.serialize()
+        return shown ?: target.serialize().removePrefix(":")
     }
 }

@@ -33,6 +33,17 @@ class UnlinkerTest {
     }
 
     @Test
+    fun `only links into the target's namespace are unlinked`() {
+        val file = Title.Local(Namespace.FILE, "Volcano.jpg")
+        val page =
+            "[[Volcano.jpg]] [[File:Volcano.jpg|a file]] [[:File:Volcano.jpg]] [[Image:Volcano.jpg|old]]"
+
+        unlinker.unlink(page, file) shouldBe "[[Volcano.jpg]] a file File:Volcano.jpg old"
+        unlinker.unlink("[[File:volcano]] [[Template:Volcano]] [[volcano]]", target) shouldBe
+            "[[File:volcano]] [[Template:Volcano]] volcano"
+    }
+
+    @Test
     fun `a plain link becomes the word it was showing`() {
         unlinker.unlink("A [[volcano]] erupts.", target) shouldBe "A volcano erupts."
     }

@@ -1,6 +1,7 @@
 package com.fenakhay.kwikibot.wikitext.ops
 
 import com.fenakhay.kwikibot.wikitext.Markup
+import com.fenakhay.kwikibot.wikitext.ParseOptions
 import com.fenakhay.kwikibot.wikitext.TextScope
 import com.fenakhay.kwikibot.wikitext.internal.NodeStack
 import com.fenakhay.kwikibot.wikitext.internal.Rebuild
@@ -62,12 +63,75 @@ public fun Markup.textIn(scope: TextScope): List<String> = buildList {
  *
  * A link's target, a template, a heading, an attribute and a comment are text to replace only when [scope]
  * says so, and the inside of a raw tag only when it says so too. An external link's URL never is.
+ *
+ * Some text is a link target without being written as one: the `link=` of a file link, each file a
+ * `<gallery>` line names, and all of an `<imagemap>` but its links. Those are left alone too unless [scope]
+ * allows link targets, while a file's caption is prose like any other.
  */
 private class TextReplacement(
     private val pattern: Regex,
     private val scope: TextScope,
     private val replacement: (MatchResult) -> String,
-) : Rebuild(chooses = true) {
+) : Rebuild(settles = true, chooses = true) {
+
+    override fun before(node: Node): Any? {
+        if (scope.linkTargets) return DESCEND
+        return when (node) {
+            is WikiLink if node.text != null && isFile(node.title) ->
+                node.copy(text = guarded(node.text, eachLineNamesAFile = false))
+
+            is Tag if node.contents != null && enters(node) && node.name.lowercase() == GALLERY ->
+                node.copy(contents = guarded(node.contents, eachLineNamesAFile = true))
+
+            is Tag if node.contents != null && enters(node) && node.name.lowercase() == IMAGEMAP ->
+                node.copy(
+                    contents = Markup(node.contents.nodes.map { if (it is TextNode) it else inner(it) })
+                )
+
+            else -> DESCEND
+        }
+    }
+
+    /**
+     * [markup] with its prose replaced and its link targets kept: each `|`-separated part that starts with
+     * `link=`, and with [eachLineNamesAFile] the part before the first `|` of each line.
+     */
+    private fun guarded(markup: Markup, eachLineNamesAFile: Boolean): Markup {
+        var keeping = eachLineNamesAFile || startsWithLink(markup)
+        val nodes =
+            markup.nodes.map { node ->
+                if (node !is TextNode) return@map if (keeping) node else inner(node)
+                val text = buildString {
+                    var start = 0
+                    while (start <= node.text.length) {
+                        val end =
+                            node.text.indexOfAny(charArrayOf('|', '\n'), start).let {
+                                if (it < 0) node.text.length else it
+                            }
+                        val part = node.text.substring(start, end)
+                        append(if (keeping) part else replaced(part) ?: part)
+                        if (end == node.text.length) break
+                        val separator = node.text[end]
+                        append(separator)
+                        keeping =
+                            if (separator == '\n') eachLineNamesAFile
+                            else node.text.substring(end + 1).trimStart().startsWith(LINK, ignoreCase = true)
+                        start = end + 1
+                    }
+                }
+                if (text == node.text) node else TextNode(text)
+            }
+        return Markup(nodes)
+    }
+
+    private fun startsWithLink(markup: Markup): Boolean =
+        (markup.nodes.firstOrNull() as? TextNode)?.text?.trimStart()?.startsWith(LINK, ignoreCase = true) ==
+            true
+
+    private fun inner(node: Node): Node = rebuild(Markup(listOf(node))).nodes.singleOrNull() ?: node
+
+    private fun isFile(title: String): Boolean =
+        title.trimStart(':').substringBefore(':', "").trim().lowercase() in FILE_NAMESPACES
 
     override fun enters(node: Node): Boolean =
         when (node) {
@@ -126,3 +190,8 @@ private fun Tag.scopedInTag(scope: TextScope): List<Markup> =
  */
 private val Tag.isRaw: Boolean
     get() = TagNames.isRaw(this)
+
+private const val GALLERY = "gallery"
+private const val IMAGEMAP = "imagemap"
+private const val LINK = "link="
+private val FILE_NAMESPACES = ParseOptions.DEFAULT.fileNamespaces.map { it.lowercase() }.toSet()

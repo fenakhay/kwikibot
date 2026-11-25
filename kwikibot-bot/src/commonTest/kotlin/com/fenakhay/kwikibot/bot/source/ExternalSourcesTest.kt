@@ -2,6 +2,7 @@ package com.fenakhay.kwikibot.bot.source
 
 import com.fenakhay.kwikibot.client.model.SparqlAuth
 import com.fenakhay.kwikibot.client.model.SparqlClient
+import com.fenakhay.kwikibot.model.WikiError
 import com.fenakhay.kwikibot.net.UserAgent
 import com.fenakhay.kwikibot.testkit.FakeWiki
 import io.kotest.matchers.shouldBe
@@ -15,6 +16,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlin.test.Test
+import kotlin.test.assertFailsWith
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 
@@ -91,6 +93,18 @@ class ExternalSourcesTest {
 
         pages.map { it.title.text } shouldBe listOf("Volcano")
         asked.contains("psid=7") shouldBe true
+    }
+
+    @Test
+    fun `an error page from petscan or pagepile is raised rather than read as titles`() = runTest {
+        val client = HttpClient(MockEngine { respond("Volcano\nMount Etna", HttpStatusCode.BadGateway) })
+
+        assertFailsWith<WikiError.Transport.ServerError> {
+            ExternalSources.petScan("7", client, userAgent).pages(FakeWiki()).toList()
+        }
+        assertFailsWith<WikiError.Transport.ServerError> {
+            ExternalSources.pagePile("7", client, userAgent).pages(FakeWiki()).toList()
+        }
     }
 
     @Test

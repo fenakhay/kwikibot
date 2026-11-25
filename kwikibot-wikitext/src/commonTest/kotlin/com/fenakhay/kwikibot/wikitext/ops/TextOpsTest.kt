@@ -17,6 +17,25 @@ class TextOpsTest {
     }
 
     @Test
+    fun `prose leaves the files a gallery names and the link a file goes to`() {
+        val code =
+            Wikitext.parse(
+                "colour [[File:colour.jpg|thumb|link=colour|A colour photo]]\n" +
+                    "<gallery>\nFile:colour.jpg|A colour [[colour]]\n" +
+                    "colour2.jpg|link=colour|colour\n</gallery>\n" +
+                    "<imagemap>\nFile:colour.png|colour\nrect 0 0 1 1 [[colour|a colour]]\n</imagemap>"
+            )
+
+        code.replaceText(Regex("colour"), "color").serialize() shouldBe
+            "color [[File:colour.jpg|thumb|link=colour|A color photo]]\n" +
+                "<gallery>\nFile:colour.jpg|A color [[colour]]\n" +
+                "colour2.jpg|link=colour|color\n</gallery>\n" +
+                "<imagemap>\nFile:colour.png|colour\nrect 0 0 1 1 [[colour|a color]]\n</imagemap>"
+        code.replaceText(Regex("colour"), "color", TextScope.EVERYWHERE).serialize() shouldBe
+            code.serialize().replace("colour", "color")
+    }
+
+    @Test
     fun `templates can be included deliberately`() {
         val code = Wikitext.parse("The colour is red. {{colour|colour=red}}")
 

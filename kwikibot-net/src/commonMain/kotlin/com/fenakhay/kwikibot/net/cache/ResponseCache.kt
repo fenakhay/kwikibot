@@ -133,6 +133,12 @@ private const val SCOPE_PARAMETER = "kwikibot-scope"
  *
  * Expired entries are swept a shard at a time as entries are written, and only files in the cache's own
  * layout are ever swept, `xx/<hash>.json`, so [root] may be a directory that also holds other things.
+ *
+ * An entry can hold what only the logged-in account may read, so the directories the cache makes are its
+ * owner's alone, `rwx------`, and each entry `rw-------`, where the file system has POSIX permissions. An
+ * entry is written to a file of its own and moved into place, so a link someone left at its path is replaced
+ * rather than written through. Give the cache a [root] that only the bot's account can write to: a shared
+ * directory such as `/tmp` lets another user put entries there for the cache to serve.
  */
 public class DiskCache(
     private val root: Path,
@@ -205,7 +211,11 @@ public class DiskCache(
 
         val _ = runCatching {
             val file = fileFor(request)
-            file.parent?.let { SystemFileSystem.createDirectories(it) }
+            file.parent?.let { shard ->
+                SystemFileSystem.createDirectories(shard)
+                ownerOnly(root, directory = true)
+                ownerOnly(shard, directory = true)
+            }
             file.writeText(entry.toString())
         }
         sweepIfDue()
@@ -307,8 +317,19 @@ public class DiskCache(
 
     private fun Path.readText(): String = SystemFileSystem.source(this).buffered().use { it.readString() }
 
+    /**
+     * Writes [text] to a file beside this one, made its owner's alone, and moves it over this path. The move
+     * replaces whatever is at the path, a link included, instead of opening it.
+     */
     private fun Path.writeText(text: String) {
-        SystemFileSystem.sink(this).buffered().use { it.writeString(text) }
+        val written = Path(parent ?: Path("."), "$name.${Random.nextLong().toULong().toString(HEX)}.tmp")
+        try {
+            SystemFileSystem.sink(written).buffered().use { it.writeString(text) }
+            ownerOnly(written, directory = false)
+            SystemFileSystem.atomicMove(written, this)
+        } finally {
+            written.deleteQuietly()
+        }
     }
 
     /** How long an entry stays usable, and how its file is named. */
@@ -320,6 +341,7 @@ public class DiskCache(
         private const val ENTRY_START_BYTES = 64L
         private val STORED_AT = Regex("""^\{"storedAt":(\d+)""")
         private const val KEY_LENGTH = 32
+        private const val HEX = 16
         private const val SHARDS = 256
         private val ENTRY_NAME = Regex("""[0-9a-f]{32}\.json""")
     }

@@ -14,6 +14,16 @@ jobs:
       version: ${{ steps.read.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+
+      - name: Check the tag is on main
+        run: |
+          git fetch --no-tags origin main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" FETCH_HEAD; then
+            echo "::error::Tag '${GITHUB_REF_NAME}' points at a commit that is not on main"
+            exit 1
+          fi
 
       - id: read
         run: |
@@ -35,12 +45,18 @@ jobs:
       - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad
         with:
           distribution: temurin
-          java-version: 25
+          java-version: |
+            21
+            25
 
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c
 
-      - name: Build and check
-        run: ./gradlew build jvm21Test detekt checkKotlinAbi -x liveTest -PreleaseVersion=${{ needs.version.outputs.version }} --stacktrace
+      - name: Build and check on the JDKs set up above, downloading none
+        run: >-
+          ./gradlew build jvm21Test detekt checkKotlinAbi -x liveTest
+          -Porg.gradle.java.installations.auto-download=false
+          -Porg.gradle.java.installations.fromEnv=JAVA_HOME_21_ARM64,JAVA_HOME_21_X64
+          -PreleaseVersion=${{ needs.version.outputs.version }} --stacktrace
 
       - name: Upload to the Central Portal
         env:
@@ -48,7 +64,11 @@ jobs:
           CENTRAL_PORTAL_PASSWORD: ${{ secrets.CENTRAL_PORTAL_PASSWORD }}
           SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
           SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
-        run: ./gradlew nmcpPublishAggregationToCentralPortal -PreleaseVersion=${{ needs.version.outputs.version }} --stacktrace
+        run: >-
+          ./gradlew nmcpPublishAggregationToCentralPortal
+          -Porg.gradle.java.installations.auto-download=false
+          -Porg.gradle.java.installations.fromEnv=JAVA_HOME_21_ARM64,JAVA_HOME_21_X64
+          -PreleaseVersion=${{ needs.version.outputs.version }} --stacktrace
 
       - name: Say what is left to do by hand
         run: echo "Maven artifacts are not public yet. The deployment waits on the Central Portal until it is published there by hand, while npm and the GitHub release go out without it." >> "$GITHUB_STEP_SUMMARY"
