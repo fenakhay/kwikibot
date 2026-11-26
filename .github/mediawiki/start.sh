@@ -80,7 +80,7 @@ chown -R www-data:www-data images
 
 if [ -d extensions/AbuseFilter ]; then
     echo "wfLoadExtension( 'AbuseFilter' );" >> LocalSettings.php
-    maintenance update --quick >/dev/null
+    maintenance update --quick --skip-external-dependencies >/dev/null
 fi
 
 maintenance createBotPassword --appid="$bot_name" \

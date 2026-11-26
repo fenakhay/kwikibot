@@ -2,6 +2,7 @@ package com.fenakhay.kwikibot.net.cache
 
 import com.fenakhay.kwikibot.net.transport.ApiRequest
 import io.kotest.matchers.shouldBe
+import java.nio.file.FileSystems
 import java.nio.file.Files
 import java.nio.file.LinkOption
 import java.nio.file.Path as JavaPath
@@ -21,6 +22,7 @@ class DiskCacheFilesTest {
 
     @Test
     fun `the cache's directories and entries are its owner's alone`() = runTest {
+        if ("posix" !in FileSystems.getDefault().supportedFileAttributeViews()) return@runTest
         DiskCache(Path(root.toString())).put(request, answer)
         val entry = entries().single()
 
