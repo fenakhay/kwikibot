@@ -1,5 +1,7 @@
 package com.fenakhay.kwikibot.bot
 
+import com.fenakhay.kwikibot.net.displayable
+
 /**
  * One choice offered to a person.
  *
@@ -88,6 +90,9 @@ public class NonInteractive(
  *
  * If standard input reaches its end — a closed pipe, a job sent to the background — the default is taken
  * rather than looping on an empty read, which is how a script that lost its terminal spins forever.
+ *
+ * A question can quote what a wiki sent, a title or a summary, so its control characters are written as
+ * visible escapes, as [displayable] writes them; its line breaks and tabs are kept.
  */
 public class TerminalPrompt(
     private val output: (String) -> Unit = ::print,
@@ -99,7 +104,7 @@ public class TerminalPrompt(
 
     override suspend fun confirm(question: String, default: Boolean): Boolean {
         val hint = if (default) "[Y/n]" else "[y/N]"
-        output("$question $hint ")
+        output("${displayable(question, multiline = true)} $hint ")
 
         val typed = input() ?: return default
         return when (typed.trim().lowercase()) {
@@ -116,7 +121,7 @@ public class TerminalPrompt(
         require(choices.isNotEmpty()) { "a choice needs something to choose between" }
 
         val keys = choices.joinToString(", ") { "${it.key} = ${it.label}" }
-        output("$question ($keys) ")
+        output("${displayable(question, multiline = true)} (${displayable(keys)}) ")
 
         val typed = input() ?: return choices.first().value
         val key = typed.trim().lowercase()
@@ -129,7 +134,7 @@ public class TerminalPrompt(
 
     override suspend fun text(question: String, default: String): String {
         val hint = if (default.isEmpty()) "" else " [$default]"
-        output("$question$hint ")
+        output("${displayable(question, multiline = true)}${displayable(hint)} ")
 
         val typed = input() ?: return default
         return typed.trim().ifEmpty { default }

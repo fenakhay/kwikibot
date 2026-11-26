@@ -410,7 +410,14 @@ class PageviewsTest {
         Pageviews.projectOf("de.wikivoyage.org:443") shouldBe "de.wikivoyage"
 
         for (host in
-            listOf("localhost:8080", "wiki.example.org", "wikipedia.org.example.com", "fandom.com")) {
+            listOf(
+                "localhost:8080",
+                "wiki.example.org",
+                "wikipedia.org.example.com",
+                "fandom.com",
+                "en?x=1#.wikipedia.org",
+                "en%2F.wikipedia.org",
+            )) {
             shouldThrow<IllegalArgumentException> { Pageviews.projectOf(host) }
                 .message
                 .orEmpty() shouldContain host

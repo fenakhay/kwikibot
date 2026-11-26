@@ -398,9 +398,24 @@ public final class com/fenakhay/kwikibot/net/transport/ApiRequest$Companion {
 }
 
 public final class com/fenakhay/kwikibot/net/transport/FailuresKt {
+	public static final field MAX_ANSWER_BYTES J
+	public static final field MAX_EXCERPT_BYTES J
+	public static final fun boundedText (Lio/ktor/client/statement/HttpResponse;Ljava/lang/String;JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun boundedText$default (Lio/ktor/client/statement/HttpResponse;Ljava/lang/String;JLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static final fun excerpt (Lio/ktor/client/statement/HttpResponse;JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun excerpt$default (Lio/ktor/client/statement/HttpResponse;JLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static final fun statusFailure (Ljava/lang/String;Lio/ktor/client/statement/HttpResponse;Ljava/lang/String;)Lcom/fenakhay/kwikibot/model/WikiError$Transport;
 	public static synthetic fun statusFailure$default (Ljava/lang/String;Lio/ktor/client/statement/HttpResponse;Ljava/lang/String;ILjava/lang/Object;)Lcom/fenakhay/kwikibot/model/WikiError$Transport;
 	public static final fun transportFailure (Ljava/lang/String;Ljava/lang/Throwable;)Lcom/fenakhay/kwikibot/model/WikiError$Transport;
+}
+
+public final class com/fenakhay/kwikibot/net/transport/HostBoundCookies : io/ktor/client/plugins/cookies/CookiesStorage {
+	public fun <init> ()V
+	public fun <init> (Lio/ktor/client/plugins/cookies/CookiesStorage;)V
+	public synthetic fun <init> (Lio/ktor/client/plugins/cookies/CookiesStorage;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun addCookie (Lio/ktor/http/Url;Lio/ktor/http/Cookie;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun close ()V
+	public fun get (Lio/ktor/http/Url;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class com/fenakhay/kwikibot/net/transport/HttpSettings {

@@ -4,12 +4,12 @@ import com.fenakhay.kwikibot.model.WikiError
 import com.fenakhay.kwikibot.net.UserAgent
 import com.fenakhay.kwikibot.net.identifyAs
 import com.fenakhay.kwikibot.net.transport.ApiEndpoint
+import com.fenakhay.kwikibot.net.transport.boundedText
 import com.fenakhay.kwikibot.net.transport.statusFailure
 import com.fenakhay.kwikibot.net.transport.transportFailure
 import com.fenakhay.kwikibot.net.transport.withRequestPermit
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
-import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -43,7 +43,7 @@ public object ApiDetector {
             runCatching {
                 client.withRequestPermit {
                     val response = client.get(url) { identifyAs(userAgent) }
-                    response to response.bodyAsText()
+                    response to response.boundedText(url, MAX_PAGE_BYTES)
                 }
             }
                 .getOrElse { throw transportFailure(url, it) ?: it }
@@ -93,14 +93,24 @@ public object ApiDetector {
         val advertised = advertisedHref(html)?.let(::unescape) ?: return null
 
         val apiUrl = absolute(advertised.substringBefore('?'), pageUrl)
-        if (!apiUrl.endsWith("/api.php") || "://" !in apiUrl) return null
+        val scheme = apiUrl.substringBefore("://", "").lowercase()
+        if (!apiUrl.endsWith("/api.php") || scheme !in WEB_SCHEMES) return null
 
         val withoutScheme = apiUrl.substringAfter("://")
         val server = withoutScheme.substringBefore('/')
         val scriptPath = withoutScheme.substringAfter('/', "").removeSuffix("api.php").trim('/')
 
-        return ApiEndpoint(server = server, scriptPath = if (scriptPath.isEmpty()) "" else "/$scriptPath")
+        return runCatching {
+            ApiEndpoint(server = server, scriptPath = if (scriptPath.isEmpty()) "" else "/$scriptPath")
+        }
+            .getOrNull()
     }
+
+    /** The most of a page read to find the API it advertises, which sits in its head. */
+    private const val MAX_PAGE_BYTES = 16L * 1024 * 1024
+
+    /** The schemes an advertised API may be reached over. */
+    private val WEB_SCHEMES = setOf("http", "https")
 
     /** Resolves a protocol-relative or root-relative URL against the page it was found on. */
     private fun absolute(href: String, pageUrl: String): String {
@@ -108,7 +118,8 @@ public object ApiDetector {
         val host = pageUrl.substringAfter("://", pageUrl).substringBefore('/')
 
         return when {
-            href.startsWith("http://") || href.startsWith("https://") -> href
+            href.startsWith("http://", ignoreCase = true) || href.startsWith("https://", ignoreCase = true) ->
+                href
             href.startsWith("//") -> "$scheme:$href"
             href.startsWith("/") -> "$scheme://$host$href"
             else -> href

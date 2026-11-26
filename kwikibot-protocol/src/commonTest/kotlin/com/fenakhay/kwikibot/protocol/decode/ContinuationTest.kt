@@ -77,6 +77,30 @@ class ContinuationTest {
     }
 
     @Test
+    fun `a continue cannot change the action or the assertion and one that does not move ends the walk`() =
+        runTest {
+            val queries = mutableListOf<String>()
+            val continuation =
+                Continuation(
+                    transport { request ->
+                        queries += request.url.encodedQuery
+                        respondJson(
+                            """{"continue":{"apcontinue":"B","action":"parse",""" +
+                                """"assert":"anon","continue":"-||"},""" +
+                                """"query":{"allpages":[{"title":"A"}]}}"""
+                        )
+                    }
+                )
+
+            continuation.list(query(), "allpages").toList()
+
+            queries.size shouldBe 2
+            queries[1].contains("action=query") shouldBe true
+            queries[1].contains("action=parse") shouldBe false
+            queries[1].contains("assert=anon") shouldBe false
+        }
+
+    @Test
     fun `nothing is requested until the flow is collected`() = runTest {
         var requests = 0
         val continuation =
@@ -118,7 +142,7 @@ class ContinuationTest {
                 transport {
                     requests++
                     respondJson(
-                        """{"continue":{"apcontinue":"X","continue":"-||"},""" +
+                        """{"continue":{"apcontinue":"X$requests","continue":"-||"},""" +
                             """"query":{"allpages":[{"title":"X"}]}}"""
                     )
                 }

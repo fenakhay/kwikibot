@@ -9,6 +9,8 @@ import com.fenakhay.kwikibot.model.page.PageRef
 import com.fenakhay.kwikibot.net.UserAgent
 import com.fenakhay.kwikibot.net.displayable
 import com.fenakhay.kwikibot.net.identifyAs
+import com.fenakhay.kwikibot.net.transport.boundedText
+import com.fenakhay.kwikibot.net.transport.excerpt
 import com.fenakhay.kwikibot.net.transport.statusFailure
 import com.fenakhay.kwikibot.protocol.decode.array
 import com.fenakhay.kwikibot.protocol.decode.strings
@@ -21,7 +23,6 @@ import io.ktor.client.request.parameter
 import io.ktor.client.request.prepareRequest
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsChannel
-import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpMethod
 import io.ktor.http.Parameters
 import io.ktor.http.isSuccess
@@ -169,7 +170,7 @@ public object ExternalSources {
                 .prepareRequest(PETSCAN) { request() }
                 .execute { response ->
                     if (!response.status.isSuccess()) {
-                        statusFailure(PETSCAN, response, response.bodyAsText())?.let { throw it }
+                        statusFailure(PETSCAN, response, response.excerpt())?.let { throw it }
                     }
                     spooled.fill(response.bodyAsChannel())
                 }
@@ -229,7 +230,8 @@ public object ExternalSources {
                         parameter("format", "json")
                         parameter("doit", "1")
                     }
-                val body = response.bodyAsText()
+                val body =
+                    if (response.status.isSuccess()) response.boundedText(PAGE_PILE) else response.excerpt()
                 statusFailure(PAGE_PILE, response, body)?.let { throw it }
 
                 wiki.filteringTitles("PagePile") { filter ->

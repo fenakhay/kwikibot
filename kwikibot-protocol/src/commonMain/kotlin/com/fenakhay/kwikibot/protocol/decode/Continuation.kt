@@ -25,7 +25,10 @@ public class Continuation(private val transport: MediaWikiTransport) {
 
     /**
      * Emits each response batch of [request], following `continue` until the query is exhausted. The
-     * `continue` object replaces its own keys and leaves the rest of the query alone.
+     * `continue` object replaces its own keys and leaves the rest of the query alone, but never the action,
+     * the account assertion, the output format, `maxlag` or a token: a server cannot turn the next request
+     * into another one. A `continue` that names the same place as the one before ends the walk, since
+     * following it would ask the same thing for ever.
      *
      * @param request the query to run. Must be a read: a write cannot be continued.
      * @param maxBatches a ceiling on the number of round trips, guarding against a query that continues
@@ -36,6 +39,7 @@ public class Continuation(private val transport: MediaWikiTransport) {
 
         var params = request.params
         var batches = 0
+        var previous: Map<String, String>? = null
 
         while (true) {
             val response = transport.call(request.copy(params = params)).throwOnError()
@@ -45,6 +49,8 @@ public class Continuation(private val transport: MediaWikiTransport) {
             if (maxBatches != null && batches >= maxBatches) return@flow
 
             val next = response.nextBatchParams() ?: return@flow
+            if (next == previous) return@flow
+            previous = next
             params = params + next
         }
     }
@@ -90,10 +96,28 @@ public class Continuation(private val transport: MediaWikiTransport) {
         fun JsonObject.nextBatchParams(): Map<String, String>? {
             val next = obj("continue") ?: return null
             return next.keys
+                .filterNot { key -> key.lowercase().let { it in KEPT || it.endsWith("token") } }
                 .mapNotNull { key -> next.string(key)?.let { key to it } }
                 .toMap()
                 .takeIf { it.isNotEmpty() }
         }
+
+        /** What a `continue` object may not change about the request it continues. */
+        val KEPT =
+            setOf(
+                "action",
+                "assert",
+                "assertuser",
+                "format",
+                "formatversion",
+                "errorformat",
+                "utf8",
+                "maxlag",
+                "origin",
+                "curtimestamp",
+                "lgpassword",
+                "password",
+            )
 
         /**
          * Reads a result collection that may be a list or, on older shapes, a map keyed by id.

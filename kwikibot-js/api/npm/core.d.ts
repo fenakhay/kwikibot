@@ -5242,11 +5242,11 @@ export declare namespace SiteLink {
     }
 }
 /**
- * Plain text as a node.
+ * Text as a node, written back unescaped, so markup in it is markup once saved.
  */
 export declare function createText(text: string): Node;
 /**
- * A comment holding [contents].
+ * A comment holding [contents]. Throws when a closed one's contents hold `-->`.
  */
 export declare function createComment(contents: string, closed?: boolean): Comment;
 /**
@@ -7510,7 +7510,8 @@ export declare function createSection(heading: Nullable<Heading>, nodes: Array<N
  */
 export declare function wikitextOf(nodes: Array<Node>): Wikitext;
 /**
- * Wikitext holding [text] as one piece of literal text, parsed as nothing else.
+ * Wikitext holding [text] as one piece of text, not parsed and not escaped either: markup in it is markup
+ * once the page is saved.
  */
 export declare function literalText(text: string): Wikitext;
 /**

@@ -206,8 +206,39 @@ internal object ConstraintDecoder {
  * rather than being read as the start of a tag. MediaWiki escapes every `<` in text, so what is left between
  * `<` and `>` is always a tag.
  */
-internal fun plainText(html: String): String =
-    decodeReferences(html.replace(LIST_ITEMS, ", ").replace(TAG, "")).trim()
+internal fun plainText(html: String): String = decodeReferences(withoutTags(html)).trim()
+
+/**
+ * [html] with its tags taken out and each `</li>` that another `<li>` follows written as `, `, in one pass: a
+ * regex over a run of `<` with no `>` would take time that grows with the square of its length.
+ */
+private fun withoutTags(html: String): String = buildString {
+    var index = 0
+    var afterItem = -1
+    while (index < html.length) {
+        var open = html.indexOf('<', index)
+        if (open < 0) open = html.length
+        val close = if (open < html.length) html.indexOf('>', open) else -1
+        val text = html.substring(index, if (close < 0) html.length else open)
+        if (afterItem >= 0 && text.isNotBlank()) afterItem = -1
+        append(text)
+        if (close < 0) {
+            index = html.length
+        } else {
+            val tag = html.substring(open + 1, close)
+            when {
+                tag.equals("/li", ignoreCase = true) -> afterItem = length
+                afterItem >= 0 && ITEM_OPEN.matches(tag) -> {
+                    setLength(afterItem)
+                    append(", ")
+                    afterItem = -1
+                }
+                else -> afterItem = -1
+            }
+            index = close + 1
+        }
+    }
+}
 
 private fun decodeReferences(text: String): String =
     if ('&' !in text) {
@@ -231,8 +262,7 @@ private fun character(digits: String, radix: Int): String? =
         ?.toCodePoint()
         ?.toString()
 
-private val LIST_ITEMS = Regex("""</li>\s*<li\b[^>]*>""")
-private val TAG = Regex("""<[^>]*>""")
+private val ITEM_OPEN = Regex("""li([\s/][\s\S]*)?""", RegexOption.IGNORE_CASE)
 private val REFERENCE = Regex("""&(#[xX][0-9a-fA-F]{1,8}|#[0-9]{1,10}|[a-zA-Z]{2,8});""")
 private val NAMED =
     mapOf("amp" to "&", "lt" to "<", "gt" to ">", "quot" to "\"", "apos" to "'", "nbsp" to " ")

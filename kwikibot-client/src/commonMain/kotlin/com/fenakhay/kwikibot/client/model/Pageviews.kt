@@ -7,6 +7,8 @@ import com.fenakhay.kwikibot.net.RetryPolicy
 import com.fenakhay.kwikibot.net.UserAgent
 import com.fenakhay.kwikibot.net.identifyAs
 import com.fenakhay.kwikibot.net.transport.WikiHttpClient
+import com.fenakhay.kwikibot.net.transport.boundedText
+import com.fenakhay.kwikibot.net.transport.excerpt
 import com.fenakhay.kwikibot.net.transport.statusFailure
 import com.fenakhay.kwikibot.net.transport.transportFailure
 import com.fenakhay.kwikibot.net.transport.withRequestPermit
@@ -18,7 +20,6 @@ import com.fenakhay.kwikibot.protocol.decode.string
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.request.header
-import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.isSuccess
@@ -296,7 +297,7 @@ public class Pageviews(
                 identifyAs(userAgent)
                 header(HttpHeaders.Accept, "application/json")
             }
-        val body = response.bodyAsText()
+        val body = if (response.status.isSuccess()) response.boundedText(url) else response.excerpt()
         val parsed = runCatching { json.parseToJsonElement(body).jsonObject }.getOrNull()
 
         when {
@@ -328,6 +329,8 @@ public class Pageviews(
         /** Wikimedia's pageviews API, which needs no credentials. */
         public const val WIKIMEDIA: String = "https://wikimedia.org/api/rest_v1/metrics/pageviews"
 
+        private val HOST_LABEL = Regex("[a-z0-9](?:[a-z0-9-]*[a-z0-9])?")
+
         /** The first day the API has data for. */
         public val FIRST_DAY: Instant = Instant.parse("2015-07-01T00:00:00Z")
 
@@ -336,7 +339,8 @@ public class Pageviews(
          *
          * @param server a host such as `en.wikipedia.org`, with or without a scheme, `www.` or a mobile `m.`.
          * @throws IllegalArgumentException for a host that is not one of Wikimedia's wikis, which the API
-         *   does not count. It would answer that it has no data, as it does for a page nobody read.
+         *   does not count. It would answer that it has no data, as it does for a page nobody read. Also for
+         *   one with a label that is not letters, digits and hyphens, which would change the path it goes in.
          */
         public fun projectOf(server: String): String {
             val host =
@@ -351,6 +355,7 @@ public class Pageviews(
             if (mobile >= 0 && labels[mobile] == MOBILE) labels.removeAt(mobile)
             val canonical = labels.joinToString(".")
 
+            require(labels.all { HOST_LABEL.matches(it) }) { "$server is not a host name" }
             require(WIKIMEDIA_DOMAINS.any { canonical == it || canonical.endsWith(".$it") }) {
                 "the pageviews API counts Wikimedia's wikis only, and $server is not one"
             }

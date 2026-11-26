@@ -7,6 +7,8 @@ import com.fenakhay.kwikibot.net.RetryPolicy
 import com.fenakhay.kwikibot.net.UserAgent
 import com.fenakhay.kwikibot.net.identifyAs
 import com.fenakhay.kwikibot.net.transport.WikiHttpClient
+import com.fenakhay.kwikibot.net.transport.boundedText
+import com.fenakhay.kwikibot.net.transport.excerpt
 import com.fenakhay.kwikibot.net.transport.statusFailure
 import com.fenakhay.kwikibot.net.transport.transportFailure
 import com.fenakhay.kwikibot.net.transport.withRequestPermit
@@ -19,7 +21,6 @@ import io.ktor.client.HttpClient
 import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
-import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
@@ -200,8 +201,8 @@ public data class QualityScore(
  * second without a token, counted by address or user agent; 100,000 an hour and 100 a second with an OAuth
  * 2.0 access token; and 200,000 an hour and 200 a second for known clients, such as tools on Wikimedia Cloud
  * Services and approved bots. A token raises the limit, so a busy bot should send one, as a bearer header
- * that [authorization] supplies. A client [WikiHttpClient] made with an OAuth 2.0 token already sends that
- * token everywhere, LiftWing included.
+ * that [authorization] supplies. A client [WikiHttpClient] made with an OAuth 2.0 token sends that token only
+ * to the wikis its transports reach, not to LiftWing, so give it here as well.
  *
  * @param client the client to send through. One made by [WikiHttpClient] limits how many requests are in
  *   flight at once, and these count among them.
@@ -210,6 +211,8 @@ public data class QualityScore(
  * @param baseUrl where the models are served, Wikimedia's gateway unless given.
  * @param authorization the OAuth 2.0 access token to send as `Authorization: Bearer`, asked for before each
  *   request so a token can be refreshed; `null`, or a source that answers `null`, sends none.
+ * @throws IllegalArgumentException if [authorization] is given and [baseUrl] is not HTTPS, which would send
+ *   the token in the clear.
  */
 public class LiftWing(
     private val client: HttpClient,
@@ -218,6 +221,12 @@ public class LiftWing(
     private val baseUrl: String = WIKIMEDIA,
     private val authorization: (suspend () -> String?)? = null,
 ) {
+
+    init {
+        require(authorization == null || baseUrl.startsWith("https://", ignoreCase = true)) {
+            "a token goes to LiftWing only over HTTPS, and $baseUrl is not"
+        }
+    }
 
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -435,7 +444,7 @@ public class LiftWing(
                 if (token != null) header(HttpHeaders.Authorization, "Bearer $token")
                 setBody(TextContent(body.toString(), ContentType.Application.Json))
             }
-        val text = response.bodyAsText()
+        val text = if (response.status.isSuccess()) response.boundedText(url) else response.excerpt()
         val parsed = runCatching { json.parseToJsonElement(text).jsonObject }.getOrNull()
         val detail = parsed?.string("error") ?: parsed?.string("detail")
         val reason = if (revision != null && detail != null) reasonOf(response.status, detail) else null

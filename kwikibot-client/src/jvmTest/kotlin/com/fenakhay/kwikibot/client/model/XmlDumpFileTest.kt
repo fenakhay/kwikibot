@@ -234,6 +234,26 @@ class XmlDumpFileTest {
     }
 
     @Test
+    fun `an index whose offsets go back or past the end is refused before anything is allocated`() {
+        runBlocking {
+            val file = directory.resolve("lying-multistream.xml.bz2")
+            val first = bzip2(header)
+            val pages = bzip2(page(1) + page(2))
+            file.outputStream().use { out -> listOf(first, pages, bzip2("</mediawiki>")).forEach(out::write) }
+            val index = directory.resolve("lying-multistream-index.txt.bz2")
+
+            for (offsets in
+                listOf("${first.size + 5}\n${first.size}\n", "${first.size}\n${Long.MAX_VALUE / 2}\n")) {
+                index.writeBytes(
+                    bzip2(offsets.lines().filter { it.isNotEmpty() }.joinToString("") { "$it:1:x\n" })
+                )
+
+                assertFailsWith<DumpFormatException> { XmlDump.scan(file, workers = 2) {} }
+            }
+        }
+    }
+
+    @Test
     fun `an exception in a worker ends the scan and is thrown`() {
         val file = directory.resolve("dump.xml")
         file.writeBytes((header + page(1) + page(2) + "</mediawiki>").toByteArray())

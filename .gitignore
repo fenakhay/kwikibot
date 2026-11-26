@@ -24,6 +24,9 @@ kwikibot.secrets.toml
 apicache/
 logs/
 *.lwp
+*.pem
+*.key
+credentials.json
 
 # What a JVM leaves behind when it crashes or runs out of memory. The benchmarks
 # fork JVMs with a large heap, and these land in the working directory rather

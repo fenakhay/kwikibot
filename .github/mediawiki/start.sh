@@ -52,7 +52,7 @@ define_abuse_filter() {
 
 echo "Starting mediawiki:$tag on $server"
 docker rm -f "$name" >/dev/null 2>&1 || true
-docker run --detach --name "$name" --publish "$port:80" "mediawiki:$tag" >/dev/null
+docker run --detach --name "$name" --publish "127.0.0.1:$port:80" "mediawiki:$tag" >/dev/null
 
 for _ in $(seq 60); do
     curl --silent --fail --output /dev/null "$server/" && break

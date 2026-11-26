@@ -1,6 +1,7 @@
 package com.fenakhay.kwikibot.client.model
 
 import com.fenakhay.kwikibot.client.model.dump.compressionOf
+import com.fenakhay.kwikibot.client.model.dump.corrupt
 import com.fenakhay.kwikibot.client.model.dump.dumpFlow
 import com.fenakhay.kwikibot.client.model.dump.scanDump
 import com.fenakhay.kwikibot.client.model.dump.sequentialPages
@@ -212,17 +213,23 @@ public actual object XmlDump {
     /**
      * One stream of a multistream dump, decompressed and made a document: each holds up to a hundred `<page>`
      * elements and nothing around them. The dump's closing tag is in a stream of its own at the end, which
-     * the last range takes in.
+     * the last range takes in. A stream that decompresses to more than [MAX_STREAM_TEXT] bytes is refused as
+     * a [DumpFormatException] rather than held.
      */
     private fun stream(file: FileChannel, range: LongRange): InputStream {
-        val bytes = ByteBuffer.allocate((range.last - range.first + 1).toInt())
+        val bytes = ByteBuffer.allocate(Math.toIntExact(range.last - range.first + 1))
         while (bytes.hasRemaining()) {
             val read = file.read(bytes, range.first + bytes.position())
             check(read >= 0) { "the dump ends inside a stream that starts at ${range.first}" }
         }
         val xml =
             BZip2CompressorInputStream(ByteArrayInputStream(bytes.array()), true)
-                .use { String(it.readBytes(), StandardCharsets.UTF_8) }
+                .use { input ->
+                    val text = input.readNBytes(MAX_STREAM_TEXT + 1)
+                    if (text.size > MAX_STREAM_TEXT)
+                        corrupt("a stream at ${range.first} holds over $MAX_STREAM_TEXT bytes")
+                    String(text, StandardCharsets.UTF_8)
+                }
                 .trimEnd()
                 .removeSuffix(DUMP_CLOSE)
         return "$DUMP_OPEN$xml$DUMP_CLOSE".byteInputStream(StandardCharsets.UTF_8)
@@ -232,7 +239,9 @@ public actual object XmlDump {
      * Where each stream of a multistream dump starts, from the index Wikimedia publishes beside it, or `null`
      * when there is no index.
      *
-     * The index has one line per page, `offset:id:title`; up to a hundred pages share each offset.
+     * The index has one line per page, `offset:id:title`; up to a hundred pages share each offset. An index
+     * whose offsets do not rise, run past the end of the dump or leave a stream over [MAX_STREAM_BYTES] is
+     * refused as a [DumpFormatException] before anything is read by it.
      */
     private fun multistreamOffsets(path: Path): LongArray? {
         val name = path.name
@@ -249,7 +258,16 @@ public actual object XmlDump {
                     if (offsets.isEmpty() || offsets.last() != offset) offsets += offset
                 }
             }
-        return offsets.toLongArray().takeIf { it.isNotEmpty() }
+        if (offsets.isEmpty()) return null
+        val ends = offsets.drop(1) + path.fileSize()
+        offsets.zip(ends).forEach { [start, end] ->
+            if (start !in 0..<end || end - start > MAX_STREAM_BYTES) {
+                corrupt(
+                    "the multistream index names a stream from $start to $end, which the dump cannot hold"
+                )
+            }
+        }
+        return offsets.toLongArray()
     }
 
     /** The dump at [path], decompressed by what its name says it is. */
@@ -421,6 +439,12 @@ public actual object XmlDump {
     private const val INDEX_SUFFIX = "-index.txt.bz2"
     private const val DUMP_OPEN = "<mediawiki>"
     private const val DUMP_CLOSE = "</mediawiki>"
+
+    /** The most compressed bytes one stream of a multistream dump may take: a hundred pages, compressed. */
+    private const val MAX_STREAM_BYTES = 256L shl 20
+
+    /** The most one stream may decompress to. */
+    private const val MAX_STREAM_TEXT = 1 shl 30
 
     /**
      * The JDK's limits on entities. Each `&amp;`, `&lt;` or other predefined entity in a dump counts one

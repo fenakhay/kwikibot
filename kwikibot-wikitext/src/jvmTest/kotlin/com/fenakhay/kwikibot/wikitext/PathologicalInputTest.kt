@@ -51,6 +51,12 @@ class PathologicalInputTest {
     }
 
     @Test
+    fun `a link or bare URL is scanned only as far as it reaches`() {
+        parseWithin("[[a|".repeat(LONG * 5) + "]]".repeat(LONG * 5))
+        parseWithin("[http://a ".repeat(LONG * 5))
+    }
+
+    @Test
     fun `runs that close stay linear`() {
         parseWithin("[[a]] {{b|c=d}} <b>e</b> ''f'' [http://example.org g] ".repeat(LONG))
         parseWithin("==a==\n".repeat(LONG))

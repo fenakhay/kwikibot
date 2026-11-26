@@ -221,10 +221,23 @@ internal class Scanner(
     /** Whether the target between [from] and [to] names a file, whose caption may hold links. */
     private fun isFileLink(from: Int, to: Int): Boolean {
         val target = skipSpaces(from, to)
-        val colon = text.indexOf(':', target)
-        if (target >= to || text[target] == ':' || colon !in target until to) return false
+        val colon = indexBetween(':', target, to)
+        if (target >= to || text[target] == ':' || colon < 0) return false
         val prefix = text.substring(target, colon).trim().replace('_', ' ').lowercase()
         return prefix in options.fileNamespacesLower
+    }
+
+    /**
+     * Where [char] first is between [from] and [to], or -1. Looking no further than [to] keeps a scan of one
+     * link from reading the rest of the page each time.
+     */
+    private fun indexBetween(char: Char, from: Int, to: Int): Int {
+        var at = from
+        while (at < to) {
+            if (text[at] == char) return at
+            at++
+        }
+        return -1
     }
 
     private fun skipSpaces(from: Int, to: Int): Int {
@@ -345,7 +358,7 @@ internal class Scanner(
      */
     private fun trimUrl(from: Int, to: Int): Int {
         val textStart = urlTextStart
-        val parenthesis = text.indexOf('(', from) in from until to
+        val parenthesis = indexBetween('(', from, to) >= 0
 
         var end = to
         while (end > textStart && trims(text[end - 1], parenthesis)) end--

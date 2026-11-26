@@ -287,7 +287,9 @@ public class Markup private constructor(nodes: List<Node>, owned: Boolean) {
 
     /** Building wikitext from nodes, and the empty document. */
     public companion object {
-        /** Markup holding one piece of literal text. */
+        /**
+         * Markup holding [text] as one [TextNode], written back as it is: markup in it is markup once saved.
+         */
         public fun of(text: String): Markup = Markup(listOf(TextNode(text)))
 
         /** Empty wikicode. */

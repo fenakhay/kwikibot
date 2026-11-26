@@ -29,6 +29,7 @@ import com.github.ajalt.clikt.parameters.options.flag
 import com.github.ajalt.clikt.parameters.options.option
 import io.github.oshai.kotlinlogging.KotlinLoggingConfiguration
 import io.ktor.client.engine.HttpClientEngine
+import kotlin.random.Random
 import kotlinx.coroutines.runBlocking
 import kotlinx.io.IOException
 import kotlinx.io.buffered
@@ -251,7 +252,7 @@ internal class InitConfig : SuspendingCliktCommand(name = "init-config") {
             throw CliktError("$out already exists; pass --force to overwrite it")
         }
 
-        SystemFileSystem.sink(out).buffered().use { it.writeString(BotConfig.template()) }
+        writeReplacing(out, BotConfig.template())
         echo(displayable("wrote $out"))
         echo(displayable("Set the password with: export KWIKIBOT_PASSWORD=..."))
     }
@@ -454,3 +455,20 @@ private inline fun <T> reportingMisconfiguration(block: () -> T): T =
     } catch (e: IllegalArgumentException) {
         throw CliktError(displayable(e.message ?: e.toString()), e)
     }
+
+/**
+ * Writes [text] to a file beside [path] and moves it over [path]. The move replaces whatever is there, a link
+ * included, so a link left at [path] is not followed and its target is neither created nor written.
+ */
+internal fun writeReplacing(path: Path, text: String) {
+    val written =
+        Path(path.parent ?: Path("."), ".${path.name}.${Random.nextLong().toULong().toString(HEX)}.tmp")
+    try {
+        SystemFileSystem.sink(written).buffered().use { it.writeString(text) }
+        SystemFileSystem.atomicMove(written, path)
+    } finally {
+        SystemFileSystem.delete(written, mustExist = false)
+    }
+}
+
+private const val HEX = 16

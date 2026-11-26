@@ -395,6 +395,14 @@ final class com.fenakhay.kwikibot.net.transport/ApiRequest { // com.fenakhay.kwi
     }
 }
 
+final class com.fenakhay.kwikibot.net.transport/HostBoundCookies : io.ktor.client.plugins.cookies/CookiesStorage { // com.fenakhay.kwikibot.net.transport/HostBoundCookies|null[0]
+    constructor <init>(io.ktor.client.plugins.cookies/CookiesStorage = ...) // com.fenakhay.kwikibot.net.transport/HostBoundCookies.<init>|<init>(io.ktor.client.plugins.cookies.CookiesStorage){}[0]
+
+    final fun close() // com.fenakhay.kwikibot.net.transport/HostBoundCookies.close|close(){}[0]
+    final suspend fun addCookie(io.ktor.http/Url, io.ktor.http/Cookie) // com.fenakhay.kwikibot.net.transport/HostBoundCookies.addCookie|addCookie(io.ktor.http.Url;io.ktor.http.Cookie){}[0]
+    final suspend fun get(io.ktor.http/Url): kotlin.collections/List<io.ktor.http/Cookie> // com.fenakhay.kwikibot.net.transport/HostBoundCookies.get|get(io.ktor.http.Url){}[0]
+}
+
 final class com.fenakhay.kwikibot.net.transport/HttpSettings { // com.fenakhay.kwikibot.net.transport/HttpSettings|null[0]
     constructor <init>(kotlin/Int = ..., kotlin/Int = ..., kotlin.time/Duration = ...) // com.fenakhay.kwikibot.net.transport/HttpSettings.<init>|<init>(kotlin.Int;kotlin.Int;kotlin.time.Duration){}[0]
 
@@ -538,6 +546,11 @@ final object com.fenakhay.kwikibot.net/Kwikibot { // com.fenakhay.kwikibot.net/K
     final fun report(): kotlin/String // com.fenakhay.kwikibot.net/Kwikibot.report|report(){}[0]
 }
 
+final const val com.fenakhay.kwikibot.net.transport/MAX_ANSWER_BYTES // com.fenakhay.kwikibot.net.transport/MAX_ANSWER_BYTES|{}MAX_ANSWER_BYTES[0]
+    final fun <get-MAX_ANSWER_BYTES>(): kotlin/Long // com.fenakhay.kwikibot.net.transport/MAX_ANSWER_BYTES.<get-MAX_ANSWER_BYTES>|<get-MAX_ANSWER_BYTES>(){}[0]
+final const val com.fenakhay.kwikibot.net.transport/MAX_EXCERPT_BYTES // com.fenakhay.kwikibot.net.transport/MAX_EXCERPT_BYTES|{}MAX_EXCERPT_BYTES[0]
+    final fun <get-MAX_EXCERPT_BYTES>(): kotlin/Long // com.fenakhay.kwikibot.net.transport/MAX_EXCERPT_BYTES.<get-MAX_EXCERPT_BYTES>|<get-MAX_EXCERPT_BYTES>(){}[0]
+
 final fun (com.fenakhay.kwikibot.net.cache/ResponseCache).com.fenakhay.kwikibot.net.cache/scopedTo(com.fenakhay.kwikibot.net.auth/Credentials): com.fenakhay.kwikibot.net.cache/ResponseCache // com.fenakhay.kwikibot.net.cache/scopedTo|scopedTo@com.fenakhay.kwikibot.net.cache.ResponseCache(com.fenakhay.kwikibot.net.auth.Credentials){}[0]
 final fun (com.fenakhay.kwikibot.net.cache/ResponseCache).com.fenakhay.kwikibot.net.cache/scopedTo(kotlin/String): com.fenakhay.kwikibot.net.cache/ResponseCache // com.fenakhay.kwikibot.net.cache/scopedTo|scopedTo@com.fenakhay.kwikibot.net.cache.ResponseCache(kotlin.String){}[0]
 final fun (io.ktor.http/HttpMessageBuilder).com.fenakhay.kwikibot.net/identifyAs(com.fenakhay.kwikibot.net/UserAgent) // com.fenakhay.kwikibot.net/identifyAs|identifyAs@io.ktor.http.HttpMessageBuilder(com.fenakhay.kwikibot.net.UserAgent){}[0]
@@ -545,4 +558,6 @@ final fun com.fenakhay.kwikibot.net.transport/statusFailure(kotlin/String, io.kt
 final fun com.fenakhay.kwikibot.net.transport/transportFailure(kotlin/String, kotlin/Throwable): com.fenakhay.kwikibot.model/WikiError.Transport? // com.fenakhay.kwikibot.net.transport/transportFailure|transportFailure(kotlin.String;kotlin.Throwable){}[0]
 final fun com.fenakhay.kwikibot.net/displayable(kotlin/String, kotlin/Boolean = ...): kotlin/String // com.fenakhay.kwikibot.net/displayable|displayable(kotlin.String;kotlin.Boolean){}[0]
 final fun com.fenakhay.kwikibot.net/environmentVariable(kotlin/String): kotlin/String? // com.fenakhay.kwikibot.net/environmentVariable|environmentVariable(kotlin.String){}[0]
+final suspend fun (io.ktor.client.statement/HttpResponse).com.fenakhay.kwikibot.net.transport/boundedText(kotlin/String, kotlin/Long = ...): kotlin/String // com.fenakhay.kwikibot.net.transport/boundedText|boundedText@io.ktor.client.statement.HttpResponse(kotlin.String;kotlin.Long){}[0]
+final suspend fun (io.ktor.client.statement/HttpResponse).com.fenakhay.kwikibot.net.transport/excerpt(kotlin/Long = ...): kotlin/String // com.fenakhay.kwikibot.net.transport/excerpt|excerpt@io.ktor.client.statement.HttpResponse(kotlin.Long){}[0]
 final suspend fun <#A: kotlin/Any?> (io.ktor.client/HttpClient).com.fenakhay.kwikibot.net.transport/withRequestPermit(kotlin.coroutines/SuspendFunction0<#A>): #A // com.fenakhay.kwikibot.net.transport/withRequestPermit|withRequestPermit@io.ktor.client.HttpClient(kotlin.coroutines.SuspendFunction0<0:0>){0§<kotlin.Any?>}[0]

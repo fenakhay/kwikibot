@@ -54,10 +54,16 @@ class ApiFailureTest {
                 """{"errors":[]}""",
                 """{"errors":["readonly"]}""",
                 """{"error":"readonly"}""",
-                """{"errors":[{"code":null,"text":"no code"}]}""",
             )
 
         shapes.map { ApiFailure.from(response(it)) } shouldBe shapes.map { null }
+    }
+
+    @Test
+    fun `an error that names no code is still an error`() {
+        ApiFailure.from(response("""{"errors":[{"code":null,"text":"no code"}]}""")) shouldBe
+            ApiFailure("unknown", "no code")
+        ApiFailure.from(response("""{"error":{"info":"broken"}}""")) shouldBe ApiFailure("unknown", "broken")
     }
 
     @Test

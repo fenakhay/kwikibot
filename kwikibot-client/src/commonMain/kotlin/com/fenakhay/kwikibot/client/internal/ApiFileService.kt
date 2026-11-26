@@ -17,12 +17,15 @@ import com.fenakhay.kwikibot.net.RetryPolicy
 import com.fenakhay.kwikibot.net.Throttle
 import com.fenakhay.kwikibot.net.UserAgent
 import com.fenakhay.kwikibot.net.auth.TokenStore
+import com.fenakhay.kwikibot.net.displayable
 import com.fenakhay.kwikibot.net.identifyAs
 import com.fenakhay.kwikibot.net.transport.ApiEndpoint
 import com.fenakhay.kwikibot.net.transport.ApiRequest
 import com.fenakhay.kwikibot.net.transport.KtorTransport
 import com.fenakhay.kwikibot.net.transport.MediaWikiTransport
 import com.fenakhay.kwikibot.net.transport.TransportListener
+import com.fenakhay.kwikibot.net.transport.boundedText
+import com.fenakhay.kwikibot.net.transport.excerpt
 import com.fenakhay.kwikibot.net.transport.statusFailure
 import com.fenakhay.kwikibot.net.transport.transportFailure
 import com.fenakhay.kwikibot.net.transport.withRequestPermit
@@ -49,7 +52,6 @@ import io.ktor.client.request.post
 import io.ktor.client.request.prepareGet
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsChannel
-import io.ktor.client.statement.bodyAsText
 import io.ktor.http.Headers
 import io.ktor.http.HttpHeaders
 import io.ktor.http.isSuccess
@@ -262,7 +264,7 @@ internal class ApiFileService(
                 .prepareGet(info.url) { identifyAs(userAgent) }
                 .execute { response ->
                     if (!response.status.isSuccess()) {
-                        statusFailure(info.url, response, response.bodyAsText())?.let { throw it }
+                        statusFailure(info.url, response, response.excerpt())?.let { throw it }
                     }
                     SystemFileSystem.sink(target).buffered().use { sink ->
                         response.bodyAsChannel().readTo(sink)
@@ -471,7 +473,11 @@ internal class ApiFileService(
                 val known = fileKey
                 val keyWasLost = known != null && response.saysKeyIsGone()
                 if (isLast && mayRestart && keyWasLost) {
-                    log.warn { "The last chunk of $fileName arrived but its answer did not; starting again" }
+                    log.warn {
+                        displayable(
+                            "The last chunk of $fileName arrived but its answer did not; starting again"
+                        )
+                    }
                     return uploadInChunks(file, fileName, size, chunkSize, mayRestart = false)
                 }
                 val key =
@@ -498,7 +504,9 @@ internal class ApiFileService(
 
     private fun logStopped(fileName: String, offset: Long, fileKey: String?) {
         log.warn {
-            "Upload of $fileName stopped at offset $offset, with stash key ${fileKey ?: "(none yet)"}"
+            displayable(
+                "Upload of $fileName stopped at offset $offset, with stash key ${fileKey ?: "(none yet)"}"
+            )
         }
     }
 
@@ -639,7 +647,7 @@ internal class ApiFileService(
                             }
                             setBody(body)
                         }
-                    response to response.bodyAsText()
+                    response to response.boundedText(endpoint.apiUrl)
                 }
             }
                 .getOrElse {
@@ -658,6 +666,17 @@ internal class ApiFileService(
         return UploadAnswer.Answered(parsed, code, code in RETRYABLE_CODES, retryAfter)
     }
 
+    /**
+     * [name] as a quoted string in a `Content-Disposition` header: a `"` or `\` in it is escaped, so a file
+     * name cannot end the parameter and add one of its own, and a line break or other control character,
+     * which no header may hold, becomes `_`.
+     */
+    private fun quoted(name: String): String {
+        val printable = name.map { if (it.isISOControl()) '_' else it }.joinToString("")
+        val escaped = printable.replace("\\", "\\\\").replace("\"", "\\\"")
+        return "\"$escaped\""
+    }
+
     private fun multipartBody(fields: Map<String, String>, part: Part?, token: String) =
         MultiPartFormDataContent(
             formData {
@@ -670,7 +689,7 @@ internal class ApiFileService(
                         part.name,
                         part.bytes,
                         Headers.build {
-                            append(HttpHeaders.ContentDisposition, "filename=\"${part.fileName}\"")
+                            append(HttpHeaders.ContentDisposition, "filename=${quoted(part.fileName)}")
                         },
                     )
                 }

@@ -55,20 +55,21 @@ public interface ResponseCache {
          *
          * Writes never are: replaying a stored `action=edit` response would report a save that did not
          * happen. Neither is anything carrying a token or a password, which would put a credential on disk,
-         * nor a token request, whose whole purpose is to be fresh, nor a read its caller marked as needing
-         * the wiki's current answer.
+         * nor a token request, whose whole purpose is to be fresh, wherever `tokens` is among the `meta`
+         * modules asked for, nor a read its caller marked as needing the wiki's current answer.
          */
         public fun isCacheable(request: ApiRequest): Boolean =
             when {
                 !request.cacheable -> false
                 request.isWrite -> false
                 request.requiresPost -> false
-                request.params["meta"] == "tokens" -> false
+                request.params["meta"]?.split('|')?.any { it.trim() == "tokens" } == true -> false
                 request.action in UNCACHEABLE_ACTIONS -> false
                 else -> true
             }
 
-        private val UNCACHEABLE_ACTIONS = setOf("login", "logout", "clientlogin", "createaccount")
+        private val UNCACHEABLE_ACTIONS =
+            setOf("login", "logout", "clientlogin", "createaccount", "centralauthtoken")
     }
 }
 
@@ -116,8 +117,16 @@ public fun ResponseCache.scopedTo(credentials: Credentials): ResponseCache =
         }
     )
 
-private fun ApiRequest.inScope(scope: String): ApiRequest =
-    copy(params = params + (SCOPE_PARAMETER to (params[SCOPE_PARAMETER]?.let { "$it|$scope" } ?: scope)))
+/**
+ * This request with [scope] added to those it is already in. Each scope is written with its length first, so
+ * no scope's text, a `|` in it included, can make it read as two scopes or another one.
+ */
+private fun ApiRequest.inScope(scope: String): ApiRequest {
+    val written = "${scope.length}:$scope"
+    return copy(
+        params = params + (SCOPE_PARAMETER to (params[SCOPE_PARAMETER]?.let { "$it|$written" } ?: written))
+    )
+}
 
 private const val SCOPE_PARAMETER = "kwikibot-scope"
 
@@ -299,11 +308,16 @@ public class DiskCache(
 
     /**
      * The hash [request] is stored under. Its parameters are sorted first, so two requests differing only in
-     * the order their parameters were built in share one entry.
+     * the order their parameters were built in share one entry. Each name and value is written with its
+     * length first, so a value holding `&` or `=` cannot read as another parameter.
      */
     private fun keyOf(request: ApiRequest): String {
         val canonical =
-            request.params.entries.sortedBy { it.key }.joinToString("&") { "${it.key}=${it.value}" }
+            request.params.entries
+                .sortedBy { it.key }
+                .joinToString("&") { [name, value] ->
+                    "${name.length}:$name=${value.length}:$value"
+                }
 
         return SHA256().digest(canonical.encodeToByteArray()).toHexString().take(KEY_LENGTH)
     }

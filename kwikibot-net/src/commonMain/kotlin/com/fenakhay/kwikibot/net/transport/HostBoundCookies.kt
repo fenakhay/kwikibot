@@ -12,17 +12,18 @@ import io.ktor.http.Url
  * redirect, could set a session cookie for the wiki's domain and have the bot carry it into its next edit.
  * Here a `Domain` must be the host itself or a domain the host is in, and must have a dot in it, so a cookie
  * for a whole top-level domain is refused too.
+ *
+ * @param jar where the cookies it keeps are kept.
  */
-internal class HostBoundCookies(private val jar: CookiesStorage = AcceptAllCookiesStorage()) :
-    CookiesStorage {
+public class HostBoundCookies(private val jar: CookiesStorage = AcceptAllCookiesStorage()) : CookiesStorage {
 
-    override suspend fun get(requestUrl: Url): List<Cookie> = jar.get(requestUrl)
+    public override suspend fun get(requestUrl: Url): List<Cookie> = jar.get(requestUrl)
 
-    override suspend fun addCookie(requestUrl: Url, cookie: Cookie) {
+    public override suspend fun addCookie(requestUrl: Url, cookie: Cookie) {
         if (mayBeSetBy(requestUrl.host.lowercase(), cookie.domain)) jar.addCookie(requestUrl, cookie)
     }
 
-    override fun close() {
+    public override fun close() {
         jar.close()
     }
 

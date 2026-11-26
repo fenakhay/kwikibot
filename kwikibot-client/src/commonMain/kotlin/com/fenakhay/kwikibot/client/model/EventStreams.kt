@@ -4,6 +4,7 @@ import com.fenakhay.kwikibot.model.WikiError
 import com.fenakhay.kwikibot.net.RetryPolicy
 import com.fenakhay.kwikibot.net.UserAgent
 import com.fenakhay.kwikibot.net.identifyAs
+import com.fenakhay.kwikibot.net.transport.excerpt
 import com.fenakhay.kwikibot.net.transport.statusFailure
 import com.fenakhay.kwikibot.net.transport.transportFailure
 import com.fenakhay.kwikibot.protocol.decode.flag
@@ -21,11 +22,11 @@ import io.ktor.client.request.header
 import io.ktor.client.request.parameter
 import io.ktor.client.request.prepareGet
 import io.ktor.client.statement.bodyAsChannel
-import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
 import io.ktor.http.isSuccess
 import io.ktor.utils.io.ByteReadChannel
-import io.ktor.utils.io.readLine
+import io.ktor.utils.io.exhausted
+import io.ktor.utils.io.readByte
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlinx.coroutines.channels.Channel
@@ -33,6 +34,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.channelFlow
+import kotlinx.io.Buffer
+import kotlinx.io.readString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 
@@ -215,7 +218,7 @@ public class EventStreams(
             }
             .execute { response ->
                 if (!response.status.isSuccess()) {
-                    statusFailure(url, response, response.bodyAsText())?.let { throw it }
+                    statusFailure(url, response, response.excerpt())?.let { throw it }
                 }
                 connection.answered = true
                 readEvents(response.bodyAsChannel(), connection, emit)
@@ -233,7 +236,9 @@ public class EventStreams(
      * a connection cut mid-event would otherwise deliver half a payload as though it were whole.
      *
      * [emit] takes each complete event, as `null` if it could not be read, and its offset, so that an
-     * unreadable event still moves the position on.
+     * unreadable event still moves the position on. A line over [MAX_LINE_BYTES], or an event whose data runs
+     * over [MAX_EVENT_CHARS], is read past rather than held, and the event counts as unreadable: a server
+     * cannot make the client hold a payload of any size it likes.
      */
     private suspend fun readEvents(
         channel: ByteReadChannel,
@@ -242,20 +247,31 @@ public class EventStreams(
     ) {
         val data = StringBuilder()
         var id: String? = null
+        var oversized = false
+        val lines = LineReader(channel)
 
         while (true) {
-            val line = channel.readLine() ?: return
+            val line = lines.next() ?: return
             connection.spoke = true
 
             when {
+                lines.overlong -> oversized = true
                 line.isEmpty() -> {
-                    if (data.isNotEmpty()) emit(decode(data.toString(), id), id)
+                    if (oversized) emit(null, id)
+                    else if (data.isNotEmpty()) emit(decode(data.toString(), id), id)
                     data.clear()
+                    oversized = false
                 }
 
                 line.startsWith(":") -> Unit
                 line.startsWith("id:") -> id = line.removePrefix("id:").trim()
-                line.startsWith("data:") -> data.append(line.removePrefix("data:").trim())
+                line.startsWith("data:") ->
+                    if (data.length + line.length > MAX_EVENT_CHARS) {
+                        oversized = true
+                        data.clear()
+                    } else if (!oversized) {
+                        data.append(line.removePrefix("data:").trim())
+                    }
                 else -> Unit
             }
         }
@@ -302,3 +318,33 @@ public class EventStreams(
         private val SILENT_FOR = 5.minutes
     }
 }
+
+/**
+ * Reads a stream a line at a time, holding no line longer than [MAX_LINE_BYTES]: the rest of a longer one is
+ * read past and dropped, and [overlong] says so.
+ */
+private class LineReader(private val channel: ByteReadChannel) {
+    /** Whether the line [next] last gave was cut short. */
+    var overlong: Boolean = false
+        private set
+
+    /** The next line without its line break, or `null` at the end of the stream. */
+    suspend fun next(): String? {
+        val bytes = Buffer()
+        overlong = false
+        while (!channel.exhausted()) {
+            val byte = channel.readByte()
+            if (byte == NEWLINE) return bytes.readString().removeSuffix("\r")
+            if (bytes.size < MAX_LINE_BYTES) bytes.writeByte(byte) else overlong = true
+        }
+        return if (bytes.size == 0L && !overlong) null else bytes.readString().removeSuffix("\r")
+    }
+}
+
+private const val NEWLINE = '\n'.code.toByte()
+
+/** The longest line of a stream held, far beyond any event Wikimedia sends. */
+private const val MAX_LINE_BYTES = 4L * 1024 * 1024
+
+/** The most data one event may carry before it is passed over. */
+private const val MAX_EVENT_CHARS = 4 * 1024 * 1024

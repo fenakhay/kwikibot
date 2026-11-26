@@ -30,6 +30,7 @@ class SessionTransportTest {
     private class Wiki(val rights: String = """["edit","bot"]""") {
         var alive = true
         var logins = 0
+        var refuse = false
 
         val transport = MockTransport { request -> answer(request) }
 
@@ -43,9 +44,15 @@ class SessionTransportTest {
             return when {
                 params["type"] == "login" -> json("""{"query":{"tokens":{"logintoken":"L+\\"}}}""")
                 request.action == "login" -> {
-                    alive = true
                     logins++
-                    json("""{"login":{"result":"Success","lgusername":"Bot"}}""")
+                    if (refuse) {
+                        json(
+                            """{"login":{"result":"Failed","reason":{"code":"wrongpassword","text":"No."}}}"""
+                        )
+                    } else {
+                        alive = true
+                        json("""{"login":{"result":"Success","lgusername":"Bot"}}""")
+                    }
                 }
                 params["meta"] == "userinfo" ->
                     if (alive) {
@@ -61,7 +68,11 @@ class SessionTransportTest {
                         """{"errors":[{"code":"assertbotfailed",
                            "text":"You are not a bot.","module":"main"}]}"""
                     )
-                else -> json("""{"ok":true,"assert":"${params["assert"]}"}""")
+                else ->
+                    json(
+                        """{"ok":true,"assert":"${params["assert"]}",""" +
+                            """"assertuser":"${params["assertuser"]}"}"""
+                    )
             }
         }
 
@@ -98,6 +109,25 @@ class SessionTransportTest {
             session.call(ApiRequest.of("edit", "assert" to "user"))["assert"]?.jsonPrimitive?.content shouldBe
                 "user"
         }
+
+    @Test
+    fun `every request also asserts the name of the account it was logged in as`() = runTest {
+        session(Wiki()).read()["assertuser"]?.jsonPrimitive?.content shouldBe "Bot"
+    }
+
+    @Test
+    fun `a login the wiki refuses still counts against the cap`() = runTest {
+        val wiki = Wiki()
+        val session = session(wiki, relogins = 2)
+        wiki.refuse = true
+
+        repeat(3) {
+            wiki.alive = false
+            val _ = runCatching { session.read() }
+        }
+
+        wiki.logins shouldBe 3
+    }
 
     @Test
     fun `a bot-group account whose bot password lacks the bot right asserts only that it is a user`() =

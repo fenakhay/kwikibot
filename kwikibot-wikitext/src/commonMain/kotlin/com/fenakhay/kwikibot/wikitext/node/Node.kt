@@ -19,7 +19,12 @@ public sealed interface Node {
     public fun serialize(): String
 }
 
-/** Literal text with no markup meaning. */
+/**
+ * Text between the markup of a page.
+ *
+ * It is written back as it is, not escaped: a `[[`, `{{` or `<!--` in text a bot builds becomes markup once
+ * the page is saved and read again. Parse what came from elsewhere, or check it, before putting it in one.
+ */
 public data class TextNode(
     /** The text itself, unescaped and unmodified. */
     val text: String
@@ -33,8 +38,13 @@ public data class TextNode(
  * @param contents what sits between the markers, without them.
  * @param closed whether the comment ends with `-->`. One that does not runs to the end of the page, which is
  *   how MediaWiki reads it: everything after an unclosed `<!--` is hidden.
+ * @throws IllegalArgumentException if a closed comment's [contents] hold `-->`, which would end it there and
+ *   put the rest on the page.
  */
 public data class Comment(val contents: String, val closed: Boolean = true) : Node {
+    init {
+        require(!closed || COMMENT_END !in contents) { "a comment cannot hold '$COMMENT_END'" }
+    }
 
     override fun serialize(): String = if (closed) "<!--$contents-->" else "<!--$contents"
 }
@@ -194,9 +204,13 @@ public data class Template(
      *
      * @throws IllegalArgumentException if [value] opens or closes a template or link it does not also close
      *   or open, or opens a comment or language conversion it does not close, which would change the template
-     *   it is put into rather than one of its parameters.
+     *   it is put into rather than one of its parameters. Also if [key] is blank or holds what a name cannot:
+     *   a `|`, `=`, line break, brace, bracket or `<`.
      */
     public fun withParameter(key: String, value: String): Template {
+        require(key.isNotBlank() && key.none { it in NOT_IN_KEY }) {
+            "'$key' cannot name a template parameter"
+        }
         val existing = parameter(key)
         val safe = ParameterValue.of(value)
         val positional = if (existing != null) !existing.showKey else key == nextPosition()
@@ -367,3 +381,8 @@ public data class Tag(
 
     override fun serialize(): String = Writer.write(this)
 }
+
+private const val COMMENT_END = "-->"
+
+/** What would end a parameter's name or open markup inside it. */
+private val NOT_IN_KEY = setOf('|', '=', '\n', '{', '}', '[', ']', '<')

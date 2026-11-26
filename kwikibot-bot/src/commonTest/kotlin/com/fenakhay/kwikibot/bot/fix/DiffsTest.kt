@@ -8,6 +8,19 @@ class DiffsTest {
     private val letters = ('a'..'j').joinToString("\n")
 
     @Test
+    fun `a page where every line changed is one change and takes no time to show`() {
+        val before = (1..20_000).joinToString("\n") { "old $it" }
+        val after = (1..20_000).joinToString("\n") { "new $it" }
+
+        val diff = Diffs.unified("keep\n$before\nend", "keep\n$after\nend", "Lava")
+
+        diff.lines().count { it.startsWith("@@") } shouldBe 1
+        diff.lines()[2] shouldBe "@@ -1,20002 +1,20002 @@"
+        diff.lines().count { it.startsWith("-old") } shouldBe 20_000
+        diff.lines().count { it.startsWith("+new") } shouldBe 20_000
+    }
+
+    @Test
     fun `an edit that changes nothing has no diff`() {
         Diffs.unified(letters, letters, "Volcano") shouldBe ""
     }

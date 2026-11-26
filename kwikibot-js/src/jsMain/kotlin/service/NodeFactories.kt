@@ -8,10 +8,10 @@ import com.fenakhay.kwikibot.wikitext.node.HtmlEntity as ParsedHtmlEntity
 import com.fenakhay.kwikibot.wikitext.node.TextNode
 import com.fenakhay.kwikibot.wikitext.node.WikiLink as ParsedLink
 
-/** Plain text as a node. */
+/** Text as a node, written back unescaped, so markup in it is markup once saved. */
 @JsExport public fun createText(text: String): Node = Node(TextNode(text))
 
-/** A comment holding [contents]. */
+/** A comment holding [contents]. Throws when a closed one's contents hold `-->`. */
 @JsExport
 public fun createComment(contents: String, closed: Boolean = true): Comment =
     Comment(ParsedComment(contents, closed))

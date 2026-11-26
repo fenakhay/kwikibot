@@ -7,7 +7,9 @@ import io.kotest.matchers.shouldBe
 import io.ktor.utils.io.ByteReadChannel
 import kotlin.random.Random
 import kotlin.test.Test
+import kotlin.test.assertFailsWith
 import kotlinx.coroutines.test.runTest
+import kotlinx.io.IOException
 import kotlinx.io.files.SystemFileSystem
 
 class SpoolTest {
@@ -22,6 +24,19 @@ class SpoolTest {
                 spooled.fill(ByteReadChannel("first\nsecond\r\nthird"))
 
                 Pair(kind, spooled.lines().toList()) shouldBe Pair(kind, listOf("first", "second", "third"))
+            }
+        }
+    }
+
+    @Test
+    fun `a line longer than any title is refused rather than read whole`() = runTest {
+        for ([_, spool] in kinds) {
+            spool().use { spooled ->
+                spooled.fill(ByteReadChannel("short\n" + "x".repeat(70_000) + "\nlast"))
+
+                val lines = spooled.lines().iterator()
+                lines.next() shouldBe "short"
+                assertFailsWith<IOException> { lines.next() }
             }
         }
     }

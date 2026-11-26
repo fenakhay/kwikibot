@@ -29,7 +29,10 @@ public fun createSection(
 /** Wikitext made of [nodes], as they are. */
 @JsExport public fun wikitextOf(nodes: Array<Node>): Wikitext = Wikitext(Markup(nodes.map { it.node }))
 
-/** Wikitext holding [text] as one piece of literal text, parsed as nothing else. */
+/**
+ * Wikitext holding [text] as one piece of text, not parsed and not escaped either: markup in it is markup
+ * once the page is saved.
+ */
 @JsExport public fun literalText(text: String): Wikitext = Wikitext(Markup.of(text))
 
 /** Wikitext with nothing in it. */

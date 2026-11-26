@@ -79,8 +79,10 @@ public enum class Compression {
  *
  * **Untrusted input.** A DTD is refused and nothing but XML's own five entities and character references is
  * expanded, so a dump can neither read other files nor blow up in size. A dump that says it is in anything
- * but UTF-8 is refused, and so is a page past 256 MiB before the end of its first revision. MediaWiki writes
- * no CDATA sections; a dump from elsewhere with `</page>` inside one is not read correctly.
+ * but UTF-8 is refused, and so is a page past 256 MiB before the end of its first revision. That limit is per
+ * page: [scan] and [flow] hold a few pages for each worker at once, so a crafted dump of many pages near the
+ * limit can still need gigabytes. Read a dump you do not trust with few workers. MediaWiki writes no CDATA
+ * sections; a dump from elsewhere with `</page>` inside one is not read correctly.
  */
 public expect object XmlDump {
 

@@ -52,6 +52,15 @@ public data class ApiRequest(
     public fun ordered(): List<Pair<String, String>> =
         params.entries.sortedBy { it.key.lowercase().endsWith(TOKEN_SUFFIX) }.map { it.key to it.value }
 
+    /**
+     * The request with every password and token shown as `[redacted]`, so a log line or a listener that
+     * prints the request does not print the credential with it.
+     */
+    override fun toString(): String {
+        val shown = params.mapValues { [name, value] -> if (name.carriesSecret()) REDACTED else value }
+        return "ApiRequest(params=$shown, kind=$kind, cacheable=$cacheable)"
+    }
+
     private fun String.carriesSecret(): Boolean =
         lowercase().let { it.endsWith(TOKEN_SUFFIX) || it in SECRETS }
 
@@ -59,6 +68,7 @@ public data class ApiRequest(
     public companion object {
         private const val ACTION = "action"
         private const val TOKEN_SUFFIX = "token"
+        private const val REDACTED = "[redacted]"
 
         /** Parameter names that carry a credential and must never appear in a URL. */
         private val SECRETS = setOf("lgpassword", "password", "retype", "oldpassword")

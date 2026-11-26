@@ -10,6 +10,8 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.maps.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.measureTime
 import kotlinx.coroutines.test.runTest
 
 class ConstraintCheckTest {
@@ -366,6 +368,19 @@ class ConstraintCheckTest {
     }
 
     @Test
+    fun `a message made of angle brackets with no end is read in one pass`() {
+        val brackets = "<".repeat(200_000)
+
+        val items = List(50_000) { "</li><li" }.joinToString("")
+        val elapsed = measureTime {
+            plainText(brackets) shouldBe brackets
+            plainText(items)
+        }
+
+        (elapsed < LIMIT) shouldBe true
+    }
+
+    @Test
     fun `an entity service of anyone else's cannot check constraints unless it says how`() = runTest {
         val [api] = repository { answer }
         val service =
@@ -393,5 +408,10 @@ class ConstraintCheckTest {
     private fun repository(answer: (ApiRequest) -> String): Pair<EntityService, MockTransport> {
         val transport = MockTransport { request -> MockTransport.json(answer(request)) }
         return ApiEntityService(transport, TokenStore(transport)) to transport
+    }
+
+    private companion object {
+        /** Far longer than one pass takes, far shorter than a regex that backtracks over every `<`. */
+        val LIMIT = 5.seconds
     }
 }

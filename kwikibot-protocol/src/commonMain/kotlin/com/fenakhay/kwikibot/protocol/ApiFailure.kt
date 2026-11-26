@@ -139,18 +139,22 @@ public data class ApiFailure(
                 "readapidenied",
             )
 
+        private const val UNKNOWN_CODE = "unknown"
+
         private val FILTER_NAME = Regex("""\(([^)]+)\)\s*$""")
 
         /**
          * Reads the error block from a response, in whichever shape it arrived.
          *
-         * Returns `null` for a response that reported no error.
+         * Returns `null` for a response that reported no error. An error that names no code is still an
+         * error, read with the code `unknown`: MediaWiki always sends one, and a server that does not must
+         * not have its failure taken for an answer.
          */
         public fun from(response: JsonObject): ApiFailure? {
             val error =
                 response.array("errors").objects().firstOrNull() ?: response.obj("error") ?: return null
 
-            val code = error.string("code") ?: return null
+            val code = error.string("code") ?: UNKNOWN_CODE
             val text = error.string("text") ?: error.string("info").orEmpty()
 
             return ApiFailure(code, text, error.string("module"))

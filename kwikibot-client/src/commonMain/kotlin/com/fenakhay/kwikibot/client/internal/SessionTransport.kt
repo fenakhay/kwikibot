@@ -28,13 +28,14 @@ private val log = KotlinLogging.logger("com.fenakhay.kwikibot.client.internal.Se
  * the account's token changes (a new password, logging out everywhere), or when the session store loses it.
  *
  * Without this, every read after that is made anonymously, at anonymous limits, and the first write fails the
- * run. So every request asserts the account it was logged in as. A lost session then becomes an error the
- * wiki reports instead of a silent change of who is asking, and that error is answered by logging in again
- * and repeating the request once.
+ * run. So every request asserts the account it was logged in as, by its rights and by its name. A lost
+ * session, or one another login on a shared cookie jar replaced, then becomes an error the wiki reports
+ * instead of a silent change of who is asking, and that error is answered by logging in again and repeating
+ * the request once.
  *
  * Concurrent requests that find the session gone share one login. Logins are capped at [relogins] in any
- * [window], so credentials the wiki has stopped accepting stop the run instead of looping; past the cap the
- * error goes back to the caller unchanged.
+ * [window], refused logins included, so credentials the wiki has stopped accepting stop the run instead of
+ * looping; past the cap the error goes back to the caller unchanged.
  *
  * A write repeated after a login carries a token from the old session. The wiki answers `badtoken`, and the
  * token store answers that by fetching a new token, so no write is lost.
@@ -70,6 +71,8 @@ internal class SessionTransport(
      */
     private val assertion = if (BOT_RIGHT in identity.rights) "bot" else "user"
 
+    @Volatile private var name = identity.name
+
     private val mutex = Mutex()
     private val recent = ArrayDeque<TimeMark>()
 
@@ -85,10 +88,11 @@ internal class SessionTransport(
         return if (restore(seen)) delegate.call(asserted(request)) else response
     }
 
-    /** The request with this session's assertion, unless the caller made one of its own. */
-    private fun asserted(request: ApiRequest): ApiRequest =
-        if (ASSERT in request.params) request
-        else request.copy(params = request.params + (ASSERT to assertion))
+    /** The request with this session's assertions, unless the caller made its own. */
+    private fun asserted(request: ApiRequest): ApiRequest {
+        if (ASSERT in request.params || ASSERT_USER in request.params) return request
+        return request.copy(params = request.params + (ASSERT to assertion) + (ASSERT_USER to name))
+    }
 
     /** Logs in again unless another request did since [seen], and says whether to repeat the request. */
     private suspend fun restore(seen: Long): Boolean = mutex.withLock {
@@ -103,8 +107,9 @@ internal class SessionTransport(
         }
 
         log.info { "the session on ${endpoint.server} was lost; logging in again" }
-        val identity = login.relogin()
         recent.addLast(timeSource.markNow())
+        val identity = login.relogin()
+        name = identity.name
         generation++
         onRelogin(identity)
         true
@@ -116,9 +121,12 @@ internal class SessionTransport(
 
         private const val ASSERT = "assert"
 
+        private const val ASSERT_USER = "assertuser"
+
         private const val BOT_RIGHT = "bot"
 
         /** The codes a wiki answers with when the session a request relied on is gone. */
-        private val SESSION_LOST = setOf("assertuserfailed", "assertbotfailed", "notloggedin")
+        private val SESSION_LOST =
+            setOf("assertuserfailed", "assertbotfailed", "assertnameduserfailed", "notloggedin")
     }
 }

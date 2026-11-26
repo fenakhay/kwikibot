@@ -16,10 +16,8 @@ import com.github.ajalt.clikt.parameters.options.option
 import com.github.ajalt.clikt.parameters.options.required
 import com.github.ajalt.clikt.parameters.options.switch
 import com.github.ajalt.clikt.parameters.types.choice
-import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
-import kotlinx.io.writeString
 
 /** The commands for running a bot on Wikimedia Toolforge. */
 internal class Toolforge : SuspendingCliktCommand(name = "toolforge") {
@@ -123,7 +121,7 @@ internal class ToolforgeInit(private val environment: CliEnvironment) :
         val config = (configPath ?: environment.configFile())?.let(::readConfiguration)
 
         val job = ToolforgeJob(name, command(), kind, mem = mem, cpu = cpu, emails = emails)
-        SystemFileSystem.sink(out).buffered().use { it.writeString(job.yaml()) }
+        writeReplacing(out, job.yaml())
         echo("wrote $out")
 
         warnAboutContact(config)

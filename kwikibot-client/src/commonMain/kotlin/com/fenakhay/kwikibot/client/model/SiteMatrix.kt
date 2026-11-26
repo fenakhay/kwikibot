@@ -10,6 +10,8 @@ import com.fenakhay.kwikibot.protocol.decode.obj
 import com.fenakhay.kwikibot.protocol.decode.objects
 import com.fenakhay.kwikibot.protocol.decode.string
 import com.fenakhay.kwikibot.protocol.throwOnError
+import io.ktor.http.Url
+import io.ktor.http.hostWithPortIfSpecified
 import kotlinx.serialization.json.JsonObject
 
 /** One wiki in the Wikimedia site matrix. */
@@ -27,13 +29,12 @@ public data class MatrixWiki(
     /** Whether it is private, in which case a bot without an account cannot read it. */
     val isPrivate: Boolean = false,
 ) {
-    /** The endpoint of this wiki, assuming the Wikimedia layout. */
+    /**
+     * The endpoint of this wiki, assuming the Wikimedia layout: the host of [url], and its port if it names
+     * one, whatever path follows.
+     */
     public val endpoint: ApiEndpoint
-        get() =
-            ApiEndpoint(
-                server = url.substringAfter("://").trimEnd('/'),
-                scriptPath = "/w",
-            )
+        get() = ApiEndpoint(server = Url(url).hostWithPortIfSpecified, scriptPath = "/w")
 }
 
 /**

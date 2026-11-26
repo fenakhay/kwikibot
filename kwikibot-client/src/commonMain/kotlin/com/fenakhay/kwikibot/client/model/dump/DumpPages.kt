@@ -197,8 +197,16 @@ internal class PageSplitter(private val maxPage: Int = MAX_PAGE) {
     }
 
     /**
+     * Where the scan of a tag still waiting for its `>` stopped, so more input resumes it, not restarts it.
+     */
+    private var waitingFrom = -1
+    private var waitingAt = -1
+    private var waitingQuote: Byte = 0
+
+    /**
      * Past the `>` of the tag at [at] if it is the one named, [NO_MATCH] if it is another, or [INCOMPLETE] if
-     * what has arrived does not say yet.
+     * what has arrived does not say yet. A tag still incomplete is scanned on from where the last look
+     * stopped, so a long one costs one pass however many pieces it arrives in.
      */
     private fun tagEnd(at: Int, name: ByteArray, closing: Boolean): Int {
         var index = at + 1
@@ -216,16 +224,27 @@ internal class PageSplitter(private val maxPage: Int = MAX_PAGE) {
         val after = carry[index]
         if (after != GREATER && !isSpace(after) && (closing || after != SLASH)) return NO_MATCH
 
+        val from = index
         var quote: Byte = 0
+        if (waitingFrom == from && waitingAt > from) {
+            index = waitingAt
+            quote = waitingQuote
+        }
         while (index < length) {
             val byte = carry[index]
             when {
                 quote != 0.toByte() -> if (byte == quote) quote = 0
                 byte == '"'.code.toByte() || byte == '\''.code.toByte() -> quote = byte
-                byte == GREATER -> return index + 1
+                byte == GREATER -> {
+                    waitingFrom = -1
+                    return index + 1
+                }
             }
             index++
         }
+        waitingFrom = from
+        waitingAt = index
+        waitingQuote = quote
         return INCOMPLETE
     }
 
@@ -273,6 +292,12 @@ internal class PageSplitter(private val maxPage: Int = MAX_PAGE) {
         length = kept
         searched -= keepFrom
         if (state == State.IN_PAGE) pageStart = 0
+        if (waitingFrom >= keepFrom) {
+            waitingFrom -= keepFrom
+            waitingAt -= keepFrom
+        } else {
+            waitingFrom = -1
+        }
     }
 
     private companion object {

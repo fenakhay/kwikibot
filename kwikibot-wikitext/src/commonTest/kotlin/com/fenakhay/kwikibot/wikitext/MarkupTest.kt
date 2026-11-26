@@ -1,5 +1,6 @@
 package com.fenakhay.kwikibot.wikitext
 
+import com.fenakhay.kwikibot.wikitext.node.Comment
 import com.fenakhay.kwikibot.wikitext.node.Parameter
 import com.fenakhay.kwikibot.wikitext.node.Tag
 import com.fenakhay.kwikibot.wikitext.node.Template
@@ -276,6 +277,22 @@ class MarkupTest {
         equals.serialize() shouldBe "{{t|1=x=y|key=old}}"
         linked.serialize() shouldBe "{{t|[[page|text]] and {{tpl|z}}|key=old}}"
         Wikitext.parse(linked.serialize()).templates().first().parameters.size shouldBe 2
+    }
+
+    @Test
+    fun `a key that would end the name or open markup is refused`() {
+        val template = Wikitext.parse("{{t|a}}").templates().single()
+
+        listOf("x}}[[Category:Injected]]{{t", "x|injected=1", "x<!--", "a=b", "x\ny", " ").forEach { key ->
+            assertFailsWith<IllegalArgumentException> { template.withParameter(key, "v") }
+        }
+        template.withParameter("lang code", "v").serialize() shouldBe "{{t|a|lang code=v}}"
+    }
+
+    @Test
+    fun `a closed comment cannot hold the marker that would end it`() {
+        assertFailsWith<IllegalArgumentException> { Comment("a --> b") }
+        Comment("a --> b", closed = false).serialize() shouldBe "<!--a --> b"
     }
 
     @Test

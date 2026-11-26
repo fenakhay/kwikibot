@@ -18,7 +18,7 @@ import io.ktor.client.HttpClient
 import io.ktor.client.request.forms.submitForm
 import io.ktor.client.request.get
 import io.ktor.client.statement.HttpResponse
-import io.ktor.client.statement.bodyAsText
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.Parameters
 import io.ktor.http.encodeURLParameter
@@ -159,7 +159,7 @@ public class KtorTransport(
         val answered = runCatching {
             client.withRequestPermit {
                 val response = send(request, params)
-                response to response.bodyAsText()
+                response to response.boundedText(endpoint.apiUrl)
             }
         }
         val [response, body] =
@@ -174,9 +174,23 @@ public class KtorTransport(
         return classify(response, body)
     }
 
+    /**
+     * What one answer calls for. A redirect the client did not follow, such as one from HTTPS to HTTP, is a
+     * refusal however its body reads: what came back is not the wiki's answer.
+     */
     private fun classify(response: HttpResponse, body: String): Attempt {
         statusDeferral(response)?.let {
             return it
+        }
+        if (response.status.value in REDIRECTS) {
+            val target = response.headers[HttpHeaders.Location].orEmpty()
+            return Attempt.Refused(
+                WikiError.Transport.Refused(
+                    response.status.value,
+                    endpoint.apiUrl,
+                    "redirect to $target".gist(),
+                )
+            )
         }
 
         val parsed = runCatching {
@@ -425,6 +439,8 @@ public class KtorTransport(
          * exception class. MediaWiki rolls back the request that met one, so retrying even a write cannot
          * apply it twice. `DBQueryError` is left out, since a bad query causes it as often as a bad moment.
          */
+        private val REDIRECTS = 300..399
+
         private val TRANSIENT_CODES =
             setOf(
                 "readonly",

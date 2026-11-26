@@ -5,6 +5,8 @@ import com.fenakhay.kwikibot.model.WikiError
 import com.fenakhay.kwikibot.net.RetryPolicy
 import com.fenakhay.kwikibot.net.UserAgent
 import com.fenakhay.kwikibot.net.identifyAs
+import com.fenakhay.kwikibot.net.transport.HostBoundCookies
+import com.fenakhay.kwikibot.net.transport.boundedText
 import com.fenakhay.kwikibot.protocol.decode.array
 import com.fenakhay.kwikibot.protocol.decode.obj
 import com.fenakhay.kwikibot.protocol.decode.objects
@@ -19,7 +21,6 @@ import io.ktor.client.request.preparePost
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsChannel
-import io.ktor.client.statement.bodyAsText
 import io.ktor.http.Cookie
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
@@ -81,7 +82,10 @@ public sealed interface SparqlAuth {
         val name: String,
         /** The token itself. */
         val value: String,
-    ) : SparqlAuth
+    ) : SparqlAuth {
+        /** The cookie with its token hidden, so a log line that prints it does not print the token. */
+        override fun toString(): String = "Cookie(name=$name, value=[redacted])"
+    }
 
     /** The services whose cookie name is worth knowing here rather than at every call site. */
     public companion object {
@@ -130,7 +134,8 @@ public class SparqlClient(
      * query.
      *
      * The long-lived token goes into the same jar rather than onto the request, because the cookie plugin
-     * replaces the header with whatever the jar holds.
+     * replaces the header with whatever the jar holds. It is sent over HTTPS only, and the jar keeps a cookie
+     * only for the host that set it, so no host along the redirects can plant one for the endpoint.
      */
     private val http =
         when (val credentials = auth) {
@@ -139,8 +144,12 @@ public class SparqlClient(
                 client.config {
                     install(HttpRedirect) { checkHttpMethod = false }
                     install(HttpCookies) {
+                        storage = HostBoundCookies()
                         default {
-                            addCookie(Url(endpoint), Cookie(credentials.name, credentials.value, path = "/"))
+                            addCookie(
+                                Url(endpoint),
+                                Cookie(credentials.name, credentials.value, path = "/", secure = true),
+                            )
                         }
                     }
                 }
@@ -341,7 +350,7 @@ public class SparqlClient(
 
         while (true) {
             val response = post(query)
-            if (!response.isBusy()) return response.bodyAsText()
+            if (!response.isBusy()) return response.boundedText(endpoint)
 
             if (attempt >= retry.maxRetries) {
                 throw WikiError.Api(

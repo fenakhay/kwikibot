@@ -189,6 +189,25 @@ class FileAnswersTest {
     }
 
     @Test
+    fun `a file name cannot end its own part header and add a field`() = runTest {
+        val bodies = mutableListOf<String>()
+        val service =
+            service(assertion = "bot") { request ->
+                tokenOr(request) {
+                    bodies += request.body.toByteArray().decodeToString()
+                    respondJson("""{"upload":{"result":"Success"}}""")
+                }
+            }
+
+        val named = Path(temporaryDirectory("kwikibot-upload-test"), "q\"; name=\"text.jpg")
+        named.writeBytes(ByteArray(4))
+
+        service.upload(named, file)
+
+        bodies.single() shouldContain "filename=\"q\\\"; name=\\\"text.jpg\""
+    }
+
+    @Test
     fun `an upload carries page text the warning override and the account only when they apply`() = runTest {
         val bodies = mutableListOf<String>()
         val service =
