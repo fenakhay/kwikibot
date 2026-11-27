@@ -7,11 +7,146 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The public A
 published module is recorded in `*/api/*.api` and checked on every build, so a breaking change
 cannot reach a release without showing up as a diff first.
 
-## [Unreleased]
+## [1.5.0] — 2026-11-28
+
+Many bots can run in one process with `kwikibot-fleet`, XML dumps read on every platform and core, and
+the npm package covers the whole library. Replaced APIs are deprecated and work until 2.0.0, except npm's
+flat imports.
+
+### Added
+
+- `kwikibot-fleet`: `Bot`, `Fleet` and `fleetMain` (`list`, `run`, `serve`), sessions shared per account,
+  `SharedStop`, `Schedule.every` and `cron`, and `RecordingContext`. Not in the umbrella. On npm:
+  `createFleet`, `fleetMain`, `every`, `cron` and `RunContext`.
+- The npm package covers the whole library: every service, `wiki.botRun`, page sources, fixes, wikitext,
+  EventStreams, SPARQL, `OAuth2`, `wiki.call`, and `createFakeWiki`, `FakePageService` and
+  `MockTransport`, typed with literal unions.
+- `XmlDump` on macOS, Linux, Windows and JavaScript, on `kotlinx.io`, decoding bzip2 on every core, with
+  `XmlDump.flow` and `DumpFormatException`. On npm: `dumpPages`, `dumpPagesOf` and `scanDump`.
+- `kwikibot toolforge init`, which writes a checked `jobs.yaml` for a bot's jar and prints its `toolforge
+  envvars` lines.
+- `kwikibot completion bash|zsh|fish`, and a manual page in the Linux packages.
+- Releases carry an Arch Linux package, an SPDX SBOM and an attestation for every file.
+- `RunReport` and `--report FILE`: a run as a wikitext, Markdown or HTML report for a bot-approval trial.
+  On npm: `createRunReport`.
+- `RunState` is bound to its wiki and `stateVersion` and records failures for `retryFailures`, and
+  `BotReport.resumed` counts pages a resume skipped.
+- `Cassette` in `kwikibot-testkit`, which records a session and replays it offline, secrets left out.
+- Wikibase: `checkConstraints`, `checkStatementConstraints`, and lexeme lemmas, forms and senses.
+- `Metrics`, with Prometheus text and request, retry, cache, run and fleet counters, and
+  `BotRunBuilder.onFinished`.
+- `LiftWing` revision scores and `Pageviews`.
+- `FileService.uploadFromUrl`, `MetaService.serverTime`, `UserService.preferences`, `setPreferences`,
+  `resetPreferences` and `email`, and `ExtensionService.globalUser` and `abuseLog`, whose default bodies
+  keep services of your own compiling.
+- Wikitext tables: `Markup.tables()`, spans laid out in a `grid`, edits that rewrite only their part, and
+  `TableBuilder`.
+- OAuth 1.0a: `Credentials.OAuth1`, from the environment or `[oauth1]` in `kwikibot.toml`.
+- `Wiki.botRun(stopPolicy)`, `botRun(pages, stopPolicy, exclusionPolicy)`, `BotRunBuilder.maxEdits` and
+  `conflictRetries`, and `StopPolicy.allOf`.
+- `ApiDetector.discover`, `ResponseCache.scopedTo`, `transportFailure`, `statusFailure`, `EventStreams`
+  retry settings, and `displayable` for terminals and logs.
+- `BotPolicy(botName, task, rules)` and `Unlinker(capitalLinks, namespaces)`, for a wiki's own namespace
+  names.
+- `HostBoundCookies`, and `boundedText` and `excerpt`, which read a body only up to a limit.
+- `EntityService.saveStatement` and `SavedStatement`, `Signatures.latest(wikitext, now)`, and an
+  `AutoCloseable` `SparqlClient`.
+
+### Changed
+
+- kwikibot is licensed under the Mozilla Public License 2.0, where 1.4.0 was under MIT.
+- The npm package is now `kwikibot`, not `@fenakhay/kwikibot`, and needs Node 22.3 or newer.
+- On npm, all but the everyday names (`connect`, `Wiki`, `parse`, `botMain`, …) come from their area, as
+  `import { cron } from "kwikibot/fleet"`, where 1.4.0 exported every name from `"kwikibot"`.
+- `Credentials.OAuth1` is a new subtype, so an exhaustive `when` over `Credentials` needs a branch for
+  it.
+- `KWIKIBOT_CONFIG` is searched before the working and home directories.
+- Writes, logins included, are no longer retried after a timeout, a dropped connection or a 5xx, and
+  `Retry-After` waits ten minutes at most.
+- A conflicted save reads the page again and reruns the transform, twice at most.
+- A run that saves without a stop policy logs a warning, and `--stop-page` joins the run's stop policy
+  instead of replacing it.
+- A transform that throws `IllegalArgumentException` or `IllegalStateException` fails its page, not the
+  run.
+- `replaceSection` refuses a section that another one equals, and `mapTemplates` maps each template once,
+  inner first.
+- `withParameter` refuses a key holding `|`, `=`, a line break, a brace, a bracket or `<`, and a
+  `Comment` refuses `-->`.
+- An API error without a code reads as `unknown`, and a redirect the client did not follow is a refusal.
+- Logged-in requests send `assertuser`, so a replaced session is caught and restored.
+- Prose text fixes leave `<code>` alone, and `UserAgent` takes printable ASCII only.
+- On JavaScript, the default client checks each redirect; a browser, which hides them, fails on one.
+- Signatures dated over a day ahead no longer count as the latest, and downloads must match the size and
+  SHA-1 the wiki reports, over HTTPS when the wiki is.
+- Releases go to the Central Portal, then npm, then GitHub, from a tag on `main`.
+
+### Deprecated
+
+All removed in 2.0.0.
+
+- `Wiki.botRun { }` and `botRun(pages) { }`: name the stop policy.
+- `ApiDetector.detect`: use `discover`.
+- `XmlDump` on `java.nio.file.Path` and `InputStream`: use `kotlinx.io`.
+
+### Security
+
+- A `kwikibot.toml` found in the working directory cannot send a login to a `server` it names; name it
+  with `--config` or `KWIKIBOT_CONFIG`.
+- `FileService.download` keeps a file inside its directory whatever its title says.
+- `withParameter` refuses a comment or language conversion it does not close.
+- Runs of `<` parse, and runs of spaces tidy, in linear time.
+- A language code or server that could move a wiki to another host is refused, and so is a title fragment
+  holding `|` or a control character.
+- The cookie jar keeps a cookie only for the host or domain that set it.
+- `DiskCache` files are their owner's alone and are never written through a link.
+- An OAuth 2.0 token goes only to the wikis a client reaches.
+- Strings from wikis and configuration are escaped before they reach a terminal or a log.
+- Run state keys pages without their fragment and writes titles on one line.
+- Tokens are never cached, and cache keys cannot collide through `&`, `=` or `|`.
+- `ApiRequest` and `SparqlAuth.Cookie` print no secret, SPARQL cookies stay on their host, and its token
+  goes over HTTPS only.
+- A `continue` cannot change the action, assertion, format or token, and one that does not move ends the
+  walk.
+- Refused relogins count against the cap, upload file names are quoted, and detected and site-matrix
+  hosts are checked.
+- Answers, error pages, spools, event-stream lines and dump streams are bounded, and diffs and link scans
+  run in linear time.
+- The CLI replaces `kwikibot.toml` rather than writing through a link.
 
 ### Fixed
 
 - The Linux `kwikibot` binary no longer aborts now and then with `corrupted double-linked list` on exit.
+- `{{nobots}}` and `{{bots}}` count under every spelling, such as `{{Template:Nobots}}`.
+- `Unlinker` unlinks only links into the target's namespace, and category edits ignore `[[:Category:X]]`.
+- Text fixes leave file names in `<gallery>`, `<imagemap>` and `link=` alone.
+- PetScan and PagePile errors are raised, not read as titles, passed-over titles are logged, and PagePile
+  refuses another wiki's pile.
+- The Linux packages name their dependencies, and the HTTP client finds certificates on Fedora, RHEL and
+  openSUSE, or in `SSL_CERT_FILE`.
+- `EntityService.setStatement` adds a new statement, and refuses an id that belongs to another entity.
+- `DiskCache` keeps wikis and accounts apart and sweeps only its own files; the cache starts empty after
+  the upgrade.
+- The response cache is kept apart by the logged-in account and its rights.
+- `EventStreams` resumes from the last event, with `Last-Event-ID`, when the server closes or goes quiet.
+- Uploads are paced and retried by chunk.
+- `FileService.download` raises on a refused download instead of saving the error page.
+- `MetaService.message` caches per language and is thread-safe, and `$1` no longer takes the start of
+  `$10`.
+- `PageContent.redirectTarget` reads a redirect to another project as interwiki.
+- `EditOutcome` fills in `currentRevision`, `level` and `captchaId`.
+- `ProofreadText` gives any page back as it was.
+- A cancelled stop check no longer stops the run, and a saving run checks right before each edit.
+- `DumpPage.revisionId` no longer holds the contributor's id.
+- `TerminalPrompt` reads off the caller's thread.
+- `Wiki.signatures()` reads abbreviated month names and May, and warns when it falls back to UTC.
+- A title with a `#fragment` is found in batch answers.
+- The endpoint detector resolves links against the page it was redirected to, SPARQL retries failed
+  connections, and `logout` warns when the wiki refuses it.
+- `Markup.remove` says it removes every equal node.
+- On npm: thrown non-`Error` values reject with `ThrownValue`, walks close cleanly, credentials print as
+  their kind, listeners and logs see no secret, split UTF-8 characters survive, and promise results and
+  types match their docs.
+- The compounds example refuses `--save` without credentials.
 
 ## [1.4.0] — 2026-10-30
 
@@ -351,7 +486,8 @@ First release.
 - `kwikibot`, a command-line tool that tells whether a problem is the bot or the wiki, in Scoop, Homebrew,
   Debian and RPM packages and archives.
 
-[Unreleased]: https://github.com/fenakhay/kwikibot/compare/v1.4.0...HEAD
+[1.6.0]: https://github.com/fenakhay/kwikibot/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/fenakhay/kwikibot/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/fenakhay/kwikibot/releases/tag/v1.4.0
 [1.3.0]: https://github.com/fenakhay/kwikibot/releases/tag/v1.3.0
 [1.2.0]: https://github.com/fenakhay/kwikibot/releases/tag/v1.2.0
