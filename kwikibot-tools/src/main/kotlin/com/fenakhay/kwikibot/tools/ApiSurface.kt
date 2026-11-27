@@ -48,7 +48,7 @@ internal suspend fun writeOrCheckSurface(args: Array<String>, environment: ToolE
             collect(options.lane, environment)
         } catch (e: WikiError) {
             val message = "${options.lane.title}: could not read the surface: ${e.message}"
-            environment.log.appendLine(message)
+            environment.log.appendLine(withoutWorkflowCommands(message))
             options.report?.createParentDirectories()?.writeText("$message\n")
             return 1
         }
@@ -67,7 +67,7 @@ internal suspend fun writeOrCheckSurface(args: Array<String>, environment: ToolE
             if (report.isEmpty) ""
             else "\nReview the lines above, then run `./gradlew ${options.dumpTask}`.\n"
 
-    environment.output.appendLine(markdown)
+    environment.output.appendLine(withoutWorkflowCommands(markdown))
     options.report?.createParentDirectories()?.writeText(markdown)
     environment
         .variables("GITHUB_STEP_SUMMARY")
@@ -143,3 +143,13 @@ private suspend fun collect(lane: Lane, environment: ToolEnvironment): String {
 
     return Surface.render(Surface.merge(byWiki))
 }
+
+/**
+ * [text] with every line that GitHub Actions would read as a workflow command, one starting with `::`, made
+ * plain text by a zero-width space between the colons. What a reference wiki says reaches the job's log, and
+ * there a line such as `::error::` or `::add-mask::` would act rather than show.
+ */
+internal fun withoutWorkflowCommands(text: String): String =
+    text.lines().joinToString("\n") { line ->
+        if (line.trimStart().startsWith("::")) line.replaceFirst("::", ":\u200B:") else line
+    }

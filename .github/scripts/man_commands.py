@@ -33,11 +33,16 @@ def commands_in(help_text: str) -> list[str]:
 
 
 def roff(text: str) -> str:
-    """[text] as roff that shows it as it is: no escape or request in it is read."""
+    """
+    [text] as roff that shows it as it is: no escape or request in it is read, and no line of it is taken by
+    help2man for a section, `[name]`, or a pattern, `/regex/`.
+    """
     lines = []
     for line in text.rstrip().splitlines():
         line = line.replace("\\", "\\e")
-        lines.append("\\&" + line if line.startswith((".", "'")) else line)
+        bare = line.strip()
+        marker = bare.startswith("[") and bare.endswith("]") or len(bare) > 1 and bare[0] == bare[-1] == "/"
+        lines.append("\\&" + line if line.startswith((".", "'")) or marker else line)
     return "\n".join(lines)
 
 

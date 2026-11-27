@@ -1,4 +1,5 @@
 import groovy.json.JsonSlurper
+import java.security.MessageDigest
 
 plugins {
     id("kwikibot.kotlin-multiplatform")
@@ -11,7 +12,15 @@ val generatedPluralSource = layout.buildDirectory.dir("generated/cldr/kotlin")
 
 val generatePluralRules =
     tasks.register("generatePluralRules") {
-        description = "Writes CLDR's cardinal plural rules out as Kotlin, from cldr/plurals.json."
+        val cldrPluralsSource =
+            "https://raw.githubusercontent.com/unicode-org/cldr-json/49.0.0/cldr-json/cldr-core/supplemental/" +
+                "plurals.json"
+        val cldrPluralsSha256 = "166cc4c4d7f45a3888c781e4e48974aab40f50bd42e592eacdcc79419f280353"
+        val cldrLanguage = "[a-z]{2,3}([-_][A-Za-z0-9]+)*"
+        val cldrCondition = "[a-z0-9 =!%.,]*"
+        description =
+            "Writes CLDR's cardinal plural rules out as Kotlin, from cldr/plurals.json, which must be " +
+                "$cldrPluralsSource byte for byte."
         group = "build"
 
         val input = cldrPlurals
@@ -20,6 +29,14 @@ val generatePluralRules =
         outputs.dir(output)
 
         doLast {
+            val digest = MessageDigest.getInstance("SHA-256").digest(input.asFile.readBytes())
+            val sha256 = digest.joinToString("") { "%02x".format(it) }
+            if (sha256 != cldrPluralsSha256) {
+                throw GradleException(
+                    "cldr/plurals.json has SHA-256 $sha256, not $cldrPluralsSha256 of $cldrPluralsSource; " +
+                        "update both together when moving to a new CLDR release"
+                )
+            }
             val supplemental = (JsonSlurper().parse(input.asFile) as Map<*, *>)["supplemental"] as Map<*, *>
             val version = (supplemental["version"] as Map<*, *>)["_cldrVersion"]
             val cardinal = supplemental["plurals-type-cardinal"] as Map<*, *>
@@ -29,6 +46,11 @@ val generatePluralRules =
                 cardinal.entries
                     .sortedBy { it.key as String }
                     .joinToString(",\n") { (language, rules) ->
+                        if (!Regex(cldrLanguage).matches(language as String)) {
+                            throw GradleException(
+                                "cldr/plurals.json names a language '$language' CLDR does not"
+                            )
+                        }
                         val conditions =
                             (rules as Map<*, *>)
                                 .entries
@@ -37,6 +59,14 @@ val generatePluralRules =
                                         (rule as String).substringBefore('@').trim()
                                 }
                                 .filter { (category, _) -> category != "other" }
+                                .onEach { (category, condition) ->
+                                    if (category !in order || !Regex(cldrCondition).matches(condition)) {
+                                        throw GradleException(
+                                            "cldr/plurals.json has a rule for $language that is not CLDR's grammar: " +
+                                                "$category: $condition"
+                                        )
+                                    }
+                                }
                                 .sortedBy { (category, _) -> order.indexOf(category) }
                                 .joinToString(", ") { (category, condition) ->
                                     "\"$category\" to \"$condition\""

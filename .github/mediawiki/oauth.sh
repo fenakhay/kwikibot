@@ -16,8 +16,10 @@ branch="$1"
 cd /var/www/html
 if [ ! -d extensions/OAuth ]; then
     git clone --quiet --depth 1 --branch "$branch" https://gerrit.wikimedia.org/r/mediawiki/extensions/OAuth extensions/OAuth
-    curl --silent --show-error --fail --location https://getcomposer.org/download/latest-stable/composer.phar \
+    echo "OAuth extension $branch at $(git -C extensions/OAuth rev-parse HEAD)"
+    curl --silent --show-error --fail --location https://getcomposer.org/download/2.11.1/composer.phar \
         --output /tmp/composer.phar
+    echo "6f1b891e1d4927d62740276c540fb490e47689e19e102c49e8da849794882f8c  /tmp/composer.phar" | sha256sum --check --quiet
     (cd extensions/OAuth && COMPOSER_ALLOW_SUPERUSER=1 php /tmp/composer.phar install --quiet --no-dev \
         --no-interaction --prefer-source)
     echo "wfLoadExtension( 'OAuth' );" >> LocalSettings.php

@@ -276,10 +276,13 @@ jobs:
         with:
           ref: main
 
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
-        with:
-          name: package-windows-x64
-          path: artifacts
+      - name: Download the archive as it was published
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --dir artifacts \
+            --pattern "kwikibot-$VERSION-windows-x64.zip"
 
       - name: Point the bucket and the README at the new release
         run: |
@@ -302,13 +305,17 @@ jobs:
     needs: [version, release]
     if: vars.HOMEBREW_TAP != ''
     runs-on: ubuntu-latest
+    environment: homebrew
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
-        with:
-          path: artifacts
-          merge-multiple: true
+      - name: Download the archives as they were published
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --dir artifacts \
+            --pattern "kwikibot-$VERSION-macos-arm64.tgz" --pattern "kwikibot-$VERSION-linux-x64.tgz"
 
       - name: Write the formula into the tap
         env:

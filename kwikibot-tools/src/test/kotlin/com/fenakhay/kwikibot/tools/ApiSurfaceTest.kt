@@ -271,4 +271,10 @@ class ApiSurfaceTest {
         }
 
     private fun paramInfo(modules: String) = """{"paraminfo":{"modules":[$modules]}}"""
+
+    @Test
+    fun `what a wiki says cannot be read as a workflow command`() {
+        withoutWorkflowCommands("ok\n::error::forged\n  ::add-mask::x\na :: b") shouldBe
+            "ok\n:\u200B:error::forged\n  :\u200B:add-mask::x\na :: b"
+    }
 }
