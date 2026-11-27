@@ -233,4 +233,14 @@ class SignaturesTest {
     private companion object {
         val BERLIN_MONTHS = mapOf("märz" to 3, "juli" to 7, "oktober" to 10)
     }
+
+    @Test
+    fun `a signature dated in the future does not count as the latest`() {
+        val thread = "-- A 21:43, 31 August 2026 (UTC)\n-- B 00:00, 1 January 2033 (UTC)"
+
+        Signatures.ENGLISH.latest(thread, Instant.parse("2026-09-01T00:00:00Z"))?.instant shouldBe
+            Instant.parse("2026-08-31T21:43:00Z")
+        Signatures.ENGLISH.latest(thread, Instant.parse("2033-01-01T00:00:00Z"))?.instant shouldBe
+            Instant.parse("2033-01-01T00:00:00Z")
+    }
 }

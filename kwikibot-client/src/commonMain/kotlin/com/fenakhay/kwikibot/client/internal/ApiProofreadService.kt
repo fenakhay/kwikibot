@@ -50,7 +50,7 @@ internal class ApiProofreadService(
                 }
         }
 
-        return refs.mapNotNull { ref -> found[ref.title]?.let { ref to it } }.toMap()
+        return refs.mapNotNull { ref -> found[ref.title.withoutFragment()]?.let { ref to it } }.toMap()
     }
 
     override suspend fun indexOf(ref: PageRef): PageRef? {

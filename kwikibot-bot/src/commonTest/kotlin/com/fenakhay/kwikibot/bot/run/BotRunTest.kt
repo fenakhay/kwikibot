@@ -385,6 +385,24 @@ class BotRunTest {
     }
 
     @Test
+    fun `a page whose transform refuses is failed and the run goes on`() = runTest {
+        val pages = FakePageService("bad" to "x", "good" to "y")
+
+        val report =
+            botRun(pages, StopPolicy.NONE, null) {
+                source(listOf(pages.ref("bad"), pages.ref("good")).asFlow())
+                transform { page ->
+                    require(page.ref != pages.ref("bad")) { "refused" }
+                    Edit("z", "s")
+                }
+                dryRun = false
+            }
+
+        report.saved shouldBe 1
+        report.problems.single().shouldBeInstanceOf<PageOutcome.Failed>().ref shouldBe pages.ref("bad")
+    }
+
+    @Test
     fun `a run needs a source and a transform`() = runTest {
         val pages = FakePageService(emptyMap())
 

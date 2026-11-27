@@ -10,6 +10,7 @@ import com.fenakhay.kwikibot.net.strings
 import com.fenakhay.kwikibot.net.transport.ApiRequest
 import com.fenakhay.kwikibot.net.transport.MediaWikiTransport
 import io.github.oshai.kotlinlogging.KotlinLogging
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.JsonArray
@@ -108,11 +109,17 @@ public class LoginManager(
         performLogin().also { identity = it }
     }
 
-    /** Forgets the session, so the next [login] starts a new one. */
+    /**
+     * Forgets the session, so the next [login] starts a new one.
+     *
+     * A logout the wiki did not take is logged as a warning, not raised: the client forgets the session
+     * either way, but the wiki may still hold it, and its cookie stays in the client's jar until the client
+     * is closed.
+     */
     public suspend fun logout() {
         mutex.withLock {
             if (credentials !is Credentials.Anonymous) {
-                runCatching {
+                val failure = runCatching {
                     transport.call(
                         ApiRequest(
                             mapOf("action" to "logout", "token" to tokens.token()),
@@ -120,7 +127,13 @@ public class LoginManager(
                         )
                     )
                 }
-                    .onFailure { log.debug(it) { "logout call failed; dropping the session anyway" } }
+                    .exceptionOrNull()
+                if (failure is CancellationException) throw failure
+                if (failure != null) {
+                    log.warn(failure) {
+                        "logout failed; the wiki may still hold the session until it expires"
+                    }
+                }
             }
             tokens.clear()
             identity = null

@@ -137,7 +137,7 @@ private class TextReplacement(
         when (node) {
             is Template -> scope.templates
             is Heading -> scope.headings
-            is Tag -> !node.isRaw || scope.rawTags
+            is Tag -> (!node.isRaw && !node.name.equals(CODE, ignoreCase = true)) || scope.rawTags
             else -> true
         }
 
@@ -195,3 +195,6 @@ private const val GALLERY = "gallery"
 private const val IMAGEMAP = "imagemap"
 private const val LINK = "link="
 private val FILE_NAMESPACES = ParseOptions.DEFAULT.fileNamespaces.map { it.lowercase() }.toSet()
+
+/** `<code>`, whose contents are code to display, not prose: [mapNodes] leaves it alone too. */
+private const val CODE = "code"

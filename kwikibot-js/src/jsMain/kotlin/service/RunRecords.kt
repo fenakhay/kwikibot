@@ -209,15 +209,54 @@ private fun sinkOf(write: ((String) -> Unit)?, file: String?): Sink? =
     }
 
 /** Hands what is written to it to [write], as text. */
+/**
+ * Text written a piece at a time, handed to [write] only in whole characters: a character whose UTF-8 bytes
+ * fall across two pieces waits for the rest rather than coming out as a replacement character.
+ */
 private class TextSink(private val write: (String) -> Unit) : RawSink {
+    private val pending = Buffer()
+
     override fun write(source: Buffer, byteCount: Long) {
-        write(source.readString(byteCount))
+        pending.write(source, byteCount)
+        val whole = wholeCharacters()
+        if (whole > 0) write(pending.readString(whole))
+    }
+
+    /** How many of the pending bytes end on a character boundary. */
+    private fun wholeCharacters(): Long {
+        val size = pending.size
+        var start = size - 1
+        while (
+            start >= 0 &&
+                size - start <= MAX_UTF8 &&
+                pending[start].toInt() and CONTINUATION_MASK == CONTINUATION
+        ) {
+            start--
+        }
+        if (start < 0) return size
+        val lead = pending[start].toInt() and BYTE
+        val length =
+            when {
+                lead < 0x80 -> 1
+                lead and 0xE0 == 0xC0 -> 2
+                lead and 0xF0 == 0xE0 -> 3
+                lead and 0xF8 == 0xF0 -> 4
+                else -> 1
+            }
+        return if (size - start >= length) size else start
     }
 
     override fun flush() = Unit
 
-    override fun close() = Unit
+    override fun close() {
+        if (pending.size > 0) write(pending.readString())
+    }
 }
+
+private const val MAX_UTF8 = 4
+private const val CONTINUATION_MASK = 0xC0
+private const val CONTINUATION = 0x80
+private const val BYTE = 0xFF
 
 private fun standardError(text: String) {
     val process: dynamic = js("typeof process === 'undefined' ? null : process")

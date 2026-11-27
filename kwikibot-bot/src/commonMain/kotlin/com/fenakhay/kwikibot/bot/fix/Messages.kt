@@ -56,13 +56,15 @@ public class Messages(
 
     /**
      * [template] with its plurals filled in, and then its placeholders, which a plural's branches may
-     * contain.
+     * contain. Every placeholder is filled in one pass: `$1` does not take the start of `$10`, and an
+     * argument that itself reads `$2` stays as it is. A placeholder with no argument is left as written.
      */
     private fun expand(template: String, language: String, arguments: List<Any?>): String {
         val pluralised = expandPlural(template, language, arguments)
 
-        return arguments.foldIndexed(pluralised) { index, text, argument ->
-            text.replace("$${index + 1}", argument.toString())
+        return PLACEHOLDER.replace(pluralised) { match ->
+            val index = match.groupValues[1].toInt() - 1
+            if (index in arguments.indices) arguments[index].toString() else match.value
         }
     }
 
@@ -245,3 +247,6 @@ public class Messages(
         public fun of(bundles: Map<String, Map<String, String>>): Messages = Messages(bundles)
     }
 }
+
+/** A `$n` placeholder, taking all its digits. */
+private val PLACEHOLDER = Regex("""\$([1-9][0-9]*)""")

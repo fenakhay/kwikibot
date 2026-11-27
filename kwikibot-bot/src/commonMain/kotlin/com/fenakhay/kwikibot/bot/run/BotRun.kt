@@ -458,6 +458,9 @@ public class BotRunBuilder internal constructor() {
      *
      * Runs on `Dispatchers.Default`, up to [readConcurrency] pages at a time, so this may be called on
      * several threads at once. Anything it shares with itself needs its own protection.
+     *
+     * An [IllegalArgumentException] or [IllegalStateException] it throws, as an edit the wikitext refuses
+     * throws, fails that page alone: the run records it as [PageOutcome.Failed] and goes on to the next.
      */
     public fun transform(block: suspend (PageContent) -> Edit?) {
         transform = block
@@ -777,7 +780,10 @@ private class Runner(
             else -> pages.contents(batch)
         }
 
-    /** One page, from what was read of it. */
+    /**
+     * One page, from what was read of it. A refusal the transform or the wikitext raises fails the page, not
+     * the run, so the page is recorded and a resumed run does not meet it again first.
+     */
     private suspend fun page(ref: PageRef, content: PageContent?): PageOutcome {
         val create = config.create
         return try {
@@ -793,6 +799,10 @@ private class Runner(
             throw e
         } catch (e: WikiError) {
             stopOn(e)
+            PageOutcome.Failed(ref, e)
+        } catch (e: IllegalArgumentException) {
+            PageOutcome.Failed(ref, e)
+        } catch (e: IllegalStateException) {
             PageOutcome.Failed(ref, e)
         }
     }

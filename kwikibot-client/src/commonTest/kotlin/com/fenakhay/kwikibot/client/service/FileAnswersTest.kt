@@ -154,6 +154,30 @@ class FileAnswersTest {
     }
 
     @Test
+    fun `a download that is not the size or hash the wiki reported is refused and leaves nothing`() =
+        runTest {
+            fun serving(info: String) = service { request ->
+                if (request.url.host == "upload.example.org") {
+                    respond("data", HttpStatusCode.OK)
+                } else {
+                    respondJson(
+                        """{"query":{"pages":[{"ns":6,"title":"File:Volcano.jpg","imageinfo":[$info]}]}}"""
+                    )
+                }
+            }
+            val directory = temporaryDirectory("kwikibot-download")
+            val url = "\"url\":\"https://upload.example.org/x\""
+
+            for (info in
+                listOf("{$url,\"size\":3}", "{$url,\"size\":9}", "{$url,\"size\":4,\"sha1\":\"00\"}")) {
+                shouldThrow<WikiError.Transport.Refused> { serving(info).download(file, directory) }
+                SystemFileSystem.list(directory) shouldBe emptyList()
+            }
+            val good = "{$url,\"size\":4,\"sha1\":\"A17C9AAA61E80A1BF71D0D850AF4E5BAA9800BBD\"}"
+            serving(good).download(file, directory).name shouldBe "Volcano.jpg"
+        }
+
+    @Test
     fun `a downloaded file lands directly in its directory whatever path its title spells`() = runTest {
         val service = service { request ->
             if (request.url.host == "upload.example.org") {

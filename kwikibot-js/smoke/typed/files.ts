@@ -181,8 +181,21 @@ async function findWhereFilesAreUsed(site: FakeSite, files: FileService): Promis
   assertNone(local.rootUrl);
 }
 
+const DOWNLOAD_INFO: JsonValue = {
+  query: {
+    pages: [
+      {
+        pageid: 1,
+        ns: 6,
+        title: "File:Fire.jpg",
+        imageinfo: [{ url: "https://example.org/Fire.jpg", size: 9, sha1: "7be32645e0437bfbbfa003fc5251d15ba55595ab" }],
+      },
+    ],
+  },
+};
+
 async function downloadFiles(site: FakeSite, files: FileService, folder: string): Promise<void> {
-  site.answers.imageinfo = IMAGE_INFO;
+  site.answers.imageinfo = DOWNLOAD_INFO;
   site.raw = (url) => (url === "https://example.org/Fire.jpg" ? new Response("the bytes") : undefined);
 
   const target = join(folder, "saved.jpg");

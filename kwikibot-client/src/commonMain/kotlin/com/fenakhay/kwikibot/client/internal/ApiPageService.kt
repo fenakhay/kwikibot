@@ -114,7 +114,7 @@ internal class ApiPageService(
             }
         }
 
-        return refs.mapNotNull { ref -> found[ref.title]?.let { ref to it } }.toMap()
+        return refs.mapNotNull { ref -> found[ref.title.withoutFragment()]?.let { ref to it } }.toMap()
     }
 
     override suspend fun exists(ref: PageRef): Boolean {
@@ -229,7 +229,7 @@ internal class ApiPageService(
             }
         }
 
-        return refs.mapNotNull { ref -> found[ref.title]?.let { ref to it } }.toMap()
+        return refs.mapNotNull { ref -> found[ref.title.withoutFragment()]?.let { ref to it } }.toMap()
     }
 
     override suspend fun testActions(
@@ -404,7 +404,9 @@ internal class ApiPageService(
             }
         }
 
-        return refs.mapNotNull { ref -> found[ref.title]?.let { ref to it.toList() } }.toMap()
+        return refs
+            .mapNotNull { ref -> found[ref.title.withoutFragment()]?.let { ref to it.toList() } }
+            .toMap()
     }
 
     /**
@@ -437,7 +439,7 @@ internal class ApiPageService(
             }
         }
 
-        return refs.mapNotNull { ref -> found[ref.title]?.let { ref to it } }.toMap()
+        return refs.mapNotNull { ref -> found[ref.title.withoutFragment()]?.let { ref to it } }.toMap()
     }
 
     override suspend fun protect(

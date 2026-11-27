@@ -1358,6 +1358,7 @@ final class com.fenakhay.kwikibot.model/Signatures { // com.fenakhay.kwikibot.mo
     final fun earliest(kotlin/String): com.fenakhay.kwikibot.model/SignatureTime? // com.fenakhay.kwikibot.model/Signatures.earliest|earliest(kotlin.String){}[0]
     final fun findAll(kotlin/String): kotlin.collections/List<com.fenakhay.kwikibot.model/SignatureTime> // com.fenakhay.kwikibot.model/Signatures.findAll|findAll(kotlin.String){}[0]
     final fun latest(kotlin/String): com.fenakhay.kwikibot.model/SignatureTime? // com.fenakhay.kwikibot.model/Signatures.latest|latest(kotlin.String){}[0]
+    final fun latest(kotlin/String, kotlin.time/Instant): com.fenakhay.kwikibot.model/SignatureTime? // com.fenakhay.kwikibot.model/Signatures.latest|latest(kotlin.String;kotlin.time.Instant){}[0]
     final fun patterns(): kotlin.collections/List<kotlin.text/Regex> // com.fenakhay.kwikibot.model/Signatures.patterns|patterns(){}[0]
     final fun plus(com.fenakhay.kwikibot.model/Signatures): com.fenakhay.kwikibot.model/Signatures // com.fenakhay.kwikibot.model/Signatures.plus|plus(com.fenakhay.kwikibot.model.Signatures){}[0]
 

@@ -736,13 +736,14 @@ public final class com/fenakhay/kwikibot/client/model/SparqlAuth$None : com/fena
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class com/fenakhay/kwikibot/client/model/SparqlClient {
+public final class com/fenakhay/kwikibot/client/model/SparqlClient : java/lang/AutoCloseable {
 	public static final field COMMONS Ljava/lang/String;
 	public static final field Companion Lcom/fenakhay/kwikibot/client/model/SparqlClient$Companion;
 	public static final field LINGUA_LIBRE Ljava/lang/String;
 	public static final field WIKIDATA Ljava/lang/String;
 	public fun <init> (Lio/ktor/client/HttpClient;Lcom/fenakhay/kwikibot/net/UserAgent;Ljava/lang/String;Lcom/fenakhay/kwikibot/client/model/SparqlAuth;Lcom/fenakhay/kwikibot/net/RetryPolicy;)V
 	public synthetic fun <init> (Lio/ktor/client/HttpClient;Lcom/fenakhay/kwikibot/net/UserAgent;Ljava/lang/String;Lcom/fenakhay/kwikibot/client/model/SparqlAuth;Lcom/fenakhay/kwikibot/net/RetryPolicy;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun close ()V
 	public final fun entityIds (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun entityIds$default (Lcom/fenakhay/kwikibot/client/model/SparqlClient;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public final fun select (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;

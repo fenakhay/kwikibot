@@ -169,7 +169,8 @@ class BotMainTest {
 
         saving shouldBe true
         errors.text() shouldBe
-            "logged in as Someone (user)\ntrial: saving without the bot flag, at most 20 pages\n"
+            "logged in as Someone (user)\ntrial: saving without the bot flag; a run given these options " +
+                "saves at most 20 pages\n"
     }
 
     @Test

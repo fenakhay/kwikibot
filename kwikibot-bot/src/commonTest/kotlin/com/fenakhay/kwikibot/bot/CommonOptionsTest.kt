@@ -113,6 +113,20 @@ class CommonOptionsTest {
     }
 
     @Test
+    fun `a stop page joins the stop policy a run already has rather than replacing it`() = runTest {
+        val wiki = FakeWiki(FakePageService("User:Bot/Stop" to "false"))
+        val [options, _] = CommonOptions.parse(listOf("--stop-page", "User:Bot/Stop"))
+        val stopped = BotRunBuilder().apply { stopPolicy = StopPolicy { false } }
+        val going = BotRunBuilder()
+
+        options.applyTo(stopped, wiki)
+        options.applyTo(going, wiki)
+
+        stopped.stopPolicy.mayContinue() shouldBe false
+        going.stopPolicy.mayContinue() shouldBe true
+    }
+
+    @Test
     fun `a run the flags say nothing about is left as it was except that it does not save`() {
         val builder = BotRunBuilder().apply { dryRun = false }
 

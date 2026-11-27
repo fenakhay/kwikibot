@@ -7,6 +7,7 @@ import com.fenakhay.kwikibot.net.UserAgent
 import com.fenakhay.kwikibot.net.identifyAs
 import com.fenakhay.kwikibot.net.transport.HostBoundCookies
 import com.fenakhay.kwikibot.net.transport.boundedText
+import com.fenakhay.kwikibot.net.transport.transportFailure
 import com.fenakhay.kwikibot.protocol.decode.array
 import com.fenakhay.kwikibot.protocol.decode.obj
 import com.fenakhay.kwikibot.protocol.decode.objects
@@ -120,7 +121,15 @@ public class SparqlClient(
     private val endpoint: String = WIKIDATA,
     private val auth: SparqlAuth = SparqlAuth.None,
     private val retry: RetryPolicy = RetryPolicy(),
-) {
+) : AutoCloseable {
+
+    /**
+     * Lets go of what this client made for itself: the client with a cookie jar of its own that [auth] asks
+     * for. The [client] it was given stays open, since it is the caller's.
+     */
+    override fun close() {
+        if (http !== client) http.close()
+    }
 
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -307,7 +316,8 @@ public class SparqlClient(
         var attempt = 0
 
         while (true) {
-            val busy =
+            var filling = false
+            val busy = runCatching {
                 http
                     .preparePost(endpoint) {
                         identifyAs(userAgent)
@@ -318,10 +328,16 @@ public class SparqlClient(
                         if (response.isBusy()) {
                             response.retryAfter() to true
                         } else {
+                            filling = true
                             target.fill(response.bodyAsChannel())
                             null to false
                         }
                     }
+            }
+                .getOrElse { failure ->
+                    if (filling || transportFailure(endpoint, failure) == null) throw failure
+                    null to true
+                }
 
             if (!busy.second) return
 
@@ -349,20 +365,26 @@ public class SparqlClient(
         var attempt = 0
 
         while (true) {
-            val response = post(query)
-            if (!response.isBusy()) return response.boundedText(endpoint)
+            val response = runCatching {
+                post(query)
+            }
+                .getOrElse { failure ->
+                    if (transportFailure(endpoint, failure) == null) throw failure
+                    null
+                }
+            if (response != null && !response.isBusy()) return response.boundedText(endpoint)
 
             if (attempt >= retry.maxRetries) {
                 throw WikiError.Api(
                     "sparqlfailed",
-                    "the query service answered ${response.status.value} " +
+                    "the query service answered ${response?.status?.value ?: "nothing"} " +
                         "after ${retry.maxRetries} retries",
                     "sparql",
                 )
             }
 
             attempt++
-            delay(retry.delayFor(attempt, response.retryAfter()))
+            delay(retry.delayFor(attempt, response?.retryAfter()))
         }
     }
 

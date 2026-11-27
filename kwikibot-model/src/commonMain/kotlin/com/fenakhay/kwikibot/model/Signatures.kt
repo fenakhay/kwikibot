@@ -1,5 +1,7 @@
 package com.fenakhay.kwikibot.model
 
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
@@ -49,8 +51,17 @@ public class Signatures(
     public fun findAll(wikitext: String): List<SignatureTime> =
         formats.flatMap { it.findAll(wikitext) }.sortedBy { it.range.first }
 
-    /** The most recent signature timestamp, or `null` if the text has none. */
-    public fun latest(wikitext: String): SignatureTime? = findAll(wikitext).maxByOrNull { it.instant }
+    /**
+     * The most recent signature timestamp, or `null` if the text has none.
+     *
+     * A stamp more than a day past the clock's now is passed over: nobody signs from the future, and one that
+     * counted would let a page keep an archiving bot away for as long as its stamp says.
+     */
+    public fun latest(wikitext: String): SignatureTime? = latest(wikitext, Clock.System.now())
+
+    /** The most recent signature timestamp no more than a day past [now], or `null` if the text has none. */
+    public fun latest(wikitext: String, now: Instant): SignatureTime? =
+        findAll(wikitext).filter { it.instant <= now + FUTURE_SKEW }.maxByOrNull { it.instant }
 
     /** The earliest signature timestamp, which is when a discussion started. */
     public fun earliest(wikitext: String): SignatureTime? = findAll(wikitext).minByOrNull { it.instant }
@@ -372,3 +383,6 @@ private val SPANISH_MONTHS =
         "noviembre|nov",
         "diciembre|dic",
     )
+
+/** How far past now a signature may be dated and still count, for clocks that disagree. */
+private val FUTURE_SKEW = 1.days

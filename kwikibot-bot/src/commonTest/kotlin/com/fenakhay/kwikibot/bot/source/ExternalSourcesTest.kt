@@ -61,6 +61,19 @@ class ExternalSourcesTest {
     }
 
     @Test
+    fun `a pagepile of another wiki is refused rather than read as this one's pages`() = runTest {
+        val client = HttpClient(MockEngine { respondJson("""{"wiki":"dewiki","pages":["Vulkan"]}""") })
+
+        assertFailsWith<IllegalArgumentException> {
+            ExternalSources.pagePile("7", client, userAgent).pages(FakeWiki()).toList()
+        }
+        val own = HttpClient(MockEngine { respondJson("""{"wiki":"testwiki","pages":["Volcano"]}""") })
+        ExternalSources.pagePile("7", own, userAgent).pages(FakeWiki()).toList().map {
+            it.title.text
+        } shouldBe listOf("Volcano")
+    }
+
+    @Test
     fun `a pagepile source fetches its list and resolves the titles`() = runTest {
         var asked = ""
         val client =

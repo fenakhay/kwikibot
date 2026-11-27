@@ -9,6 +9,7 @@ import com.fenakhay.kwikibot.net.RetryPolicy
 import com.fenakhay.kwikibot.net.Throttle
 import com.fenakhay.kwikibot.net.UserAgent
 import com.fenakhay.kwikibot.net.auth.Credentials
+import com.fenakhay.kwikibot.net.auth.Identity
 import com.fenakhay.kwikibot.net.auth.LoginManager
 import com.fenakhay.kwikibot.net.auth.TokenStore
 import com.fenakhay.kwikibot.net.cache.ResponseCache
@@ -132,10 +133,15 @@ public class WikiClient(
      *
      * Everything after logging in goes through the session, so a session the wiki drops is restored instead
      * of carried on anonymously. Logging in and fetching tokens go around it.
+     *
+     * The response cache is kept apart by the account the wiki says it logged in, and by that account's
+     * rights, not only by [credentials]: a client given an [HttpClient] that already carries a session is
+     * told apart from another, and an account whose rights change starts afresh rather than being served what
+     * it could read before.
      */
     public suspend fun wiki(endpoint: ApiEndpoint): Wiki {
         val listeners = TransportListener.of(config.onWarning, config.listener)
-        val transport =
+        fun transport(cache: ResponseCache) =
             KtorTransport(
                 client = http,
                 endpoint = endpoint,
@@ -143,13 +149,15 @@ public class WikiClient(
                 throttle = config.throttle,
                 retry = config.retry,
                 maxlag = config.maxlag,
-                cache = config.cache.scopedTo(credentials),
+                cache = cache,
                 listener = listeners,
             )
 
-        val tokens = TokenStore(transport)
-        val login = LoginManager(transport, credentials, tokens)
+        val direct = transport(ResponseCache.NONE)
+        val tokens = TokenStore(direct)
+        val login = LoginManager(direct, credentials, tokens)
         val identity = login.login()
+        val transport = transport(config.cache.scopedTo(credentials).scopedTo(scopeOf(identity)))
         val info = fetchSiteInfo(transport)
 
         val session =
@@ -190,6 +198,17 @@ public class WikiClient(
         )
     }
 
+    /**
+     * What tells [identity]'s cached answers apart: its id and name, and a digest of its rights. An anonymous
+     * session is one scope whatever address the wiki sees it from.
+     */
+    private fun scopeOf(identity: Identity): String {
+        if (identity.isAnonymous) return "anonymous"
+        val rights = identity.rights.sorted().joinToString(",")
+        val digest = rights.hashCode().toUInt()
+        return "${identity.id}:${identity.name}:" + digest.toString(HEX)
+    }
+
     private suspend fun fetchSiteInfo(transport: MediaWikiTransport): SiteInfo =
         SiteInfo.decode(
             transport
@@ -201,3 +220,5 @@ public class WikiClient(
         if (ownsClient) http.close()
     }
 }
+
+private const val HEX = 16

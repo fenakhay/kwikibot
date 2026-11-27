@@ -7,10 +7,11 @@ import io.ktor.http.hostWithPortIfSpecified
 import io.ktor.http.parseQueryString
 import io.ktor.util.flattenEntries
 import io.ktor.util.sha256
+import kotlinx.serialization.json.Json
 
 private val IGNORED = setOf("maxlag", "origin", "curtimestamp")
 
-private val PASSWORDS = setOf("password", "lgpassword", "retype", "oldpassword")
+private val PASSWORDS = setOf("password", "lgpassword", "retype", "oldpassword", "sessionid")
 private val CRLF = "\r\n".encodeToByteArray()
 
 private val BLANK_LINE = "\r\n\r\n".encodeToByteArray()
@@ -55,8 +56,18 @@ private fun formOf(body: ByteArray, type: ContentType?): Form =
             Form(parseQueryString(body.decodeToString()).flattenEntries())
         type?.match(ContentType.MultiPart.FormData) == true ->
             multipartOf(body, type.parameter("boundary").orEmpty())
-        else -> Form(text = body.decodeToString())
+        else -> Form(text = textOf(body, type))
     }
+
+/**
+ * A body that is neither a form nor multipart, as the file keeps it: JSON with every token and password in it
+ * redacted, as an answer's are, and any other text as it is.
+ */
+private fun textOf(body: ByteArray, type: ContentType?): String {
+    val text = body.decodeToString()
+    if (type?.contentSubtype?.contains("json") != true) return text
+    return runCatching { redacted(Json.parseToJsonElement(text)).toString() }.getOrDefault(text)
+}
 
 /**
  * The fields and files of a multipart body. A part whose disposition names a file is a file, and is kept as

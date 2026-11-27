@@ -14,7 +14,7 @@ public data class TextScope(
     val linkTargets: Boolean = false,
     /** Text inside `<!-- comments -->`. */
     val comments: Boolean = false,
-    /** Text inside `<nowiki>`, `<pre>` and other tags MediaWiki does not parse. */
+    /** Text inside `<nowiki>`, `<pre>` and other tags MediaWiki does not parse, and inside `<code>`. */
     val rawTags: Boolean = false,
     /** Text in `== headings ==`. */
     val headings: Boolean = true,
@@ -23,7 +23,7 @@ public data class TextScope(
 ) {
     /** The regions of a page a text pass must not touch. */
     public companion object {
-        /** Prose a reader sees: not templates, link targets, comments or nowiki. */
+        /** Prose a reader sees: not templates, link targets, comments, nowiki or code. */
         public val PROSE: TextScope = TextScope()
 
         /** Every piece of text, wherever it sits. */

@@ -670,6 +670,7 @@ class FleetSafetyTest {
         accounts.wiki(ApiEndpoint("de.wiktionary.org"), "one")
 
         accounts.wiki(testEndpoint, "one") shouldBe first
+        accounts.wiki(testEndpoint, "ONE") shouldBe first
         configs.size shouldBe 1
         accounts.close()
 

@@ -87,7 +87,11 @@ public suspend fun main(args: Array<String>) {
             throttle = Throttle(read = 100.milliseconds, write = 10.seconds),
         )
 
-    WikiClient(config, credentials = credentialsFromEnvironment()).use { client ->
+    val credentials = credentialsFromEnvironment()
+    check(!options.save || credentials != Credentials.Anonymous) {
+        "--save needs KWIKIBOT_ACCOUNT, KWIKIBOT_BOT_NAME and KWIKIBOT_PASSWORD, all three"
+    }
+    WikiClient(config, credentials = credentials).use { client ->
         val wiki = client.wiki(LangCode("en"), Family.WIKTIONARY)
         val report = run(wiki, options)
         println(report)
@@ -113,13 +117,14 @@ private suspend fun run(wiki: Wiki, options: Options) =
         options.skipLog.sink().use { skips ->
             val tasks = TodoList.parsePage(options.todo.readText()).tasks
             val progress = Progress(total = options.limit ?: tasks.size)
+            val byPage = tasks.associateBy { wiki.ref(it.title) }
 
             wiki
                 .botRun(StopPolicy.NONE) {
                     source(tasks.asFlow().map { wiki.ref(it.title) })
 
                     transform { page ->
-                        val task = tasks.first { it.title == page.title.text }
+                        val task = byPage[page.ref] ?: skip("no task names ${page.title.text}")
 
                         val result =
                             DerivedTerms.add(
@@ -213,10 +218,10 @@ private class Options(
 }
 
 /**
- * Bot credentials from the environment, or anonymous.
+ * Bot credentials from the environment, or anonymous when any of the three is missing.
  *
  * Anonymous is enough to read, which is enough for a dry run — so a first look at what the bot would do needs
- * no account at all.
+ * no account at all. A run that saves refuses to start without them.
  */
 private fun credentialsFromEnvironment(): Credentials {
     val account = System.getenv("KWIKIBOT_ACCOUNT") ?: return Credentials.Anonymous

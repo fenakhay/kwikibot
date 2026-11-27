@@ -105,7 +105,8 @@ internal suspend fun BotStart.runCommand(
             scope,
             questions = { bot, question ->
                 oneAtATime.withLock {
-                    prompt.confirm("[$bot] ${question.title} ${question.summary}".trim())
+                    val heading = "[$bot] ${question.title} ${question.summary}".trim()
+                    prompt.confirm(question.diff?.let { "$it\n$heading" } ?: heading)
                 }
             },
             out = out,

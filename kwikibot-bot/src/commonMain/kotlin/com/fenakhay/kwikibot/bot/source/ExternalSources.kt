@@ -13,6 +13,7 @@ import com.fenakhay.kwikibot.net.transport.boundedText
 import com.fenakhay.kwikibot.net.transport.excerpt
 import com.fenakhay.kwikibot.net.transport.statusFailure
 import com.fenakhay.kwikibot.protocol.decode.array
+import com.fenakhay.kwikibot.protocol.decode.string
 import com.fenakhay.kwikibot.protocol.decode.strings
 import io.github.oshai.kotlinlogging.KotlinLogging
 import io.ktor.client.HttpClient
@@ -203,10 +204,12 @@ public object ExternalSources {
     ): PageSource = PageSource { wiki ->
         flow {
             wiki.filteringTitles("the query service") { filter ->
-                SparqlClient(client, userAgent, endpoint, auth).selectStreamed(query) { rows ->
-                    rows.forEach { row ->
-                        val title = row[variable]?.value
-                        if (title != null) filter.refOrSkip(title)?.let { emit(it) }
+                SparqlClient(client, userAgent, endpoint, auth).use { sparql ->
+                    sparql.selectStreamed(query) { rows ->
+                        rows.forEach { row ->
+                            val title = row[variable]?.value
+                            if (title != null) filter.refOrSkip(title)?.let { emit(it) }
+                        }
                     }
                 }
             }
@@ -218,6 +221,11 @@ public object ExternalSources {
      *
      * A pile is a saved, fixed list: it returns the same pages next week, which a category does not. An
      * answer whose status says it failed is raised as the [WikiError.Transport] it is.
+     *
+     * A pile belongs to one wiki, which it names. Its titles are read only on that wiki: on another they
+     * would name other pages that happen to share them.
+     *
+     * @throws IllegalArgumentException if the pile names a wiki other than the one the run is on.
      */
     public fun pagePile(id: String, client: HttpClient, userAgent: UserAgent): PageSource =
         PageSource { wiki ->
@@ -234,6 +242,10 @@ public object ExternalSources {
                     if (response.status.isSuccess()) response.boundedText(PAGE_PILE) else response.excerpt()
                 statusFailure(PAGE_PILE, response, body)?.let { throw it }
 
+                val pile = pileWiki(body)
+                require(pile == null || pile == wiki.id.dbName) {
+                    "PagePile $id lists pages of $pile, and the run is on ${wiki.id.dbName}"
+                }
                 wiki.filteringTitles("PagePile") { filter ->
                     titlesFromPagePile(body).forEach { title ->
                         emit(filter.refOrSkip(title) ?: return@forEach)
@@ -241,6 +253,9 @@ public object ExternalSources {
                 }
             }
         }
+
+    /** The wiki a PagePile result says its pages are on, or `null` when it does not say. */
+    internal fun pileWiki(body: String): String? = json.parseToJsonElement(body).jsonObject.string("wiki")
 
     /** Titles out of a PagePile result, passing over whatever in its list is not one. */
     internal fun titlesFromPagePile(body: String): List<String> =

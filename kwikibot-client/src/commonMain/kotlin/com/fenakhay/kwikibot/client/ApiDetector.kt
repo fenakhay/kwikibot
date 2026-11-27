@@ -48,7 +48,7 @@ public object ApiDetector {
             }
                 .getOrElse { throw transportFailure(url, it) ?: it }
 
-        endpointFrom(html, url)?.let {
+        endpointFrom(html, response.call.request.url.toString())?.let {
             return it
         }
         if (response.status == HttpStatusCode.NotFound || response.status == HttpStatusCode.Gone) return null

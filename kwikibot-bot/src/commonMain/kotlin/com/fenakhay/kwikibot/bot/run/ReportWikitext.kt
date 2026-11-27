@@ -59,7 +59,7 @@ private fun StringBuilder.wikitextChanges(content: ReportContent) {
         when (val change = shown.change) {
             is Change.Diff -> highlighted("diff", change.text)
             is Change.Section -> {
-                appendLine(change.label)
+                appendLine(nowiki(change.label))
                 highlighted("text", change.text)
             }
         }

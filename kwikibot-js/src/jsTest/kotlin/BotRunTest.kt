@@ -160,10 +160,10 @@ class BotRunTest {
     }
 
     @Test
-    fun `a transform that throws rejects the run, and one that answers nonsense too`() = runTest {
+    fun `a transform that throws fails its page, and so does one that answers nonsense`() = runTest {
         val wiki = MockWiki(pages).open(login)
 
-        shouldThrow<Throwable> {
+        val broken =
             wiki
                 .botRun(
                     run(
@@ -172,16 +172,18 @@ class BotRunTest {
                     )
                 )
                 .await()
-        }
+        broken.failed shouldBe 1
+        broken.problems.single().kind shouldBe literal("failed")
+        broken.problems.single().error?.message shouldBe "it broke"
         wiki.close()
 
         val other = MockWiki(pages).open(login)
-        shouldThrow<IllegalArgumentException> {
-                other
-                    .botRun(run("source" to source("Volcano"), "transform" to { _: Page -> "just text" }))
-                    .await()
-            }
-            .message shouldContain "text and a summary"
+        val nonsense =
+            other
+                .botRun(run("source" to source("Volcano"), "transform" to { _: Page -> "just text" }))
+                .await()
+        nonsense.failed shouldBe 1
+        nonsense.problems.single().error?.message.orEmpty() shouldContain "text and a summary"
         other.close()
     }
 

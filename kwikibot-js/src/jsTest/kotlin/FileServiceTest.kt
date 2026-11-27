@@ -109,7 +109,10 @@ class FileServiceTest {
     @Test
     fun `download writes the file and answers with where`() = runWiki { files ->
         if (!hasFileSystem()) return@runWiki
-        mock.canned["imageinfo"] = imageInfo
+        mock.canned["imageinfo"] =
+            imageInfo
+                .replace("\"size\":1024", "\"size\":9")
+                .replace("\"sha1\":\"abc\"", "\"sha1\":\"7be32645e0437bfbbfa003fc5251d15ba55595ab\"")
         mock.canned[""] = "the bytes"
         val target = temporary("download")
 

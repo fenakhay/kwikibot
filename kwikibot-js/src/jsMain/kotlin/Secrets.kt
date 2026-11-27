@@ -27,6 +27,15 @@ internal fun <T : Any> hideFields(target: T): T {
     return target
 }
 
+/**
+ * [credentials], its fields made non-enumerable as [hideFields] makes them, and written by `util.inspect` as
+ * its kind alone, so not even `showHidden` prints the secret in it.
+ */
+internal fun <T : Any> hideCredentials(credentials: T): T {
+    inspectedAs(hideFields(credentials), credentials::class.simpleName ?: "Credentials")
+    return credentials
+}
+
 /** Makes `util.inspect` write [target] as [name], however it is asked to dig. */
 internal fun inspectedAs(target: Any, name: String) {
     val descriptor: dynamic = js("({ enumerable: false })")

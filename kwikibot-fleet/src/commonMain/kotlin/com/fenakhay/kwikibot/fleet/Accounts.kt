@@ -68,14 +68,19 @@ public class Accounts(
         return clients(config.copy(throttle = paced), credentials(account))
     }
 
+    /**
+     * The session of [account]. Names that differ only in case read the same variables, so they are one
+     * account and share one session rather than logging in twice.
+     */
     private fun sessionOf(account: String?): Session {
+        val key = account?.uppercase()
         while (true) {
             val known = sessions.load()
-            known[account]?.let {
+            known[key]?.let {
                 return it
             }
             val session = Session()
-            if (sessions.compareAndSet(known, known + (account to session))) return session
+            if (sessions.compareAndSet(known, known + (key to session))) return session
         }
     }
 

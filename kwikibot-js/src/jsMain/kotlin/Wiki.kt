@@ -61,7 +61,7 @@ public open class BotPassword(
     }
 
     internal open val credentials: Credentials
-        get() = hideFields(Credentials.BotPassword(account, botName, secretOf(this)))
+        get() = hideCredentials(Credentials.BotPassword(account, botName, secretOf(this)))
 }
 
 /**

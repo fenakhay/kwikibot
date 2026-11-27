@@ -68,7 +68,7 @@ private fun StringBuilder.markdownChanges(content: ReportContent) {
         when (val change = shown.change) {
             is Change.Diff -> fenced("diff", change.text)
             is Change.Section -> {
-                appendLine(change.label)
+                appendLine(markdownText(change.label))
                 appendLine()
                 fenced("", change.text)
             }
@@ -103,6 +103,6 @@ internal fun markdownText(text: String): String =
         }
     }
 
-private const val MARKDOWN_SPECIAL = "\\`*_[]()<>#+-.!|~&\$@"
+private const val MARKDOWN_SPECIAL = "\\`*_[]()<>#+-.!|~&\$@%"
 private val BACKTICKS = Regex("`+")
 private const val MIN_FENCE = 3

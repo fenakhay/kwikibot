@@ -165,6 +165,8 @@ public abstract interface class com/fenakhay/kwikibot/wikibase/EntityService {
 	public static synthetic fun removeSense-7qx0Lf8$default (Lcom/fenakhay/kwikibot/wikibase/EntityService;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public abstract fun removeStatements (Ljava/util/Collection;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun removeStatements$default (Lcom/fenakhay/kwikibot/wikibase/EntityService;Ljava/util/Collection;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public fun saveStatement-zzfbN0o (Ljava/lang/String;Lcom/fenakhay/kwikibot/wikibase/value/Statement;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun saveStatement-zzfbN0o$default (Lcom/fenakhay/kwikibot/wikibase/EntityService;Ljava/lang/String;Lcom/fenakhay/kwikibot/wikibase/value/Statement;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public abstract fun search (Ljava/lang/String;Ljava/lang/String;Lcom/fenakhay/kwikibot/wikibase/value/EntityId$Kind;ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun search$default (Lcom/fenakhay/kwikibot/wikibase/EntityService;Ljava/lang/String;Ljava/lang/String;Lcom/fenakhay/kwikibot/wikibase/value/EntityId$Kind;ILkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public abstract fun setStatement-zzfbN0o (Ljava/lang/String;Lcom/fenakhay/kwikibot/wikibase/value/Statement;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -196,6 +198,8 @@ public final class com/fenakhay/kwikibot/wikibase/EntityService$DefaultImpls {
 	public static fun removeSense-7qx0Lf8 (Lcom/fenakhay/kwikibot/wikibase/EntityService;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun removeSense-7qx0Lf8$default (Lcom/fenakhay/kwikibot/wikibase/EntityService;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static synthetic fun removeStatements$default (Lcom/fenakhay/kwikibot/wikibase/EntityService;Ljava/util/Collection;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static fun saveStatement-zzfbN0o (Lcom/fenakhay/kwikibot/wikibase/EntityService;Ljava/lang/String;Lcom/fenakhay/kwikibot/wikibase/value/Statement;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun saveStatement-zzfbN0o$default (Lcom/fenakhay/kwikibot/wikibase/EntityService;Ljava/lang/String;Lcom/fenakhay/kwikibot/wikibase/value/Statement;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static synthetic fun search$default (Lcom/fenakhay/kwikibot/wikibase/EntityService;Ljava/lang/String;Ljava/lang/String;Lcom/fenakhay/kwikibot/wikibase/value/EntityId$Kind;ILkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static synthetic fun setStatement-zzfbN0o$default (Lcom/fenakhay/kwikibot/wikibase/EntityService;Ljava/lang/String;Lcom/fenakhay/kwikibot/wikibase/value/Statement;Ljava/lang/String;Ljava/lang/Long;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 }
@@ -226,6 +230,19 @@ public final class com/fenakhay/kwikibot/wikibase/SavedSense {
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getRevision ()J
 	public final fun getSense ()Lcom/fenakhay/kwikibot/wikibase/entity/Entity$Sense;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/fenakhay/kwikibot/wikibase/SavedStatement {
+	public fun <init> (Lcom/fenakhay/kwikibot/wikibase/value/Statement;J)V
+	public final fun component1 ()Lcom/fenakhay/kwikibot/wikibase/value/Statement;
+	public final fun component2 ()J
+	public final fun copy (Lcom/fenakhay/kwikibot/wikibase/value/Statement;J)Lcom/fenakhay/kwikibot/wikibase/SavedStatement;
+	public static synthetic fun copy$default (Lcom/fenakhay/kwikibot/wikibase/SavedStatement;Lcom/fenakhay/kwikibot/wikibase/value/Statement;JILjava/lang/Object;)Lcom/fenakhay/kwikibot/wikibase/SavedStatement;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getRevision ()J
+	public final fun getStatement ()Lcom/fenakhay/kwikibot/wikibase/value/Statement;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }

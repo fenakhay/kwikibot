@@ -71,6 +71,25 @@ class WikiDatesTest {
     }
 
     @Test
+    fun `signatures read the wiki's abbreviated month names too`() = runTest {
+        val wiki =
+            wiki(language = "de", timezone = "UTC") {
+                respondJson(
+                    """{"query":{"allmessages":[
+                   {"name":"may_long","content":"Mai"},
+                   {"name":"may","content":"Mai"},
+                   {"name":"august","content":"August"},
+                   {"name":"aug","content":"Aug."}]}}"""
+                )
+            }
+
+        val thread = "-- X 10:00, 1. Mai 2025 (CEST)\n-- Y 21:43, 31. Aug. 2026 (CEST)"
+
+        wiki.signatures().latest(thread, Instant.parse("2026-09-01T00:00:00Z"))?.instant shouldBe
+            Instant.parse("2026-08-31T21:43:00Z")
+    }
+
+    @Test
     fun `a wiki that signs in local time is not read as UTC`() = runTest {
         val wiki =
             wiki(language = "de", timezone = "Europe/Berlin") {
@@ -110,7 +129,7 @@ class WikiDatesTest {
                    {"name":"february","content":"Februar"},
                    {"name":"march","content":"März"},
                    {"name":"april","content":"April"},
-                   {"name":"may","content":"Mai"},
+                   {"name":"may_long","content":"Mai"},
                    {"name":"june","content":"Juni"},
                    {"name":"july","content":"Juli"},
                    {"name":"august","content":"August"},

@@ -36,6 +36,15 @@ class TextOpsTest {
     }
 
     @Test
+    fun `code is not prose and is left as it is written`() {
+        val code = Wikitext.parse("colour <code>colour</code> colour")
+
+        code.replaceText(Regex("colour"), "color").serialize() shouldBe "color <code>colour</code> color"
+        code.replaceText(Regex("colour"), "color", TextScope.EVERYWHERE).serialize() shouldBe
+            "color <code>color</code> color"
+    }
+
+    @Test
     fun `templates can be included deliberately`() {
         val code = Wikitext.parse("The colour is red. {{colour|colour=red}}")
 

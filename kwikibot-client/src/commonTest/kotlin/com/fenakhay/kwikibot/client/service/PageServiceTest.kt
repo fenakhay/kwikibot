@@ -65,6 +65,20 @@ class PageServiceTest {
     }
 
     @Test
+    fun `a page named with a section is found under its own title`() = runTest {
+        val service = service {
+            respondJson(
+                """{"query":{"pages":[{"pageid":1,"ns":0,"title":"volcano",
+                   "revisions":[{"revid":9001,"timestamp":"2026-08-31T21:43:26Z",
+                   "slots":{"main":{"content":"==English=="}}}]}]}}"""
+            )
+        }
+
+        service.content(PageRef(wiki, Title.Local(Namespace.MAIN, "volcano", "English")))?.text shouldBe
+            "==English=="
+    }
+
+    @Test
     fun `a missing page yields null rather than empty text`() = runTest {
         val service = service {
             respondJson("""{"query":{"pages":[{"ns":0,"title":"Nope","missing":true}]}}""")

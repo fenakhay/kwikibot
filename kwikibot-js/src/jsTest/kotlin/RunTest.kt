@@ -1,8 +1,8 @@
 import com.fenakhay.kwikibot.bot.fix.Diffs
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import kotlin.js.Promise
 import kotlin.test.Test
-import kotlin.test.assertFails
 import kotlinx.coroutines.await
 import kotlinx.coroutines.test.runTest
 
@@ -90,12 +90,13 @@ class RunTest {
     }
 
     @Test
-    fun `a transform answering with neither text nor null stops the run with an error`() = runTest {
+    fun `a transform answering with neither text nor null fails its page`() = runTest {
         val wiki = MockWiki(pages).open(login)
 
-        val failure = assertFails { wiki.run(arrayOf("Etna"), "naming it", { _, _ -> untyped(42) }).await() }
+        val report = wiki.run(arrayOf("Etna"), "naming it", { _, _ -> untyped(42) }).await()
 
-        failure.message shouldBe "the transform for Etna returned neither text nor null"
+        report.failed shouldBe 1
+        report.problems.single().detail shouldContain "the transform for Etna returned neither text nor null"
         wiki.close()
     }
 }

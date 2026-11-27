@@ -39,6 +39,14 @@ public data class EntityMatch(
     val description: String?,
 )
 
+/** A statement as a write saved it, with the revision the write made. */
+public data class SavedStatement(
+    /** The statement as the repository has it now, its id included. */
+    val statement: Statement,
+    /** The entity's revision after the write, for the next write's base revision. */
+    val revision: Long,
+)
+
 /** A lexeme's form as a write saved it, with the revision the write made. */
 public data class SavedForm(
     /** The form as the repository has it now, its id included. */
@@ -133,6 +141,20 @@ public interface EntityService {
         summary: String = "",
         baseRevision: Long? = null,
     ): Statement
+
+    /**
+     * Adds or replaces [statement] on [target], as [setStatement] does, and gives back the entity's revision
+     * after the write too, so that consecutive writes can each name the one before as their base revision.
+     *
+     * @throws IllegalArgumentException when the statement's id belongs to an entity other than [target].
+     * @throws UnsupportedOperationException from an implementation that does not save statements this way.
+     */
+    public suspend fun saveStatement(
+        target: EntityId,
+        statement: Statement,
+        summary: String = "",
+        baseRevision: Long? = null,
+    ): SavedStatement = throw UnsupportedOperationException("this EntityService does not save statements")
 
     /** Removes statements by their GUIDs. */
     public suspend fun removeStatements(
@@ -602,28 +624,54 @@ internal class ApiEntityService(
         statement: Statement,
         summary: String,
         baseRevision: Long?,
-    ): Statement {
+    ): Statement =
+        EntityDecoder.decodeStatement(
+            claimOf(writeStatement(target, statement, summary, baseRevision), target)
+        )
+
+    override suspend fun saveStatement(
+        target: EntityId,
+        statement: Statement,
+        summary: String,
+        baseRevision: Long?,
+    ): SavedStatement {
+        val response = writeStatement(target, statement, summary, baseRevision)
+        val revision =
+            response.obj("pageinfo")?.long("lastrevid")
+                ?: throw WikiError.Api(
+                    "norevision",
+                    "wbsetclaim named no revision for ${target.value}",
+                    "wbsetclaim",
+                )
+        return SavedStatement(EntityDecoder.decodeStatement(claimOf(response, target)), revision)
+    }
+
+    /** The claim a `wbsetclaim` answer holds. */
+    private fun claimOf(response: JsonObject, target: EntityId): JsonObject =
+        response.obj("claim")
+            ?: throw WikiError.Api(
+                "noclaim",
+                "wbsetclaim returned no claim for ${target.value}",
+                "wbsetclaim",
+            )
+
+    private suspend fun writeStatement(
+        target: EntityId,
+        statement: Statement,
+        summary: String,
+        baseRevision: Long?,
+    ): JsonObject {
         val owner = statement.id?.substringBefore(GUID_SEPARATOR)
         require(owner == null || owner.equals(target.value, ignoreCase = true)) {
             "statement ${statement.id} belongs to $owner, not to ${target.value}"
         }
         val identified = statement.id?.let { statement } ?: statement.copy(id = newStatementId(target))
-        val response =
-            write("wbsetclaim") {
-                put("claim", EntityEncoder.encodeStatement(identified).toString())
-                put("summary", summary)
-                put("bot", "1")
-                baseRevision?.let { put("baserevid", it.toString()) }
-            }
-
-        val saved =
-            response.obj("claim")
-                ?: throw WikiError.Api(
-                    "noclaim",
-                    "wbsetclaim returned no claim for ${target.value}",
-                    "wbsetclaim",
-                )
-        return EntityDecoder.decodeStatement(saved)
+        return write("wbsetclaim") {
+            put("claim", EntityEncoder.encodeStatement(identified).toString())
+            put("summary", summary)
+            put("bot", "1")
+            baseRevision?.let { put("baserevid", it.toString()) }
+        }
     }
 
     override suspend fun removeStatements(
@@ -786,7 +834,10 @@ internal class ApiEntityService(
         val found = mutableMapOf<EntityId, List<ConstraintResult>>()
         for (batch in ids.distinct().chunked(EntityService.BATCH_SIZE)) {
             val checked = check("id" to batch.joinToString("|") { it.value }, status)
-            checked.forEach { [entity, statements] -> found[EntityId(entity)] = statements.values.flatten() }
+            val asked = batch.associateBy { it.value.uppercase() }
+            checked.forEach { [entity, statements] ->
+                asked[entity.uppercase()]?.let { found[it] = statements.values.flatten() }
+            }
         }
         return found
     }

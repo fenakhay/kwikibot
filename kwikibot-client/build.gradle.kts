@@ -13,6 +13,7 @@ kotlin {
             api(project(":kwikibot-wikitext"))
 
             implementation(libs.kotlin.logging)
+            implementation(libs.kotlincrypto.sha1)
         }
 
         jvmMain.dependencies { implementation(libs.commons.compress) }

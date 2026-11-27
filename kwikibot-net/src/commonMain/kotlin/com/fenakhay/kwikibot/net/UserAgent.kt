@@ -12,6 +12,8 @@ import io.ktor.http.HttpMessageBuilder
  * @param tool the bot or tool name, e.g. `FenaBot`.
  * @param version the tool version, e.g. `1.0`.
  * @param contact a URL or email an operator can be reached at — typically the bot's user page.
+ * @throws IllegalArgumentException if a part is blank where it may not be, or holds anything but printable
+ *   ASCII, which no HTTP header may carry: write a user page's URL with its other letters percent-encoded.
  */
 public data class UserAgent(
     val tool: String,
@@ -22,6 +24,11 @@ public data class UserAgent(
         require(tool.isNotBlank()) { "user agent needs a tool name" }
         require(contact.isNotBlank()) {
             "user agent needs contact details: Wikimedia refuses requests without them"
+        }
+        for ([part, value] in listOf("tool" to tool, "version" to version, "contact" to contact)) {
+            require(value.all { it in ' '..'~' }) {
+                "the user agent's $part holds what no HTTP header may carry; percent-encode it: $value"
+            }
         }
     }
 

@@ -79,6 +79,8 @@ public interface FileService {
      *   directory, any path separator, `:` or control character in the name becomes `_`, so the file always
      *   lands directly inside it.
      * @throws IllegalArgumentException if [destination] is a directory and the name is only dots.
+     * @throws WikiError.Transport.Refused if what arrives is not the size or SHA-1 the wiki reported; nothing
+     *   is written then.
      */
     public suspend fun download(ref: PageRef, destination: Path): Path
 

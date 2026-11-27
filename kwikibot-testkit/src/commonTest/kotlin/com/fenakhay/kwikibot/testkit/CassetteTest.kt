@@ -568,7 +568,7 @@ class CassetteTest {
 
     @Test
     fun `every parameter the library counts as a password is left out and redacted`() {
-        listOf("password", "lgpassword", "retype", "oldpassword", "Retype").forEach {
+        listOf("password", "lgpassword", "retype", "oldpassword", "Retype", "sessionid").forEach {
             isIgnored(it) shouldBe true
         }
 

@@ -91,6 +91,7 @@ class ConnectTest {
                 "Authorization",
                 "cookie",
                 "set-cookie",
+                "sessionid",
                 "retype",
             )
             .all(::namesSecret) shouldBe true

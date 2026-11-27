@@ -204,6 +204,31 @@ class EntityServiceTest {
     }
 
     @Test
+    fun `a saved statement comes back with the revision the write made`() = runTest {
+        val service = service { request ->
+            if (request.url.parameters["meta"] == "tokens") {
+                respondJson("""{"query":{"tokens":{"csrftoken":"T"}}}""")
+            } else {
+                respondJson(
+                    """{"pageinfo":{"lastrevid":777},"claim":{"id":"Q42${'$'}abc","type":"statement",
+                       "rank":"normal","mainsnak":{"snaktype":"value","property":"P31",
+                       "datavalue":{"type":"wikibase-entityid","value":{"id":"Q5"}}}},"success":1}"""
+                )
+            }
+        }
+
+        val saved =
+            service.saveStatement(
+                EntityId("Q42"),
+                Statement(Snak.Value(EntityId("P31"), DataValue.EntityRef(EntityId("Q5")))),
+                baseRevision = 776,
+            )
+
+        saved.revision shouldBe 777
+        saved.statement.id shouldBe "Q42${'$'}abc"
+    }
+
+    @Test
     fun `a stale token is refreshed and the write retried`() = runTest {
         var tokensIssued = 0
         var writes = 0

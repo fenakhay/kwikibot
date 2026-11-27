@@ -69,7 +69,7 @@ class RunReportFormatsTest {
             +fire
             </syntaxhighlight>
             ==== [[:Vesuvius|<nowiki>Vesuvius</nowiki>]] ====
-            The new text of section 2:
+            <nowiki>The new text of section 2:</nowiki>
             <syntaxhighlight lang="text">
             ==Etymology==
             from Latin

@@ -191,11 +191,15 @@ public class Markup private constructor(nodes: List<Node>, owned: Boolean) {
      * This wikitext with every occurrence of [target] replaced by [replacement].
      *
      * Nested occurrences are replaced too, so a template inside a link can be edited without the caller
-     * having to find and rebuild the link.
+     * having to find and rebuild the link. Every node equal to [target] is an occurrence: two identical
+     * `<ref>`s are both replaced.
      */
     public fun replace(target: Node, replacement: Node): Markup = rewrite(target, replacement)
 
-    /** This wikitext with [target] removed. */
+    /**
+     * This wikitext with every node equal to [target] removed, wherever it is nested. Nodes are compared by
+     * what they hold, so of two identical `<ref>`s both go; rebuild [nodes] to remove one of them.
+     */
     public fun remove(target: Node): Markup = rewrite(target, null)
 
     /**

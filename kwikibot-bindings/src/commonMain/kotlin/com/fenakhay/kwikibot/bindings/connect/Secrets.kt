@@ -6,7 +6,7 @@ public const val REDACTED: String = "[redacted]"
 private const val OAUTH_PREFIX = "oauth_"
 
 /** The names that hold a secret whatever they end with: auth headers, cookies and the like. */
-private val SECRET_NAMES = setOf("retype", "authorization", "cookie", "set-cookie")
+private val SECRET_NAMES = setOf("retype", "authorization", "cookie", "set-cookie", "sessionid")
 
 /**
  * Whether a parameter or a field called [name] holds a password, a token, an auth header, or one of the

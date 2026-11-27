@@ -210,7 +210,10 @@ private fun checkAccount(wiki: Wiki, options: CommonOptions, mayBeAnonymous: Boo
     }
     errors.line("logged in as ${identity.name} (${identity.groups.sorted().joinToString(", ")})")
     if (options.save && !identity.isBot) {
-        errors.line("trial: saving without the bot flag, at most ${options.limit} pages")
+        errors.line(
+            "trial: saving without the bot flag; a run given these options saves at most " +
+                "${options.limit} pages"
+        )
     }
 }
 

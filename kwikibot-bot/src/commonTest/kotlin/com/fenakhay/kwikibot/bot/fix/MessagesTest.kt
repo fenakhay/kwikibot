@@ -26,6 +26,16 @@ class MessagesTest {
     }
 
     @Test
+    fun `every placeholder is filled once and an argument is not read as one`() {
+        val many = Messages.of(mapOf("en" to mapOf("ten" to "$1 $10 $11", "gap" to "$1 and $3")))
+        val ten = (1..11).map { "a$it" }.toTypedArray()
+
+        many.get("ten", "en", *ten) shouldBe "a1 a10 a11"
+        messages["summary", "en", "$2", "English"] shouldBe "linked $2 in English"
+        many["gap", "en", "x"] shouldBe "x and $3"
+    }
+
+    @Test
     fun `english takes the singular only for one`() {
         messages["added", "en", 1] shouldBe "added one term"
         messages["added", "en", 3] shouldBe "added 3 terms"

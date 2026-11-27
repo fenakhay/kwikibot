@@ -495,11 +495,12 @@ public fun fleetMainWith(args: Array<String>, bots: Array<BotSpec>, prompt: Prom
 private fun credentialsOf(options: FleetOptions, account: String?): Credentials {
     if (account == null) {
         return options.login?.credentials
-            ?: hideFields(Credentials.fromEnvironment("KWIKIBOT", ::environmentVariable))
+            ?: hideCredentials(Credentials.fromEnvironment("KWIKIBOT", ::environmentVariable))
     }
     val table: dynamic = options.accounts
     val named: BotPassword? = if (table == null) null else table[account].unsafeCast<BotPassword?>()
-    return named?.credentials ?: hideFields(ClientAccounts.namedCredentials(account, ::environmentVariable))
+    return named?.credentials
+        ?: hideCredentials(ClientAccounts.namedCredentials(account, ::environmentVariable))
 }
 
 /** A bot written in JavaScript, as a fleet runs it. */

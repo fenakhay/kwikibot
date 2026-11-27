@@ -119,7 +119,8 @@ public data class CommonOptions(
 
     /**
      * Applies these flags to a run on [wiki]: whether it saves, how far it goes, its stop page, its state and
-     * its report.
+     * its report. A stop page joins whatever stop policy the run was already given, such as a fleet's shared
+     * one, rather than replacing it: the run stops when either says so.
      *
      * The state is opened here and flushed as it is written, so it needs no closing for a bot that runs once
      * and exits. The report is told of every outcome and written when the run finishes, beside whatever
@@ -129,7 +130,11 @@ public data class CommonOptions(
     public fun applyTo(builder: BotRunBuilder, wiki: Wiki) {
         builder.dryRun = !save
         limit?.let { builder.limit = it }
-        stopPage?.let { builder.stopPolicy = StopPolicy.page(wiki.pages, wiki.ref(it)) }
+        stopPage?.let {
+            val page = StopPolicy.page(wiki.pages, wiki.ref(it))
+            builder.stopPolicy =
+                if (builder.stopPolicyChosen) StopPolicy.allOf(builder.stopPolicy, page) else page
+        }
         state?.let {
             builder.state = RunState(it, stateVersion)
             builder.resume = resume

@@ -1369,9 +1369,10 @@ final class com.fenakhay.kwikibot.client.model/SiteMatrix { // com.fenakhay.kwik
     }
 }
 
-final class com.fenakhay.kwikibot.client.model/SparqlClient { // com.fenakhay.kwikibot.client.model/SparqlClient|null[0]
+final class com.fenakhay.kwikibot.client.model/SparqlClient : kotlin/AutoCloseable { // com.fenakhay.kwikibot.client.model/SparqlClient|null[0]
     constructor <init>(io.ktor.client/HttpClient, com.fenakhay.kwikibot.net/UserAgent, kotlin/String = ..., com.fenakhay.kwikibot.client.model/SparqlAuth = ..., com.fenakhay.kwikibot.net/RetryPolicy = ...) // com.fenakhay.kwikibot.client.model/SparqlClient.<init>|<init>(io.ktor.client.HttpClient;com.fenakhay.kwikibot.net.UserAgent;kotlin.String;com.fenakhay.kwikibot.client.model.SparqlAuth;com.fenakhay.kwikibot.net.RetryPolicy){}[0]
 
+    final fun close() // com.fenakhay.kwikibot.client.model/SparqlClient.close|close(){}[0]
     final suspend fun <#A1: kotlin/Any?> selectStreamed(kotlin/String, kotlin.coroutines/SuspendFunction1<kotlin.sequences/Sequence<kotlin.collections/Map<kotlin/String, com.fenakhay.kwikibot.client.model/SparqlValue>>, #A1>): #A1 // com.fenakhay.kwikibot.client.model/SparqlClient.selectStreamed|selectStreamed(kotlin.String;kotlin.coroutines.SuspendFunction1<kotlin.sequences.Sequence<kotlin.collections.Map<kotlin.String,com.fenakhay.kwikibot.client.model.SparqlValue>>,0:0>){0§<kotlin.Any?>}[0]
     final suspend fun entityIds(kotlin/String, kotlin/String = ...): kotlin.collections/List<kotlin/String> // com.fenakhay.kwikibot.client.model/SparqlClient.entityIds|entityIds(kotlin.String;kotlin.String){}[0]
     final suspend fun select(kotlin/String): kotlin.collections/List<kotlin.collections/Map<kotlin/String, com.fenakhay.kwikibot.client.model/SparqlValue>> // com.fenakhay.kwikibot.client.model/SparqlClient.select|select(kotlin.String){}[0]

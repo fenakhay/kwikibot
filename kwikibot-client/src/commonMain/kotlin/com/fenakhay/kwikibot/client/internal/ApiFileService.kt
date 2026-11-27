@@ -51,11 +51,12 @@ import io.ktor.client.request.forms.formData
 import io.ktor.client.request.post
 import io.ktor.client.request.prepareGet
 import io.ktor.client.request.setBody
+import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsChannel
 import io.ktor.http.Headers
 import io.ktor.http.HttpHeaders
 import io.ktor.http.isSuccess
-import io.ktor.utils.io.readTo
+import io.ktor.utils.io.readAvailable
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
@@ -77,6 +78,7 @@ import kotlinx.io.readByteArray
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
+import org.kotlincrypto.hash.sha1.SHA1
 
 private val log = KotlinLogging.logger("com.fenakhay.kwikibot.client.internal.ApiFileService")
 
@@ -128,7 +130,7 @@ internal class ApiFileService(
                 }
         }
 
-        return refs.mapNotNull { ref -> found[ref.title]?.let { ref to it } }.toMap()
+        return refs.mapNotNull { ref -> found[ref.title.withoutFragment()]?.let { ref to it } }.toMap()
     }
 
     override suspend fun latest(ref: PageRef): FileInfo? = info(listOf(ref))[ref]?.firstOrNull()
@@ -245,7 +247,10 @@ internal class ApiFileService(
 
     /**
      * Streams the file straight to disk through a channel: buffering a video to write it out again is a way
-     * to exhaust the heap on a large file.
+     * to exhaust the heap on a large file. It goes to a file beside the destination first and is moved into
+     * place only once its size and SHA-1 match what the wiki reported, so a server that sends more, less or
+     * something else leaves nothing behind. A file the wiki serves over HTTP is fetched over HTTPS when the
+     * wiki is.
      */
     override suspend fun download(ref: PageRef, destination: Path): Path {
         val info = latest(ref) ?: throw WikiError.Page.Missing(ref.title)
@@ -258,18 +263,23 @@ internal class ApiFileService(
                 destination
             }
         target.parent?.let { SystemFileSystem.createDirectories(it) }
+        val url = if (endpoint.secure) info.url.replaceFirst(CLEARTEXT, "https://") else info.url
+        val part = Path(target.parent ?: Path("."), ".${target.name}.part")
 
-        http.withRequestPermit {
-            http
-                .prepareGet(info.url) { identifyAs(userAgent) }
-                .execute { response ->
-                    if (!response.status.isSuccess()) {
-                        statusFailure(info.url, response, response.excerpt())?.let { throw it }
+        try {
+            http.withRequestPermit {
+                http
+                    .prepareGet(url) { identifyAs(userAgent) }
+                    .execute { response ->
+                        if (!response.status.isSuccess()) {
+                            statusFailure(url, response, response.excerpt())?.let { throw it }
+                        }
+                        receive(response, info, url, part)
                     }
-                    SystemFileSystem.sink(target).buffered().use { sink ->
-                        response.bodyAsChannel().readTo(sink)
-                    }
-                }
+            }
+            SystemFileSystem.atomicMove(part, target)
+        } finally {
+            SystemFileSystem.delete(part, mustExist = false)
         }
 
         return target
@@ -287,6 +297,40 @@ internal class ApiFileService(
             text.map { if (it in UNSAFE_IN_FILE_NAME || it.isISOControl()) '_' else it }.joinToString("")
         require(name.isNotBlank() && name.any { it != '.' }) { "no safe file name for $text" }
         return name
+    }
+
+    /**
+     * Writes the body of [response] to [part], refusing it as soon as it runs past the size the wiki reported
+     * for [info], and once it is all there unless its size and SHA-1 are the ones the wiki reported.
+     */
+    private suspend fun receive(response: HttpResponse, info: FileInfo, url: String, part: Path) {
+        val digest = SHA1()
+        val buffer = ByteArray(DOWNLOAD_BUFFER)
+        val channel = response.bodyAsChannel()
+        var size = 0L
+        val reported = info.size
+        SystemFileSystem.sink(part).buffered().use { sink ->
+            var read = channel.readAvailable(buffer)
+            while (read >= 0 && (reported <= 0 || size + read <= reported)) {
+                size += read
+                digest.update(buffer, 0, read)
+                sink.write(buffer, 0, read)
+                read = channel.readAvailable(buffer)
+            }
+            if (read >= 0) size += read
+        }
+        val expected = info.sha1?.lowercase()
+        val wrong =
+            when {
+                reported > 0 && size > reported -> "longer than $reported bytes"
+                reported > 0 && size != reported -> "$size bytes, not $reported"
+                expected != null && digest.digest().toHexString() != expected ->
+                    "a SHA-1 other than the wiki's"
+                else -> null
+            }
+        if (wrong != null) {
+            throw WikiError.Transport.Refused(response.status.value, url, "the download is $wrong")
+        }
     }
 
     override suspend fun upload(
@@ -818,6 +862,9 @@ internal class ApiFileService(
 
         /** Answers saying the moment is wrong, for which MediaWiki has applied nothing. */
         val RETRYABLE_CODES = setOf("maxlag", "ratelimited", "readonly")
+
+        val CLEARTEXT = Regex("^http://", RegexOption.IGNORE_CASE)
+        const val DOWNLOAD_BUFFER = 64 * 1024
 
         /** Characters a downloaded file's name must not keep, because a file system reads them as a path. */
         val UNSAFE_IN_FILE_NAME = setOf('/', '\\', ':')

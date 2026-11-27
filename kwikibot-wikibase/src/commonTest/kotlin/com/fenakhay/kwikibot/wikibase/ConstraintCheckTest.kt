@@ -241,24 +241,24 @@ class ConstraintCheckTest {
     }
 
     @Test
-    fun `an entity without statements or that does not exist has an empty list`() = runTest {
-        val [service] =
-            repository { request ->
-                if ("id" in request.params) {
-                    """{"wbcheckconstraints":{"Q999999999":{"claims":[]},"Q4115189":{},"Q5":[]},"success":1}"""
-                } else {
-                    """{"wbcheckconstraints":[],"success":1}"""
+    fun `an entity without statements or that does not exist has an empty list and one not asked for none`() =
+        runTest {
+            val [service] =
+                repository { request ->
+                    if ("id" in request.params) {
+                        """{"wbcheckconstraints":{"Q999999999":{"claims":[]},"Q4115189":{},"Q5":[]},"success":1}"""
+                    } else {
+                        """{"wbcheckconstraints":[],"success":1}"""
+                    }
                 }
-            }
 
-        service.checkConstraints(listOf(EntityId("Q999999999"), EntityId("Q4115189"))) shouldBe
-            mapOf(
-                EntityId("Q999999999") to emptyList(),
-                EntityId("Q4115189") to emptyList(),
-                EntityId("Q5") to emptyList(),
-            )
-        service.checkStatementConstraints(listOf(genre)).shouldBeEmpty()
-    }
+            service.checkConstraints(listOf(EntityId("Q999999999"), EntityId("Q4115189"))) shouldBe
+                mapOf(
+                    EntityId("Q999999999") to emptyList(),
+                    EntityId("Q4115189") to emptyList(),
+                )
+            service.checkStatementConstraints(listOf(genre)).shouldBeEmpty()
+        }
 
     @Test
     fun `an answer without the module's part is read as having found nothing`() = runTest {
