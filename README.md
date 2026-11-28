@@ -11,7 +11,7 @@ macOS, Linux, Windows and JavaScript, with an npm package and a command-line too
 
 [![Maven Central](https://img.shields.io/maven-central/v/com.fenakhay.kwikibot/kwikibot)](https://central.sonatype.com/artifact/com.fenakhay.kwikibot/kwikibot)
 [![npm](https://img.shields.io/npm/v/kwikibot)](https://www.npmjs.com/package/kwikibot)
-[![Kotlin](https://img.shields.io/badge/kotlin-2.5.0--Beta2-7F52FF.svg?logo=kotlin)](https://kotlinlang.org)
+[![Kotlin](https://img.shields.io/badge/kotlin-2.5.0--RC2-7F52FF.svg?logo=kotlin)](https://kotlinlang.org)
 [![CI](https://github.com/fenakhay/kwikibot/actions/workflows/ci.yml/badge.svg)](https://github.com/fenakhay/kwikibot/actions/workflows/ci.yml)
 [![codecov](https://codecov.io/gh/fenakhay/kwikibot/branch/main/graph/badge.svg)](https://codecov.io/gh/fenakhay/kwikibot)
 [![License](https://img.shields.io/badge/license-MPL--2.0-blue.svg)](LICENSE)
@@ -150,8 +150,8 @@ Maven does not read Gradle's metadata, so a Maven project names the JVM artifact
 
 | | Needs |
 |---|---|
-| Kotlin/JVM project | Kotlin 2.4 or newer, and JDK 21 or newer to run. Gradle resolves `kotlin-stdlib` to 2.5.0-RC, the version kwikibot is built with |
-| Kotlin/Native or Kotlin/JS project | Kotlin 2.5.0-RC or newer: Kotlin 2.4 cannot read klibs built by 2.5 |
+| Kotlin/JVM project | Kotlin 2.4 or newer, and JDK 21 or newer to run. Gradle resolves `kotlin-stdlib` to 2.5.0-RC2, the version kwikibot is built with |
+| Kotlin/Native or Kotlin/JS project | Kotlin 2.5.0-RC2 or newer: Kotlin 2.4 cannot read klibs built by 2.5 |
 | npm package | Node 22.3 or newer |
 | A wiki | MediaWiki 1.39 or newer, see [Compatibility](#compatibility) |
 
