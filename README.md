@@ -97,10 +97,10 @@ coordinates, so a multiplatform project depends on it once, in `commonMain`:
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation("com.fenakhay.kwikibot:kwikibot:1.4.0")
+            implementation("com.fenakhay.kwikibot:kwikibot:1.5.0")
         }
         commonTest.dependencies {
-            implementation("com.fenakhay.kwikibot:kwikibot-testkit:1.4.0")
+            implementation("com.fenakhay.kwikibot:kwikibot-testkit:1.5.0")
         }
     }
 }
@@ -110,8 +110,8 @@ A JVM-only project uses the same coordinates:
 
 ```kotlin
 dependencies {
-    implementation("com.fenakhay.kwikibot:kwikibot:1.4.0")
-    testImplementation("com.fenakhay.kwikibot:kwikibot-testkit:1.4.0")
+    implementation("com.fenakhay.kwikibot:kwikibot:1.5.0")
+    testImplementation("com.fenakhay.kwikibot:kwikibot-testkit:1.5.0")
 }
 ```
 
@@ -119,7 +119,7 @@ With a version catalog:
 
 ```toml
 [versions]
-kwikibot = "1.4.0"
+kwikibot = "1.5.0"
 
 [libraries]
 kwikibot = { module = "com.fenakhay.kwikibot:kwikibot", version.ref = "kwikibot" }
@@ -140,7 +140,7 @@ Maven does not read Gradle's metadata, so a Maven project names the JVM artifact
 <dependency>
   <groupId>com.fenakhay.kwikibot</groupId>
   <artifactId>kwikibot-jvm</artifactId>
-  <version>1.4.0</version>
+  <version>1.5.0</version>
 </dependency>
 ```
 
