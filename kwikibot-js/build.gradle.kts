@@ -267,6 +267,7 @@ tasks.register<Sync>("updateJsApi") {
         "Records the TypeScript definitions the package exports, as updateKotlinAbi does for Kotlin."
     group = "verification"
     dependsOn("jsNodeProductionLibraryDistribution")
+    mustRunAfter("jsBrowserProductionLibraryDistribution")
     from(distribution) { include("*.d.ts") }
     into(recordedDefinitions)
 }
@@ -277,7 +278,7 @@ val checkJsApi =
             "Fails when the TypeScript definitions the package exports differ from the recorded ones."
         group = "verification"
         dependsOn("jsNodeProductionLibraryDistribution")
-        mustRunAfter("updateJsApi")
+        mustRunAfter("updateJsApi", "jsBrowserProductionLibraryDistribution")
 
         val built = distribution
         val recorded = recordedDefinitions
