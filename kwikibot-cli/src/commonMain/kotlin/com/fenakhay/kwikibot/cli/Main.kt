@@ -57,11 +57,13 @@ internal class Kwikibot : SuspendingCliktCommand(name = "kwikibot") {
  * @param searchPath where a configuration is looked for when `--config` names none, in order.
  * @param engine the HTTP engine wikis are reached through, or `null` for the one on the classpath.
  * @param workingDirectoryFile the entry of [searchPath] nobody chose by naming it: the working directory's.
+ * @param processes how another program is run and waited for, giving its exit status.
  */
 internal class CliEnvironment(
     val searchPath: () -> List<Path>,
     val engine: HttpClientEngine? = null,
     val workingDirectoryFile: Path = Path(BotConfig.FILE_NAME),
+    val processes: (List<String>) -> Int = ::runProcess,
 ) {
     /** The first configuration on [searchPath] that exists, or `null` if none does. */
     fun configFile(): Path? = searchPath().firstOrNull { SystemFileSystem.exists(it) }
@@ -418,6 +420,8 @@ internal fun kwikibot(environment: CliEnvironment): SuspendingCliktCommand =
             Detect(environment),
             Version(),
             Toolforge().subcommands(ToolforgeInit(environment)),
+            RunScript(environment),
+            InitScript(),
             SuspendingCompletionCommand(
                 help = "Print the tab-completion script for bash, zsh or fish.",
                 name = "completion",

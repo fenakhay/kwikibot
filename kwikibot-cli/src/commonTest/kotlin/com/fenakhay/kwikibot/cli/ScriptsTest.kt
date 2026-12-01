@@ -1,0 +1,96 @@
+package com.fenakhay.kwikibot.cli
+
+import com.fenakhay.kwikibot.net.Kwikibot
+import com.github.ajalt.clikt.command.test
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
+import kotlin.test.Test
+import kotlinx.coroutines.test.runTest
+import kotlinx.io.buffered
+import kotlinx.io.files.Path
+import kotlinx.io.files.SystemFileSystem
+import kotlinx.io.readString
+import kotlinx.io.writeString
+
+/** What `kwikibot run` hands the `kotlin` tool, and what `kwikibot init-script` writes. */
+class ScriptsTest {
+
+    private val directory = temporaryDirectory("kwikibot-scripts")
+    private val script = Path(directory, "hello.bot.kts").also { it.writeText("bot { 0 }") }
+    private val commands = mutableListOf<List<String>>()
+
+    private suspend fun kwikibot(
+        vararg argv: String,
+        status: Int = 0,
+        envvars: Map<String, String> = emptyMap(),
+    ) =
+        kwikibot(
+                CliEnvironment(
+                    searchPath = { emptyList() },
+                    processes = { command ->
+                        commands += command
+                        status
+                    },
+                )
+            )
+            .test(argv.toList(), envvars = envvars)
+
+    @Test
+    fun `run hands kotlin a script that fetches this version and the bot script with its arguments`() =
+        runTest {
+            val result = kwikibot("run", "$script", "--save", "--limit", "5", "extra")
+
+            result.statusCode shouldBe 0
+            val command = commands.single()
+            command[0] shouldBe "kotlin"
+            command.drop(2) shouldBe listOf("$script", "--save", "--limit", "5", "extra")
+            val bootstrap = Path(command[1]).readText()
+            bootstrap shouldContain
+                "@file:DependsOn(\"com.fenakhay.kwikibot:kwikibot-scripting:${Kwikibot.version}\")"
+            bootstrap shouldContain "com.fenakhay.kwikibot.scripting.BotScripts.main(args)"
+        }
+
+    @Test
+    fun `run takes the kotlin tool the version and the repositories it is told to`() = runTest {
+        kwikibot("run", "--scripting-version", "9.9.9", "--repository", "file:///tmp/m\"2", "$script")
+        kwikibot("run", "$script", envvars = mapOf("KOTLIN_HOME" to "/opt/kotlin"))
+        kwikibot("run", "--kotlin", "/usr/local/bin/kotlin", "$script")
+
+        val bootstrap = Path(commands[0][1]).readText()
+        bootstrap shouldContain "@file:Repository(\"file:///tmp/m\\\"2\")"
+        bootstrap shouldContain "kwikibot-scripting:9.9.9"
+        commands.map { it[0] } shouldBe listOf("kotlin", "/opt/kotlin/bin/kotlin", "/usr/local/bin/kotlin")
+    }
+
+    @Test
+    fun `a script that fails passes its status on and a missing one runs nothing`() = runTest {
+        kwikibot("run", "$script", status = 3).statusCode shouldBe 3
+        commands.clear()
+
+        val missing = kwikibot("run", "${Path(directory, "absent.bot.kts")}")
+
+        missing.statusCode shouldBe 1
+        missing.stderr shouldContain "no script at"
+        commands.shouldBeEmpty()
+    }
+
+    @Test
+    fun `init-script writes the starter and leaves a file that is there alone unless forced`() = runTest {
+        val out = Path(directory, "bot.bot.kts")
+
+        kwikibot("init-script", "--out", "$out").statusCode shouldBe 0
+        out.readText() shouldBe SCRIPT_STARTER
+        out.writeText("// mine")
+        kwikibot("init-script", "--out", "$out").statusCode shouldBe 1
+        out.readText() shouldBe "// mine"
+        kwikibot("init-script", "--out", "$out", "--force").statusCode shouldBe 0
+        out.readText() shouldBe SCRIPT_STARTER
+    }
+
+    private fun Path.writeText(text: String) {
+        SystemFileSystem.sink(this).buffered().use { it.writeString(text) }
+    }
+
+    private fun Path.readText(): String = SystemFileSystem.source(this).buffered().use { it.readString() }
+}

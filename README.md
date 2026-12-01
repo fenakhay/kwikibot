@@ -181,6 +181,7 @@ program that wants less: a tool that only parses wikitext has no reason to pull 
 | `kwikibot-bot` | `botRun`, `botMain`, page sources and filters, `{{nobots}}`, stop pages, run state, diffs, logs, plural forms, prompts |
 | `kwikibot-fleet` | Many bots in one process: `Bot`, `Fleet`, `fleetMain`, shared sessions and a shared stop page, schedules. Not in the umbrella: depend on it to use it |
 | `kwikibot-testkit` | `FakeWiki`, `FakePageService`, `MockTransport`, `FailOnDeprecation` and `Cassette`, for testing a bot |
+| `kwikibot-scripting` | The `.bot.kts` script definition `kwikibot run` compiles with, on the JVM. Not in the umbrella |
 
 Depend on every module at the same version. Sources and KDoc are published with each artifact, so
 the IDE has documentation to show and a debugger has code to step into. On Maven, `kwikibot-js` is
@@ -589,6 +590,41 @@ business. `botMain` is one way to assemble the pieces; `CommonOptions.parse`, `P
 `RunLog`, `Progress` and `reportTo` are there for a bot that wants its own. The
 [example bot](examples/compounds-not-linked) runs on en.wiktionary and assembles its run itself,
 without `botMain`, in one file.
+
+### A bot script
+
+A one-off bot needs no Gradle project. `kwikibot init-script` writes `bot.bot.kts`, and
+`kwikibot run` runs it:
+
+```kotlin
+bot {
+    val report =
+        wiki.botRun(options.stopPolicy(wiki)) {
+            options.applyTo(this, wiki)
+            source(flowOf(wiki.ref("User:${wiki.identity.name}/sandbox")))
+            transform { page -> Edit(page.text + "\nHello from kwikibot.", "Saying hello") }
+        }
+    println(report)
+    0
+}
+```
+
+```bash
+kwikibot run bot.bot.kts --contact https://en.wiktionary.org/wiki/User:MyBot
+```
+
+`bot { }` is `botMain`: it reads the common flags and `kwikibot.toml`, logs in, and exits with the
+status the block returns. Everything after the script on the command line goes to it. The run builder,
+page sources, fixes, the wikitext API, the client, the model and `kotlinx.coroutines.flow` are already
+imported; anything else comes from Maven with `@file:DependsOn("group:artifact:version")`, and from
+another repository with `@file:Repository("url")`.
+
+`kwikibot run` needs a JDK and the [`kotlin`](https://kotlinlang.org/docs/command-line.html) tool, no
+older than the Kotlin kwikibot is built with. It takes `KOTLIN_HOME`'s `kotlin`, then the one on
+`PATH`, or the one `--kotlin` names. The tool fetches `com.fenakhay.kwikibot:kwikibot-scripting` of the
+same version as `kwikibot`, which compiles the script; `--scripting-version` and `--repository` fetch
+another. IntelliJ IDEA completes a `.bot.kts` file once `kwikibot-scripting` is on a project's
+classpath.
 
 ### Long runs
 
@@ -1279,6 +1315,8 @@ Commands:
   detect       Find the api.php of the wiki at a URL.
   version      Show the library and runtime versions.
   toolforge    Run a bot on Wikimedia Toolforge.
+  run          Run a bot script, a .bot.kts file.
+  init-script  Write a starter bot script to run with kwikibot run.
   completion   Print the tab-completion script for bash, zsh or fish.
 
 $ kwikibot detect https://en.wiktionary.org

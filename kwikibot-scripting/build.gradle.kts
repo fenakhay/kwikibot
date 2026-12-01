@@ -1,0 +1,24 @@
+plugins {
+    id("kwikibot.kotlin-jvm")
+    id("kwikibot.published")
+}
+
+dependencies {
+    api(project(":kwikibot"))
+    api(libs.kotlin.scripting.common)
+    api(libs.kotlin.scripting.jvm)
+
+    implementation(libs.kotlin.scripting.jvm.host)
+    implementation(libs.kotlin.scripting.dependencies)
+    implementation(libs.kotlin.scripting.dependencies.maven)
+    implementation(libs.kotlinx.coroutines.core)
+    runtimeOnly(libs.slf4j.simple)
+}
+
+kover {
+    currentProject {
+        instrumentation {
+            excludedClasses.addAll("org.jetbrains.kotlin.*", "kotlin.script.*")
+        }
+    }
+}

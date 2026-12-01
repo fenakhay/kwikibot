@@ -34,6 +34,8 @@ class KwikibotTest {
                 "detect" to "Find the api.php of the wiki at a URL.",
                 "version" to "Show the library and runtime versions.",
                 "toolforge" to "Run a bot on Wikimedia Toolforge.",
+                "run" to "Run a bot script, a .bot.kts file.",
+                "init-script" to "Write a starter bot script to run with kwikibot run.",
                 "completion" to "Print the tab-completion script for bash, zsh or fish.",
             )
     }

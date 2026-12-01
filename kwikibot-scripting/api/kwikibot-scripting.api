@@ -1,0 +1,22 @@
+public abstract class com/fenakhay/kwikibot/scripting/BotScript {
+	public fun <init> ([Ljava/lang/String;)V
+	public final fun bot (ZLkotlin/jvm/functions/Function2;)V
+	public static synthetic fun bot$default (Lcom/fenakhay/kwikibot/scripting/BotScript;ZLkotlin/jvm/functions/Function2;ILjava/lang/Object;)V
+	public final fun getArgs ()[Ljava/lang/String;
+}
+
+public final class com/fenakhay/kwikibot/scripting/BotScriptCompilation : kotlin/script/experimental/api/ScriptCompilationConfiguration {
+	public static final field INSTANCE Lcom/fenakhay/kwikibot/scripting/BotScriptCompilation;
+}
+
+public final class com/fenakhay/kwikibot/scripting/BotScriptEvaluation : kotlin/script/experimental/api/ScriptEvaluationConfiguration {
+	public static final field INSTANCE Lcom/fenakhay/kwikibot/scripting/BotScriptEvaluation;
+}
+
+public final class com/fenakhay/kwikibot/scripting/BotScripts {
+	public static final field INSTANCE Lcom/fenakhay/kwikibot/scripting/BotScripts;
+	public final fun evaluate (Ljava/io/File;[Ljava/lang/String;)Lkotlin/script/experimental/api/ResultWithDiagnostics;
+	public static final fun main ([Ljava/lang/String;)V
+	public final fun run (Ljava/util/List;Lkotlin/jvm/functions/Function1;)I
+}
+

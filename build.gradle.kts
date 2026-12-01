@@ -132,6 +132,7 @@ val aggregatedModules = listOf(
     ":kwikibot-bot",
     ":kwikibot-fleet",
     ":kwikibot-testkit",
+    ":kwikibot-scripting",
 )
 
 val checkPublishedModules = tasks.register("checkPublishedModules") {

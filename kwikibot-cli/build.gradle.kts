@@ -48,6 +48,18 @@ kotlin {
         commonTest.dependencies {
             implementation(libs.ktor.client.mock)
         }
+
+        jvmTest.dependencies {
+            implementation(project(":kwikibot-scripting"))
+        }
+    }
+}
+
+kover {
+    currentProject {
+        instrumentation {
+            excludedClasses.addAll("org.jetbrains.kotlin.*", "kotlin.script.*")
+        }
     }
 }
 

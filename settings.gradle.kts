@@ -50,6 +50,7 @@ include(
     "kwikibot-bot",
     "kwikibot-fleet",
     "kwikibot-testkit",
+    "kwikibot-scripting",
     "kwikibot-cli",
     "kwikibot-bindings",
     "kwikibot-js",
