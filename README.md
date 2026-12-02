@@ -626,6 +626,33 @@ same version as `kwikibot`, which compiles the script; `--scripting-version` and
 another. IntelliJ IDEA completes a `.bot.kts` file once `kwikibot-scripting` is on a project's
 classpath.
 
+#### Bundled scripts
+
+The common jobs come ready to run by name, and `kwikibot scripts` lists them. Each reads its pages
+from [page sources](#a-command-line-bot) such as `cat:Name`, `transcludes:Template:Name` or
+`special:DoubleRedirects`, and saves only with `--save`, like any bot:
+
+| Script | What it does |
+| --- | --- |
+| `replace --from TEXT --to TEXT [--regex]` | Replaces text in prose, leaving comments, templates and links alone |
+| `category --add NAME`, `--remove NAME`, `--move FROM --to TO` | Adds, removes or moves a category |
+| `template --rename NAME --to NAME`, `--remove NAME` | Renames or removes a template's calls |
+| `redirects` | Fixes double redirects, from Special:DoubleRedirects by default |
+| `addtext --text TEXT [--top] [--unless REGEX]` | Adds text to the end or the start of pages |
+| `touch` | Purges pages and updates their links |
+| `unlink --target TITLE` | Removes the links to a page, leaving the words they showed |
+| `cosmetic` | Makes the safe cosmetic changes, as minor edits |
+| `listpages` | Lists the pages a source names, without logging in |
+
+```bash
+kwikibot run category --move "Old name" --to "New name" --contact https://en.wiktionary.org/wiki/User:MyBot --save
+```
+
+Where no source is named, the scripts that can take their pages from what they change do so: the
+category moved out of, the template renamed, the page unlinked. `kwikibot init-script --from replace`
+writes one out to change. A script's own arguments are read with `ScriptArguments`, and
+`sweep(pages) { transform { … } }` runs the rest as `botRun` does, with the common flags applied.
+
 ### Long runs
 
 A run can last hours, and the client and `botRun` are built for that:
@@ -1317,6 +1344,7 @@ Commands:
   toolforge    Run a bot on Wikimedia Toolforge.
   run          Run a bot script, a .bot.kts file.
   init-script  Write a starter bot script to run with kwikibot run.
+  scripts      List the bot scripts kwikibot run knows by name.
   completion   Print the tab-completion script for bash, zsh or fish.
 
 $ kwikibot detect https://en.wiktionary.org

@@ -24,6 +24,9 @@ import kotlinx.io.files.SystemTemporaryDirectory
  * The tool fetches `kwikibot-scripting` of this version from Maven, which compiles the script with kwikibot
  * imported and runs it with what follows it on the command line. A JDK and a `kotlin` at least as new as the
  * one kwikibot is built with are all that is needed: no Gradle project.
+ *
+ * A name that is not a file, such as `replace`, runs the script of that name bundled with this version, which
+ * `kwikibot scripts` lists.
  */
 internal class RunScript(private val environment: CliEnvironment) : SuspendingCliktCommand(name = "run") {
     override fun help(context: Context): String = "Run a bot script, a .bot.kts file."
@@ -47,17 +50,46 @@ internal class RunScript(private val environment: CliEnvironment) : SuspendingCl
     private val repositories: List<String> by
         option("--repository", help = "A Maven repository to fetch from as well as Maven Central.").multiple()
 
-    private val script: String by argument(help = "The .bot.kts script.")
+    private val script: String by argument(help = "The .bot.kts script, or a bundled script's name.")
 
     private val scriptArguments: List<String> by argument(help = "What the script is given.").multiple()
 
     override suspend fun run() {
-        if (!SystemFileSystem.exists(Path(script))) throw CliktError(displayable("no script at $script"))
+        val file = scriptFile()
         val bootstrap = Path(SystemTemporaryDirectory, "kwikibot-run-$scriptingVersion.main.kts")
         writeReplacing(bootstrap, bootstrapScript(scriptingVersion, repositories))
         val tool = kotlin ?: currentContext.readEnvvar("KOTLIN_HOME")?.let { "$it/bin/kotlin" } ?: "kotlin"
-        val status = environment.processes(listOf(tool, bootstrap.toString(), script) + scriptArguments)
+        val command = listOf(tool, bootstrap.toString(), file.toString()) + scriptArguments
+        val status = environment.processes(command)
         if (status != 0) throw ProgramResult(status)
+    }
+
+    /** The file [script] names, or the bundled script of that name written out to run. */
+    private fun scriptFile(): Path {
+        if (SystemFileSystem.exists(Path(script))) return Path(script)
+        val bundled =
+            bundledScript(script)
+                ?: throw CliktError(
+                    displayable(
+                        "no script at $script, and no bundled script of that name; see kwikibot scripts"
+                    )
+                )
+        val file = Path(SystemTemporaryDirectory, "kwikibot-${Kwikibot.version}-${bundled.name}.bot.kts")
+        writeReplacing(file, bundled.text)
+        return file
+    }
+}
+
+/** Lists the bot scripts bundled with this version. */
+internal class ListScripts : SuspendingCliktCommand(name = "scripts") {
+    override fun help(context: Context): String = "List the bot scripts kwikibot run knows by name."
+
+    override suspend fun run() {
+        val width = BUNDLED_SCRIPTS.maxOf { it.name.length }
+        for (script in BUNDLED_SCRIPTS) echo(script.name.padEnd(width + 2) + script.summary)
+        echo()
+        echo("Run one with: kwikibot run <name> --contact <your user page> [its arguments]")
+        echo("Copy one to change it with: kwikibot init-script --from <name>")
     }
 }
 
@@ -70,11 +102,18 @@ internal class InitScript : SuspendingCliktCommand(name = "init-script") {
 
     private val force: Boolean by option("--force", help = "Overwrite an existing file.").flag()
 
+    private val from: String? by option("--from", help = "A bundled script to start from, by name.")
+
     override suspend fun run() {
+        val text =
+            from?.let { name ->
+                bundledScript(name)?.text
+                    ?: throw CliktError(displayable("no bundled script named $name; see kwikibot scripts"))
+            } ?: SCRIPT_STARTER
         if (SystemFileSystem.exists(out) && !force) {
             throw CliktError(displayable("$out already exists; pass --force to overwrite it"))
         }
-        writeReplacing(out, SCRIPT_STARTER)
+        writeReplacing(out, text)
         echo(displayable("wrote $out"))
         echo(displayable("Run it with: kwikibot run $out --contact <your user page>"))
     }
@@ -123,6 +162,18 @@ internal val SCRIPT_STARTER: String =
     |}
     |"""
         .trimMargin()
+
+/**
+ * A bot script bundled with the command, from `scripts/` in the source.
+ *
+ * @property name what `kwikibot run` knows it by.
+ * @property summary what it does, in a line.
+ * @property text the script.
+ */
+internal data class BundledScript(val name: String, val summary: String, val text: String)
+
+/** The bundled script named [name], or `null`. */
+internal fun bundledScript(name: String): BundledScript? = BUNDLED_SCRIPTS.firstOrNull { it.name == name }
 
 /** Runs [command] with this process's standard streams and waits for it, giving its exit status. */
 internal expect fun runProcess(command: List<String>): Int

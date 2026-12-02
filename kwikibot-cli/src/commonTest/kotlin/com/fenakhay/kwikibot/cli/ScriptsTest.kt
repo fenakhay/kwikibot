@@ -3,8 +3,10 @@ package com.fenakhay.kwikibot.cli
 import com.fenakhay.kwikibot.net.Kwikibot
 import com.github.ajalt.clikt.command.test
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldEndWith
 import kotlin.test.Test
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.buffered
@@ -86,6 +88,50 @@ class ScriptsTest {
         out.readText() shouldBe "// mine"
         kwikibot("init-script", "--out", "$out", "--force").statusCode shouldBe 0
         out.readText() shouldBe SCRIPT_STARTER
+    }
+
+    @Test
+    fun `run takes a name that is not a file as a bundled script and passes its arguments on`() = runTest {
+        val result = kwikibot("run", "replace", "--from", "teh", "--to", "the", "cat:Typos")
+
+        result.statusCode shouldBe 0
+        val command = commands.single()
+        command.drop(3) shouldBe listOf("--from", "teh", "--to", "the", "cat:Typos")
+        command[2] shouldEndWith "-replace.bot.kts"
+        Path(command[2]).readText() shouldBe bundledScript("replace")?.text
+    }
+
+    @Test
+    fun `run refuses a name that is neither a file nor a bundled script`() = runTest {
+        val result = kwikibot("run", "no-such-script")
+
+        result.statusCode shouldBe 1
+        result.stderr shouldContain "no bundled script of that name"
+        commands.shouldBeEmpty()
+    }
+
+    @Test
+    fun `scripts lists every bundled script with what it does`() = runTest {
+        val result = kwikibot("scripts")
+
+        result.statusCode shouldBe 0
+        for (script in BUNDLED_SCRIPTS) {
+            result.stdout shouldContain Regex("(?m)^${script.name} +${Regex.escape(script.summary)}$")
+        }
+        BUNDLED_SCRIPTS.map { it.name } shouldContainAll
+            listOf("replace", "category", "template", "redirects", "addtext")
+        BUNDLED_SCRIPTS.map { it.name } shouldContainAll listOf("touch", "unlink", "cosmetic", "listpages")
+    }
+
+    @Test
+    fun `init-script copies a bundled script and refuses one it does not have`() = runTest {
+        val out = Path(directory, "category.bot.kts")
+
+        kwikibot("init-script", "--from", "category", "--out", "$out").statusCode shouldBe 0
+        out.readText() shouldBe bundledScript("category")?.text
+        val missing = kwikibot("init-script", "--from", "nothing", "--out", "${Path(directory, "x.bot.kts")}")
+        missing.statusCode shouldBe 1
+        missing.stderr shouldContain "no bundled script named nothing"
     }
 
     private fun Path.writeText(text: String) {

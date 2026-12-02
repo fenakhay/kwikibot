@@ -422,6 +422,7 @@ internal fun kwikibot(environment: CliEnvironment): SuspendingCliktCommand =
             Toolforge().subcommands(ToolforgeInit(environment)),
             RunScript(environment),
             InitScript(),
+            ListScripts(),
             SuspendingCompletionCommand(
                 help = "Print the tab-completion script for bash, zsh or fish.",
                 name = "completion",

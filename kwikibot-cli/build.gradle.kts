@@ -12,6 +12,72 @@ plugins {
     id("kwikibot.kotlin-multiplatform-base")
 }
 
+val bundledScripts = layout.projectDirectory.dir("scripts")
+val generatedScriptSource = layout.buildDirectory.dir("generated/scripts/kotlin")
+
+val generateBundledScripts =
+    tasks.register("generateBundledScripts") {
+        description = "Writes the bot scripts in scripts/ out as Kotlin, for kwikibot run to find by name."
+        group = "build"
+
+        val input = bundledScripts
+        val output = generatedScriptSource
+        inputs.dir(input).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("scripts")
+        outputs.dir(output)
+
+        doLast {
+            val literal = { text: String ->
+                buildString {
+                    append('"')
+                    for (char in text) {
+                        when (char) {
+                            '\\',
+                            '"',
+                            '$' -> append('\\').append(char)
+                            '\n' -> append("\\n")
+                            '\r' -> append("\\r")
+                            '\t' -> append("\\t")
+                            else -> append(char)
+                        }
+                    }
+                    append('"')
+                }
+            }
+            val scripts =
+                input.asFile
+                    .listFiles { file -> file.name.endsWith(".bot.kts") }
+                    .orEmpty()
+                    .sortedBy { it.name }
+                    .map { file ->
+                        val name = file.name.removeSuffix(".bot.kts")
+                        if (!Regex("[a-z][a-z0-9-]*").matches(name)) {
+                            throw GradleException("scripts/${file.name} needs a lowercase name")
+                        }
+                        val text = file.readText()
+                        val lines = text.lines()
+                        if (lines.firstOrNull() != "/**") {
+                            throw GradleException(
+                                "scripts/${file.name} must open with a KDoc saying what it does"
+                            )
+                        }
+                        val summary = lines[1].removePrefix(" *").trim()
+                        "        BundledScript(${literal(name)}, ${literal(summary)}, ${literal(text)})"
+                    }
+            val target = output.get().asFile.resolve("com/fenakhay/kwikibot/cli")
+            target.mkdirs()
+            target
+                .resolve("BundledScriptData.kt")
+                .writeText(
+                    "package com.fenakhay.kwikibot.cli\n\n" +
+                        "/** The bot scripts in `scripts/`, which `kwikibot run` finds by name. */\n" +
+                        "internal val BUNDLED_SCRIPTS: List<BundledScript> =\n" +
+                        "    listOf(\n" +
+                        scripts.joinToString(",\n") +
+                        ",\n    )\n"
+                )
+        }
+    }
+
 kotlin {
     targets.withType<KotlinNativeTarget>().configureEach {
         binaries.executable {
@@ -35,6 +101,10 @@ kotlin {
     }
 
     sourceSets {
+        commonMain {
+            kotlin.srcDir(generateBundledScripts)
+        }
+
         commonMain.dependencies {
             implementation(project(":kwikibot-bot"))
             implementation(libs.clikt)

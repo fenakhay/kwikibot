@@ -63,12 +63,22 @@ public abstract class BotScript(public val args: Array<String>) {
      * Starts the bot as `botMain` does: reads the common flags and `kwikibot.toml`, logs in, checks the
      * account, runs [block] with the wiki, and exits with the status it returns.
      *
+     * A [ScriptUsage] the block throws, from [ScriptArguments], is printed with the script's usage and exits
+     * with 2.
+     *
      * @param anonymous whether the bot may run without logging in, as long as it does not save.
      * @param block the bot, given the wiki, the options and the arguments left over, returning the status to
      *   exit with.
      */
     public fun bot(anonymous: Boolean = false, block: suspend BotStart.() -> Int): Unit =
-        botMain(args, anonymous, block)
+        botMain(args, anonymous) {
+            try {
+                block()
+            } catch (e: ScriptUsage) {
+                System.err.println("${e.message}\nusage: kwikibot run ${e.usage}")
+                USAGE_STATUS
+            }
+        }
 }
 
 /** How a bot script is compiled: what it imports, what it sees, and where `@file:DependsOn` looks. */
@@ -105,8 +115,11 @@ internal val IMPORTS: List<String> =
         "com.fenakhay.kwikibot.wikitext.*",
         "com.fenakhay.kwikibot.wikitext.node.*",
         "com.fenakhay.kwikibot.wikitext.ops.*",
+        "com.fenakhay.kwikibot.scripting.*",
         "kotlinx.coroutines.flow.*",
     )
+
+private const val USAGE_STATUS = 2
 
 private val resolver =
     CompoundDependenciesResolver(FileSystemDependenciesResolver(), MavenDependenciesResolver())
