@@ -574,8 +574,8 @@ botName = "oldtonew"
 ```
 
 It reads the common flags (`--save`, `--limit`, `--stop-page`, `--diff-log`, `--skip-log`,
-`--state`, `--resume`, `--retry-failures`, `--state-version`, `--trial`, `--report`, `--read-delay`,
-`--write-delay` and the rest) and hands everything
+`--state`, `--resume`, `--retry-failures`, `--state-version`, `--trial`, `--report`, `--ask`,
+`--read-delay`, `--write-delay` and the rest) and hands everything
 else to the bot as `arguments`, unchecked, so a mistyped flag reaches the bot rather than an error.
 Page sources are the bot's to read: `PageSourceSpec.parseAll` takes `cat:English lemmas`,
 `transcludes:Template:old`, `page:volcano`, `search:…`, `file:titles.txt` and the rest, and
@@ -625,6 +625,16 @@ older than the Kotlin kwikibot is built with. It takes `KOTLIN_HOME`'s `kotlin`,
 same version as `kwikibot`, which compiles the script; `--scripting-version` and `--repository` fetch
 another. IntelliJ IDEA completes a `.bot.kts` file once `kwikibot-scripting` is on a project's
 classpath.
+
+A script is compiled once and kept as a jar in `~/.cache/kwikibot/scripts` (`XDG_CACHE_HOME`, or
+`LOCALAPPDATA` on Windows), so running it again starts at once; it is compiled afresh when its text,
+its dependencies, kwikibot or Kotlin change. `KWIKIBOT_SCRIPT_CACHE` names another directory, or
+`none` to turn the cache off. A cache other users can write to is not used.
+
+`--save --ask` shows each edit's diff and asks before saving it: `y` saves, `n` skips the page, `a`
+saves it and the rest without asking, and `q` stops the run, as does closing standard input. In code,
+`review = AskEachEdit(namespaces = wiki.namespaces)::review` does the same, and `review` can be any
+`suspend (PageContent, Edit) -> EditDecision`.
 
 #### Bundled scripts
 

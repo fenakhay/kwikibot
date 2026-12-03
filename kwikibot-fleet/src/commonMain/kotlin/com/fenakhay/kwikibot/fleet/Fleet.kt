@@ -210,8 +210,14 @@ public class Fleet(
         val _ = state.first { views -> views.all { it.status.isFinished } }
     }
 
-    /** Runs each bot that has a schedule when it comes round, until the calling coroutine is cancelled. */
+    /**
+     * Runs each bot that has a schedule when it comes round, until the calling coroutine is cancelled.
+     *
+     * @throws IllegalArgumentException for [CommonOptions.ask], since nobody waits at a terminal for runs on
+     *   a schedule.
+     */
     public suspend fun serve(options: CommonOptions = CommonOptions()): Unit = coroutineScope {
+        require(!options.ask) { "--ask needs somebody at the terminal, and runs on a schedule have nobody" }
         registry.all.forEach { bot ->
             val schedule = bot.schedule ?: return@forEach
             launch {

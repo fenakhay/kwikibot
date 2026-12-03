@@ -1002,6 +1002,9 @@ function theCommonFlagsAreReadAndHandedBack(): void {
   );
   assert.throws(() => createCommonOptions({ resume: true }));
   assert.throws(() => createCommonOptions({ trial: true }));
+  assert.equal(made.ask, false);
+  assert.equal(createCommonOptions({ save: true, ask: true }).ask, true);
+  assert.throws(() => createCommonOptions({ ask: true }), /--ask needs --save/);
 
   const merged = createCommonOptions({ readDelay: 50, httpConnections: 7, contact: "elsewhere" }).connectOptions({
     maxlag: 1,

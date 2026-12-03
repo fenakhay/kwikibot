@@ -2864,7 +2864,7 @@ export declare const COMMON_OPTIONS_USAGE: string;
 /**
  * Makes the common flags from [init].
  * 
- * `stateVersion` and `retryFailures` need a `state` too.
+ * `stateVersion` and `retryFailures` need a `state` too, and `ask` needs `save`.
  * 
  * @throws IllegalArgumentException when `resume` has no `state`, or `trial` has no `save` and `limit`.
  */
@@ -2962,6 +2962,10 @@ export declare interface CommonOptionsInit {
      * `IllegalArgumentException` when [report] has neither this nor a name that says its format.
      */
     readonly reportFormat?: Nullable<ReportFormat>;
+    /**
+     * Whether to show each edit's diff and ask on the terminal before saving it. Needs [save]. Node only.
+     */
+    readonly ask?: Nullable<boolean>;
 }
 /**
  * The flags most bots take: whether to save, how far to go, where to log and which page stops the bot. Give
@@ -3049,6 +3053,10 @@ export declare class CommonOptions {
      * The format [report] is written in whatever its name, `--report-format`.
      */
     get reportFormat(): Nullable<ReportFormat>;
+    /**
+     * Whether each edit's diff is shown and asked about before it is saved, `--ask`.
+     */
+    get ask(): boolean;
 }
 export declare namespace CommonOptions {
     /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */

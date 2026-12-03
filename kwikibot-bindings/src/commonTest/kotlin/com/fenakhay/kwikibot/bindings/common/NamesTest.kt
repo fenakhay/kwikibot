@@ -60,6 +60,7 @@ class NamesTest {
             retryFailures = true,
             report = Path("report.md"),
             reportFormat = ReportFormat.entries.first(),
+            ask = true,
         ) shouldBe
             CommonOptions(
                 true,
@@ -78,6 +79,7 @@ class NamesTest {
                 true,
                 Path("report.md"),
                 ReportFormat.entries.first(),
+                true,
             )
     }
 }

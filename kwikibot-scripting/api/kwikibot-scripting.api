@@ -15,9 +15,12 @@ public final class com/fenakhay/kwikibot/scripting/BotScriptEvaluation : kotlin/
 
 public final class com/fenakhay/kwikibot/scripting/BotScripts {
 	public static final field INSTANCE Lcom/fenakhay/kwikibot/scripting/BotScripts;
+	public final fun defaultCache ()Ljava/io/File;
 	public final fun evaluate (Ljava/io/File;[Ljava/lang/String;)Lkotlin/script/experimental/api/ResultWithDiagnostics;
+	public final fun evaluate (Ljava/io/File;[Ljava/lang/String;Ljava/io/File;)Lkotlin/script/experimental/api/ResultWithDiagnostics;
 	public static final fun main ([Ljava/lang/String;)V
 	public final fun run (Ljava/util/List;Lkotlin/jvm/functions/Function1;)I
+	public final fun run (Ljava/util/List;Lkotlin/jvm/functions/Function1;Ljava/io/File;)I
 }
 
 public final class com/fenakhay/kwikibot/scripting/ScriptArguments {

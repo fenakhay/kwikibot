@@ -22,3 +22,7 @@ kover {
         }
     }
 }
+
+tasks.test {
+    environment("KWIKIBOT_SCRIPT_CACHE", "none")
+}

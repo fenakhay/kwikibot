@@ -64,7 +64,10 @@ public data class Edit(
 
 /** Why a run stopped before it had worked through every page. */
 public enum class StopReason {
-    /** The stop policy said to stop, as when someone edits the stop page. */
+    /**
+     * The stop policy said to stop, as when someone edits the stop page, or the person reviewing the edits
+     * said to; see [BotRunBuilder.review].
+     */
     POLICY,
 
     /** The stop policy could not be checked, which a run treats as a stop. */
@@ -393,6 +396,16 @@ public class BotRunBuilder internal constructor() {
     public var exclusionPolicy: BotPolicy? = null
 
     /**
+     * Asked about each edit before it is saved, to save it, leave the page, or stop the run; [AskEachEdit]
+     * asks a person, as `--ask` does. `null`, the default, saves every edit.
+     *
+     * Only one edit is reviewed at a time, so its answer can rely on the ones before it, and a run stopped
+     * while an edit waited for review does not ask about it. A dry run saves nothing, so asks nothing. An
+     * edit computed again after an edit conflict is asked about again, since it is a different edit.
+     */
+    public var review: (suspend (PageContent, Edit) -> EditDecision)? = null
+
+    /**
      * Called as each page finishes, for progress and logging. It runs before the next save in the page's
      * batch is sent, and two calls never overlap.
      */
@@ -658,6 +671,7 @@ private class Runner(
     private val batches = Semaphore(config.readConcurrency)
     private val writes = Semaphore(config.writeConcurrency)
     private val lock = Mutex()
+    private val reviewing = Mutex()
 
     private var processed = 0
     private var saved = 0
@@ -849,8 +863,35 @@ private class Runner(
         return when {
             edit.section == null && edit.text == content.text -> PageOutcome.Unchanged(ref)
             config.dryRun -> PageOutcome.Pending(ref, edit, content.text, content.revisionId)
-            !claimed && !claimEdit() -> notAttempted(ref)
-            else -> retried(ref, save(ref, content, edit), retries)
+            else -> saveReviewed(ref, content, edit, retries, claimed)
+        }
+    }
+
+    /** [edit] saved, once [BotRunBuilder.review] lets it and the cap on edits has room for it. */
+    private suspend fun saveReviewed(
+        ref: PageRef,
+        content: PageContent,
+        edit: Edit,
+        retries: Int,
+        claimed: Boolean,
+    ): PageOutcome =
+        when (reviewed(content, edit)) {
+            EditDecision.SKIP -> PageOutcome.Skipped(ref, "declined on review")
+            EditDecision.STOP -> notAttempted(ref)
+            EditDecision.SAVE ->
+                if (!claimed && !claimEdit()) notAttempted(ref)
+                else retried(ref, save(ref, content, edit), retries)
+        }
+
+    /**
+     * What [BotRunBuilder.review] makes of [edit], one edit at a time: [EditDecision.SAVE] with no review,
+     * and [EditDecision.STOP] for a run that stopped while the edit waited, or that the review stops.
+     */
+    private suspend fun reviewed(content: PageContent, edit: Edit): EditDecision {
+        val review = config.review ?: return EditDecision.SAVE
+        return reviewing.withLock {
+            if (stopped) return@withLock EditDecision.STOP
+            review(content, edit).also { if (it == EditDecision.STOP) stopFor(StopReason.POLICY) }
         }
     }
 

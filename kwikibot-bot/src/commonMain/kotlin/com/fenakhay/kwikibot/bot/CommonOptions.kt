@@ -1,5 +1,6 @@
 package com.fenakhay.kwikibot.bot
 
+import com.fenakhay.kwikibot.bot.run.AskEachEdit
 import com.fenakhay.kwikibot.bot.run.BotRunBuilder
 import com.fenakhay.kwikibot.bot.run.ReportFormat
 import com.fenakhay.kwikibot.bot.run.RunLog
@@ -58,6 +59,8 @@ private val log = KotlinLogging.logger("com.fenakhay.kwikibot.bot.CommonOptions"
  *   they let the bot save; see [RunReport]. Its format is [reportFormat], or else the one its extension
  *   names: `.wiki` or `.txt` for wikitext, `.md` for Markdown, `.html` or `.htm` for HTML.
  * @param reportFormat the format to write [report] in whatever its name, `--report-format`.
+ * @param ask whether to show each edit's diff and ask before saving it, `--ask`; see [AskEachEdit]. Needs
+ *   [save], since a dry run saves nothing to ask about.
  */
 public data class CommonOptions(
     val save: Boolean = false,
@@ -76,6 +79,7 @@ public data class CommonOptions(
     @IntroducedAt("1.5.0") val retryFailures: Boolean = false,
     @IntroducedAt("1.5.0") val report: Path? = null,
     @IntroducedAt("1.5.0") val reportFormat: ReportFormat? = null,
+    @IntroducedAt("1.6.0") val ask: Boolean = false,
 ) {
     init {
         require(!resume || state != null) { "--resume needs --state, the directory to resume from" }
@@ -88,6 +92,7 @@ public data class CommonOptions(
         require(!trial || (save && limit != null)) {
             "--trial needs --save and --limit, how many pages to try"
         }
+        require(!ask || save) { "--ask needs --save; a dry run saves nothing to ask about" }
         require(reportFormat == null || report != null) {
             "--report-format needs --report, the file to write"
         }
@@ -118,9 +123,10 @@ public data class CommonOptions(
     }
 
     /**
-     * Applies these flags to a run on [wiki]: whether it saves, how far it goes, its stop page, its state and
-     * its report. A stop page joins whatever stop policy the run was already given, such as a fleet's shared
-     * one, rather than replacing it: the run stops when either says so.
+     * Applies these flags to a run on [wiki]: whether it saves, how far it goes, its stop page, its state,
+     * its report, and whether each edit is asked about on the terminal first. A stop page joins whatever stop
+     * policy the run was already given, such as a fleet's shared one, rather than replacing it: the run stops
+     * when either says so.
      *
      * The state is opened here and flushed as it is written, so it needs no closing for a bot that runs once
      * and exits. The report is told of every outcome and written when the run finishes, beside whatever
@@ -130,6 +136,7 @@ public data class CommonOptions(
     public fun applyTo(builder: BotRunBuilder, wiki: Wiki) {
         builder.dryRun = !save
         limit?.let { builder.limit = it }
+        if (ask) builder.review = AskEachEdit(namespaces = wiki.namespaces)::review
         stopPage?.let {
             val page = StopPolicy.page(wiki.pages, wiki.ref(it))
             builder.stopPolicy =
@@ -173,6 +180,7 @@ public data class CommonOptions(
         public val usage: String =
             """
             --save                  save edits; without it a run only shows what it would do
+            --ask                   show each edit's diff and ask before saving it; needs --save
             --limit N               work through at most N pages
             --diff-log FILE         write the diff of each edit to FILE
             --skip-log FILE         write each page left alone, and why, to FILE
@@ -202,6 +210,9 @@ public data class CommonOptions(
 
         /** The flags that take a value but are only checked once every flag has been read. */
         private val DEFERRED = setOf(STATE_VERSION, REPORT, REPORT_FORMAT)
+
+        /** The switches read apart, since each needs a flag that may come after it. */
+        private val LATE_SWITCHES = setOf("--resume", "--trial", "--retry-failures", "--ask")
 
         /** The flags that take nothing after them. */
         private val SWITCHES: Map<String, (CommonOptions) -> CommonOptions> =
@@ -235,15 +246,13 @@ public data class CommonOptions(
          *
          * A flag's value may follow it or be joined to it with `=`, `--limit 10` or `--limit=10`. Everything
          * after `--` is handed back untouched. `--resume`, `--retry-failures`, `--state-version`,
-         * `--report-format` and `--trial` may come before the flags they need.
+         * `--report-format`, `--trial` and `--ask` may come before the flags they need.
          *
          * @throws IllegalArgumentException naming the flag, when one is missing its value or has a bad one.
          */
         public fun parse(args: List<String>): Pair<CommonOptions, List<String>> {
             var options = CommonOptions()
-            var resume = false
-            var trial = false
-            var retryFailures = false
+            val late = mutableSetOf<String>()
             val deferred = mutableMapOf<String, String>()
             val rest = mutableListOf<String>()
             var index = 0
@@ -259,9 +268,7 @@ public data class CommonOptions(
                         rest += args.subList(index + 1, args.size)
                         index = args.size
                     }
-                    arg == "--resume" -> resume = true
-                    arg == "--trial" -> trial = true
-                    arg == "--retry-failures" -> retryFailures = true
+                    arg in LATE_SWITCHES -> late += arg
                     switch != null -> options = switch(options)
                     valued != null || name in DEFERRED -> {
                         val value =
@@ -276,12 +283,13 @@ public data class CommonOptions(
             }
 
             return options.copy(
-                resume = resume,
-                trial = trial,
+                resume = "--resume" in late,
+                trial = "--trial" in late,
                 stateVersion = deferred[STATE_VERSION],
-                retryFailures = retryFailures,
+                retryFailures = "--retry-failures" in late,
                 report = deferred[REPORT]?.let(::Path),
                 reportFormat = deferred[REPORT_FORMAT]?.let(::reportFormat),
+                ask = "--ask" in late,
             ) to rest
         }
 

@@ -66,6 +66,9 @@ public external interface CommonOptionsInit {
      * `IllegalArgumentException` when [report] has neither this nor a name that says its format.
      */
     public val reportFormat: ReportFormat?
+
+    /** Whether to show each edit's diff and ask on the terminal before saving it. Needs [save]. Node only. */
+    public val ask: Boolean?
 }
 
 /**
@@ -142,6 +145,10 @@ public class CommonOptions internal constructor(internal val options: ClientComm
     public val reportFormat: ReportFormat?
         get() = options.reportFormat?.argumentName().unsafeCast<ReportFormat?>()
 
+    /** Whether each edit's diff is shown and asked about before it is saved, `--ask`. */
+    public val ask: Boolean
+        get() = options.ask
+
     /**
      * [base] with what these flags change about a client: its pace, its connections and its contact. A
      * contact is applied to [base]'s `userAgent`; with none there, give [contact] to `connectWith`.
@@ -187,7 +194,7 @@ public class CommonOptions internal constructor(internal val options: ClientComm
 /**
  * Makes the common flags from [init].
  *
- * `stateVersion` and `retryFailures` need a `state` too.
+ * `stateVersion` and `retryFailures` need a `state` too, and `ask` needs `save`.
  *
  * @throws IllegalArgumentException when `resume` has no `state`, or `trial` has no `save` and `limit`.
  */
@@ -213,6 +220,7 @@ public fun createCommonOptions(init: CommonOptionsInit? = null): CommonOptions =
             init?.reportFormat?.let {
                 enumArgument<ClientReportFormat>("reportFormat", it.unsafeCast<String>())
             },
+            init?.ask,
         )
     )
 
