@@ -23,6 +23,11 @@ public final class com/fenakhay/kwikibot/scripting/BotScripts {
 	public final fun run (Ljava/util/List;Lkotlin/jvm/functions/Function1;Ljava/io/File;)I
 }
 
+public final class com/fenakhay/kwikibot/scripting/BotShell {
+	public static final field INSTANCE Lcom/fenakhay/kwikibot/scripting/BotShell;
+	public static final fun main ([Ljava/lang/String;)V
+}
+
 public final class com/fenakhay/kwikibot/scripting/ScriptArguments {
 	public fun <init> (Ljava/util/List;Ljava/lang/String;Ljava/util/Set;Ljava/util/Set;)V
 	public synthetic fun <init> (Ljava/util/List;Ljava/lang/String;Ljava/util/Set;Ljava/util/Set;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -41,6 +46,21 @@ public final class com/fenakhay/kwikibot/scripting/ScriptUsage : java/lang/Excep
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getUsage ()Ljava/lang/String;
+}
+
+public final class com/fenakhay/kwikibot/scripting/ShellContext {
+	public fun <init> (Lcom/fenakhay/kwikibot/client/Wiki;Lcom/fenakhay/kwikibot/bot/CommonOptions;Lcom/fenakhay/kwikibot/bot/BotConfig;)V
+	public final fun await (Lkotlin/jvm/functions/Function2;)Ljava/lang/Object;
+	public final fun diff (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public final fun getConfig ()Lcom/fenakhay/kwikibot/bot/BotConfig;
+	public final fun getOptions ()Lcom/fenakhay/kwikibot/bot/CommonOptions;
+	public final fun getWiki ()Lcom/fenakhay/kwikibot/client/Wiki;
+	public final fun list (Ljava/lang/String;I)Ljava/util/List;
+	public static synthetic fun list$default (Lcom/fenakhay/kwikibot/scripting/ShellContext;Ljava/lang/String;IILjava/lang/Object;)Ljava/util/List;
+	public final fun page (Ljava/lang/String;)Lcom/fenakhay/kwikibot/model/page/PageContent;
+	public final fun parse (Ljava/lang/String;)Lcom/fenakhay/kwikibot/wikitext/Markup;
+	public final fun ref (Ljava/lang/String;)Lcom/fenakhay/kwikibot/model/page/PageRef;
+	public final fun text (Ljava/lang/String;)Ljava/lang/String;
 }
 
 public final class com/fenakhay/kwikibot/scripting/SweepKt {

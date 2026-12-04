@@ -21,6 +21,14 @@ import kotlinx.serialization.json.JsonObject
 public interface TransportListener {
 
     /**
+     * Called before [request] is sent, or looked up in a cache: once, however often it is retried.
+     *
+     * Throwing here refuses the request before the wiki hears of it, which is how a read-only session refuses
+     * what would change the wiki. Nothing else is told of a request refused here.
+     */
+    public fun onSend(request: ApiRequest) {}
+
+    /**
      * Called with [response], the decoded answer to [request], before the caller reads it.
      *
      * Once per answered request, and not for an answer served from a cache.
@@ -63,6 +71,8 @@ public interface TransportListener {
         /** One listener that tells each of [listeners] everything, in order. */
         public fun of(vararg listeners: TransportListener): TransportListener =
             object : TransportListener {
+                override fun onSend(request: ApiRequest) = listeners.forEach { it.onSend(request) }
+
                 override fun onResponse(request: ApiRequest, response: JsonObject) = listeners.forEach {
                     it.onResponse(request, response)
                 }

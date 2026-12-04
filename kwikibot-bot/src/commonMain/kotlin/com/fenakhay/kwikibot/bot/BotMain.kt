@@ -64,6 +64,22 @@ public expect fun botMain(
     block: suspend BotStart.() -> Int,
 )
 
+/**
+ * [botMain], with [wikiConfig] given the client's settings to change before the client is made: a listener on
+ * every request, say, as `kwikibot shell` refuses what would change the wiki with one.
+ *
+ * @param args the command line, common flags and the bot's own.
+ * @param anonymous whether the bot may run without logging in, as for [botMain].
+ * @param wikiConfig the settings to make the client with, from those the flags and `kwikibot.toml` make.
+ * @param block the bot, returning its exit status.
+ */
+public expect fun botMain(
+    args: Array<String>,
+    anonymous: Boolean = false,
+    wikiConfig: (WikiConfig) -> WikiConfig,
+    block: suspend BotStart.() -> Int,
+)
+
 /** What [startBot] reads from the machine it runs on, which a test replaces. */
 internal class BotEnvironment(
     val findConfig: () -> BotConfig?,
@@ -92,6 +108,7 @@ internal suspend fun startBot(
     args: List<String>,
     anonymous: Boolean,
     environment: BotEnvironment,
+    wikiConfig: (WikiConfig) -> WikiConfig = { it },
     block: suspend BotStart.() -> Int,
 ): Int =
     try {
@@ -99,7 +116,7 @@ internal suspend fun startBot(
         val mayBeAnonymous = anonymous && !options.save
         val config = configuration(environment)
         val credentials = credentials(config, environment, mayBeAnonymous)
-        open(environment, config, options.applyTo(config.toWikiConfig()), credentials) { wiki ->
+        open(environment, config, wikiConfig(options.applyTo(config.toWikiConfig())), credentials) { wiki ->
             checkAccount(wiki, options, mayBeAnonymous, environment.errors)
             BotStart(wiki, options, arguments, config).block()
         }
@@ -118,9 +135,10 @@ internal suspend fun exitStatus(
     args: List<String>,
     anonymous: Boolean,
     environment: BotEnvironment,
+    wikiConfig: (WikiConfig) -> WikiConfig = { it },
     block: suspend BotStart.() -> Int,
 ): Int = runCatching {
-    startBot(args, anonymous, environment, block)
+    startBot(args, anonymous, environment, wikiConfig, block)
 }
     .getOrElse { failure ->
         if (failure is CancellationException) throw failure

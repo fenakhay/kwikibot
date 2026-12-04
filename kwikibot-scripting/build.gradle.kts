@@ -9,10 +9,14 @@ dependencies {
     api(libs.kotlin.scripting.jvm)
 
     implementation(libs.kotlin.scripting.jvm.host)
+    implementation(libs.kotlin.scripting.compiler.embeddable)
+    implementation(libs.kotlin.compiler.embeddable)
     implementation(libs.kotlin.scripting.dependencies)
     implementation(libs.kotlin.scripting.dependencies.maven)
     implementation(libs.kotlinx.coroutines.core)
     runtimeOnly(libs.slf4j.simple)
+
+    testImplementation(project(":kwikibot-testkit"))
 }
 
 kover {

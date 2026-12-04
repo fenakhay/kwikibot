@@ -44,6 +44,7 @@ abstract interface com.fenakhay.kwikibot.net.transport/TransportListener { // co
     open fun onRequestFinished(com.fenakhay.kwikibot.net.transport/ApiRequest, kotlin.time/Duration) // com.fenakhay.kwikibot.net.transport/TransportListener.onRequestFinished|onRequestFinished(com.fenakhay.kwikibot.net.transport.ApiRequest;kotlin.time.Duration){}[0]
     open fun onResponse(com.fenakhay.kwikibot.net.transport/ApiRequest, kotlinx.serialization.json/JsonObject) // com.fenakhay.kwikibot.net.transport/TransportListener.onResponse|onResponse(com.fenakhay.kwikibot.net.transport.ApiRequest;kotlinx.serialization.json.JsonObject){}[0]
     open fun onRetry(com.fenakhay.kwikibot.net.transport/ApiRequest, kotlin/Int, kotlin.time/Duration, kotlin/String) // com.fenakhay.kwikibot.net.transport/TransportListener.onRetry|onRetry(com.fenakhay.kwikibot.net.transport.ApiRequest;kotlin.Int;kotlin.time.Duration;kotlin.String){}[0]
+    open fun onSend(com.fenakhay.kwikibot.net.transport/ApiRequest) // com.fenakhay.kwikibot.net.transport/TransportListener.onSend|onSend(com.fenakhay.kwikibot.net.transport.ApiRequest){}[0]
 
     final object Companion { // com.fenakhay.kwikibot.net.transport/TransportListener.Companion|null[0]
         final val NONE // com.fenakhay.kwikibot.net.transport/TransportListener.Companion.NONE|{}NONE[0]

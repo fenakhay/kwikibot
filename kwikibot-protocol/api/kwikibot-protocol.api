@@ -69,6 +69,7 @@ public final class com/fenakhay/kwikibot/protocol/ApiWarningListener$DefaultImpl
 	public static fun onRequestFinished-HG0u8IE (Lcom/fenakhay/kwikibot/protocol/ApiWarningListener;Lcom/fenakhay/kwikibot/net/transport/ApiRequest;J)V
 	public static fun onResponse (Lcom/fenakhay/kwikibot/protocol/ApiWarningListener;Lcom/fenakhay/kwikibot/net/transport/ApiRequest;Lkotlinx/serialization/json/JsonObject;)V
 	public static fun onRetry-exY8QGI (Lcom/fenakhay/kwikibot/protocol/ApiWarningListener;Lcom/fenakhay/kwikibot/net/transport/ApiRequest;IJLjava/lang/String;)V
+	public static fun onSend (Lcom/fenakhay/kwikibot/protocol/ApiWarningListener;Lcom/fenakhay/kwikibot/net/transport/ApiRequest;)V
 }
 
 public final class com/fenakhay/kwikibot/protocol/ModuleDescription {

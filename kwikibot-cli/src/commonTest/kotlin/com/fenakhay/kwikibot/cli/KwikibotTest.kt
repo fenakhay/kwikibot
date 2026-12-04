@@ -35,6 +35,7 @@ class KwikibotTest {
                 "version" to "Show the library and runtime versions.",
                 "toolforge" to "Run a bot on Wikimedia Toolforge.",
                 "run" to "Run a bot script, a .bot.kts file.",
+                "shell" to "Run Kotlin a line at a time against the wiki.",
                 "init-script" to "Write a starter bot script to run with kwikibot run.",
                 "scripts" to "List the bot scripts kwikibot run knows by name.",
                 "completion" to "Print the tab-completion script for bash, zsh or fish.",

@@ -11,6 +11,10 @@ class TransportListenerTest {
 
     private class Recording(private val name: String, private val heard: MutableList<String>) :
         TransportListener {
+        override fun onSend(request: ApiRequest) {
+            heard += "$name send ${request.action}"
+        }
+
         override fun onResponse(request: ApiRequest, response: JsonObject) {
             heard += "$name response ${request.action}"
         }
@@ -34,6 +38,7 @@ class TransportListenerTest {
         val both = TransportListener.of(Recording("a", heard), Recording("b", heard))
         val request = ApiRequest.of("query")
 
+        both.onSend(request)
         both.onResponse(request, JsonObject(emptyMap()))
         both.onRetry(request, 1, 2.seconds, "rate limited")
         both.onPenalty(30.seconds)
@@ -41,6 +46,8 @@ class TransportListenerTest {
 
         heard shouldBe
             listOf(
+                "a send query",
+                "b send query",
                 "a response query",
                 "b response query",
                 "a retry 1 2s rate limited",

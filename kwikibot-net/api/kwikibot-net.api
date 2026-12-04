@@ -337,6 +337,7 @@ public final class com/fenakhay/kwikibot/net/metrics/MetricsListener : com/fenak
 	public fun onRequestFinished-HG0u8IE (Lcom/fenakhay/kwikibot/net/transport/ApiRequest;J)V
 	public fun onResponse (Lcom/fenakhay/kwikibot/net/transport/ApiRequest;Lkotlinx/serialization/json/JsonObject;)V
 	public fun onRetry-exY8QGI (Lcom/fenakhay/kwikibot/net/transport/ApiRequest;IJLjava/lang/String;)V
+	public fun onSend (Lcom/fenakhay/kwikibot/net/transport/ApiRequest;)V
 }
 
 public final class com/fenakhay/kwikibot/net/metrics/MetricsSnapshot {
@@ -469,6 +470,7 @@ public abstract interface class com/fenakhay/kwikibot/net/transport/TransportLis
 	public fun onRequestFinished-HG0u8IE (Lcom/fenakhay/kwikibot/net/transport/ApiRequest;J)V
 	public fun onResponse (Lcom/fenakhay/kwikibot/net/transport/ApiRequest;Lkotlinx/serialization/json/JsonObject;)V
 	public fun onRetry-exY8QGI (Lcom/fenakhay/kwikibot/net/transport/ApiRequest;IJLjava/lang/String;)V
+	public fun onSend (Lcom/fenakhay/kwikibot/net/transport/ApiRequest;)V
 }
 
 public final class com/fenakhay/kwikibot/net/transport/TransportListener$Companion {
@@ -484,6 +486,7 @@ public final class com/fenakhay/kwikibot/net/transport/TransportListener$Default
 	public static fun onRequestFinished-HG0u8IE (Lcom/fenakhay/kwikibot/net/transport/TransportListener;Lcom/fenakhay/kwikibot/net/transport/ApiRequest;J)V
 	public static fun onResponse (Lcom/fenakhay/kwikibot/net/transport/TransportListener;Lcom/fenakhay/kwikibot/net/transport/ApiRequest;Lkotlinx/serialization/json/JsonObject;)V
 	public static fun onRetry-exY8QGI (Lcom/fenakhay/kwikibot/net/transport/TransportListener;Lcom/fenakhay/kwikibot/net/transport/ApiRequest;IJLjava/lang/String;)V
+	public static fun onSend (Lcom/fenakhay/kwikibot/net/transport/TransportListener;Lcom/fenakhay/kwikibot/net/transport/ApiRequest;)V
 }
 
 public final class com/fenakhay/kwikibot/net/transport/WikiHttpClient {

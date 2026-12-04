@@ -102,6 +102,19 @@ class ScriptsTest {
     }
 
     @Test
+    fun `shell hands kotlin a script that starts the shell of this version with the flags`() = runTest {
+        val result = kwikibot("shell", "--save", "--anonymous", "--limit", "3")
+
+        result.statusCode shouldBe 0
+        val command = commands.single()
+        command[0] shouldBe "kotlin"
+        command.drop(2) shouldBe listOf("--save", "--anonymous", "--limit", "3")
+        val bootstrap = Path(command[1]).readText()
+        bootstrap shouldContain "kwikibot-scripting:${Kwikibot.version}"
+        bootstrap shouldContain "com.fenakhay.kwikibot.scripting.BotShell.main(args)"
+    }
+
+    @Test
     fun `run refuses a name that is neither a file nor a bundled script`() = runTest {
         val result = kwikibot("run", "no-such-script")
 

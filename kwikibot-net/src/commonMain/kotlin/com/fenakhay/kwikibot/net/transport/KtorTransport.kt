@@ -76,9 +76,11 @@ public class KtorTransport(
     /**
      * Sends [request], or answers it from the cache. The cache is asked before the throttle, not after: a
      * cached answer costs the wiki nothing, so making the caller wait for a rate limit it is not going to use
-     * would be pure delay. A request that needs the current answer skips the cache.
+     * would be pure delay. A request that needs the current answer skips the cache. The listener hears of the
+     * request first, and may refuse it.
      */
     override suspend fun call(request: ApiRequest): JsonObject {
+        listener.onSend(request)
         if (request.cacheable) {
             cache.get(request)?.let {
                 listener.onCacheHit(request)

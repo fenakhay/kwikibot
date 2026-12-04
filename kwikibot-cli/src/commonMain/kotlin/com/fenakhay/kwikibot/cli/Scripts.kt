@@ -56,12 +56,12 @@ internal class RunScript(private val environment: CliEnvironment) : SuspendingCl
 
     override suspend fun run() {
         val file = scriptFile()
-        val bootstrap = Path(SystemTemporaryDirectory, "kwikibot-run-$scriptingVersion.main.kts")
-        writeReplacing(bootstrap, bootstrapScript(scriptingVersion, repositories))
-        val tool = kotlin ?: currentContext.readEnvvar("KOTLIN_HOME")?.let { "$it/bin/kotlin" } ?: "kotlin"
-        val command = listOf(tool, bootstrap.toString(), file.toString()) + scriptArguments
-        val status = environment.processes(command)
-        if (status != 0) throw ProgramResult(status)
+        val launch = KotlinLaunch(environment, kotlin, scriptingVersion, repositories)
+        launch(
+            currentContext.readEnvvar("KOTLIN_HOME"),
+            SCRIPTS_MAIN,
+            listOf(file.toString()) + scriptArguments,
+        )
     }
 
     /** The file [script] names, or the bundled script of that name written out to run. */
@@ -77,6 +77,63 @@ internal class RunScript(private val environment: CliEnvironment) : SuspendingCl
         val file = Path(SystemTemporaryDirectory, "kwikibot-${Kwikibot.version}-${bundled.name}.bot.kts")
         writeReplacing(file, bundled.text)
         return file
+    }
+}
+
+/**
+ * Starts `kwikibot shell`: Kotlin a line at a time against the wiki, through the `kotlin` tool as [RunScript]
+ * runs a script.
+ *
+ * Read-only unless given `--save`, and then each change is shown and asked about before it is sent.
+ */
+internal class RunShell(private val environment: CliEnvironment) : SuspendingCliktCommand(name = "shell") {
+    override fun help(context: Context): String = "Run Kotlin a line at a time against the wiki."
+
+    override val treatUnknownOptionsAsArgs: Boolean = true
+
+    init {
+        context { allowInterspersedArgs = false }
+    }
+
+    private val kotlin: String? by
+        option(
+            "--kotlin",
+            help = "The kotlin tool to run the shell with. Defaults to KOTLIN_HOME's, then PATH's.",
+        )
+
+    private val scriptingVersion: String by
+        option("--scripting-version", help = "The kwikibot-scripting version to fetch.")
+            .default(Kwikibot.version)
+
+    private val repositories: List<String> by
+        option("--repository", help = "A Maven repository to fetch from as well as Maven Central.").multiple()
+
+    private val flags: List<String> by
+        argument(help = "The common flags, and --anonymous to start without logging in.").multiple()
+
+    override suspend fun run() {
+        val launch = KotlinLaunch(environment, kotlin, scriptingVersion, repositories)
+        launch(currentContext.readEnvvar("KOTLIN_HOME"), SHELL_MAIN, flags)
+    }
+}
+
+/**
+ * Runs [main] of `kwikibot-scripting` at [version] with arguments, through the `kotlin` tool: [kotlin], or
+ * `KOTLIN_HOME`'s, or the one on `PATH`.
+ */
+private class KotlinLaunch(
+    private val environment: CliEnvironment,
+    private val kotlin: String?,
+    private val version: String,
+    private val repositories: List<String>,
+) {
+    operator fun invoke(kotlinHome: String?, main: String, arguments: List<String>) {
+        val name = main.substringAfterLast('.').lowercase()
+        val bootstrap = Path(SystemTemporaryDirectory, "kwikibot-$name-$version.main.kts")
+        writeReplacing(bootstrap, bootstrapScript(version, repositories, main))
+        val tool = kotlin ?: kotlinHome?.let { "$it/bin/kotlin" } ?: "kotlin"
+        val status = environment.processes(listOf(tool, bootstrap.toString()) + arguments)
+        if (status != 0) throw ProgramResult(status)
     }
 }
 
@@ -123,12 +180,22 @@ internal class InitScript : SuspendingCliktCommand(name = "init-script") {
  * The script the `kotlin` tool runs: it fetches `kwikibot-scripting` at [version], from Maven Central and
  * [repositories], and hands it the bot script and its arguments.
  */
-internal fun bootstrapScript(version: String, repositories: List<String>): String = buildString {
+internal fun bootstrapScript(
+    version: String,
+    repositories: List<String>,
+    main: String = SCRIPTS_MAIN,
+): String = buildString {
     for (repository in repositories) appendLine("@file:Repository(${kotlinString(repository)})")
     appendLine("@file:DependsOn(${kotlinString("com.fenakhay.kwikibot:kwikibot-scripting:$version")})")
     appendLine()
-    appendLine("com.fenakhay.kwikibot.scripting.BotScripts.main(args)")
+    appendLine("$main.main(args)")
 }
+
+/** What runs a bot script. */
+internal const val SCRIPTS_MAIN: String = "com.fenakhay.kwikibot.scripting.BotScripts"
+
+/** What runs the shell. */
+internal const val SHELL_MAIN: String = "com.fenakhay.kwikibot.scripting.BotShell"
 
 /** [text] as a Kotlin string literal that reads back as exactly [text]. */
 private fun kotlinString(text: String): String = buildString {

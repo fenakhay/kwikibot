@@ -62,7 +62,7 @@ class BotMainTest {
         anonymous: Boolean = false,
         environment: BotEnvironment = environment(),
         block: suspend BotStart.() -> Int = { 0 },
-    ): Int = startBot(args.toList(), anonymous, environment, block)
+    ): Int = startBot(args.toList(), anonymous, environment, block = block)
 
     @Test
     fun `the bot runs with the wiki and its flags and its own arguments and exits as it says`() = runTest {
@@ -83,6 +83,16 @@ class BotMainTest {
         opened!!.first.throttle.read shouldBe 2.seconds
         opened!!.second shouldBe Credentials.BotPassword("TestBot", "test", "secret")
         errors.text() shouldBe "logged in as TestBot (bot)\n"
+    }
+
+    @Test
+    fun `the client is made with the settings the hook makes of those the flags give`() = runTest {
+        val status =
+            startBot(listOf("--http-connections", "2"), false, environment(), { it.copy(maxlag = 9) }) { 0 }
+
+        status shouldBe 0
+        opened?.first?.maxlag shouldBe 9
+        opened?.first?.http?.maxConcurrentRequests shouldBe 2
     }
 
     @Test

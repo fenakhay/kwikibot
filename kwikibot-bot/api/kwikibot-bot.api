@@ -404,7 +404,9 @@ public final class com/fenakhay/kwikibot/bot/BotConfig$WikiSelection$Companion {
 }
 
 public final class com/fenakhay/kwikibot/bot/BotMain {
+	public static final fun botMain ([Ljava/lang/String;ZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;)V
 	public static final fun botMain ([Ljava/lang/String;ZLkotlin/jvm/functions/Function2;)V
+	public static synthetic fun botMain$default ([Ljava/lang/String;ZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)V
 	public static synthetic fun botMain$default ([Ljava/lang/String;ZLkotlin/jvm/functions/Function2;ILjava/lang/Object;)V
 }
 

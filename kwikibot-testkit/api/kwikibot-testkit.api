@@ -26,6 +26,7 @@ public final class com/fenakhay/kwikibot/testkit/FailOnDeprecation : com/fenakha
 	public fun onRequestFinished-HG0u8IE (Lcom/fenakhay/kwikibot/net/transport/ApiRequest;J)V
 	public fun onResponse (Lcom/fenakhay/kwikibot/net/transport/ApiRequest;Lkotlinx/serialization/json/JsonObject;)V
 	public fun onRetry-exY8QGI (Lcom/fenakhay/kwikibot/net/transport/ApiRequest;IJLjava/lang/String;)V
+	public fun onSend (Lcom/fenakhay/kwikibot/net/transport/ApiRequest;)V
 	public fun onWarning (Lcom/fenakhay/kwikibot/net/transport/ApiRequest;Lcom/fenakhay/kwikibot/protocol/ApiWarning;)V
 }
 

@@ -663,6 +663,33 @@ category moved out of, the template renamed, the page unlinked. `kwikibot init-s
 writes one out to change. A script's own arguments are read with `ScriptArguments`, and
 `sweep(pages) { transform { … } }` runs the rest as `botRun` does, with the common flags applied.
 
+#### The shell
+
+`kwikibot shell` runs Kotlin a line at a time against the wiki in `kwikibot.toml`, logged in as a
+bot is, or anonymously with `--anonymous`. It needs the same JDK and `kotlin` tool as `kwikibot run`.
+
+```text
+$ kwikibot shell --contact https://en.wiktionary.org/wiki/User:MyBot
+kwikibot> text("volcano").lines().first()
+res0: String = "==English=="
+kwikibot> val code = parse(text("volcano"))
+kwikibot> code.templates().map { it.title }.distinct().size
+res1: Int = 43
+kwikibot> list("cat:English lemmas", 3)
+res2: List<PageRef> = [-ability, -able, -ac]
+kwikibot> await { users.contributions("MyBot").first().timestamp }
+res3: Instant = 2026-12-03T21:58:02Z
+```
+
+`wiki`, `options` and `config` are in scope, with `page`, `text`, `parse`, `ref`, `list` and `diff`,
+and `await { }` for anything that suspends; `:help` lists them and the commands, `:paste`, `:load`,
+`:imports`, `:trace` and `:quit`. A line with an open bracket or string goes on to the next.
+
+The shell is read-only: a request that would change the wiki is refused before it is sent. With
+`--save`, each one is shown, with its title, summary and size, and sent only once you answer `y`.
+Values are shown with their control characters escaped, so text from a wiki cannot drive the
+terminal. There is no line history yet.
+
 ### Long runs
 
 A run can last hours, and the client and `botRun` are built for that:
@@ -1353,6 +1380,7 @@ Commands:
   version      Show the library and runtime versions.
   toolforge    Run a bot on Wikimedia Toolforge.
   run          Run a bot script, a .bot.kts file.
+  shell        Run Kotlin a line at a time against the wiki.
   init-script  Write a starter bot script to run with kwikibot run.
   scripts      List the bot scripts kwikibot run knows by name.
   completion   Print the tab-completion script for bash, zsh or fish.
