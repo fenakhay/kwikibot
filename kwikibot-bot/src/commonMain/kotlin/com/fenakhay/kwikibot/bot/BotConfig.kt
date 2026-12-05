@@ -3,6 +3,7 @@ package com.fenakhay.kwikibot.bot
 import com.akuleshov7.ktoml.Toml
 import com.akuleshov7.ktoml.TomlInputConfig
 import com.fenakhay.kwikibot.bot.run.BotRunBuilder
+import com.fenakhay.kwikibot.bot.run.EditGuards
 import com.fenakhay.kwikibot.client.Family
 import com.fenakhay.kwikibot.client.Wiki
 import com.fenakhay.kwikibot.client.WikiClient
@@ -204,6 +205,7 @@ public data class BotConfig(
         run.readConcurrency?.let { builder.readConcurrency = it }
         run.writeConcurrency?.let { builder.writeConcurrency = it }
         run.readBatch?.let { builder.readBatch = it }
+        run.guards?.let { if (!builder.guards.active) builder.guards = EditGuards.parse(it) }
     }
 
     /** How the bot identifies itself. Required by the Wikimedia user-agent policy. */
@@ -326,13 +328,21 @@ public data class BotConfig(
      * @param readConcurrency how many pages, or batches, a run works on at once.
      * @param writeConcurrency how many edits it has in flight at once.
      * @param readBatch how many pages it reads per request.
+     * @param guards the checks each edit must pass before it is saved, as `--guard` names them: `"all"`, or
+     *   some of `"shrink=0.3,blanking,categories,balance"`. A run given guards by its flags or its code keeps
+     *   those.
      */
     @Serializable
     public data class RunSettings(
         val readConcurrency: Int? = null,
         val writeConcurrency: Int? = null,
         val readBatch: Int? = null,
-    )
+        @IntroducedAt("1.6.0") val guards: String? = null,
+    ) {
+        init {
+            guards?.let(EditGuards::parse)
+        }
+    }
 
     /**
      * How many requests the client has in flight, and how long a request may take.

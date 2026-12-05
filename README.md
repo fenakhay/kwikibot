@@ -690,6 +690,19 @@ The shell is read-only: a request that would change the wiki is refused before i
 Values are shown with their control characters escaped, so text from a wiki cannot drive the
 terminal. There is no line history yet.
 
+### Guards
+
+Guards are checks an edit must pass before it is saved. None is on unless asked for:
+
+- in code, `guards = EditGuards.ALL`, or `EditGuards(shrink = 0.2, categories = true)`;
+- on the command line, `--guard all`, or `--guard shrink=0.2,blanking,categories,balance`;
+- in `kwikibot.toml`, `guards = "all"` under `[run]`, which a guard set by the flags or the code overrides.
+
+`shrink` stops an edit that takes away more than a share of the page, 30% unless told, `blanking` one
+that empties it, `categories` one that takes it out of a category, and `balance` one that leaves `{{`,
+`[[` or `{|` unclosed. A page a guard stops fails with `GuardTripped`, so it is in the report and
+`--retry-failures` comes back to it; a dry run checks too.
+
 ### Long runs
 
 A run can last hours, and the client and `botRun` are built for that:

@@ -309,12 +309,18 @@ public final class com/fenakhay/kwikibot/bot/BotConfig$RunSettings {
 	public fun <init> ()V
 	public fun <init> (Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;)V
 	public synthetic fun <init> (Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/Integer;
 	public final fun component2 ()Ljava/lang/Integer;
 	public final fun component3 ()Ljava/lang/Integer;
+	public final fun component4 ()Ljava/lang/String;
 	public final fun copy (Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;)Lcom/fenakhay/kwikibot/bot/BotConfig$RunSettings;
+	public final fun copy (Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;)Lcom/fenakhay/kwikibot/bot/BotConfig$RunSettings;
 	public static synthetic fun copy$default (Lcom/fenakhay/kwikibot/bot/BotConfig$RunSettings;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;ILjava/lang/Object;)Lcom/fenakhay/kwikibot/bot/BotConfig$RunSettings;
+	public static synthetic fun copy$default (Lcom/fenakhay/kwikibot/bot/BotConfig$RunSettings;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;ILjava/lang/Object;)Lcom/fenakhay/kwikibot/bot/BotConfig$RunSettings;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getGuards ()Ljava/lang/String;
 	public final fun getReadBatch ()Ljava/lang/Integer;
 	public final fun getReadConcurrency ()Ljava/lang/Integer;
 	public final fun getWriteConcurrency ()Ljava/lang/Integer;
@@ -447,8 +453,8 @@ public final class com/fenakhay/kwikibot/bot/CommonOptions {
 	public synthetic fun <init> (ZLjava/lang/Integer;Lkotlinx/io/files/Path;Lkotlinx/io/files/Path;Ljava/lang/String;Lkotlin/time/Duration;Lkotlin/time/Duration;Ljava/lang/Integer;Ljava/lang/String;Lkotlinx/io/files/Path;ZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun <init> (ZLjava/lang/Integer;Lkotlinx/io/files/Path;Lkotlinx/io/files/Path;Ljava/lang/String;Lkotlin/time/Duration;Lkotlin/time/Duration;Ljava/lang/Integer;Ljava/lang/String;Lkotlinx/io/files/Path;ZZLjava/lang/String;ZLkotlinx/io/files/Path;Lcom/fenakhay/kwikibot/bot/run/ReportFormat;)V
 	public synthetic fun <init> (ZLjava/lang/Integer;Lkotlinx/io/files/Path;Lkotlinx/io/files/Path;Ljava/lang/String;Lkotlin/time/Duration;Lkotlin/time/Duration;Ljava/lang/Integer;Ljava/lang/String;Lkotlinx/io/files/Path;ZZLjava/lang/String;ZLkotlinx/io/files/Path;Lcom/fenakhay/kwikibot/bot/run/ReportFormat;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public fun <init> (ZLjava/lang/Integer;Lkotlinx/io/files/Path;Lkotlinx/io/files/Path;Ljava/lang/String;Lkotlin/time/Duration;Lkotlin/time/Duration;Ljava/lang/Integer;Ljava/lang/String;Lkotlinx/io/files/Path;ZZLjava/lang/String;ZLkotlinx/io/files/Path;Lcom/fenakhay/kwikibot/bot/run/ReportFormat;Z)V
-	public synthetic fun <init> (ZLjava/lang/Integer;Lkotlinx/io/files/Path;Lkotlinx/io/files/Path;Ljava/lang/String;Lkotlin/time/Duration;Lkotlin/time/Duration;Ljava/lang/Integer;Ljava/lang/String;Lkotlinx/io/files/Path;ZZLjava/lang/String;ZLkotlinx/io/files/Path;Lcom/fenakhay/kwikibot/bot/run/ReportFormat;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (ZLjava/lang/Integer;Lkotlinx/io/files/Path;Lkotlinx/io/files/Path;Ljava/lang/String;Lkotlin/time/Duration;Lkotlin/time/Duration;Ljava/lang/Integer;Ljava/lang/String;Lkotlinx/io/files/Path;ZZLjava/lang/String;ZLkotlinx/io/files/Path;Lcom/fenakhay/kwikibot/bot/run/ReportFormat;ZLcom/fenakhay/kwikibot/bot/run/EditGuards;)V
+	public synthetic fun <init> (ZLjava/lang/Integer;Lkotlinx/io/files/Path;Lkotlinx/io/files/Path;Ljava/lang/String;Lkotlin/time/Duration;Lkotlin/time/Duration;Ljava/lang/Integer;Ljava/lang/String;Lkotlinx/io/files/Path;ZZLjava/lang/String;ZLkotlinx/io/files/Path;Lcom/fenakhay/kwikibot/bot/run/ReportFormat;ZLcom/fenakhay/kwikibot/bot/run/EditGuards;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public synthetic fun <init> (ZLjava/lang/Integer;Lkotlinx/io/files/Path;Lkotlinx/io/files/Path;Ljava/lang/String;Lkotlin/time/Duration;Lkotlin/time/Duration;Ljava/lang/Integer;Ljava/lang/String;Lkotlinx/io/files/Path;ZZLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun applyTo (Lcom/fenakhay/kwikibot/bot/run/BotRunBuilder;Lcom/fenakhay/kwikibot/client/Wiki;)V
 	public final fun applyTo (Lcom/fenakhay/kwikibot/client/WikiConfig;)Lcom/fenakhay/kwikibot/client/WikiConfig;
@@ -461,6 +467,7 @@ public final class com/fenakhay/kwikibot/bot/CommonOptions {
 	public final fun component15 ()Lkotlinx/io/files/Path;
 	public final fun component16 ()Lcom/fenakhay/kwikibot/bot/run/ReportFormat;
 	public final fun component17 ()Z
+	public final fun component18 ()Lcom/fenakhay/kwikibot/bot/run/EditGuards;
 	public final fun component2 ()Ljava/lang/Integer;
 	public final fun component3 ()Lkotlinx/io/files/Path;
 	public final fun component4 ()Lkotlinx/io/files/Path;
@@ -469,8 +476,8 @@ public final class com/fenakhay/kwikibot/bot/CommonOptions {
 	public final fun component7-FghU774 ()Lkotlin/time/Duration;
 	public final fun component8 ()Ljava/lang/Integer;
 	public final fun component9 ()Ljava/lang/String;
-	public final fun copy-nexo930 (ZLjava/lang/Integer;Lkotlinx/io/files/Path;Lkotlinx/io/files/Path;Ljava/lang/String;Lkotlin/time/Duration;Lkotlin/time/Duration;Ljava/lang/Integer;Ljava/lang/String;Lkotlinx/io/files/Path;ZZLjava/lang/String;ZLkotlinx/io/files/Path;Lcom/fenakhay/kwikibot/bot/run/ReportFormat;Z)Lcom/fenakhay/kwikibot/bot/CommonOptions;
-	public static synthetic fun copy-nexo930$default (Lcom/fenakhay/kwikibot/bot/CommonOptions;ZLjava/lang/Integer;Lkotlinx/io/files/Path;Lkotlinx/io/files/Path;Ljava/lang/String;Lkotlin/time/Duration;Lkotlin/time/Duration;Ljava/lang/Integer;Ljava/lang/String;Lkotlinx/io/files/Path;ZZLjava/lang/String;ZLkotlinx/io/files/Path;Lcom/fenakhay/kwikibot/bot/run/ReportFormat;ZILjava/lang/Object;)Lcom/fenakhay/kwikibot/bot/CommonOptions;
+	public final fun copy-7XgAYuk (ZLjava/lang/Integer;Lkotlinx/io/files/Path;Lkotlinx/io/files/Path;Ljava/lang/String;Lkotlin/time/Duration;Lkotlin/time/Duration;Ljava/lang/Integer;Ljava/lang/String;Lkotlinx/io/files/Path;ZZLjava/lang/String;ZLkotlinx/io/files/Path;Lcom/fenakhay/kwikibot/bot/run/ReportFormat;ZLcom/fenakhay/kwikibot/bot/run/EditGuards;)Lcom/fenakhay/kwikibot/bot/CommonOptions;
+	public static synthetic fun copy-7XgAYuk$default (Lcom/fenakhay/kwikibot/bot/CommonOptions;ZLjava/lang/Integer;Lkotlinx/io/files/Path;Lkotlinx/io/files/Path;Ljava/lang/String;Lkotlin/time/Duration;Lkotlin/time/Duration;Ljava/lang/Integer;Ljava/lang/String;Lkotlinx/io/files/Path;ZZLjava/lang/String;ZLkotlinx/io/files/Path;Lcom/fenakhay/kwikibot/bot/run/ReportFormat;ZLcom/fenakhay/kwikibot/bot/run/EditGuards;ILjava/lang/Object;)Lcom/fenakhay/kwikibot/bot/CommonOptions;
 	public final fun copy-tkZWyjE (ZLjava/lang/Integer;Lkotlinx/io/files/Path;Lkotlinx/io/files/Path;Ljava/lang/String;Lkotlin/time/Duration;Lkotlin/time/Duration;Ljava/lang/Integer;Ljava/lang/String;Lkotlinx/io/files/Path;ZZ)Lcom/fenakhay/kwikibot/bot/CommonOptions;
 	public static synthetic fun copy-tkZWyjE$default (Lcom/fenakhay/kwikibot/bot/CommonOptions;ZLjava/lang/Integer;Lkotlinx/io/files/Path;Lkotlinx/io/files/Path;Ljava/lang/String;Lkotlin/time/Duration;Lkotlin/time/Duration;Ljava/lang/Integer;Ljava/lang/String;Lkotlinx/io/files/Path;ZZILjava/lang/Object;)Lcom/fenakhay/kwikibot/bot/CommonOptions;
 	public final fun copy-v8b1dx8 (ZLjava/lang/Integer;Lkotlinx/io/files/Path;Lkotlinx/io/files/Path;Ljava/lang/String;Lkotlin/time/Duration;Lkotlin/time/Duration;Ljava/lang/Integer;Ljava/lang/String;Lkotlinx/io/files/Path;ZZLjava/lang/String;ZLkotlinx/io/files/Path;Lcom/fenakhay/kwikibot/bot/run/ReportFormat;)Lcom/fenakhay/kwikibot/bot/CommonOptions;
@@ -479,6 +486,7 @@ public final class com/fenakhay/kwikibot/bot/CommonOptions {
 	public final fun getAsk ()Z
 	public final fun getContact ()Ljava/lang/String;
 	public final fun getDiffLog ()Lkotlinx/io/files/Path;
+	public final fun getGuards ()Lcom/fenakhay/kwikibot/bot/run/EditGuards;
 	public final fun getHttpConnections ()Ljava/lang/Integer;
 	public final fun getLimit ()Ljava/lang/Integer;
 	public final fun getReadDelay-FghU774 ()Lkotlin/time/Duration;
@@ -715,6 +723,7 @@ public final class com/fenakhay/kwikibot/bot/run/BotRunBuilder {
 	public final fun getConflictRetries ()I
 	public final fun getDryRun ()Z
 	public final fun getExclusionPolicy ()Lcom/fenakhay/kwikibot/bot/BotPolicy;
+	public final fun getGuards ()Lcom/fenakhay/kwikibot/bot/run/EditGuards;
 	public final fun getLimit ()Ljava/lang/Integer;
 	public final fun getMaxEdits ()Ljava/lang/Integer;
 	public final fun getOnFinished ()Lkotlin/jvm/functions/Function1;
@@ -731,6 +740,7 @@ public final class com/fenakhay/kwikibot/bot/run/BotRunBuilder {
 	public final fun setConflictRetries (I)V
 	public final fun setDryRun (Z)V
 	public final fun setExclusionPolicy (Lcom/fenakhay/kwikibot/bot/BotPolicy;)V
+	public final fun setGuards (Lcom/fenakhay/kwikibot/bot/run/EditGuards;)V
 	public final fun setLimit (Ljava/lang/Integer;)V
 	public final fun setMaxEdits (Ljava/lang/Integer;)V
 	public final fun setOnFinished (Lkotlin/jvm/functions/Function1;)V
@@ -787,6 +797,42 @@ public final class com/fenakhay/kwikibot/bot/run/EditDecision : java/lang/Enum {
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lcom/fenakhay/kwikibot/bot/run/EditDecision;
 	public static fun values ()[Lcom/fenakhay/kwikibot/bot/run/EditDecision;
+}
+
+public final class com/fenakhay/kwikibot/bot/run/EditGuards {
+	public static final field Companion Lcom/fenakhay/kwikibot/bot/run/EditGuards$Companion;
+	public static final field DEFAULT_SHRINK D
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/Double;ZZZLjava/util/Set;)V
+	public synthetic fun <init> (Ljava/lang/Double;ZZZLjava/util/Set;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun check (Ljava/lang/String;Ljava/lang/String;)Lcom/fenakhay/kwikibot/bot/run/GuardTripped;
+	public final fun component1 ()Ljava/lang/Double;
+	public final fun component2 ()Z
+	public final fun component3 ()Z
+	public final fun component4 ()Z
+	public final fun component5 ()Ljava/util/Set;
+	public final fun copy (Ljava/lang/Double;ZZZLjava/util/Set;)Lcom/fenakhay/kwikibot/bot/run/EditGuards;
+	public static synthetic fun copy$default (Lcom/fenakhay/kwikibot/bot/run/EditGuards;Ljava/lang/Double;ZZZLjava/util/Set;ILjava/lang/Object;)Lcom/fenakhay/kwikibot/bot/run/EditGuards;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getActive ()Z
+	public final fun getBalance ()Z
+	public final fun getBlanking ()Z
+	public final fun getCategories ()Z
+	public final fun getCategoryPrefixes ()Ljava/util/Set;
+	public final fun getShrink ()Ljava/lang/Double;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/fenakhay/kwikibot/bot/run/EditGuards$Companion {
+	public final fun getALL ()Lcom/fenakhay/kwikibot/bot/run/EditGuards;
+	public final fun getNONE ()Lcom/fenakhay/kwikibot/bot/run/EditGuards;
+	public final fun parse (Ljava/lang/String;)Lcom/fenakhay/kwikibot/bot/run/EditGuards;
+}
+
+public final class com/fenakhay/kwikibot/bot/run/GuardTripped : java/lang/IllegalStateException {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun getGuard ()Ljava/lang/String;
 }
 
 public abstract interface class com/fenakhay/kwikibot/bot/run/PageOutcome {

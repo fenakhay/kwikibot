@@ -13,6 +13,7 @@ import com.fenakhay.kwikibot.model.edit.EditOutcome
 import com.fenakhay.kwikibot.model.page.PageContent
 import com.fenakhay.kwikibot.model.page.PageRef
 import com.fenakhay.kwikibot.model.page.WikiId
+import com.fenakhay.kwikibot.model.title.Namespace
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.AtomicInt
@@ -406,6 +407,15 @@ public class BotRunBuilder internal constructor() {
     public var review: (suspend (PageContent, Edit) -> EditDecision)? = null
 
     /**
+     * The checks an edit must pass before it is saved, or shown as pending in a dry run; [EditGuards.NONE],
+     * the default, checks nothing. An edit a guard stops fails its page with [GuardTripped].
+     */
+    public var guards: EditGuards = EditGuards.NONE
+
+    /** The names of the wiki's category namespace, which [Wiki.botRun] adds to the guards' own. */
+    internal var categoryPrefixes: Set<String> = emptySet()
+
+    /**
      * Called as each page finishes, for progress and logging. It runs before the next save in the page's
      * batch is sent, and two calls never overlap.
      */
@@ -613,7 +623,10 @@ private fun BotRunBuilder.finished(report: BotReport): BotReport {
  * @param block what to run over, and how.
  */
 public suspend fun Wiki.botRun(stopPolicy: StopPolicy, block: BotRunBuilder.() -> Unit): BotReport =
-    run(pages, id, stopPolicy, BotPolicy(identity.name), block)
+    run(pages, id, stopPolicy, BotPolicy(identity.name)) {
+        categoryPrefixes = namespaces[Namespace.CATEGORY]?.prefixes.orEmpty().toSet()
+        block()
+    }
 
 /**
  * Runs a bot over the pages of a wiki.
@@ -860,8 +873,10 @@ private class Runner(
         if (edit is Refusal) return PageOutcome.Skipped(ref, "excluded by ${edit.reason}")
         if (edit !is Edit) return PageOutcome.Skipped(ref, "no change needed")
 
+        val tripped = if (edit.section == null) guarded(content.text, edit.text) else null
         return when {
             edit.section == null && edit.text == content.text -> PageOutcome.Unchanged(ref)
+            tripped != null -> PageOutcome.Failed(ref, tripped)
             config.dryRun -> PageOutcome.Pending(ref, edit, content.text, content.revisionId)
             else -> saveReviewed(ref, content, edit, retries, claimed)
         }
@@ -882,6 +897,15 @@ private class Runner(
                 if (!claimed && !claimEdit()) notAttempted(ref)
                 else retried(ref, save(ref, content, edit), retries)
         }
+
+    private val guards: EditGuards =
+        config.guards.copy(categoryPrefixes = config.guards.categoryPrefixes + config.categoryPrefixes)
+
+    /**
+     * Why [BotRunBuilder.guards] stop an edit from [before] to [after], or `null` when they let it through.
+     */
+    private fun guarded(before: String, after: String): GuardTripped? =
+        if (guards.active) guards.check(before, after) else null
 
     /**
      * What [BotRunBuilder.review] makes of [edit], one edit at a time: [EditDecision.SAVE] with no review,

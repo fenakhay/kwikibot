@@ -2,6 +2,7 @@ package com.fenakhay.kwikibot.bot
 
 import com.fenakhay.kwikibot.bot.run.AskEachEdit
 import com.fenakhay.kwikibot.bot.run.BotRunBuilder
+import com.fenakhay.kwikibot.bot.run.EditGuards
 import com.fenakhay.kwikibot.bot.run.ReportFormat
 import com.fenakhay.kwikibot.bot.run.RunLog
 import com.fenakhay.kwikibot.bot.run.RunReport
@@ -61,6 +62,8 @@ private val log = KotlinLogging.logger("com.fenakhay.kwikibot.bot.CommonOptions"
  * @param reportFormat the format to write [report] in whatever its name, `--report-format`.
  * @param ask whether to show each edit's diff and ask before saving it, `--ask`; see [AskEachEdit]. Needs
  *   [save], since a dry run saves nothing to ask about.
+ * @param guards the checks each edit must pass before it is saved, `--guard all` or `--guard
+ *   shrink=0.2,categories`; see [EditGuards]. `null`, the default, leaves the run's own.
  */
 public data class CommonOptions(
     val save: Boolean = false,
@@ -80,6 +83,7 @@ public data class CommonOptions(
     @IntroducedAt("1.5.0") val report: Path? = null,
     @IntroducedAt("1.5.0") val reportFormat: ReportFormat? = null,
     @IntroducedAt("1.6.0") val ask: Boolean = false,
+    @IntroducedAt("1.6.0") val guards: EditGuards? = null,
 ) {
     init {
         require(!resume || state != null) { "--resume needs --state, the directory to resume from" }
@@ -137,6 +141,7 @@ public data class CommonOptions(
         builder.dryRun = !save
         limit?.let { builder.limit = it }
         if (ask) builder.review = AskEachEdit(namespaces = wiki.namespaces)::review
+        guards?.let { builder.guards = it }
         stopPage?.let {
             val page = StopPolicy.page(wiki.pages, wiki.ref(it))
             builder.stopPolicy =
@@ -181,6 +186,7 @@ public data class CommonOptions(
             """
             --save                  save edits; without it a run only shows what it would do
             --ask                   show each edit's diff and ask before saving it; needs --save
+            --guard GUARDS          stop edits that fail checks: all, or shrink[=0.3],blanking,categories,balance
             --limit N               work through at most N pages
             --diff-log FILE         write the diff of each edit to FILE
             --skip-log FILE         write each page left alone, and why, to FILE
@@ -239,6 +245,7 @@ public data class CommonOptions(
                     },
                 "--contact" to { options, value -> options.copy(contact = value) },
                 "--state" to { options, value -> options.copy(state = Path(value)) },
+                "--guard" to { options, value -> options.copy(guards = EditGuards.parse(value)) },
             )
 
         /**
