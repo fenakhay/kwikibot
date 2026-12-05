@@ -61,6 +61,8 @@ internal data class StateHeader(val wiki: String?, val version: String?, val cre
 /** The line `saves.jsonl` keeps for [outcome], an edit saved to the page titled [title]. */
 internal fun saveRecord(title: String, outcome: PageOutcome.Saved): String = buildJsonObject {
     put("title", JsonPrimitive(title))
+    put("namespace", JsonPrimitive(outcome.ref.title.namespace.id))
+    put("text", JsonPrimitive(outcome.ref.title.text))
     put("revision", JsonPrimitive(outcome.revision.value))
     outcome.previousRevision?.let { put("previous", JsonPrimitive(it.value)) }
     outcome.edit?.let { put("summary", JsonPrimitive(it.summary)) }

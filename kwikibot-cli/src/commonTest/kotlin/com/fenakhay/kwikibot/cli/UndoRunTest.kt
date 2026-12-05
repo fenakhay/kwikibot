@@ -1,0 +1,48 @@
+package com.fenakhay.kwikibot.cli
+
+import com.github.ajalt.clikt.command.test
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
+import kotlin.test.Test
+import kotlinx.coroutines.test.runTest
+import kotlinx.io.buffered
+import kotlinx.io.files.Path
+import kotlinx.io.files.SystemFileSystem
+import kotlinx.io.writeString
+
+/** What `kwikibot undo-run` does with a run's state. */
+class UndoRunTest {
+
+    private val directory = temporaryDirectory("kwikibot-undo-cli")
+    private val wiki = MockWiki(pages = mapOf("Volcano" to "==English=="))
+
+    private suspend fun kwikibot(vararg argv: String) =
+        kwikibot(CliEnvironment(searchPath = { emptyList() }, engine = wiki.engine))
+            .test(
+                listOf(*argv, "--contact", "https://example.org/me", "--lang", "en", "--family", "wiktionary")
+            )
+
+    private fun saves(text: String) {
+        SystemFileSystem.sink(Path(directory, "saves.jsonl")).buffered().use { it.writeString(text) }
+    }
+
+    @Test
+    fun `a state with no saves is refused`() = runTest {
+        val result = kwikibot("undo-run", "--state", "$directory")
+
+        result.statusCode shouldBe 1
+        result.stderr shouldContain "no saves.jsonl"
+    }
+
+    @Test
+    fun `a dry run lists what it cannot undo and changes nothing and saving needs a login`() = runTest {
+        saves("{\"title\":\"Volcano\",\"namespace\":0,\"text\":\"Volcano\",\"revision\":7}\n")
+
+        val result = kwikibot("undo-run", "--state", "$directory")
+
+        result.statusCode shouldBe 1
+        result.stdout shouldContain "1 created by the run, left for deleting by hand:\n  Volcano"
+        wiki.requests.none { it.parameters["action"] == "edit" } shouldBe true
+        kwikibot("undo-run", "--state", "$directory", "--save").stderr shouldContain "log in to undo"
+    }
+}

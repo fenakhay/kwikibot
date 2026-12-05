@@ -690,7 +690,7 @@ The shell is read-only: a request that would change the wiki is refused before i
 Values are shown with their control characters escaped, so text from a wiki cannot drive the
 terminal. There is no line history yet.
 
-### Guards
+### Guards, and undoing a run
 
 Guards are checks an edit must pass before it is saved. None is on unless asked for:
 
@@ -702,6 +702,11 @@ Guards are checks an edit must pass before it is saved. None is on unless asked 
 that empties it, `categories` one that takes it out of a category, and `balance` one that leaves `{{`,
 `[[` or `{|` unclosed. A page a guard stops fails with `GuardTripped`, so it is in the report and
 `--retry-failures` comes back to it; a dry run checks too.
+
+A run given `--state` records each edit it saves, and `kwikibot undo-run --state DIR` puts them back with
+the wiki's undo, newest first. It is a dry run without `--save`. A page somebody edited since is left
+alone unless `--merge` says to try, and a page the run created is listed for deleting by hand. In code,
+`wiki.undoRun(state, save = true)` does the same and returns an `UndoReport`.
 
 ### Long runs
 
@@ -1394,6 +1399,7 @@ Commands:
   toolforge    Run a bot on Wikimedia Toolforge.
   run          Run a bot script, a .bot.kts file.
   shell        Run Kotlin a line at a time against the wiki.
+  undo-run     Undo the edits a run saved, from its --state directory.
   init-script  Write a starter bot script to run with kwikibot run.
   scripts      List the bot scripts kwikibot run knows by name.
   completion   Print the tab-completion script for bash, zsh or fish.

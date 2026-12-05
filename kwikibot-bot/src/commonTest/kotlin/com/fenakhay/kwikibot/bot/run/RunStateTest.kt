@@ -141,13 +141,15 @@ class RunStateTest {
     }
 
     @Test
-    fun `a save with no revision before it and no edit records only the revision it made`() = runTest {
-        RunState(directory).use { state ->
-            state.record(PageOutcome.Saved(pages.ref("a"), RevisionId(5)), null)
-        }
+    fun `a save with no revision before it and no edit records only the page and the revision it made`() =
+        runTest {
+            RunState(directory).use { state ->
+                state.record(PageOutcome.Saved(pages.ref("a"), RevisionId(5)), null)
+            }
 
-        Path(directory, "saves.jsonl").readText() shouldBe "{\"title\":\"a\",\"revision\":5}\n"
-    }
+            Path(directory, "saves.jsonl").readText() shouldBe
+                "{\"title\":\"a\",\"namespace\":0,\"text\":\"a\",\"revision\":5}\n"
+        }
 
     @Test
     fun `a pin that cannot be read is passed over`() = runTest {

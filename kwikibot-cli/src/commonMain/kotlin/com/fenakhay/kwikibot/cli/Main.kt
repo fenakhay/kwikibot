@@ -422,6 +422,7 @@ internal fun kwikibot(environment: CliEnvironment): SuspendingCliktCommand =
             Toolforge().subcommands(ToolforgeInit(environment)),
             RunScript(environment),
             RunShell(environment),
+            UndoRun(environment),
             InitScript(),
             ListScripts(),
             SuspendingCompletionCommand(
