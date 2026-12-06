@@ -70,7 +70,7 @@ private fun StringBuilder.wikitextChanges(content: ReportContent) {
     }
 }
 
-private fun StringBuilder.highlighted(language: String, text: String) {
+internal fun StringBuilder.highlighted(language: String, text: String) {
     appendLine("<syntaxhighlight lang=\"$language\">")
     appendLine(text.replace(CLOSING_HIGHLIGHT) { "<$ZERO_WIDTH_SPACE/${it.groupValues[1]}" })
     appendLine("</syntaxhighlight>")

@@ -1024,6 +1024,7 @@ public final class com/fenakhay/kwikibot/client/service/EditBuilder {
 	public final fun getAppendText ()Ljava/lang/String;
 	public final fun getBaseRevision-_t8enN0 ()Lcom/fenakhay/kwikibot/model/RevisionId;
 	public final fun getBot ()Z
+	public final fun getContentModel ()Ljava/lang/String;
 	public final fun getCreateOnly ()Z
 	public final fun getMinor ()Z
 	public final fun getNoCreate ()Z
@@ -1038,6 +1039,7 @@ public final class com/fenakhay/kwikibot/client/service/EditBuilder {
 	public final fun setAppendText (Ljava/lang/String;)V
 	public final fun setBaseRevision-GAGJDuA (Lcom/fenakhay/kwikibot/model/RevisionId;)V
 	public final fun setBot (Z)V
+	public final fun setContentModel (Ljava/lang/String;)V
 	public final fun setCreateOnly (Z)V
 	public final fun setMinor (Z)V
 	public final fun setNoCreate (Z)V

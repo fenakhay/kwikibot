@@ -343,6 +343,58 @@ final class com.fenakhay.kwikibot.bot.fix/Unlinker { // com.fenakhay.kwikibot.bo
     final fun unlink(kotlin/String, com.fenakhay.kwikibot.model.title/Title.Local): kotlin/String // com.fenakhay.kwikibot.bot.fix/Unlinker.unlink|unlink(kotlin.String;com.fenakhay.kwikibot.model.title.Title.Local){}[0]
 }
 
+final class com.fenakhay.kwikibot.bot.render/RenderComparison { // com.fenakhay.kwikibot.bot.render/RenderComparison|null[0]
+    constructor <init>(com.fenakhay.kwikibot.client/Wiki, com.fenakhay.kwikibot.client.service/TemplateSandbox) // com.fenakhay.kwikibot.bot.render/RenderComparison.<init>|<init>(com.fenakhay.kwikibot.client.Wiki;com.fenakhay.kwikibot.client.service.TemplateSandbox){}[0]
+
+    final fun compare(kotlinx.coroutines.flow/Flow<com.fenakhay.kwikibot.model.page/PageRef>): kotlinx.coroutines.flow/Flow<com.fenakhay.kwikibot.bot.render/RenderDifference> // com.fenakhay.kwikibot.bot.render/RenderComparison.compare|compare(kotlinx.coroutines.flow.Flow<com.fenakhay.kwikibot.model.page.PageRef>){}[0]
+    final suspend fun compare(com.fenakhay.kwikibot.model.page/PageRef): com.fenakhay.kwikibot.bot.render/RenderDifference? // com.fenakhay.kwikibot.bot.render/RenderComparison.compare|compare(com.fenakhay.kwikibot.model.page.PageRef){}[0]
+
+    final object Companion { // com.fenakhay.kwikibot.bot.render/RenderComparison.Companion|null[0]
+        final const val SCRIBUNTO // com.fenakhay.kwikibot.bot.render/RenderComparison.Companion.SCRIBUNTO|{}SCRIBUNTO[0]
+            final fun <get-SCRIBUNTO>(): kotlin/String // com.fenakhay.kwikibot.bot.render/RenderComparison.Companion.SCRIBUNTO.<get-SCRIBUNTO>|<get-SCRIBUNTO>(){}[0]
+
+        final suspend fun upload(com.fenakhay.kwikibot.client/Wiki, kotlin/String, kotlin.collections/Map<com.fenakhay.kwikibot.model.title/Title.Local, kotlin/String>, kotlin/String = ...): kotlin.collections/List<com.fenakhay.kwikibot.model.edit/EditOutcome> // com.fenakhay.kwikibot.bot.render/RenderComparison.Companion.upload|upload(com.fenakhay.kwikibot.client.Wiki;kotlin.String;kotlin.collections.Map<com.fenakhay.kwikibot.model.title.Title.Local,kotlin.String>;kotlin.String){}[0]
+    }
+}
+
+final class com.fenakhay.kwikibot.bot.render/RenderDifference { // com.fenakhay.kwikibot.bot.render/RenderDifference|null[0]
+    constructor <init>(com.fenakhay.kwikibot.model.page/PageRef, kotlin.collections/List<kotlin/String>, kotlin.collections/List<kotlin/String>, kotlin.collections/List<kotlin/String>, kotlin.collections/List<kotlin/String>, kotlin/String, kotlin.time/Duration? = ..., kotlin.time/Duration? = ...) // com.fenakhay.kwikibot.bot.render/RenderDifference.<init>|<init>(com.fenakhay.kwikibot.model.page.PageRef;kotlin.collections.List<kotlin.String>;kotlin.collections.List<kotlin.String>;kotlin.collections.List<kotlin.String>;kotlin.collections.List<kotlin.String>;kotlin.String;kotlin.time.Duration?;kotlin.time.Duration?){}[0]
+
+    final val broken // com.fenakhay.kwikibot.bot.render/RenderDifference.broken|{}broken[0]
+        final fun <get-broken>(): kotlin/Boolean // com.fenakhay.kwikibot.bot.render/RenderDifference.broken.<get-broken>|<get-broken>(){}[0]
+    final val categoriesAdded // com.fenakhay.kwikibot.bot.render/RenderDifference.categoriesAdded|{}categoriesAdded[0]
+        final fun <get-categoriesAdded>(): kotlin.collections/List<kotlin/String> // com.fenakhay.kwikibot.bot.render/RenderDifference.categoriesAdded.<get-categoriesAdded>|<get-categoriesAdded>(){}[0]
+    final val categoriesRemoved // com.fenakhay.kwikibot.bot.render/RenderDifference.categoriesRemoved|{}categoriesRemoved[0]
+        final fun <get-categoriesRemoved>(): kotlin.collections/List<kotlin/String> // com.fenakhay.kwikibot.bot.render/RenderDifference.categoriesRemoved.<get-categoriesRemoved>|<get-categoriesRemoved>(){}[0]
+    final val changed // com.fenakhay.kwikibot.bot.render/RenderDifference.changed|{}changed[0]
+        final fun <get-changed>(): kotlin/Boolean // com.fenakhay.kwikibot.bot.render/RenderDifference.changed.<get-changed>|<get-changed>(){}[0]
+    final val diff // com.fenakhay.kwikibot.bot.render/RenderDifference.diff|{}diff[0]
+        final fun <get-diff>(): kotlin/String // com.fenakhay.kwikibot.bot.render/RenderDifference.diff.<get-diff>|<get-diff>(){}[0]
+    final val errorsAdded // com.fenakhay.kwikibot.bot.render/RenderDifference.errorsAdded|{}errorsAdded[0]
+        final fun <get-errorsAdded>(): kotlin.collections/List<kotlin/String> // com.fenakhay.kwikibot.bot.render/RenderDifference.errorsAdded.<get-errorsAdded>|<get-errorsAdded>(){}[0]
+    final val errorsRemoved // com.fenakhay.kwikibot.bot.render/RenderDifference.errorsRemoved|{}errorsRemoved[0]
+        final fun <get-errorsRemoved>(): kotlin.collections/List<kotlin/String> // com.fenakhay.kwikibot.bot.render/RenderDifference.errorsRemoved.<get-errorsRemoved>|<get-errorsRemoved>(){}[0]
+    final val luaTimeAfter // com.fenakhay.kwikibot.bot.render/RenderDifference.luaTimeAfter|{}luaTimeAfter[0]
+        final fun <get-luaTimeAfter>(): kotlin.time/Duration? // com.fenakhay.kwikibot.bot.render/RenderDifference.luaTimeAfter.<get-luaTimeAfter>|<get-luaTimeAfter>(){}[0]
+    final val luaTimeBefore // com.fenakhay.kwikibot.bot.render/RenderDifference.luaTimeBefore|{}luaTimeBefore[0]
+        final fun <get-luaTimeBefore>(): kotlin.time/Duration? // com.fenakhay.kwikibot.bot.render/RenderDifference.luaTimeBefore.<get-luaTimeBefore>|<get-luaTimeBefore>(){}[0]
+    final val ref // com.fenakhay.kwikibot.bot.render/RenderDifference.ref|{}ref[0]
+        final fun <get-ref>(): com.fenakhay.kwikibot.model.page/PageRef // com.fenakhay.kwikibot.bot.render/RenderDifference.ref.<get-ref>|<get-ref>(){}[0]
+
+    final fun component1(): com.fenakhay.kwikibot.model.page/PageRef // com.fenakhay.kwikibot.bot.render/RenderDifference.component1|component1(){}[0]
+    final fun component2(): kotlin.collections/List<kotlin/String> // com.fenakhay.kwikibot.bot.render/RenderDifference.component2|component2(){}[0]
+    final fun component3(): kotlin.collections/List<kotlin/String> // com.fenakhay.kwikibot.bot.render/RenderDifference.component3|component3(){}[0]
+    final fun component4(): kotlin.collections/List<kotlin/String> // com.fenakhay.kwikibot.bot.render/RenderDifference.component4|component4(){}[0]
+    final fun component5(): kotlin.collections/List<kotlin/String> // com.fenakhay.kwikibot.bot.render/RenderDifference.component5|component5(){}[0]
+    final fun component6(): kotlin/String // com.fenakhay.kwikibot.bot.render/RenderDifference.component6|component6(){}[0]
+    final fun component7(): kotlin.time/Duration? // com.fenakhay.kwikibot.bot.render/RenderDifference.component7|component7(){}[0]
+    final fun component8(): kotlin.time/Duration? // com.fenakhay.kwikibot.bot.render/RenderDifference.component8|component8(){}[0]
+    final fun copy(com.fenakhay.kwikibot.model.page/PageRef = ..., kotlin.collections/List<kotlin/String> = ..., kotlin.collections/List<kotlin/String> = ..., kotlin.collections/List<kotlin/String> = ..., kotlin.collections/List<kotlin/String> = ..., kotlin/String = ..., kotlin.time/Duration? = ..., kotlin.time/Duration? = ...): com.fenakhay.kwikibot.bot.render/RenderDifference // com.fenakhay.kwikibot.bot.render/RenderDifference.copy|copy(com.fenakhay.kwikibot.model.page.PageRef;kotlin.collections.List<kotlin.String>;kotlin.collections.List<kotlin.String>;kotlin.collections.List<kotlin.String>;kotlin.collections.List<kotlin.String>;kotlin.String;kotlin.time.Duration?;kotlin.time.Duration?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.fenakhay.kwikibot.bot.render/RenderDifference.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.fenakhay.kwikibot.bot.render/RenderDifference.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.fenakhay.kwikibot.bot.render/RenderDifference.toString|toString(){}[0]
+}
+
 final class com.fenakhay.kwikibot.bot.run/AskEachEdit { // com.fenakhay.kwikibot.bot.run/AskEachEdit|null[0]
     constructor <init>(com.fenakhay.kwikibot.bot/Prompt = ..., com.fenakhay.kwikibot.model.title/NamespaceMap = ...) // com.fenakhay.kwikibot.bot.run/AskEachEdit.<init>|<init>(com.fenakhay.kwikibot.bot.Prompt;com.fenakhay.kwikibot.model.title.NamespaceMap){}[0]
 
@@ -1221,6 +1273,8 @@ final fun (kotlinx.coroutines.flow/Flow<com.fenakhay.kwikibot.model.page/PageRef
 final fun (kotlinx.coroutines.flow/Flow<com.fenakhay.kwikibot.model.page/PageRef>).com.fenakhay.kwikibot.bot.source/titleNotMatching(kotlin.text/Regex): kotlinx.coroutines.flow/Flow<com.fenakhay.kwikibot.model.page/PageRef> // com.fenakhay.kwikibot.bot.source/titleNotMatching|titleNotMatching@kotlinx.coroutines.flow.Flow<com.fenakhay.kwikibot.model.page.PageRef>(kotlin.text.Regex){}[0]
 final fun (kotlinx.coroutines.flow/Flow<com.fenakhay.kwikibot.model.page/PageRef>).com.fenakhay.kwikibot.bot.source/withContent(com.fenakhay.kwikibot.client.service/PageService, kotlin/Int = ..., kotlin/Int = ...): kotlinx.coroutines.flow/Flow<com.fenakhay.kwikibot.model.page/PageContent> // com.fenakhay.kwikibot.bot.source/withContent|withContent@kotlinx.coroutines.flow.Flow<com.fenakhay.kwikibot.model.page.PageRef>(com.fenakhay.kwikibot.client.service.PageService;kotlin.Int;kotlin.Int){}[0]
 final fun (kotlinx.coroutines.flow/Flow<com.fenakhay.kwikibot.model.page/PageRef>).com.fenakhay.kwikibot.bot.source/withContent(com.fenakhay.kwikibot.client/Wiki, kotlin/Int = ..., kotlin/Int = ...): kotlinx.coroutines.flow/Flow<com.fenakhay.kwikibot.model.page/PageContent> // com.fenakhay.kwikibot.bot.source/withContent|withContent@kotlinx.coroutines.flow.Flow<com.fenakhay.kwikibot.model.page.PageRef>(com.fenakhay.kwikibot.client.Wiki;kotlin.Int;kotlin.Int){}[0]
+final fun com.fenakhay.kwikibot.bot.render/renderReport(kotlin.collections/List<com.fenakhay.kwikibot.bot.render/RenderDifference>, kotlin/Int, com.fenakhay.kwikibot.bot.run/ReportFormat, com.fenakhay.kwikibot.model.title/NamespaceMap = ...): kotlin/String // com.fenakhay.kwikibot.bot.render/renderReport|renderReport(kotlin.collections.List<com.fenakhay.kwikibot.bot.render.RenderDifference>;kotlin.Int;com.fenakhay.kwikibot.bot.run.ReportFormat;com.fenakhay.kwikibot.model.title.NamespaceMap){}[0]
+final fun com.fenakhay.kwikibot.bot.render/renderSummary(kotlin.collections/List<com.fenakhay.kwikibot.bot.render/RenderDifference>, kotlin/Int): kotlin/String // com.fenakhay.kwikibot.bot.render/renderSummary|renderSummary(kotlin.collections.List<com.fenakhay.kwikibot.bot.render.RenderDifference>;kotlin.Int){}[0]
 final fun com.fenakhay.kwikibot.bot.run/reportTo(kotlin/Array<out kotlin/Function1<com.fenakhay.kwikibot.bot.run/PageOutcome, kotlin/Unit>>...): kotlin/Function1<com.fenakhay.kwikibot.bot.run/PageOutcome, kotlin/Unit> // com.fenakhay.kwikibot.bot.run/reportTo|reportTo(kotlin.Array<out|kotlin.Function1<com.fenakhay.kwikibot.bot.run.PageOutcome,kotlin.Unit>>...){}[0]
 final fun com.fenakhay.kwikibot.bot/botMain(kotlin/Array<kotlin/String>, kotlin/Boolean = ..., kotlin.coroutines/SuspendFunction1<com.fenakhay.kwikibot.bot/BotStart, kotlin/Int>) // com.fenakhay.kwikibot.bot/botMain|botMain(kotlin.Array<kotlin.String>;kotlin.Boolean;kotlin.coroutines.SuspendFunction1<com.fenakhay.kwikibot.bot.BotStart,kotlin.Int>){}[0]
 final fun com.fenakhay.kwikibot.bot/botMain(kotlin/Array<kotlin/String>, kotlin/Boolean = ..., kotlin/Function1<com.fenakhay.kwikibot.client/WikiConfig, com.fenakhay.kwikibot.client/WikiConfig>, kotlin.coroutines/SuspendFunction1<com.fenakhay.kwikibot.bot/BotStart, kotlin/Int>) // com.fenakhay.kwikibot.bot/botMain|botMain(kotlin.Array<kotlin.String>;kotlin.Boolean;kotlin.Function1<com.fenakhay.kwikibot.client.WikiConfig,com.fenakhay.kwikibot.client.WikiConfig>;kotlin.coroutines.SuspendFunction1<com.fenakhay.kwikibot.bot.BotStart,kotlin.Int>){}[0]

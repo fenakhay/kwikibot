@@ -83,7 +83,7 @@ private fun StringBuilder.markdownChanges(content: ReportContent) {
 }
 
 /** [text] in a fenced block, its fence longer than any run of backticks in it, and three at least. */
-private fun StringBuilder.fenced(language: String, text: String) {
+internal fun StringBuilder.fenced(language: String, text: String) {
     val longest = BACKTICKS.findAll(text).maxOfOrNull { it.value.length } ?: 0
     val fence = "`".repeat(maxOf(MIN_FENCE, longest + 1))
     appendLine("$fence$language")

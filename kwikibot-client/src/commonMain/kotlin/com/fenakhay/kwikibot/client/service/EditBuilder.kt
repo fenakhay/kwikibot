@@ -66,6 +66,12 @@ public class EditBuilder {
     public var watchlistExpiry: String? = null
 
     /**
+     * The content model to save the text as, such as `Scribunto` for a Lua module kept outside the Module
+     * namespace, or `null` for the page's own. Changing a page's model needs the `editcontentmodel` right.
+     */
+    public var contentModel: String? = null
+
+    /**
      * Checks the builder describes an edit the wiki could accept.
      *
      * Called before a token is fetched: a contradictory edit is a mistake in the calling code, and finding it
@@ -117,6 +123,7 @@ public class EditBuilder {
         if (noCreate) put("nocreate", "1")
         if (createOnly) put("createonly", "1")
         if (tags.isNotEmpty()) put("tags", tags.joinToString("|"))
+        contentModel?.let { put("contentmodel", it) }
     }
 
     /** Where the text lands, and what that does to the watchlist. */

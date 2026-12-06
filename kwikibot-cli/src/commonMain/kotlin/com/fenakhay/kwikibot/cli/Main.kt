@@ -423,6 +423,7 @@ internal fun kwikibot(environment: CliEnvironment): SuspendingCliktCommand =
             RunScript(environment),
             RunShell(environment),
             UndoRun(environment),
+            CompareRender(environment),
             InitScript(),
             ListScripts(),
             SuspendingCompletionCommand(

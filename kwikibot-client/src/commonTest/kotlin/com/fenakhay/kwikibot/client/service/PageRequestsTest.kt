@@ -69,6 +69,21 @@ class PageRequestsTest {
     }
 
     @Test
+    fun `an edit can save its text as another content model and leaves the page's own otherwise`() = runTest {
+        val transport = writing("""{"edit":{"result":"Success","pageid":1,"newrevid":2}}""")
+
+        pages(transport).edit(ref("User:Me/sandbox/Module:Foo")) {
+            text = "return {}"
+            contentModel = "Scribunto"
+        }
+        pages(transport).edit(ref("volcano")) { text = "new text" }
+
+        val [module, page] = transport.requests.filter { it.action == "edit" }
+        module.params["contentmodel"] shouldBe "Scribunto"
+        page.params["contentmodel"].shouldBeNull()
+    }
+
+    @Test
     fun `an edit the wiki answers with anything but success is rejected with what it said`() = runTest {
         val outcome =
             pages(writing("""{"edit":{"result":"Failure","spamblacklist":"example.org"}}""")).edit(

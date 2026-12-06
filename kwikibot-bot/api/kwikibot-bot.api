@@ -667,6 +667,53 @@ public final class com/fenakhay/kwikibot/bot/fix/Unlinker {
 	public final fun unlink (Ljava/lang/String;Lcom/fenakhay/kwikibot/model/title/Title$Local;)Ljava/lang/String;
 }
 
+public final class com/fenakhay/kwikibot/bot/render/RenderComparison {
+	public static final field Companion Lcom/fenakhay/kwikibot/bot/render/RenderComparison$Companion;
+	public static final field SCRIBUNTO Ljava/lang/String;
+	public fun <init> (Lcom/fenakhay/kwikibot/client/Wiki;Lcom/fenakhay/kwikibot/client/service/TemplateSandbox;)V
+	public final fun compare (Lcom/fenakhay/kwikibot/model/page/PageRef;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun compare (Lkotlinx/coroutines/flow/Flow;)Lkotlinx/coroutines/flow/Flow;
+}
+
+public final class com/fenakhay/kwikibot/bot/render/RenderComparison$Companion {
+	public final fun upload (Lcom/fenakhay/kwikibot/client/Wiki;Ljava/lang/String;Ljava/util/Map;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun upload$default (Lcom/fenakhay/kwikibot/bot/render/RenderComparison$Companion;Lcom/fenakhay/kwikibot/client/Wiki;Ljava/lang/String;Ljava/util/Map;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public final class com/fenakhay/kwikibot/bot/render/RenderDifference {
+	public synthetic fun <init> (Lcom/fenakhay/kwikibot/model/page/PageRef;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Lkotlin/time/Duration;Lkotlin/time/Duration;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lcom/fenakhay/kwikibot/model/page/PageRef;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Lkotlin/time/Duration;Lkotlin/time/Duration;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lcom/fenakhay/kwikibot/model/page/PageRef;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Ljava/util/List;
+	public final fun component5 ()Ljava/util/List;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7-FghU774 ()Lkotlin/time/Duration;
+	public final fun component8-FghU774 ()Lkotlin/time/Duration;
+	public final fun copy-AWhp3xQ (Lcom/fenakhay/kwikibot/model/page/PageRef;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Lkotlin/time/Duration;Lkotlin/time/Duration;)Lcom/fenakhay/kwikibot/bot/render/RenderDifference;
+	public static synthetic fun copy-AWhp3xQ$default (Lcom/fenakhay/kwikibot/bot/render/RenderDifference;Lcom/fenakhay/kwikibot/model/page/PageRef;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Lkotlin/time/Duration;Lkotlin/time/Duration;ILjava/lang/Object;)Lcom/fenakhay/kwikibot/bot/render/RenderDifference;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBroken ()Z
+	public final fun getCategoriesAdded ()Ljava/util/List;
+	public final fun getCategoriesRemoved ()Ljava/util/List;
+	public final fun getChanged ()Z
+	public final fun getDiff ()Ljava/lang/String;
+	public final fun getErrorsAdded ()Ljava/util/List;
+	public final fun getErrorsRemoved ()Ljava/util/List;
+	public final fun getLuaTimeAfter-FghU774 ()Lkotlin/time/Duration;
+	public final fun getLuaTimeBefore-FghU774 ()Lkotlin/time/Duration;
+	public final fun getRef ()Lcom/fenakhay/kwikibot/model/page/PageRef;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/fenakhay/kwikibot/bot/render/RenderReportKt {
+	public static final fun renderReport (Ljava/util/List;ILcom/fenakhay/kwikibot/bot/run/ReportFormat;Lcom/fenakhay/kwikibot/model/title/NamespaceMap;)Ljava/lang/String;
+	public static synthetic fun renderReport$default (Ljava/util/List;ILcom/fenakhay/kwikibot/bot/run/ReportFormat;Lcom/fenakhay/kwikibot/model/title/NamespaceMap;ILjava/lang/Object;)Ljava/lang/String;
+	public static final fun renderSummary (Ljava/util/List;I)Ljava/lang/String;
+}
+
 public final class com/fenakhay/kwikibot/bot/run/AskEachEdit {
 	public fun <init> ()V
 	public fun <init> (Lcom/fenakhay/kwikibot/bot/Prompt;Lcom/fenakhay/kwikibot/model/title/NamespaceMap;)V

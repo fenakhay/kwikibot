@@ -708,6 +708,26 @@ the wiki's undo, newest first. It is a dry run without `--save`. A page somebody
 alone unless `--merge` says to try, and a page the run created is listed for deleting by hand. In code,
 `wiki.undoRun(state, save = true)` does the same and returns an `UndoReport`.
 
+### Trying template and module changes
+
+`kwikibot compare-render` renders a sample of pages with the wiki's templates and modules, and again
+with changed ones, and says what changes: new Lua errors first, then categories, Lua time and a diff of
+the HTML. Every changed module stands in at once, so modules that `require` each other are tried
+together. It needs the TemplateSandbox extension, which Wikimedia wikis have.
+
+```bash
+kwikibot compare-render --prefix User:Me/sandbox --pages transcludes:Module:links --limit 200 --report render.md
+kwikibot compare-render --module Module:links=links.lua --limit 50
+kwikibot compare-render --module Module:links=links.lua --module Module:languages=languages.lua --save
+```
+
+Copies saved under `--prefix`, as `User:Me/sandbox/Module:links`, stand in for `Module:links`. One
+`--module` file is tried without saving anything; several are first saved as copies under
+`--upload-to`, by default `User:<you>/kwikibot-sandbox`, which needs `--save`. Both renders parse each
+page's current wikitext fresh, so the parser cache cannot pass off stale output as a change. The exit
+status is 1 when any page gets a new error. In code, `RenderComparison(wiki, sandbox)` and
+`renderReport` do the same.
+
 ### Long runs
 
 A run can last hours, and the client and `botRun` are built for that:
@@ -1389,20 +1409,21 @@ Usage: kwikibot [<options>] <command> [<args>]...
   Talk to a MediaWiki wiki.
 
 Commands:
-  whoami       Show the account the wiki sees.
-  get          Print the wikitext of a page.
-  login        Log in and report the result.
-  init-config  Write a starter kwikibot.toml.
-  config       Show the configuration in effect.
-  detect       Find the api.php of the wiki at a URL.
-  version      Show the library and runtime versions.
-  toolforge    Run a bot on Wikimedia Toolforge.
-  run          Run a bot script, a .bot.kts file.
-  shell        Run Kotlin a line at a time against the wiki.
-  undo-run     Undo the edits a run saved, from its --state directory.
-  init-script  Write a starter bot script to run with kwikibot run.
-  scripts      List the bot scripts kwikibot run knows by name.
-  completion   Print the tab-completion script for bash, zsh or fish.
+  whoami          Show the account the wiki sees.
+  get             Print the wikitext of a page.
+  login           Log in and report the result.
+  init-config     Write a starter kwikibot.toml.
+  config          Show the configuration in effect.
+  detect          Find the api.php of the wiki at a URL.
+  version         Show the library and runtime versions.
+  toolforge       Run a bot on Wikimedia Toolforge.
+  run             Run a bot script, a .bot.kts file.
+  shell           Run Kotlin a line at a time against the wiki.
+  undo-run        Undo the edits a run saved, from its --state directory.
+  compare-render  Show how pages render with changed templates and modules.
+  init-script     Write a starter bot script to run with kwikibot run.
+  scripts         List the bot scripts kwikibot run knows by name.
+  completion      Print the tab-completion script for bash, zsh or fish.
 
 $ kwikibot detect https://en.wiktionary.org
 api:        https://en.wiktionary.org/w/api.php
