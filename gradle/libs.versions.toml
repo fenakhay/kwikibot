@@ -25,6 +25,7 @@ ktfmt = "0.64"
 ktfmtKotlin = "2.4.10"
 spotless = "8.10.4"
 benchmark = "0.5.0"
+polyglossa = "2026.11.7"
 
 [libraries]
 commons-compress = { module = "org.apache.commons:commons-compress", version.ref = "commonsCompress" }
@@ -40,6 +41,7 @@ kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-c
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
 kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "datetime" }
+polyglossa = { module = "com.fenakhay.polyglossa:polyglossa", version.ref = "polyglossa" }
 kotlinx-io-core = { module = "org.jetbrains.kotlinx:kotlinx-io-core", version.ref = "io" }
 
 ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }

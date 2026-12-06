@@ -178,6 +178,7 @@ program that wants less: a tool that only parses wikitext has no reason to pull 
 | `kwikibot-protocol` | Reading `api.php` responses: errors and warnings, site info, `paraminfo`, continuation, page decoding |
 | `kwikibot-client` | `WikiClient`, the `Wiki` handle and its services, EventStreams, SPARQL, page views, and XML dumps |
 | `kwikibot-wikibase` | Entities, statements and data values |
+| `kwikibot-wiktionary` | Wiktionary entries read by their headings, and the entry layout normalizer, with English Wiktionary's languages from [Polyglossa](https://github.com/fenakhay/polyglossa). Not in the umbrella |
 | `kwikibot-bot` | `botRun`, `botMain`, page sources and filters, `{{nobots}}`, stop pages, run state, diffs, logs, plural forms, prompts |
 | `kwikibot-fleet` | Many bots in one process: `Bot`, `Fleet`, `fleetMain`, shared sessions and a shared stop page, schedules. Not in the umbrella: depend on it to use it |
 | `kwikibot-testkit` | `FakeWiki`, `FakePageService`, `MockTransport`, `FailOnDeprecation` and `Cassette`, for testing a bot |
@@ -649,6 +650,7 @@ from [page sources](#a-command-line-bot) such as `cat:Name`, `transcludes:Templa
 | `template --rename NAME --to NAME`, `--remove NAME` | Renames or removes a template's calls |
 | `redirects` | Fixes double redirects, from Special:DoubleRedirects by default |
 | `addtext --text TEXT [--top] [--unless REGEX]` | Adds text to the end or the start of pages |
+| `wiktionary-layout [--rules …]` | Lays Wiktionary entries out as WT:ELE says |
 | `touch` | Purges pages and updates their links |
 | `unlink --target TITLE` | Removes the links to a page, leaving the words they showed |
 | `cosmetic` | Makes the safe cosmetic changes, as minor edits |
@@ -727,6 +729,134 @@ Copies saved under `--prefix`, as `User:Me/sandbox/Module:links`, stand in for `
 page's current wikitext fresh, so the parser cache cannot pass off stale output as a change. The exit
 status is 1 when any page gets a new error. In code, `RenderComparison(wiki, sandbox)` and
 `renderReport` do the same.
+
+### Wiktionary entries
+
+`kwikibot-wiktionary` reads an entry by its headings. It takes English Wiktionary's languages, families
+and scripts from [Polyglossa](https://github.com/fenakhay/polyglossa), which it brings along. It is not
+part of the `kwikibot` umbrella, so a bot that wants it adds it:
+
+```kotlin
+dependencies {
+    implementation("com.fenakhay.kwikibot:kwikibot-wiktionary:1.6.0")
+}
+```
+
+Bot scripts have both already, imported with the rest.
+
+```kotlin
+val english = Language.of("en")
+english.family?.name                          // "Anglic"
+english.ancestors.map { it.name }             // [Early Modern English]
+Language.named("Old English")?.code           // "ang"
+Language["xx"]                                // null: no such language
+"ang" in Language                             // true
+LanguageFamily.of("ine").protoLanguage?.name  // "Proto-Indo-European"
+english.scripts.first().name                  // "Latin"
+Script.named("Arabic")?.direction             // RIGHT_TO_LEFT
+Script.of("Deva").nameFor(Language.of("mr"))  // "Balbodh"
+Language.of("de").varieties.map { it.name }   // [Alsatian German, American German, …]
+
+val entry = Entry.parse(page.text)
+for (pos in entry[english]?.partsOfSpeech.orEmpty()) {
+    println("${pos.name}: ${pos.headwords.map { it.title }} ${pos.definitions.size} definitions")
+}
+```
+
+`Language`, `LanguageFamily` and `Script` are Polyglossa's, built into it from what `Module:JSON data`
+exports, so nothing is asked of the wiki. Polyglossa releases a new version whenever Wiktionary's data
+changes, named for the day of the export; a newer one can replace the one kwikibot brings.
+
+`EntryNormalizer.ELE` lays an entry out as
+[WT:ELE](https://en.wiktionary.org/wiki/Wiktionary:Entry_layout) says: known headings in their own case,
+no `----` between language sections, Translingual and English first and the other languages by name, and
+the headings before and after the definitions in the layout's order. A page already laid out right comes
+back as it was. Each rule is a `LayoutPass` of its own, and the bundled script runs them:
+
+```bash
+kwikibot run wiktionary-layout cat:English lemmas --limit 50 --guard all
+kwikibot run wiktionary-layout --rules headings,separators transcludes:Template:en-noun --save
+```
+
+An entry is also edited where the layout puts things, and written back with every other byte as it was.
+`withLanguage` adds a language section in the layout's order, `withSection` a heading before, among or
+after the parts of speech (under a numbered etymology when there are several), and a part of speech takes
+`withDefinition` and sections of its own, such as `Synonyms` or `Translations`:
+
+```kotlin
+val french = Language.of("fr")
+val edited =
+    Entry.parse(page.text).withLanguage(french).edit(french) { section ->
+        section
+            .withSection("Etymology", "{{inh+|fr|la|cattus}}.")
+            .withSection("Noun", "{{fr-noun|m}}\n\n# [[cat]]")
+            .withCategories(topic(french, "Cats"))
+    }
+Edit(edited.serialize(), "Add French", minor = false)
+```
+
+Categories are named as Wiktionary's own templates name them. `cln(french, "nouns")` is `{{cln|fr|nouns}}`
+for `Category:French nouns`, `topic(french, "Food")` is `{{C|fr|Food}}` for `Category:fr:Food`, and
+`categorize(french, "…")` is `{{cat}}`, with the name as it is; an etymology-only language is named by its
+full language, as `Module:utilities/templates` does. `LanguageSection.categorizations` reads those templates
+back, under any of their names (`{{topics}}`, `{{catlangname}}`…), and `categories` lists what a section
+puts the page in by name. `withCategories` adds names to a template of the same kind already there, or a
+line of its own at the end of the section.
+
+`TermPage` is the page a term is on, as `Module:links` works it out for `{{l}}`: `*fehu` of Proto-Germanic
+is on `Reconstruction:Proto-Germanic/fehu`, a term of an appendix-constructed language in the Appendix
+namespace, and an unattested language's term without a `*` is refused. `TermPage.parse` reads a title
+back into its language and term. Wiktionary also strips each language's diacritics from a page title by
+rules only its modules run, so `wiki.termPages(language, terms)` asks the wiki, many terms to a request:
+
+```kotlin
+wiki.termPages(Language.of("la"), listOf("amō", "amāre")).map { it.title }  // [amo, amare]
+TermPage.of(Language.of("gem-pro"), "*fehu").title  // Reconstruction:Proto-Germanic/fehu
+```
+
+`kwikibot wikt` does the same from a shell. `lang` looks a language up by code or name without asking a
+wiki, `entry` shows an entry's languages, parts of speech, definitions and categories, and `page` where
+terms are:
+
+```bash
+kwikibot wikt lang Old English
+kwikibot wikt entry chat --language fr
+kwikibot wikt page la amō amāre
+```
+
+#### Inline modifiers
+
+Many templates take a term's gloss, transliteration or qualifiers inside the term itself, as
+[inline modifiers](https://en.wiktionary.org/wiki/Wiktionary:Inline_modifiers): `Изабе́лла<tr:Izabɛ́lla><t:Isabelle>`.
+`InlineModifiers.parse` reads a value a bot picks, cut at commas as Wiktionary cuts them when asked, and writes
+it back byte for byte. It knows nothing of which template or parameter takes modifiers, or which prefixes one
+allows; those are the bot's to say.
+
+```kotlin
+val value = InlineModifiers.parse(template.parameter("2")!!.value, Split.COMMA)
+value[0].termText  // Изабе́лла
+value[0].gloss     // Isabelle: <t:…>, or <gloss:…>
+value[0].with("t", "Isabel").plus("q", "rare").serialize()  // Изабе́лла<tr:Izabɛ́lla><t:Isabel><q:rare>
+```
+
+It reads the wikitext as the wiki's parser does, so a template, a link, a comment or an HTML tag in a value is
+one piece: `[[a,b]]` and `{{m|x|a,b}}` hold no separator, and `<sup>` is no modifier. `<<name:…>>` inside a
+modifier is a sub-modifier, and `labels`, `references`, `genders` and the other standard prefixes are read on
+request. Where Wiktionary would read the value otherwise, the bot is told: `ignoredByWiktionary` says why a value
+with HTML at its top has no modifiers on the wiki, and `problems` lists, with the position of each, the text
+Wiktionary refuses, such as words between two modifiers. `check(ModifierSpec.LINK + ModifierSpec.Q)` adds
+prefixes a template does not take, built from the groups of `Module:parameter utilities`.
+
+A template's items are read with their numbered parameters too, `t2=` for the second item's gloss, and moved
+between the two forms, leaving alone any item where that would be ambiguous:
+
+```kotlin
+template.items(first = 2, prefixes = setOf("t", "tr")).map { it.effective("t") }
+template.withModifiersInline(first = 2, prefixes = setOf("t", "tr")).template  // {{syn|en|a<tr:y>|b<t:x>}}
+```
+
+`TermPrefix.of("la:cattus")` reads a term's language prefix, or a `w:` or `s:` one, as templates that take them
+do.
 
 ### Long runs
 

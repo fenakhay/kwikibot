@@ -1,0 +1,75 @@
+package com.fenakhay.kwikibot.wiktionary
+
+import com.fenakhay.kwikibot.wikitext.Wikitext
+import com.fenakhay.kwikibot.wikitext.node.Template
+import io.kotest.matchers.shouldBe
+import kotlin.test.Test
+
+/** Language prefixes, checks against a spec, and template items with their numbered parameters. */
+class InlineModifierToolsTest {
+
+    private fun template(text: String): Template = Wikitext.parse(text).nodes.single() as Template
+
+    @Test
+    fun `a language or wiki prefix is read as parse_term_with_lang reads it`() {
+        val latin = TermPrefix.of("la:cattus")!!
+        latin.languages.map { it.code } shouldBe listOf("la")
+        latin.term shouldBe "cattus"
+        latin.serialize() shouldBe "la:cattus"
+        TermPrefix.of("nan-hbl+hak:毋知")?.languages?.map { it.code } shouldBe listOf("nan-hbl", "hak")
+        TermPrefix.of("xx-zzz:foo")?.unknownCodes shouldBe listOf("xx-zzz")
+        TermPrefix.of("12:30") shouldBe null
+        TermPrefix.of("la: cattus") shouldBe null
+        TermPrefix.of("cattus") shouldBe null
+        TermPrefix.of("w:Abatemarco") shouldBe
+            TermPrefix("w:", emptyList(), emptyList(), "w", null, "Abatemarco")
+        TermPrefix.of("w:it:Colle Val d'Elsa")?.wikiCode shouldBe "it"
+        TermPrefix.of("lw:ru:Филарет")?.languages?.map { it.code } shouldBe listOf("ru")
+    }
+
+    @Test
+    fun `a term is checked against the prefixes a spec takes`() {
+        val spec = ModifierSpec.LINK
+        InlineModifiers.parse("chat<t:cat><tt:x><gloss:y>").check(spec).map { it.message } shouldBe
+            listOf(
+                "Unrecognized prefix 'tt', should be one of 'alt', 'g', 'gloss', 'id', 'lit', 'ng', 'pos', " +
+                    "'sc', 't', 'tr' and 'ts'",
+                "Prefix 'gloss' occurs twice",
+            )
+        InlineModifiers.parse("x<ref:a><ref:b>").check(ModifierSpec.REF) shouldBe emptyList()
+        InlineModifiers.parse("x<inh>").check(ModifierSpec.Q).single().message shouldBe
+            "Modifier <inh> lacks a prefix, should begin with one of 'q:' and 'qq:'"
+        InlineModifiers.parse("x<inh>").check(ModifierSpec.Q.withFlags("inh")) shouldBe emptyList()
+        (ModifierSpec.LINK + ModifierSpec.Q).exclude("tr", "ts", "sc").allowed shouldBe
+            setOf("alt", "t", "gloss", "g", "pos", "ng", "lit", "id", "q", "qq")
+        ModifierSpec.LINK.include("t", "gloss", "pos").allowed shouldBe setOf("t", "gloss", "pos")
+    }
+
+    @Test
+    fun `items are read with their numbered parameters`() {
+        val items = template("{{syn|en|a|b<q:rare>|t2=x|tr1=y}}").items(2, setOf("t", "tr", "q"))
+        items.map { it.key } shouldBe listOf("2", "3")
+        items[0].numbered shouldBe mapOf("tr" to "y")
+        items[1].effective("t") shouldBe "x"
+        items[1].effective("q") shouldBe "rare"
+        template("{{syn|en|a<t:z>|t1=w}}").items(2, setOf("t")).single().conflicts shouldBe setOf("t")
+    }
+
+    @Test
+    fun `numbered parameters move inline and back and anything ambiguous stays`() {
+        val inline = template("{{syn|en|a|b<q:rare>|t2=x|tr1=y}}").withModifiersInline(2, setOf("t", "tr"))
+        inline.template.serialize() shouldBe "{{syn|en|a<tr:y>|b<q:rare><t:x>}}"
+        inline.skipped shouldBe emptyList()
+
+        val conflict = template("{{syn|en|a<t:z>|t1=w}}").withModifiersInline(2, setOf("t"))
+        conflict.template.serialize() shouldBe "{{syn|en|a<t:z>|t1=w}}"
+        conflict.skipped shouldBe listOf("item 1 has <t:…> already, so t1 stays")
+
+        val several = template("{{col|en|a,b|t1=x}}").withModifiersInline(2, setOf("t"), Split.COMMA)
+        several.skipped shouldBe listOf("item 1 has 2 terms, so its numbered parameters stay")
+
+        val numbered = template("{{syn|en|a<t:x>|b<q:p><q:r>}}").withModifiersNumbered(2, setOf("t", "q"))
+        numbered.template.serialize() shouldBe "{{syn|en|a|b<q:p><q:r>|t1=x}}"
+        numbered.skipped shouldBe listOf("item 2 gives <q> in a way q2 cannot hold, so it stays inline")
+    }
+}

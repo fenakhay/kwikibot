@@ -107,6 +107,7 @@ kotlin {
 
         commonMain.dependencies {
             implementation(project(":kwikibot-bot"))
+            implementation(project(":kwikibot-wiktionary"))
             implementation(libs.clikt)
             implementation(libs.kotlin.logging)
         }

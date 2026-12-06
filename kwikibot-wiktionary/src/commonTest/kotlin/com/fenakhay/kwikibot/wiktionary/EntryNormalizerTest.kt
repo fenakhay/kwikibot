@@ -1,0 +1,81 @@
+package com.fenakhay.kwikibot.wiktionary
+
+import com.fenakhay.polyglossa.Catalog
+import io.kotest.matchers.shouldBe
+import kotlin.test.Test
+
+/** Entries laid out as WT:ELE says, a rule at a time. */
+class EntryNormalizerTest {
+
+    private val languages =
+        Catalog.fromExports(
+            """{"en":{"1":"English"},"fr":{"1":"French"},"mul":{"1":"Translingual"}}""",
+            "{}",
+            "{}",
+            "{}",
+            "{}",
+            "{}",
+        )
+
+    private fun normalize(text: String, pass: LayoutPass) =
+        EntryNormalizer(listOf(pass)).normalize(text, languages)
+
+    @Test
+    fun `an entry already laid out comes back byte for byte`() {
+        val text =
+            "{{also|Lava}}\n==English==\n===Etymology===\nFrom Italian.\n\n===Noun===\n{{en-noun}}\n\n# Molten rock.\n\n===Anagrams===\n* [[aval]]\n\n==French==\n===Noun===\n# lave"
+
+        EntryNormalizer.ELE.normalize(text, languages) shouldBe text
+    }
+
+    @Test
+    fun `headings are written in their own case and without spaces`() {
+        normalize(
+            "== english ==\n=== proper Noun ===\n# x\n\n===etymology 2===\ny\n===Unknownish===\nz",
+            EntryNormalizer.HEADING_NAMES,
+        ) shouldBe "==English==\n===Proper noun===\n# x\n\n===Etymology 2===\ny\n===Unknownish===\nz"
+    }
+
+    @Test
+    fun `the rule between language sections goes`() {
+        normalize(
+            "==English==\n# a\n\n----\n\n==French==\n# b\n----\n",
+            EntryNormalizer.NO_SEPARATORS,
+        ) shouldBe "==English==\n# a\n\n==French==\n# b\n"
+    }
+
+    @Test
+    fun `languages are ordered Translingual English then by name`() {
+        normalize(
+            "{{also|x}}\n==French==\n# f\n\n==English==\n# e\n\n==Translingual==\n# t\n\n==Dutch==\n# d",
+            EntryNormalizer.LANGUAGE_ORDER,
+        ) shouldBe
+            "{{also|x}}\n==Translingual==\n# t\n\n==English==\n# e\n\n==Dutch==\n# d\n\n==French==\n# f"
+    }
+
+    @Test
+    fun `language names sort with their diacritics aside as Wiktionary sorts them`() {
+        val text = "==Ömie==\n# m\n\n==Réunion Creole French==\n# r\n\n==Romanian==\n# o"
+
+        normalize(text, EntryNormalizer.LANGUAGE_ORDER) shouldBe text
+        EntryNormalizer.sortKey("Ǎnglish Æ") shouldBe "anglish ae"
+    }
+
+    @Test
+    fun `headings are ordered before and after the definitions`() {
+        val text =
+            "==English==\n===Noun===\n# n\n\n====Translations====\nt\n\n====Synonyms====\ns\n\n" +
+                "===Pronunciation===\np\n\n===Etymology===\ne\n\n===References===\nr\n\n===Verb===\n# v"
+        normalize(text, EntryNormalizer.HEADING_ORDER) shouldBe
+            "==English==\n===Etymology===\ne\n\n===Pronunciation===\np\n\n===Noun===\n# n\n\n" +
+                "====Synonyms====\ns\n\n====Translations====\nt\n\n===Verb===\n# v\n\n===References===\nr"
+    }
+
+    @Test
+    fun `a level with numbered etymologies keeps its order so a shared pronunciation stays on top`() {
+        val text =
+            "==English==\n===Pronunciation===\np\n\n===Etymology 1===\n====Noun====\n# a\n\n===Etymology 2===\n====Verb====\n# b"
+
+        normalize(text, EntryNormalizer.HEADING_ORDER) shouldBe text
+    }
+}

@@ -1,0 +1,525 @@
+// Klib ABI Dump
+// Targets: [js, linuxX64, macosArm64, mingwX64]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <com.fenakhay.kwikibot:kwikibot-wiktionary>
+final enum class com.fenakhay.kwikibot.wiktionary/CategoryFormat : kotlin/Enum<com.fenakhay.kwikibot.wiktionary/CategoryFormat> { // com.fenakhay.kwikibot.wiktionary/CategoryFormat|null[0]
+    enum entry LANGUAGE_NAME // com.fenakhay.kwikibot.wiktionary/CategoryFormat.LANGUAGE_NAME|null[0]
+    enum entry PLAIN // com.fenakhay.kwikibot.wiktionary/CategoryFormat.PLAIN|null[0]
+    enum entry TOPIC // com.fenakhay.kwikibot.wiktionary/CategoryFormat.TOPIC|null[0]
+
+    final val aliases // com.fenakhay.kwikibot.wiktionary/CategoryFormat.aliases|{}aliases[0]
+        final fun <get-aliases>(): kotlin.collections/List<kotlin/String> // com.fenakhay.kwikibot.wiktionary/CategoryFormat.aliases.<get-aliases>|<get-aliases>(){}[0]
+    final val entries // com.fenakhay.kwikibot.wiktionary/CategoryFormat.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<com.fenakhay.kwikibot.wiktionary/CategoryFormat> // com.fenakhay.kwikibot.wiktionary/CategoryFormat.entries.<get-entries>|<get-entries>#static(){}[0]
+    final val template // com.fenakhay.kwikibot.wiktionary/CategoryFormat.template|{}template[0]
+        final fun <get-template>(): kotlin/String // com.fenakhay.kwikibot.wiktionary/CategoryFormat.template.<get-template>|<get-template>(){}[0]
+
+    final fun category(com.fenakhay.polyglossa/Language, kotlin/String): kotlin/String // com.fenakhay.kwikibot.wiktionary/CategoryFormat.category|category(com.fenakhay.polyglossa.Language;kotlin.String){}[0]
+    final fun valueOf(kotlin/String): com.fenakhay.kwikibot.wiktionary/CategoryFormat // com.fenakhay.kwikibot.wiktionary/CategoryFormat.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<com.fenakhay.kwikibot.wiktionary/CategoryFormat> // com.fenakhay.kwikibot.wiktionary/CategoryFormat.values|values#static(){}[0]
+
+    final object Companion { // com.fenakhay.kwikibot.wiktionary/CategoryFormat.Companion|null[0]
+        final fun of(com.fenakhay.kwikibot.wikitext.node/Template): com.fenakhay.kwikibot.wiktionary/CategoryFormat? // com.fenakhay.kwikibot.wiktionary/CategoryFormat.Companion.of|of(com.fenakhay.kwikibot.wikitext.node.Template){}[0]
+    }
+}
+
+final enum class com.fenakhay.kwikibot.wiktionary/Severity : kotlin/Enum<com.fenakhay.kwikibot.wiktionary/Severity> { // com.fenakhay.kwikibot.wiktionary/Severity|null[0]
+    enum entry ERROR // com.fenakhay.kwikibot.wiktionary/Severity.ERROR|null[0]
+    enum entry WARNING // com.fenakhay.kwikibot.wiktionary/Severity.WARNING|null[0]
+
+    final val entries // com.fenakhay.kwikibot.wiktionary/Severity.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<com.fenakhay.kwikibot.wiktionary/Severity> // com.fenakhay.kwikibot.wiktionary/Severity.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): com.fenakhay.kwikibot.wiktionary/Severity // com.fenakhay.kwikibot.wiktionary/Severity.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<com.fenakhay.kwikibot.wiktionary/Severity> // com.fenakhay.kwikibot.wiktionary/Severity.values|values#static(){}[0]
+}
+
+abstract fun interface com.fenakhay.kwikibot.wiktionary/LayoutPass { // com.fenakhay.kwikibot.wiktionary/LayoutPass|null[0]
+    abstract fun apply(com.fenakhay.kwikibot.wikitext.ops/Section, com.fenakhay.polyglossa/Catalog): com.fenakhay.kwikibot.wikitext.ops/Section // com.fenakhay.kwikibot.wiktionary/LayoutPass.apply|apply(com.fenakhay.kwikibot.wikitext.ops.Section;com.fenakhay.polyglossa.Catalog){}[0]
+}
+
+final class com.fenakhay.kwikibot.wiktionary/Categorization { // com.fenakhay.kwikibot.wiktionary/Categorization|null[0]
+    constructor <init>(com.fenakhay.kwikibot.wiktionary/CategoryFormat, kotlin.collections/List<com.fenakhay.polyglossa/Language>, kotlin.collections/List<kotlin/String>, kotlin/String? = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ..., kotlin/String = ...) // com.fenakhay.kwikibot.wiktionary/Categorization.<init>|<init>(com.fenakhay.kwikibot.wiktionary.CategoryFormat;kotlin.collections.List<com.fenakhay.polyglossa.Language>;kotlin.collections.List<kotlin.String>;kotlin.String?;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.String){}[0]
+
+    final val categories // com.fenakhay.kwikibot.wiktionary/Categorization.categories|{}categories[0]
+        final fun <get-categories>(): kotlin.collections/List<kotlin/String> // com.fenakhay.kwikibot.wiktionary/Categorization.categories.<get-categories>|<get-categories>(){}[0]
+    final val format // com.fenakhay.kwikibot.wiktionary/Categorization.format|{}format[0]
+        final fun <get-format>(): com.fenakhay.kwikibot.wiktionary/CategoryFormat // com.fenakhay.kwikibot.wiktionary/Categorization.format.<get-format>|<get-format>(){}[0]
+    final val languages // com.fenakhay.kwikibot.wiktionary/Categorization.languages|{}languages[0]
+        final fun <get-languages>(): kotlin.collections/List<com.fenakhay.polyglossa/Language> // com.fenakhay.kwikibot.wiktionary/Categorization.languages.<get-languages>|<get-languages>(){}[0]
+    final val names // com.fenakhay.kwikibot.wiktionary/Categorization.names|{}names[0]
+        final fun <get-names>(): kotlin.collections/List<kotlin/String> // com.fenakhay.kwikibot.wiktionary/Categorization.names.<get-names>|<get-names>(){}[0]
+    final val sortKey // com.fenakhay.kwikibot.wiktionary/Categorization.sortKey|{}sortKey[0]
+        final fun <get-sortKey>(): kotlin/String? // com.fenakhay.kwikibot.wiktionary/Categorization.sortKey.<get-sortKey>|<get-sortKey>(){}[0]
+    final val sortKeys // com.fenakhay.kwikibot.wiktionary/Categorization.sortKeys|{}sortKeys[0]
+        final fun <get-sortKeys>(): kotlin.collections/Map<kotlin/String, kotlin/String> // com.fenakhay.kwikibot.wiktionary/Categorization.sortKeys.<get-sortKeys>|<get-sortKeys>(){}[0]
+    final val template // com.fenakhay.kwikibot.wiktionary/Categorization.template|{}template[0]
+        final fun <get-template>(): kotlin/String // com.fenakhay.kwikibot.wiktionary/Categorization.template.<get-template>|<get-template>(){}[0]
+
+    final fun plus(kotlin/Array<out kotlin/String>...): com.fenakhay.kwikibot.wiktionary/Categorization // com.fenakhay.kwikibot.wiktionary/Categorization.plus|plus(kotlin.Array<out|kotlin.String>...){}[0]
+    final fun toString(): kotlin/String // com.fenakhay.kwikibot.wiktionary/Categorization.toString|toString(){}[0]
+    final fun toWikitext(): kotlin/String // com.fenakhay.kwikibot.wiktionary/Categorization.toWikitext|toWikitext(){}[0]
+
+    final object Companion { // com.fenakhay.kwikibot.wiktionary/Categorization.Companion|null[0]
+        final fun all(com.fenakhay.kwikibot.wikitext/Markup, com.fenakhay.polyglossa/Catalog = ...): kotlin.collections/List<com.fenakhay.kwikibot.wiktionary/Categorization> // com.fenakhay.kwikibot.wiktionary/Categorization.Companion.all|all(com.fenakhay.kwikibot.wikitext.Markup;com.fenakhay.polyglossa.Catalog){}[0]
+        final fun of(com.fenakhay.kwikibot.wikitext.node/Template, com.fenakhay.polyglossa/Catalog = ...): com.fenakhay.kwikibot.wiktionary/Categorization? // com.fenakhay.kwikibot.wiktionary/Categorization.Companion.of|of(com.fenakhay.kwikibot.wikitext.node.Template;com.fenakhay.polyglossa.Catalog){}[0]
+    }
+}
+
+final class com.fenakhay.kwikibot.wiktionary/Conversion { // com.fenakhay.kwikibot.wiktionary/Conversion|null[0]
+    constructor <init>(com.fenakhay.kwikibot.wikitext.node/Template, kotlin.collections/List<kotlin/String>) // com.fenakhay.kwikibot.wiktionary/Conversion.<init>|<init>(com.fenakhay.kwikibot.wikitext.node.Template;kotlin.collections.List<kotlin.String>){}[0]
+
+    final val skipped // com.fenakhay.kwikibot.wiktionary/Conversion.skipped|{}skipped[0]
+        final fun <get-skipped>(): kotlin.collections/List<kotlin/String> // com.fenakhay.kwikibot.wiktionary/Conversion.skipped.<get-skipped>|<get-skipped>(){}[0]
+    final val template // com.fenakhay.kwikibot.wiktionary/Conversion.template|{}template[0]
+        final fun <get-template>(): com.fenakhay.kwikibot.wikitext.node/Template // com.fenakhay.kwikibot.wiktionary/Conversion.template.<get-template>|<get-template>(){}[0]
+
+    final fun component1(): com.fenakhay.kwikibot.wikitext.node/Template // com.fenakhay.kwikibot.wiktionary/Conversion.component1|component1(){}[0]
+    final fun component2(): kotlin.collections/List<kotlin/String> // com.fenakhay.kwikibot.wiktionary/Conversion.component2|component2(){}[0]
+    final fun copy(com.fenakhay.kwikibot.wikitext.node/Template = ..., kotlin.collections/List<kotlin/String> = ...): com.fenakhay.kwikibot.wiktionary/Conversion // com.fenakhay.kwikibot.wiktionary/Conversion.copy|copy(com.fenakhay.kwikibot.wikitext.node.Template;kotlin.collections.List<kotlin.String>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.fenakhay.kwikibot.wiktionary/Conversion.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.fenakhay.kwikibot.wiktionary/Conversion.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.fenakhay.kwikibot.wiktionary/Conversion.toString|toString(){}[0]
+}
+
+final class com.fenakhay.kwikibot.wiktionary/Definition { // com.fenakhay.kwikibot.wiktionary/Definition|null[0]
+    constructor <init>(kotlin/String, kotlin/Int, kotlin.collections/List<kotlin/String> = ..., kotlin.collections/List<kotlin/String> = ...) // com.fenakhay.kwikibot.wiktionary/Definition.<init>|<init>(kotlin.String;kotlin.Int;kotlin.collections.List<kotlin.String>;kotlin.collections.List<kotlin.String>){}[0]
+
+    final val depth // com.fenakhay.kwikibot.wiktionary/Definition.depth|{}depth[0]
+        final fun <get-depth>(): kotlin/Int // com.fenakhay.kwikibot.wiktionary/Definition.depth.<get-depth>|<get-depth>(){}[0]
+    final val examples // com.fenakhay.kwikibot.wiktionary/Definition.examples|{}examples[0]
+        final fun <get-examples>(): kotlin.collections/List<kotlin/String> // com.fenakhay.kwikibot.wiktionary/Definition.examples.<get-examples>|<get-examples>(){}[0]
+    final val quotations // com.fenakhay.kwikibot.wiktionary/Definition.quotations|{}quotations[0]
+        final fun <get-quotations>(): kotlin.collections/List<kotlin/String> // com.fenakhay.kwikibot.wiktionary/Definition.quotations.<get-quotations>|<get-quotations>(){}[0]
+    final val text // com.fenakhay.kwikibot.wiktionary/Definition.text|{}text[0]
+        final fun <get-text>(): kotlin/String // com.fenakhay.kwikibot.wiktionary/Definition.text.<get-text>|<get-text>(){}[0]
+
+    final fun component1(): kotlin/String // com.fenakhay.kwikibot.wiktionary/Definition.component1|component1(){}[0]
+    final fun component2(): kotlin/Int // com.fenakhay.kwikibot.wiktionary/Definition.component2|component2(){}[0]
+    final fun component3(): kotlin.collections/List<kotlin/String> // com.fenakhay.kwikibot.wiktionary/Definition.component3|component3(){}[0]
+    final fun component4(): kotlin.collections/List<kotlin/String> // com.fenakhay.kwikibot.wiktionary/Definition.component4|component4(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/Int = ..., kotlin.collections/List<kotlin/String> = ..., kotlin.collections/List<kotlin/String> = ...): com.fenakhay.kwikibot.wiktionary/Definition // com.fenakhay.kwikibot.wiktionary/Definition.copy|copy(kotlin.String;kotlin.Int;kotlin.collections.List<kotlin.String>;kotlin.collections.List<kotlin.String>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.fenakhay.kwikibot.wiktionary/Definition.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.fenakhay.kwikibot.wiktionary/Definition.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.fenakhay.kwikibot.wiktionary/Definition.toString|toString(){}[0]
+}
+
+final class com.fenakhay.kwikibot.wiktionary/Entry { // com.fenakhay.kwikibot.wiktionary/Entry|null[0]
+    final val languages // com.fenakhay.kwikibot.wiktionary/Entry.languages|{}languages[0]
+        final fun <get-languages>(): kotlin.collections/List<com.fenakhay.kwikibot.wiktionary/LanguageSection> // com.fenakhay.kwikibot.wiktionary/Entry.languages.<get-languages>|<get-languages>(){}[0]
+    final val lead // com.fenakhay.kwikibot.wiktionary/Entry.lead|{}lead[0]
+        final fun <get-lead>(): com.fenakhay.kwikibot.wikitext.ops/Section // com.fenakhay.kwikibot.wiktionary/Entry.lead.<get-lead>|<get-lead>(){}[0]
+
+    final fun edit(com.fenakhay.kwikibot.wiktionary/LanguageSection, kotlin/Function1<com.fenakhay.kwikibot.wiktionary/LanguageSection, com.fenakhay.kwikibot.wiktionary/LanguageSection>): com.fenakhay.kwikibot.wiktionary/Entry // com.fenakhay.kwikibot.wiktionary/Entry.edit|edit(com.fenakhay.kwikibot.wiktionary.LanguageSection;kotlin.Function1<com.fenakhay.kwikibot.wiktionary.LanguageSection,com.fenakhay.kwikibot.wiktionary.LanguageSection>){}[0]
+    final fun edit(com.fenakhay.polyglossa/Language, kotlin/Function1<com.fenakhay.kwikibot.wiktionary/LanguageSection, com.fenakhay.kwikibot.wiktionary/LanguageSection>): com.fenakhay.kwikibot.wiktionary/Entry // com.fenakhay.kwikibot.wiktionary/Entry.edit|edit(com.fenakhay.polyglossa.Language;kotlin.Function1<com.fenakhay.kwikibot.wiktionary.LanguageSection,com.fenakhay.kwikibot.wiktionary.LanguageSection>){}[0]
+    final fun get(com.fenakhay.polyglossa/Language): com.fenakhay.kwikibot.wiktionary/LanguageSection? // com.fenakhay.kwikibot.wiktionary/Entry.get|get(com.fenakhay.polyglossa.Language){}[0]
+    final fun get(kotlin/String): com.fenakhay.kwikibot.wiktionary/LanguageSection? // com.fenakhay.kwikibot.wiktionary/Entry.get|get(kotlin.String){}[0]
+    final fun serialize(): kotlin/String // com.fenakhay.kwikibot.wiktionary/Entry.serialize|serialize(){}[0]
+    final fun toString(): kotlin/String // com.fenakhay.kwikibot.wiktionary/Entry.toString|toString(){}[0]
+    final fun withLanguage(com.fenakhay.polyglossa/Language, kotlin/String = ...): com.fenakhay.kwikibot.wiktionary/Entry // com.fenakhay.kwikibot.wiktionary/Entry.withLanguage|withLanguage(com.fenakhay.polyglossa.Language;kotlin.String){}[0]
+
+    final object Companion { // com.fenakhay.kwikibot.wiktionary/Entry.Companion|null[0]
+        final fun of(com.fenakhay.kwikibot.wikitext/Markup, com.fenakhay.polyglossa/Catalog = ...): com.fenakhay.kwikibot.wiktionary/Entry // com.fenakhay.kwikibot.wiktionary/Entry.Companion.of|of(com.fenakhay.kwikibot.wikitext.Markup;com.fenakhay.polyglossa.Catalog){}[0]
+        final fun parse(kotlin/String, com.fenakhay.polyglossa/Catalog = ...): com.fenakhay.kwikibot.wiktionary/Entry // com.fenakhay.kwikibot.wiktionary/Entry.Companion.parse|parse(kotlin.String;com.fenakhay.polyglossa.Catalog){}[0]
+    }
+}
+
+final class com.fenakhay.kwikibot.wiktionary/EntryNormalizer { // com.fenakhay.kwikibot.wiktionary/EntryNormalizer|null[0]
+    constructor <init>(kotlin.collections/List<com.fenakhay.kwikibot.wiktionary/LayoutPass>) // com.fenakhay.kwikibot.wiktionary/EntryNormalizer.<init>|<init>(kotlin.collections.List<com.fenakhay.kwikibot.wiktionary.LayoutPass>){}[0]
+
+    final fun normalize(kotlin/String, com.fenakhay.polyglossa/Catalog = ...): kotlin/String // com.fenakhay.kwikibot.wiktionary/EntryNormalizer.normalize|normalize(kotlin.String;com.fenakhay.polyglossa.Catalog){}[0]
+
+    final object Companion { // com.fenakhay.kwikibot.wiktionary/EntryNormalizer.Companion|null[0]
+        final val AFTER_DEFINITIONS // com.fenakhay.kwikibot.wiktionary/EntryNormalizer.Companion.AFTER_DEFINITIONS|{}AFTER_DEFINITIONS[0]
+            final fun <get-AFTER_DEFINITIONS>(): kotlin.collections/List<kotlin/String> // com.fenakhay.kwikibot.wiktionary/EntryNormalizer.Companion.AFTER_DEFINITIONS.<get-AFTER_DEFINITIONS>|<get-AFTER_DEFINITIONS>(){}[0]
+        final val BEFORE_DEFINITIONS // com.fenakhay.kwikibot.wiktionary/EntryNormalizer.Companion.BEFORE_DEFINITIONS|{}BEFORE_DEFINITIONS[0]
+            final fun <get-BEFORE_DEFINITIONS>(): kotlin.collections/List<kotlin/String> // com.fenakhay.kwikibot.wiktionary/EntryNormalizer.Companion.BEFORE_DEFINITIONS.<get-BEFORE_DEFINITIONS>|<get-BEFORE_DEFINITIONS>(){}[0]
+        final val ELE // com.fenakhay.kwikibot.wiktionary/EntryNormalizer.Companion.ELE|{}ELE[0]
+            final fun <get-ELE>(): com.fenakhay.kwikibot.wiktionary/EntryNormalizer // com.fenakhay.kwikibot.wiktionary/EntryNormalizer.Companion.ELE.<get-ELE>|<get-ELE>(){}[0]
+        final val HEADING_NAMES // com.fenakhay.kwikibot.wiktionary/EntryNormalizer.Companion.HEADING_NAMES|{}HEADING_NAMES[0]
+            final fun <get-HEADING_NAMES>(): com.fenakhay.kwikibot.wiktionary/LayoutPass // com.fenakhay.kwikibot.wiktionary/EntryNormalizer.Companion.HEADING_NAMES.<get-HEADING_NAMES>|<get-HEADING_NAMES>(){}[0]
+        final val HEADING_ORDER // com.fenakhay.kwikibot.wiktionary/EntryNormalizer.Companion.HEADING_ORDER|{}HEADING_ORDER[0]
+            final fun <get-HEADING_ORDER>(): com.fenakhay.kwikibot.wiktionary/LayoutPass // com.fenakhay.kwikibot.wiktionary/EntryNormalizer.Companion.HEADING_ORDER.<get-HEADING_ORDER>|<get-HEADING_ORDER>(){}[0]
+        final val LANGUAGE_ORDER // com.fenakhay.kwikibot.wiktionary/EntryNormalizer.Companion.LANGUAGE_ORDER|{}LANGUAGE_ORDER[0]
+            final fun <get-LANGUAGE_ORDER>(): com.fenakhay.kwikibot.wiktionary/LayoutPass // com.fenakhay.kwikibot.wiktionary/EntryNormalizer.Companion.LANGUAGE_ORDER.<get-LANGUAGE_ORDER>|<get-LANGUAGE_ORDER>(){}[0]
+        final val NO_SEPARATORS // com.fenakhay.kwikibot.wiktionary/EntryNormalizer.Companion.NO_SEPARATORS|{}NO_SEPARATORS[0]
+            final fun <get-NO_SEPARATORS>(): com.fenakhay.kwikibot.wiktionary/LayoutPass // com.fenakhay.kwikibot.wiktionary/EntryNormalizer.Companion.NO_SEPARATORS.<get-NO_SEPARATORS>|<get-NO_SEPARATORS>(){}[0]
+    }
+}
+
+final class com.fenakhay.kwikibot.wiktionary/Etymology { // com.fenakhay.kwikibot.wiktionary/Etymology|null[0]
+    constructor <init>(com.fenakhay.kwikibot.wikitext.ops/Section) // com.fenakhay.kwikibot.wiktionary/Etymology.<init>|<init>(com.fenakhay.kwikibot.wikitext.ops.Section){}[0]
+
+    final val number // com.fenakhay.kwikibot.wiktionary/Etymology.number|{}number[0]
+        final fun <get-number>(): kotlin/Int? // com.fenakhay.kwikibot.wiktionary/Etymology.number.<get-number>|<get-number>(){}[0]
+    final val section // com.fenakhay.kwikibot.wiktionary/Etymology.section|{}section[0]
+        final fun <get-section>(): com.fenakhay.kwikibot.wikitext.ops/Section // com.fenakhay.kwikibot.wiktionary/Etymology.section.<get-section>|<get-section>(){}[0]
+    final val text // com.fenakhay.kwikibot.wiktionary/Etymology.text|{}text[0]
+        final fun <get-text>(): com.fenakhay.kwikibot.wikitext/Markup // com.fenakhay.kwikibot.wiktionary/Etymology.text.<get-text>|<get-text>(){}[0]
+
+    final fun partsOfSpeech(com.fenakhay.polyglossa/Language? = ...): kotlin.collections/List<com.fenakhay.kwikibot.wiktionary/PartOfSpeech> // com.fenakhay.kwikibot.wiktionary/Etymology.partsOfSpeech|partsOfSpeech(com.fenakhay.polyglossa.Language?){}[0]
+}
+
+final class com.fenakhay.kwikibot.wiktionary/InlineModifier { // com.fenakhay.kwikibot.wiktionary/InlineModifier|null[0]
+    final val isFlag // com.fenakhay.kwikibot.wiktionary/InlineModifier.isFlag|{}isFlag[0]
+        final fun <get-isFlag>(): kotlin/Boolean // com.fenakhay.kwikibot.wiktionary/InlineModifier.isFlag.<get-isFlag>|<get-isFlag>(){}[0]
+    final val main // com.fenakhay.kwikibot.wiktionary/InlineModifier.main|{}main[0]
+        final fun <get-main>(): kotlin/String? // com.fenakhay.kwikibot.wiktionary/InlineModifier.main.<get-main>|<get-main>(){}[0]
+    final val prefix // com.fenakhay.kwikibot.wiktionary/InlineModifier.prefix|{}prefix[0]
+        final fun <get-prefix>(): kotlin/String // com.fenakhay.kwikibot.wiktionary/InlineModifier.prefix.<get-prefix>|<get-prefix>(){}[0]
+    final val range // com.fenakhay.kwikibot.wiktionary/InlineModifier.range|{}range[0]
+        final fun <get-range>(): kotlin.ranges/IntRange // com.fenakhay.kwikibot.wiktionary/InlineModifier.range.<get-range>|<get-range>(){}[0]
+    final val subModifiers // com.fenakhay.kwikibot.wiktionary/InlineModifier.subModifiers|{}subModifiers[0]
+        final fun <get-subModifiers>(): kotlin.collections/List<com.fenakhay.kwikibot.wiktionary/InlineModifier> // com.fenakhay.kwikibot.wiktionary/InlineModifier.subModifiers.<get-subModifiers>|<get-subModifiers>(){}[0]
+    final val text // com.fenakhay.kwikibot.wiktionary/InlineModifier.text|{}text[0]
+        final fun <get-text>(): kotlin/String? // com.fenakhay.kwikibot.wiktionary/InlineModifier.text.<get-text>|<get-text>(){}[0]
+    final val value // com.fenakhay.kwikibot.wiktionary/InlineModifier.value|{}value[0]
+        final fun <get-value>(): com.fenakhay.kwikibot.wikitext/Markup? // com.fenakhay.kwikibot.wiktionary/InlineModifier.value.<get-value>|<get-value>(){}[0]
+
+    final fun serialize(): kotlin/String // com.fenakhay.kwikibot.wiktionary/InlineModifier.serialize|serialize(){}[0]
+    final fun sub(kotlin/String): kotlin/String? // com.fenakhay.kwikibot.wiktionary/InlineModifier.sub|sub(kotlin.String){}[0]
+    final fun toString(): kotlin/String // com.fenakhay.kwikibot.wiktionary/InlineModifier.toString|toString(){}[0]
+
+    final object Companion { // com.fenakhay.kwikibot.wiktionary/InlineModifier.Companion|null[0]
+        final fun of(kotlin/String, kotlin/String?): com.fenakhay.kwikibot.wiktionary/InlineModifier // com.fenakhay.kwikibot.wiktionary/InlineModifier.Companion.of|of(kotlin.String;kotlin.String?){}[0]
+    }
+}
+
+final class com.fenakhay.kwikibot.wiktionary/InlineProblem { // com.fenakhay.kwikibot.wiktionary/InlineProblem|null[0]
+    constructor <init>(kotlin/String, kotlin.ranges/IntRange, com.fenakhay.kwikibot.wiktionary/Severity) // com.fenakhay.kwikibot.wiktionary/InlineProblem.<init>|<init>(kotlin.String;kotlin.ranges.IntRange;com.fenakhay.kwikibot.wiktionary.Severity){}[0]
+
+    final val message // com.fenakhay.kwikibot.wiktionary/InlineProblem.message|{}message[0]
+        final fun <get-message>(): kotlin/String // com.fenakhay.kwikibot.wiktionary/InlineProblem.message.<get-message>|<get-message>(){}[0]
+    final val range // com.fenakhay.kwikibot.wiktionary/InlineProblem.range|{}range[0]
+        final fun <get-range>(): kotlin.ranges/IntRange // com.fenakhay.kwikibot.wiktionary/InlineProblem.range.<get-range>|<get-range>(){}[0]
+    final val severity // com.fenakhay.kwikibot.wiktionary/InlineProblem.severity|{}severity[0]
+        final fun <get-severity>(): com.fenakhay.kwikibot.wiktionary/Severity // com.fenakhay.kwikibot.wiktionary/InlineProblem.severity.<get-severity>|<get-severity>(){}[0]
+
+    final fun component1(): kotlin/String // com.fenakhay.kwikibot.wiktionary/InlineProblem.component1|component1(){}[0]
+    final fun component2(): kotlin.ranges/IntRange // com.fenakhay.kwikibot.wiktionary/InlineProblem.component2|component2(){}[0]
+    final fun component3(): com.fenakhay.kwikibot.wiktionary/Severity // com.fenakhay.kwikibot.wiktionary/InlineProblem.component3|component3(){}[0]
+    final fun copy(kotlin/String = ..., kotlin.ranges/IntRange = ..., com.fenakhay.kwikibot.wiktionary/Severity = ...): com.fenakhay.kwikibot.wiktionary/InlineProblem // com.fenakhay.kwikibot.wiktionary/InlineProblem.copy|copy(kotlin.String;kotlin.ranges.IntRange;com.fenakhay.kwikibot.wiktionary.Severity){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.fenakhay.kwikibot.wiktionary/InlineProblem.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.fenakhay.kwikibot.wiktionary/InlineProblem.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.fenakhay.kwikibot.wiktionary/InlineProblem.toString|toString(){}[0]
+}
+
+final class com.fenakhay.kwikibot.wiktionary/LanguageSection { // com.fenakhay.kwikibot.wiktionary/LanguageSection|null[0]
+    constructor <init>(com.fenakhay.kwikibot.wikitext.ops/Section, com.fenakhay.polyglossa/Language?, com.fenakhay.polyglossa/Catalog = ...) // com.fenakhay.kwikibot.wiktionary/LanguageSection.<init>|<init>(com.fenakhay.kwikibot.wikitext.ops.Section;com.fenakhay.polyglossa.Language?;com.fenakhay.polyglossa.Catalog){}[0]
+
+    final val categories // com.fenakhay.kwikibot.wiktionary/LanguageSection.categories|{}categories[0]
+        final fun <get-categories>(): kotlin.collections/List<kotlin/String> // com.fenakhay.kwikibot.wiktionary/LanguageSection.categories.<get-categories>|<get-categories>(){}[0]
+    final val categorizations // com.fenakhay.kwikibot.wiktionary/LanguageSection.categorizations|{}categorizations[0]
+        final fun <get-categorizations>(): kotlin.collections/List<com.fenakhay.kwikibot.wiktionary/Categorization> // com.fenakhay.kwikibot.wiktionary/LanguageSection.categorizations.<get-categorizations>|<get-categorizations>(){}[0]
+    final val etymologies // com.fenakhay.kwikibot.wiktionary/LanguageSection.etymologies|{}etymologies[0]
+        final fun <get-etymologies>(): kotlin.collections/List<com.fenakhay.kwikibot.wiktionary/Etymology> // com.fenakhay.kwikibot.wiktionary/LanguageSection.etymologies.<get-etymologies>|<get-etymologies>(){}[0]
+    final val language // com.fenakhay.kwikibot.wiktionary/LanguageSection.language|{}language[0]
+        final fun <get-language>(): com.fenakhay.polyglossa/Language? // com.fenakhay.kwikibot.wiktionary/LanguageSection.language.<get-language>|<get-language>(){}[0]
+    final val name // com.fenakhay.kwikibot.wiktionary/LanguageSection.name|{}name[0]
+        final fun <get-name>(): kotlin/String // com.fenakhay.kwikibot.wiktionary/LanguageSection.name.<get-name>|<get-name>(){}[0]
+    final val partsOfSpeech // com.fenakhay.kwikibot.wiktionary/LanguageSection.partsOfSpeech|{}partsOfSpeech[0]
+        final fun <get-partsOfSpeech>(): kotlin.collections/List<com.fenakhay.kwikibot.wiktionary/PartOfSpeech> // com.fenakhay.kwikibot.wiktionary/LanguageSection.partsOfSpeech.<get-partsOfSpeech>|<get-partsOfSpeech>(){}[0]
+    final val section // com.fenakhay.kwikibot.wiktionary/LanguageSection.section|{}section[0]
+        final fun <get-section>(): com.fenakhay.kwikibot.wikitext.ops/Section // com.fenakhay.kwikibot.wiktionary/LanguageSection.section.<get-section>|<get-section>(){}[0]
+
+    final fun edit(com.fenakhay.kwikibot.wiktionary/PartOfSpeech, kotlin/Function1<com.fenakhay.kwikibot.wiktionary/PartOfSpeech, com.fenakhay.kwikibot.wiktionary/PartOfSpeech>): com.fenakhay.kwikibot.wiktionary/LanguageSection // com.fenakhay.kwikibot.wiktionary/LanguageSection.edit|edit(com.fenakhay.kwikibot.wiktionary.PartOfSpeech;kotlin.Function1<com.fenakhay.kwikibot.wiktionary.PartOfSpeech,com.fenakhay.kwikibot.wiktionary.PartOfSpeech>){}[0]
+    final fun sections(kotlin/String): kotlin.collections/List<com.fenakhay.kwikibot.wikitext.ops/Section> // com.fenakhay.kwikibot.wiktionary/LanguageSection.sections|sections(kotlin.String){}[0]
+    final fun withCategories(com.fenakhay.kwikibot.wiktionary/Categorization): com.fenakhay.kwikibot.wiktionary/LanguageSection // com.fenakhay.kwikibot.wiktionary/LanguageSection.withCategories|withCategories(com.fenakhay.kwikibot.wiktionary.Categorization){}[0]
+    final fun withSection(kotlin/String, kotlin/String = ..., com.fenakhay.kwikibot.wiktionary/Etymology? = ...): com.fenakhay.kwikibot.wiktionary/LanguageSection // com.fenakhay.kwikibot.wiktionary/LanguageSection.withSection|withSection(kotlin.String;kotlin.String;com.fenakhay.kwikibot.wiktionary.Etymology?){}[0]
+}
+
+final class com.fenakhay.kwikibot.wiktionary/ModifiedTerm { // com.fenakhay.kwikibot.wiktionary/ModifiedTerm|null[0]
+    final val modifiers // com.fenakhay.kwikibot.wiktionary/ModifiedTerm.modifiers|{}modifiers[0]
+        final fun <get-modifiers>(): kotlin.collections/List<com.fenakhay.kwikibot.wiktionary/InlineModifier> // com.fenakhay.kwikibot.wiktionary/ModifiedTerm.modifiers.<get-modifiers>|<get-modifiers>(){}[0]
+    final val problems // com.fenakhay.kwikibot.wiktionary/ModifiedTerm.problems|{}problems[0]
+        final fun <get-problems>(): kotlin.collections/List<com.fenakhay.kwikibot.wiktionary/InlineProblem> // com.fenakhay.kwikibot.wiktionary/ModifiedTerm.problems.<get-problems>|<get-problems>(){}[0]
+    final val range // com.fenakhay.kwikibot.wiktionary/ModifiedTerm.range|{}range[0]
+        final fun <get-range>(): kotlin.ranges/IntRange // com.fenakhay.kwikibot.wiktionary/ModifiedTerm.range.<get-range>|<get-range>(){}[0]
+    final val term // com.fenakhay.kwikibot.wiktionary/ModifiedTerm.term|{}term[0]
+        final fun <get-term>(): com.fenakhay.kwikibot.wikitext/Markup // com.fenakhay.kwikibot.wiktionary/ModifiedTerm.term.<get-term>|<get-term>(){}[0]
+    final val termText // com.fenakhay.kwikibot.wiktionary/ModifiedTerm.termText|{}termText[0]
+        final fun <get-termText>(): kotlin/String // com.fenakhay.kwikibot.wiktionary/ModifiedTerm.termText.<get-termText>|<get-termText>(){}[0]
+
+    final fun all(kotlin/String): kotlin.collections/List<com.fenakhay.kwikibot.wiktionary/InlineModifier> // com.fenakhay.kwikibot.wiktionary/ModifiedTerm.all|all(kotlin.String){}[0]
+    final fun get(kotlin/String): kotlin/String? // com.fenakhay.kwikibot.wiktionary/ModifiedTerm.get|get(kotlin.String){}[0]
+    final fun has(kotlin/String): kotlin/Boolean // com.fenakhay.kwikibot.wiktionary/ModifiedTerm.has|has(kotlin.String){}[0]
+    final fun plus(com.fenakhay.kwikibot.wiktionary/InlineModifier): com.fenakhay.kwikibot.wiktionary/ModifiedTerm // com.fenakhay.kwikibot.wiktionary/ModifiedTerm.plus|plus(com.fenakhay.kwikibot.wiktionary.InlineModifier){}[0]
+    final fun plus(kotlin/String, kotlin/String?): com.fenakhay.kwikibot.wiktionary/ModifiedTerm // com.fenakhay.kwikibot.wiktionary/ModifiedTerm.plus|plus(kotlin.String;kotlin.String?){}[0]
+    final fun serialize(): kotlin/String // com.fenakhay.kwikibot.wiktionary/ModifiedTerm.serialize|serialize(){}[0]
+    final fun toString(): kotlin/String // com.fenakhay.kwikibot.wiktionary/ModifiedTerm.toString|toString(){}[0]
+    final fun with(kotlin/String, kotlin/String?): com.fenakhay.kwikibot.wiktionary/ModifiedTerm // com.fenakhay.kwikibot.wiktionary/ModifiedTerm.with|with(kotlin.String;kotlin.String?){}[0]
+    final fun withTerm(kotlin/String): com.fenakhay.kwikibot.wiktionary/ModifiedTerm // com.fenakhay.kwikibot.wiktionary/ModifiedTerm.withTerm|withTerm(kotlin.String){}[0]
+    final fun without(kotlin/String): com.fenakhay.kwikibot.wiktionary/ModifiedTerm // com.fenakhay.kwikibot.wiktionary/ModifiedTerm.without|without(kotlin.String){}[0]
+
+    final object Companion { // com.fenakhay.kwikibot.wiktionary/ModifiedTerm.Companion|null[0]
+        final fun of(kotlin/String, kotlin/Array<out kotlin/Pair<kotlin/String, kotlin/String?>>...): com.fenakhay.kwikibot.wiktionary/ModifiedTerm // com.fenakhay.kwikibot.wiktionary/ModifiedTerm.Companion.of|of(kotlin.String;kotlin.Array<out|kotlin.Pair<kotlin.String,kotlin.String?>>...){}[0]
+    }
+}
+
+final class com.fenakhay.kwikibot.wiktionary/ModifiedValue { // com.fenakhay.kwikibot.wiktionary/ModifiedValue|null[0]
+    final val ignoredByWiktionary // com.fenakhay.kwikibot.wiktionary/ModifiedValue.ignoredByWiktionary|{}ignoredByWiktionary[0]
+        final fun <get-ignoredByWiktionary>(): kotlin/String? // com.fenakhay.kwikibot.wiktionary/ModifiedValue.ignoredByWiktionary.<get-ignoredByWiktionary>|<get-ignoredByWiktionary>(){}[0]
+    final val items // com.fenakhay.kwikibot.wiktionary/ModifiedValue.items|{}items[0]
+        final fun <get-items>(): kotlin.collections/List<com.fenakhay.kwikibot.wiktionary/ModifiedTerm> // com.fenakhay.kwikibot.wiktionary/ModifiedValue.items.<get-items>|<get-items>(){}[0]
+    final val problems // com.fenakhay.kwikibot.wiktionary/ModifiedValue.problems|{}problems[0]
+        final fun <get-problems>(): kotlin.collections/List<com.fenakhay.kwikibot.wiktionary/InlineProblem> // com.fenakhay.kwikibot.wiktionary/ModifiedValue.problems.<get-problems>|<get-problems>(){}[0]
+    final val size // com.fenakhay.kwikibot.wiktionary/ModifiedValue.size|{}size[0]
+        final fun <get-size>(): kotlin/Int // com.fenakhay.kwikibot.wiktionary/ModifiedValue.size.<get-size>|<get-size>(){}[0]
+    final val split // com.fenakhay.kwikibot.wiktionary/ModifiedValue.split|{}split[0]
+        final fun <get-split>(): com.fenakhay.kwikibot.wiktionary/Split? // com.fenakhay.kwikibot.wiktionary/ModifiedValue.split.<get-split>|<get-split>(){}[0]
+
+    final fun get(kotlin/Int): com.fenakhay.kwikibot.wiktionary/ModifiedTerm // com.fenakhay.kwikibot.wiktionary/ModifiedValue.get|get(kotlin.Int){}[0]
+    final fun plus(com.fenakhay.kwikibot.wiktionary/ModifiedTerm): com.fenakhay.kwikibot.wiktionary/ModifiedValue // com.fenakhay.kwikibot.wiktionary/ModifiedValue.plus|plus(com.fenakhay.kwikibot.wiktionary.ModifiedTerm){}[0]
+    final fun serialize(): kotlin/String // com.fenakhay.kwikibot.wiktionary/ModifiedValue.serialize|serialize(){}[0]
+    final fun toString(): kotlin/String // com.fenakhay.kwikibot.wiktionary/ModifiedValue.toString|toString(){}[0]
+    final fun with(kotlin/Int, com.fenakhay.kwikibot.wiktionary/ModifiedTerm): com.fenakhay.kwikibot.wiktionary/ModifiedValue // com.fenakhay.kwikibot.wiktionary/ModifiedValue.with|with(kotlin.Int;com.fenakhay.kwikibot.wiktionary.ModifiedTerm){}[0]
+}
+
+final class com.fenakhay.kwikibot.wiktionary/ModifierSpec { // com.fenakhay.kwikibot.wiktionary/ModifierSpec|null[0]
+    constructor <init>(kotlin.collections/Set<kotlin/String>, kotlin.collections/Set<kotlin/String> = ..., kotlin.collections/Set<kotlin/String> = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ...) // com.fenakhay.kwikibot.wiktionary/ModifierSpec.<init>|<init>(kotlin.collections.Set<kotlin.String>;kotlin.collections.Set<kotlin.String>;kotlin.collections.Set<kotlin.String>;kotlin.collections.Map<kotlin.String,kotlin.String>){}[0]
+
+    final val aliases // com.fenakhay.kwikibot.wiktionary/ModifierSpec.aliases|{}aliases[0]
+        final fun <get-aliases>(): kotlin.collections/Map<kotlin/String, kotlin/String> // com.fenakhay.kwikibot.wiktionary/ModifierSpec.aliases.<get-aliases>|<get-aliases>(){}[0]
+    final val allowed // com.fenakhay.kwikibot.wiktionary/ModifierSpec.allowed|{}allowed[0]
+        final fun <get-allowed>(): kotlin.collections/Set<kotlin/String> // com.fenakhay.kwikibot.wiktionary/ModifierSpec.allowed.<get-allowed>|<get-allowed>(){}[0]
+    final val flags // com.fenakhay.kwikibot.wiktionary/ModifierSpec.flags|{}flags[0]
+        final fun <get-flags>(): kotlin.collections/Set<kotlin/String> // com.fenakhay.kwikibot.wiktionary/ModifierSpec.flags.<get-flags>|<get-flags>(){}[0]
+    final val repeatable // com.fenakhay.kwikibot.wiktionary/ModifierSpec.repeatable|{}repeatable[0]
+        final fun <get-repeatable>(): kotlin.collections/Set<kotlin/String> // com.fenakhay.kwikibot.wiktionary/ModifierSpec.repeatable.<get-repeatable>|<get-repeatable>(){}[0]
+
+    final fun component1(): kotlin.collections/Set<kotlin/String> // com.fenakhay.kwikibot.wiktionary/ModifierSpec.component1|component1(){}[0]
+    final fun component2(): kotlin.collections/Set<kotlin/String> // com.fenakhay.kwikibot.wiktionary/ModifierSpec.component2|component2(){}[0]
+    final fun component3(): kotlin.collections/Set<kotlin/String> // com.fenakhay.kwikibot.wiktionary/ModifierSpec.component3|component3(){}[0]
+    final fun component4(): kotlin.collections/Map<kotlin/String, kotlin/String> // com.fenakhay.kwikibot.wiktionary/ModifierSpec.component4|component4(){}[0]
+    final fun copy(kotlin.collections/Set<kotlin/String> = ..., kotlin.collections/Set<kotlin/String> = ..., kotlin.collections/Set<kotlin/String> = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ...): com.fenakhay.kwikibot.wiktionary/ModifierSpec // com.fenakhay.kwikibot.wiktionary/ModifierSpec.copy|copy(kotlin.collections.Set<kotlin.String>;kotlin.collections.Set<kotlin.String>;kotlin.collections.Set<kotlin.String>;kotlin.collections.Map<kotlin.String,kotlin.String>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.fenakhay.kwikibot.wiktionary/ModifierSpec.equals|equals(kotlin.Any?){}[0]
+    final fun exclude(kotlin/Array<out kotlin/String>...): com.fenakhay.kwikibot.wiktionary/ModifierSpec // com.fenakhay.kwikibot.wiktionary/ModifierSpec.exclude|exclude(kotlin.Array<out|kotlin.String>...){}[0]
+    final fun hashCode(): kotlin/Int // com.fenakhay.kwikibot.wiktionary/ModifierSpec.hashCode|hashCode(){}[0]
+    final fun include(kotlin/Array<out kotlin/String>...): com.fenakhay.kwikibot.wiktionary/ModifierSpec // com.fenakhay.kwikibot.wiktionary/ModifierSpec.include|include(kotlin.Array<out|kotlin.String>...){}[0]
+    final fun plus(com.fenakhay.kwikibot.wiktionary/ModifierSpec): com.fenakhay.kwikibot.wiktionary/ModifierSpec // com.fenakhay.kwikibot.wiktionary/ModifierSpec.plus|plus(com.fenakhay.kwikibot.wiktionary.ModifierSpec){}[0]
+    final fun toString(): kotlin/String // com.fenakhay.kwikibot.wiktionary/ModifierSpec.toString|toString(){}[0]
+    final fun withFlags(kotlin/Array<out kotlin/String>...): com.fenakhay.kwikibot.wiktionary/ModifierSpec // com.fenakhay.kwikibot.wiktionary/ModifierSpec.withFlags|withFlags(kotlin.Array<out|kotlin.String>...){}[0]
+
+    final object Companion { // com.fenakhay.kwikibot.wiktionary/ModifierSpec.Companion|null[0]
+        final val A // com.fenakhay.kwikibot.wiktionary/ModifierSpec.Companion.A|{}A[0]
+            final fun <get-A>(): com.fenakhay.kwikibot.wiktionary/ModifierSpec // com.fenakhay.kwikibot.wiktionary/ModifierSpec.Companion.A.<get-A>|<get-A>(){}[0]
+        final val INFL // com.fenakhay.kwikibot.wiktionary/ModifierSpec.Companion.INFL|{}INFL[0]
+            final fun <get-INFL>(): com.fenakhay.kwikibot.wiktionary/ModifierSpec // com.fenakhay.kwikibot.wiktionary/ModifierSpec.Companion.INFL.<get-INFL>|<get-INFL>(){}[0]
+        final val L // com.fenakhay.kwikibot.wiktionary/ModifierSpec.Companion.L|{}L[0]
+            final fun <get-L>(): com.fenakhay.kwikibot.wiktionary/ModifierSpec // com.fenakhay.kwikibot.wiktionary/ModifierSpec.Companion.L.<get-L>|<get-L>(){}[0]
+        final val LANG // com.fenakhay.kwikibot.wiktionary/ModifierSpec.Companion.LANG|{}LANG[0]
+            final fun <get-LANG>(): com.fenakhay.kwikibot.wiktionary/ModifierSpec // com.fenakhay.kwikibot.wiktionary/ModifierSpec.Companion.LANG.<get-LANG>|<get-LANG>(){}[0]
+        final val LINK // com.fenakhay.kwikibot.wiktionary/ModifierSpec.Companion.LINK|{}LINK[0]
+            final fun <get-LINK>(): com.fenakhay.kwikibot.wiktionary/ModifierSpec // com.fenakhay.kwikibot.wiktionary/ModifierSpec.Companion.LINK.<get-LINK>|<get-LINK>(){}[0]
+        final val Q // com.fenakhay.kwikibot.wiktionary/ModifierSpec.Companion.Q|{}Q[0]
+            final fun <get-Q>(): com.fenakhay.kwikibot.wiktionary/ModifierSpec // com.fenakhay.kwikibot.wiktionary/ModifierSpec.Companion.Q.<get-Q>|<get-Q>(){}[0]
+        final val REF // com.fenakhay.kwikibot.wiktionary/ModifierSpec.Companion.REF|{}REF[0]
+            final fun <get-REF>(): com.fenakhay.kwikibot.wiktionary/ModifierSpec // com.fenakhay.kwikibot.wiktionary/ModifierSpec.Companion.REF.<get-REF>|<get-REF>(){}[0]
+    }
+}
+
+final class com.fenakhay.kwikibot.wiktionary/PartOfSpeech { // com.fenakhay.kwikibot.wiktionary/PartOfSpeech|null[0]
+    constructor <init>(com.fenakhay.kwikibot.wikitext.ops/Section, com.fenakhay.polyglossa/Language? = ...) // com.fenakhay.kwikibot.wiktionary/PartOfSpeech.<init>|<init>(com.fenakhay.kwikibot.wikitext.ops.Section;com.fenakhay.polyglossa.Language?){}[0]
+
+    final val definitions // com.fenakhay.kwikibot.wiktionary/PartOfSpeech.definitions|{}definitions[0]
+        final fun <get-definitions>(): kotlin.collections/List<com.fenakhay.kwikibot.wiktionary/Definition> // com.fenakhay.kwikibot.wiktionary/PartOfSpeech.definitions.<get-definitions>|<get-definitions>(){}[0]
+    final val headwords // com.fenakhay.kwikibot.wiktionary/PartOfSpeech.headwords|{}headwords[0]
+        final fun <get-headwords>(): kotlin.collections/List<com.fenakhay.kwikibot.wikitext.node/Template> // com.fenakhay.kwikibot.wiktionary/PartOfSpeech.headwords.<get-headwords>|<get-headwords>(){}[0]
+    final val language // com.fenakhay.kwikibot.wiktionary/PartOfSpeech.language|{}language[0]
+        final fun <get-language>(): com.fenakhay.polyglossa/Language? // com.fenakhay.kwikibot.wiktionary/PartOfSpeech.language.<get-language>|<get-language>(){}[0]
+    final val name // com.fenakhay.kwikibot.wiktionary/PartOfSpeech.name|{}name[0]
+        final fun <get-name>(): kotlin/String // com.fenakhay.kwikibot.wiktionary/PartOfSpeech.name.<get-name>|<get-name>(){}[0]
+    final val section // com.fenakhay.kwikibot.wiktionary/PartOfSpeech.section|{}section[0]
+        final fun <get-section>(): com.fenakhay.kwikibot.wikitext.ops/Section // com.fenakhay.kwikibot.wiktionary/PartOfSpeech.section.<get-section>|<get-section>(){}[0]
+
+    final fun headwordLanguage(com.fenakhay.polyglossa/Catalog = ...): com.fenakhay.polyglossa/Language? // com.fenakhay.kwikibot.wiktionary/PartOfSpeech.headwordLanguage|headwordLanguage(com.fenakhay.polyglossa.Catalog){}[0]
+    final fun withDefinition(kotlin/String, kotlin.collections/List<kotlin/String> = ...): com.fenakhay.kwikibot.wiktionary/PartOfSpeech // com.fenakhay.kwikibot.wiktionary/PartOfSpeech.withDefinition|withDefinition(kotlin.String;kotlin.collections.List<kotlin.String>){}[0]
+    final fun withSection(kotlin/String, kotlin/String = ...): com.fenakhay.kwikibot.wiktionary/PartOfSpeech // com.fenakhay.kwikibot.wiktionary/PartOfSpeech.withSection|withSection(kotlin.String;kotlin.String){}[0]
+}
+
+final class com.fenakhay.kwikibot.wiktionary/Reference { // com.fenakhay.kwikibot.wiktionary/Reference|null[0]
+    constructor <init>(kotlin/String, kotlin/String?, kotlin/String?) // com.fenakhay.kwikibot.wiktionary/Reference.<init>|<init>(kotlin.String;kotlin.String?;kotlin.String?){}[0]
+
+    final val group // com.fenakhay.kwikibot.wiktionary/Reference.group|{}group[0]
+        final fun <get-group>(): kotlin/String? // com.fenakhay.kwikibot.wiktionary/Reference.group.<get-group>|<get-group>(){}[0]
+    final val name // com.fenakhay.kwikibot.wiktionary/Reference.name|{}name[0]
+        final fun <get-name>(): kotlin/String? // com.fenakhay.kwikibot.wiktionary/Reference.name.<get-name>|<get-name>(){}[0]
+    final val text // com.fenakhay.kwikibot.wiktionary/Reference.text|{}text[0]
+        final fun <get-text>(): kotlin/String // com.fenakhay.kwikibot.wiktionary/Reference.text.<get-text>|<get-text>(){}[0]
+
+    final fun component1(): kotlin/String // com.fenakhay.kwikibot.wiktionary/Reference.component1|component1(){}[0]
+    final fun component2(): kotlin/String? // com.fenakhay.kwikibot.wiktionary/Reference.component2|component2(){}[0]
+    final fun component3(): kotlin/String? // com.fenakhay.kwikibot.wiktionary/Reference.component3|component3(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String? = ..., kotlin/String? = ...): com.fenakhay.kwikibot.wiktionary/Reference // com.fenakhay.kwikibot.wiktionary/Reference.copy|copy(kotlin.String;kotlin.String?;kotlin.String?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.fenakhay.kwikibot.wiktionary/Reference.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.fenakhay.kwikibot.wiktionary/Reference.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.fenakhay.kwikibot.wiktionary/Reference.toString|toString(){}[0]
+}
+
+final class com.fenakhay.kwikibot.wiktionary/TemplateItem { // com.fenakhay.kwikibot.wiktionary/TemplateItem|null[0]
+    constructor <init>(kotlin/Int, kotlin/String, com.fenakhay.kwikibot.wiktionary/ModifiedValue, kotlin.collections/Map<kotlin/String, kotlin/String>) // com.fenakhay.kwikibot.wiktionary/TemplateItem.<init>|<init>(kotlin.Int;kotlin.String;com.fenakhay.kwikibot.wiktionary.ModifiedValue;kotlin.collections.Map<kotlin.String,kotlin.String>){}[0]
+
+    final val conflicts // com.fenakhay.kwikibot.wiktionary/TemplateItem.conflicts|{}conflicts[0]
+        final fun <get-conflicts>(): kotlin.collections/Set<kotlin/String> // com.fenakhay.kwikibot.wiktionary/TemplateItem.conflicts.<get-conflicts>|<get-conflicts>(){}[0]
+    final val index // com.fenakhay.kwikibot.wiktionary/TemplateItem.index|{}index[0]
+        final fun <get-index>(): kotlin/Int // com.fenakhay.kwikibot.wiktionary/TemplateItem.index.<get-index>|<get-index>(){}[0]
+    final val key // com.fenakhay.kwikibot.wiktionary/TemplateItem.key|{}key[0]
+        final fun <get-key>(): kotlin/String // com.fenakhay.kwikibot.wiktionary/TemplateItem.key.<get-key>|<get-key>(){}[0]
+    final val numbered // com.fenakhay.kwikibot.wiktionary/TemplateItem.numbered|{}numbered[0]
+        final fun <get-numbered>(): kotlin.collections/Map<kotlin/String, kotlin/String> // com.fenakhay.kwikibot.wiktionary/TemplateItem.numbered.<get-numbered>|<get-numbered>(){}[0]
+    final val value // com.fenakhay.kwikibot.wiktionary/TemplateItem.value|{}value[0]
+        final fun <get-value>(): com.fenakhay.kwikibot.wiktionary/ModifiedValue // com.fenakhay.kwikibot.wiktionary/TemplateItem.value.<get-value>|<get-value>(){}[0]
+
+    final fun effective(kotlin/String): kotlin/String? // com.fenakhay.kwikibot.wiktionary/TemplateItem.effective|effective(kotlin.String){}[0]
+}
+
+final class com.fenakhay.kwikibot.wiktionary/TermPage { // com.fenakhay.kwikibot.wiktionary/TermPage|null[0]
+    constructor <init>(com.fenakhay.polyglossa/Language?, kotlin/String, kotlin/String) // com.fenakhay.kwikibot.wiktionary/TermPage.<init>|<init>(com.fenakhay.polyglossa.Language?;kotlin.String;kotlin.String){}[0]
+
+    final val language // com.fenakhay.kwikibot.wiktionary/TermPage.language|{}language[0]
+        final fun <get-language>(): com.fenakhay.polyglossa/Language? // com.fenakhay.kwikibot.wiktionary/TermPage.language.<get-language>|<get-language>(){}[0]
+    final val reconstructed // com.fenakhay.kwikibot.wiktionary/TermPage.reconstructed|{}reconstructed[0]
+        final fun <get-reconstructed>(): kotlin/Boolean // com.fenakhay.kwikibot.wiktionary/TermPage.reconstructed.<get-reconstructed>|<get-reconstructed>(){}[0]
+    final val term // com.fenakhay.kwikibot.wiktionary/TermPage.term|{}term[0]
+        final fun <get-term>(): kotlin/String // com.fenakhay.kwikibot.wiktionary/TermPage.term.<get-term>|<get-term>(){}[0]
+    final val title // com.fenakhay.kwikibot.wiktionary/TermPage.title|{}title[0]
+        final fun <get-title>(): kotlin/String // com.fenakhay.kwikibot.wiktionary/TermPage.title.<get-title>|<get-title>(){}[0]
+
+    final fun component1(): com.fenakhay.polyglossa/Language? // com.fenakhay.kwikibot.wiktionary/TermPage.component1|component1(){}[0]
+    final fun component2(): kotlin/String // com.fenakhay.kwikibot.wiktionary/TermPage.component2|component2(){}[0]
+    final fun component3(): kotlin/String // com.fenakhay.kwikibot.wiktionary/TermPage.component3|component3(){}[0]
+    final fun copy(com.fenakhay.polyglossa/Language? = ..., kotlin/String = ..., kotlin/String = ...): com.fenakhay.kwikibot.wiktionary/TermPage // com.fenakhay.kwikibot.wiktionary/TermPage.copy|copy(com.fenakhay.polyglossa.Language?;kotlin.String;kotlin.String){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.fenakhay.kwikibot.wiktionary/TermPage.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.fenakhay.kwikibot.wiktionary/TermPage.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.fenakhay.kwikibot.wiktionary/TermPage.toString|toString(){}[0]
+
+    final object Companion { // com.fenakhay.kwikibot.wiktionary/TermPage.Companion|null[0]
+        final fun of(com.fenakhay.polyglossa/Language, kotlin/String, kotlin/String? = ...): com.fenakhay.kwikibot.wiktionary/TermPage // com.fenakhay.kwikibot.wiktionary/TermPage.Companion.of|of(com.fenakhay.polyglossa.Language;kotlin.String;kotlin.String?){}[0]
+        final fun parse(kotlin/String, com.fenakhay.polyglossa/Catalog = ...): com.fenakhay.kwikibot.wiktionary/TermPage // com.fenakhay.kwikibot.wiktionary/TermPage.Companion.parse|parse(kotlin.String;com.fenakhay.polyglossa.Catalog){}[0]
+    }
+}
+
+final class com.fenakhay.kwikibot.wiktionary/TermPrefix { // com.fenakhay.kwikibot.wiktionary/TermPrefix|null[0]
+    constructor <init>(kotlin/String, kotlin.collections/List<com.fenakhay.polyglossa/Language>, kotlin.collections/List<kotlin/String>, kotlin/String?, kotlin/String?, kotlin/String) // com.fenakhay.kwikibot.wiktionary/TermPrefix.<init>|<init>(kotlin.String;kotlin.collections.List<com.fenakhay.polyglossa.Language>;kotlin.collections.List<kotlin.String>;kotlin.String?;kotlin.String?;kotlin.String){}[0]
+
+    final val languages // com.fenakhay.kwikibot.wiktionary/TermPrefix.languages|{}languages[0]
+        final fun <get-languages>(): kotlin.collections/List<com.fenakhay.polyglossa/Language> // com.fenakhay.kwikibot.wiktionary/TermPrefix.languages.<get-languages>|<get-languages>(){}[0]
+    final val prefix // com.fenakhay.kwikibot.wiktionary/TermPrefix.prefix|{}prefix[0]
+        final fun <get-prefix>(): kotlin/String // com.fenakhay.kwikibot.wiktionary/TermPrefix.prefix.<get-prefix>|<get-prefix>(){}[0]
+    final val term // com.fenakhay.kwikibot.wiktionary/TermPrefix.term|{}term[0]
+        final fun <get-term>(): kotlin/String // com.fenakhay.kwikibot.wiktionary/TermPrefix.term.<get-term>|<get-term>(){}[0]
+    final val unknownCodes // com.fenakhay.kwikibot.wiktionary/TermPrefix.unknownCodes|{}unknownCodes[0]
+        final fun <get-unknownCodes>(): kotlin.collections/List<kotlin/String> // com.fenakhay.kwikibot.wiktionary/TermPrefix.unknownCodes.<get-unknownCodes>|<get-unknownCodes>(){}[0]
+    final val wiki // com.fenakhay.kwikibot.wiktionary/TermPrefix.wiki|{}wiki[0]
+        final fun <get-wiki>(): kotlin/String? // com.fenakhay.kwikibot.wiktionary/TermPrefix.wiki.<get-wiki>|<get-wiki>(){}[0]
+    final val wikiCode // com.fenakhay.kwikibot.wiktionary/TermPrefix.wikiCode|{}wikiCode[0]
+        final fun <get-wikiCode>(): kotlin/String? // com.fenakhay.kwikibot.wiktionary/TermPrefix.wikiCode.<get-wikiCode>|<get-wikiCode>(){}[0]
+
+    final fun component1(): kotlin/String // com.fenakhay.kwikibot.wiktionary/TermPrefix.component1|component1(){}[0]
+    final fun component2(): kotlin.collections/List<com.fenakhay.polyglossa/Language> // com.fenakhay.kwikibot.wiktionary/TermPrefix.component2|component2(){}[0]
+    final fun component3(): kotlin.collections/List<kotlin/String> // com.fenakhay.kwikibot.wiktionary/TermPrefix.component3|component3(){}[0]
+    final fun component4(): kotlin/String? // com.fenakhay.kwikibot.wiktionary/TermPrefix.component4|component4(){}[0]
+    final fun component5(): kotlin/String? // com.fenakhay.kwikibot.wiktionary/TermPrefix.component5|component5(){}[0]
+    final fun component6(): kotlin/String // com.fenakhay.kwikibot.wiktionary/TermPrefix.component6|component6(){}[0]
+    final fun copy(kotlin/String = ..., kotlin.collections/List<com.fenakhay.polyglossa/Language> = ..., kotlin.collections/List<kotlin/String> = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/String = ...): com.fenakhay.kwikibot.wiktionary/TermPrefix // com.fenakhay.kwikibot.wiktionary/TermPrefix.copy|copy(kotlin.String;kotlin.collections.List<com.fenakhay.polyglossa.Language>;kotlin.collections.List<kotlin.String>;kotlin.String?;kotlin.String?;kotlin.String){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.fenakhay.kwikibot.wiktionary/TermPrefix.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.fenakhay.kwikibot.wiktionary/TermPrefix.hashCode|hashCode(){}[0]
+    final fun serialize(): kotlin/String // com.fenakhay.kwikibot.wiktionary/TermPrefix.serialize|serialize(){}[0]
+    final fun toString(): kotlin/String // com.fenakhay.kwikibot.wiktionary/TermPrefix.toString|toString(){}[0]
+
+    final object Companion { // com.fenakhay.kwikibot.wiktionary/TermPrefix.Companion|null[0]
+        final fun of(kotlin/String, kotlin/Boolean = ..., com.fenakhay.polyglossa/Catalog = ...): com.fenakhay.kwikibot.wiktionary/TermPrefix? // com.fenakhay.kwikibot.wiktionary/TermPrefix.Companion.of|of(kotlin.String;kotlin.Boolean;com.fenakhay.polyglossa.Catalog){}[0]
+    }
+}
+
+sealed class com.fenakhay.kwikibot.wiktionary/Split { // com.fenakhay.kwikibot.wiktionary/Split|null[0]
+    final class On : com.fenakhay.kwikibot.wiktionary/Split { // com.fenakhay.kwikibot.wiktionary/Split.On|null[0]
+        constructor <init>(kotlin/String) // com.fenakhay.kwikibot.wiktionary/Split.On.<init>|<init>(kotlin.String){}[0]
+
+        final val delimiter // com.fenakhay.kwikibot.wiktionary/Split.On.delimiter|{}delimiter[0]
+            final fun <get-delimiter>(): kotlin/String // com.fenakhay.kwikibot.wiktionary/Split.On.delimiter.<get-delimiter>|<get-delimiter>(){}[0]
+
+        final fun component1(): kotlin/String // com.fenakhay.kwikibot.wiktionary/Split.On.component1|component1(){}[0]
+        final fun copy(kotlin/String = ...): com.fenakhay.kwikibot.wiktionary/Split.On // com.fenakhay.kwikibot.wiktionary/Split.On.copy|copy(kotlin.String){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.fenakhay.kwikibot.wiktionary/Split.On.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.fenakhay.kwikibot.wiktionary/Split.On.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.fenakhay.kwikibot.wiktionary/Split.On.toString|toString(){}[0]
+    }
+
+    final object Comma : com.fenakhay.kwikibot.wiktionary/Split { // com.fenakhay.kwikibot.wiktionary/Split.Comma|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.fenakhay.kwikibot.wiktionary/Split.Comma.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.fenakhay.kwikibot.wiktionary/Split.Comma.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.fenakhay.kwikibot.wiktionary/Split.Comma.toString|toString(){}[0]
+    }
+
+    final object Companion { // com.fenakhay.kwikibot.wiktionary/Split.Companion|null[0]
+        final val COMMA // com.fenakhay.kwikibot.wiktionary/Split.Companion.COMMA|{}COMMA[0]
+            final fun <get-COMMA>(): com.fenakhay.kwikibot.wiktionary/Split // com.fenakhay.kwikibot.wiktionary/Split.Companion.COMMA.<get-COMMA>|<get-COMMA>(){}[0]
+
+        final fun on(kotlin/String): com.fenakhay.kwikibot.wiktionary/Split // com.fenakhay.kwikibot.wiktionary/Split.Companion.on|on(kotlin.String){}[0]
+    }
+}
+
+final object com.fenakhay.kwikibot.wiktionary/InlineModifiers { // com.fenakhay.kwikibot.wiktionary/InlineModifiers|null[0]
+    final fun parse(com.fenakhay.kwikibot.wikitext/Markup, com.fenakhay.kwikibot.wiktionary/Split? = ..., com.fenakhay.kwikibot.wikitext/ParseOptions = ...): com.fenakhay.kwikibot.wiktionary/ModifiedValue // com.fenakhay.kwikibot.wiktionary/InlineModifiers.parse|parse(com.fenakhay.kwikibot.wikitext.Markup;com.fenakhay.kwikibot.wiktionary.Split?;com.fenakhay.kwikibot.wikitext.ParseOptions){}[0]
+    final fun parse(kotlin/String, com.fenakhay.kwikibot.wiktionary/Split? = ..., com.fenakhay.kwikibot.wikitext/ParseOptions = ...): com.fenakhay.kwikibot.wiktionary/ModifiedValue // com.fenakhay.kwikibot.wiktionary/InlineModifiers.parse|parse(kotlin.String;com.fenakhay.kwikibot.wiktionary.Split?;com.fenakhay.kwikibot.wikitext.ParseOptions){}[0]
+    final fun parseTerm(com.fenakhay.kwikibot.wikitext/Markup, com.fenakhay.kwikibot.wikitext/ParseOptions = ...): com.fenakhay.kwikibot.wiktionary/ModifiedTerm // com.fenakhay.kwikibot.wiktionary/InlineModifiers.parseTerm|parseTerm(com.fenakhay.kwikibot.wikitext.Markup;com.fenakhay.kwikibot.wikitext.ParseOptions){}[0]
+    final fun parseTerm(kotlin/String, com.fenakhay.kwikibot.wikitext/ParseOptions = ...): com.fenakhay.kwikibot.wiktionary/ModifiedTerm // com.fenakhay.kwikibot.wiktionary/InlineModifiers.parseTerm|parseTerm(kotlin.String;com.fenakhay.kwikibot.wikitext.ParseOptions){}[0]
+}
+
+final object com.fenakhay.kwikibot.wiktionary/PartsOfSpeech { // com.fenakhay.kwikibot.wiktionary/PartsOfSpeech|null[0]
+    final val NAMES // com.fenakhay.kwikibot.wiktionary/PartsOfSpeech.NAMES|{}NAMES[0]
+        final fun <get-NAMES>(): kotlin.collections/Set<kotlin/String> // com.fenakhay.kwikibot.wiktionary/PartsOfSpeech.NAMES.<get-NAMES>|<get-NAMES>(){}[0]
+
+    final fun isPartOfSpeech(kotlin/String?): kotlin/Boolean // com.fenakhay.kwikibot.wiktionary/PartsOfSpeech.isPartOfSpeech|isPartOfSpeech(kotlin.String?){}[0]
+}
+
+final val com.fenakhay.kwikibot.wiktionary/accents // com.fenakhay.kwikibot.wiktionary/accents|@com.fenakhay.kwikibot.wiktionary.ModifiedTerm{}accents[0]
+    final fun (com.fenakhay.kwikibot.wiktionary/ModifiedTerm).<get-accents>(): kotlin.collections/List<kotlin/String> // com.fenakhay.kwikibot.wiktionary/accents.<get-accents>|<get-accents>@com.fenakhay.kwikibot.wiktionary.ModifiedTerm(){}[0]
+final val com.fenakhay.kwikibot.wiktionary/alt // com.fenakhay.kwikibot.wiktionary/alt|@com.fenakhay.kwikibot.wiktionary.ModifiedTerm{}alt[0]
+    final fun (com.fenakhay.kwikibot.wiktionary/ModifiedTerm).<get-alt>(): kotlin/String? // com.fenakhay.kwikibot.wiktionary/alt.<get-alt>|<get-alt>@com.fenakhay.kwikibot.wiktionary.ModifiedTerm(){}[0]
+final val com.fenakhay.kwikibot.wiktionary/genders // com.fenakhay.kwikibot.wiktionary/genders|@com.fenakhay.kwikibot.wiktionary.ModifiedTerm{}genders[0]
+    final fun (com.fenakhay.kwikibot.wiktionary/ModifiedTerm).<get-genders>(): kotlin.collections/List<kotlin/String> // com.fenakhay.kwikibot.wiktionary/genders.<get-genders>|<get-genders>@com.fenakhay.kwikibot.wiktionary.ModifiedTerm(){}[0]
+final val com.fenakhay.kwikibot.wiktionary/gloss // com.fenakhay.kwikibot.wiktionary/gloss|@com.fenakhay.kwikibot.wiktionary.ModifiedTerm{}gloss[0]
+    final fun (com.fenakhay.kwikibot.wiktionary/ModifiedTerm).<get-gloss>(): kotlin/String? // com.fenakhay.kwikibot.wiktionary/gloss.<get-gloss>|<get-gloss>@com.fenakhay.kwikibot.wiktionary.ModifiedTerm(){}[0]
+final val com.fenakhay.kwikibot.wiktionary/labels // com.fenakhay.kwikibot.wiktionary/labels|@com.fenakhay.kwikibot.wiktionary.ModifiedTerm{}labels[0]
+    final fun (com.fenakhay.kwikibot.wiktionary/ModifiedTerm).<get-labels>(): kotlin.collections/List<kotlin/String> // com.fenakhay.kwikibot.wiktionary/labels.<get-labels>|<get-labels>@com.fenakhay.kwikibot.wiktionary.ModifiedTerm(){}[0]
+final val com.fenakhay.kwikibot.wiktionary/literal // com.fenakhay.kwikibot.wiktionary/literal|@com.fenakhay.kwikibot.wiktionary.ModifiedTerm{}literal[0]
+    final fun (com.fenakhay.kwikibot.wiktionary/ModifiedTerm).<get-literal>(): kotlin/String? // com.fenakhay.kwikibot.wiktionary/literal.<get-literal>|<get-literal>@com.fenakhay.kwikibot.wiktionary.ModifiedTerm(){}[0]
+final val com.fenakhay.kwikibot.wiktionary/nonGloss // com.fenakhay.kwikibot.wiktionary/nonGloss|@com.fenakhay.kwikibot.wiktionary.ModifiedTerm{}nonGloss[0]
+    final fun (com.fenakhay.kwikibot.wiktionary/ModifiedTerm).<get-nonGloss>(): kotlin/String? // com.fenakhay.kwikibot.wiktionary/nonGloss.<get-nonGloss>|<get-nonGloss>@com.fenakhay.kwikibot.wiktionary.ModifiedTerm(){}[0]
+final val com.fenakhay.kwikibot.wiktionary/partOfSpeech // com.fenakhay.kwikibot.wiktionary/partOfSpeech|@com.fenakhay.kwikibot.wiktionary.ModifiedTerm{}partOfSpeech[0]
+    final fun (com.fenakhay.kwikibot.wiktionary/ModifiedTerm).<get-partOfSpeech>(): kotlin/String? // com.fenakhay.kwikibot.wiktionary/partOfSpeech.<get-partOfSpeech>|<get-partOfSpeech>@com.fenakhay.kwikibot.wiktionary.ModifiedTerm(){}[0]
+final val com.fenakhay.kwikibot.wiktionary/qualifiers // com.fenakhay.kwikibot.wiktionary/qualifiers|@com.fenakhay.kwikibot.wiktionary.ModifiedTerm{}qualifiers[0]
+    final fun (com.fenakhay.kwikibot.wiktionary/ModifiedTerm).<get-qualifiers>(): kotlin.collections/List<kotlin/String> // com.fenakhay.kwikibot.wiktionary/qualifiers.<get-qualifiers>|<get-qualifiers>@com.fenakhay.kwikibot.wiktionary.ModifiedTerm(){}[0]
+final val com.fenakhay.kwikibot.wiktionary/references // com.fenakhay.kwikibot.wiktionary/references|@com.fenakhay.kwikibot.wiktionary.ModifiedTerm{}references[0]
+    final fun (com.fenakhay.kwikibot.wiktionary/ModifiedTerm).<get-references>(): kotlin.collections/List<com.fenakhay.kwikibot.wiktionary/Reference> // com.fenakhay.kwikibot.wiktionary/references.<get-references>|<get-references>@com.fenakhay.kwikibot.wiktionary.ModifiedTerm(){}[0]
+final val com.fenakhay.kwikibot.wiktionary/rightAccents // com.fenakhay.kwikibot.wiktionary/rightAccents|@com.fenakhay.kwikibot.wiktionary.ModifiedTerm{}rightAccents[0]
+    final fun (com.fenakhay.kwikibot.wiktionary/ModifiedTerm).<get-rightAccents>(): kotlin.collections/List<kotlin/String> // com.fenakhay.kwikibot.wiktionary/rightAccents.<get-rightAccents>|<get-rightAccents>@com.fenakhay.kwikibot.wiktionary.ModifiedTerm(){}[0]
+final val com.fenakhay.kwikibot.wiktionary/rightLabels // com.fenakhay.kwikibot.wiktionary/rightLabels|@com.fenakhay.kwikibot.wiktionary.ModifiedTerm{}rightLabels[0]
+    final fun (com.fenakhay.kwikibot.wiktionary/ModifiedTerm).<get-rightLabels>(): kotlin.collections/List<kotlin/String> // com.fenakhay.kwikibot.wiktionary/rightLabels.<get-rightLabels>|<get-rightLabels>@com.fenakhay.kwikibot.wiktionary.ModifiedTerm(){}[0]
+final val com.fenakhay.kwikibot.wiktionary/rightQualifiers // com.fenakhay.kwikibot.wiktionary/rightQualifiers|@com.fenakhay.kwikibot.wiktionary.ModifiedTerm{}rightQualifiers[0]
+    final fun (com.fenakhay.kwikibot.wiktionary/ModifiedTerm).<get-rightQualifiers>(): kotlin.collections/List<kotlin/String> // com.fenakhay.kwikibot.wiktionary/rightQualifiers.<get-rightQualifiers>|<get-rightQualifiers>@com.fenakhay.kwikibot.wiktionary.ModifiedTerm(){}[0]
+final val com.fenakhay.kwikibot.wiktionary/senseId // com.fenakhay.kwikibot.wiktionary/senseId|@com.fenakhay.kwikibot.wiktionary.ModifiedTerm{}senseId[0]
+    final fun (com.fenakhay.kwikibot.wiktionary/ModifiedTerm).<get-senseId>(): kotlin/String? // com.fenakhay.kwikibot.wiktionary/senseId.<get-senseId>|<get-senseId>@com.fenakhay.kwikibot.wiktionary.ModifiedTerm(){}[0]
+final val com.fenakhay.kwikibot.wiktionary/transcription // com.fenakhay.kwikibot.wiktionary/transcription|@com.fenakhay.kwikibot.wiktionary.ModifiedTerm{}transcription[0]
+    final fun (com.fenakhay.kwikibot.wiktionary/ModifiedTerm).<get-transcription>(): kotlin/String? // com.fenakhay.kwikibot.wiktionary/transcription.<get-transcription>|<get-transcription>@com.fenakhay.kwikibot.wiktionary.ModifiedTerm(){}[0]
+final val com.fenakhay.kwikibot.wiktionary/transliteration // com.fenakhay.kwikibot.wiktionary/transliteration|@com.fenakhay.kwikibot.wiktionary.ModifiedTerm{}transliteration[0]
+    final fun (com.fenakhay.kwikibot.wiktionary/ModifiedTerm).<get-transliteration>(): kotlin/String? // com.fenakhay.kwikibot.wiktionary/transliteration.<get-transliteration>|<get-transliteration>@com.fenakhay.kwikibot.wiktionary.ModifiedTerm(){}[0]
+
+final fun (com.fenakhay.kwikibot.wikitext.node/Template).com.fenakhay.kwikibot.wiktionary/items(kotlin/Int, kotlin.collections/Set<kotlin/String>, com.fenakhay.kwikibot.wiktionary/Split? = ..., com.fenakhay.kwikibot.wikitext/ParseOptions = ..., kotlin/Function2<kotlin/String, kotlin/Int, kotlin/String> = ...): kotlin.collections/List<com.fenakhay.kwikibot.wiktionary/TemplateItem> // com.fenakhay.kwikibot.wiktionary/items|items@com.fenakhay.kwikibot.wikitext.node.Template(kotlin.Int;kotlin.collections.Set<kotlin.String>;com.fenakhay.kwikibot.wiktionary.Split?;com.fenakhay.kwikibot.wikitext.ParseOptions;kotlin.Function2<kotlin.String,kotlin.Int,kotlin.String>){}[0]
+final fun (com.fenakhay.kwikibot.wikitext.node/Template).com.fenakhay.kwikibot.wiktionary/modifiedValue(kotlin/String, com.fenakhay.kwikibot.wiktionary/Split? = ..., com.fenakhay.kwikibot.wikitext/ParseOptions = ...): com.fenakhay.kwikibot.wiktionary/ModifiedValue? // com.fenakhay.kwikibot.wiktionary/modifiedValue|modifiedValue@com.fenakhay.kwikibot.wikitext.node.Template(kotlin.String;com.fenakhay.kwikibot.wiktionary.Split?;com.fenakhay.kwikibot.wikitext.ParseOptions){}[0]
+final fun (com.fenakhay.kwikibot.wikitext.node/Template).com.fenakhay.kwikibot.wiktionary/withModifiersInline(kotlin/Int, kotlin.collections/Set<kotlin/String>, com.fenakhay.kwikibot.wiktionary/Split? = ..., com.fenakhay.kwikibot.wikitext/ParseOptions = ..., kotlin/Function2<kotlin/String, kotlin/Int, kotlin/String> = ...): com.fenakhay.kwikibot.wiktionary/Conversion // com.fenakhay.kwikibot.wiktionary/withModifiersInline|withModifiersInline@com.fenakhay.kwikibot.wikitext.node.Template(kotlin.Int;kotlin.collections.Set<kotlin.String>;com.fenakhay.kwikibot.wiktionary.Split?;com.fenakhay.kwikibot.wikitext.ParseOptions;kotlin.Function2<kotlin.String,kotlin.Int,kotlin.String>){}[0]
+final fun (com.fenakhay.kwikibot.wikitext.node/Template).com.fenakhay.kwikibot.wiktionary/withModifiersNumbered(kotlin/Int, kotlin.collections/Set<kotlin/String>, com.fenakhay.kwikibot.wikitext/ParseOptions = ..., kotlin/Function2<kotlin/String, kotlin/Int, kotlin/String> = ...): com.fenakhay.kwikibot.wiktionary/Conversion // com.fenakhay.kwikibot.wiktionary/withModifiersNumbered|withModifiersNumbered@com.fenakhay.kwikibot.wikitext.node.Template(kotlin.Int;kotlin.collections.Set<kotlin.String>;com.fenakhay.kwikibot.wikitext.ParseOptions;kotlin.Function2<kotlin.String,kotlin.Int,kotlin.String>){}[0]
+final fun (com.fenakhay.kwikibot.wiktionary/ModifiedTerm).com.fenakhay.kwikibot.wiktionary/check(com.fenakhay.kwikibot.wiktionary/ModifierSpec): kotlin.collections/List<com.fenakhay.kwikibot.wiktionary/InlineProblem> // com.fenakhay.kwikibot.wiktionary/check|check@com.fenakhay.kwikibot.wiktionary.ModifiedTerm(com.fenakhay.kwikibot.wiktionary.ModifierSpec){}[0]
+final fun (com.fenakhay.kwikibot.wiktionary/ModifiedTerm).com.fenakhay.kwikibot.wiktionary/language(com.fenakhay.polyglossa/Catalog = ...): com.fenakhay.polyglossa/Language? // com.fenakhay.kwikibot.wiktionary/language|language@com.fenakhay.kwikibot.wiktionary.ModifiedTerm(com.fenakhay.polyglossa.Catalog){}[0]
+final fun (com.fenakhay.kwikibot.wiktionary/ModifiedTerm).com.fenakhay.kwikibot.wiktionary/script(com.fenakhay.polyglossa/Catalog = ...): com.fenakhay.polyglossa/Script? // com.fenakhay.kwikibot.wiktionary/script|script@com.fenakhay.kwikibot.wiktionary.ModifiedTerm(com.fenakhay.polyglossa.Catalog){}[0]
+final fun (com.fenakhay.kwikibot.wiktionary/ModifiedValue).com.fenakhay.kwikibot.wiktionary/check(com.fenakhay.kwikibot.wiktionary/ModifierSpec): kotlin.collections/List<com.fenakhay.kwikibot.wiktionary/InlineProblem> // com.fenakhay.kwikibot.wiktionary/check|check@com.fenakhay.kwikibot.wiktionary.ModifiedValue(com.fenakhay.kwikibot.wiktionary.ModifierSpec){}[0]
+final fun com.fenakhay.kwikibot.wiktionary/categorize(com.fenakhay.polyglossa/Language, kotlin/Array<out kotlin/String>...): com.fenakhay.kwikibot.wiktionary/Categorization // com.fenakhay.kwikibot.wiktionary/categorize|categorize(com.fenakhay.polyglossa.Language;kotlin.Array<out|kotlin.String>...){}[0]
+final fun com.fenakhay.kwikibot.wiktionary/cln(com.fenakhay.polyglossa/Language, kotlin/Array<out kotlin/String>...): com.fenakhay.kwikibot.wiktionary/Categorization // com.fenakhay.kwikibot.wiktionary/cln|cln(com.fenakhay.polyglossa.Language;kotlin.Array<out|kotlin.String>...){}[0]
+final fun com.fenakhay.kwikibot.wiktionary/topic(com.fenakhay.polyglossa/Language, kotlin/Array<out kotlin/String>...): com.fenakhay.kwikibot.wiktionary/Categorization // com.fenakhay.kwikibot.wiktionary/topic|topic(com.fenakhay.polyglossa.Language;kotlin.Array<out|kotlin.String>...){}[0]
+final suspend fun (com.fenakhay.kwikibot.client/Wiki).com.fenakhay.kwikibot.wiktionary/termPages(com.fenakhay.polyglossa/Language, kotlin.collections/List<kotlin/String>): kotlin.collections/List<com.fenakhay.kwikibot.wiktionary/TermPage> // com.fenakhay.kwikibot.wiktionary/termPages|termPages@com.fenakhay.kwikibot.client.Wiki(com.fenakhay.polyglossa.Language;kotlin.collections.List<kotlin.String>){}[0]

@@ -116,6 +116,8 @@ internal val IMPORTS: List<String> =
         "com.fenakhay.kwikibot.wikitext.node.*",
         "com.fenakhay.kwikibot.wikitext.ops.*",
         "com.fenakhay.kwikibot.scripting.*",
+        "com.fenakhay.kwikibot.wiktionary.*",
+        "com.fenakhay.polyglossa.*",
         "kotlinx.coroutines.flow.*",
     )
 

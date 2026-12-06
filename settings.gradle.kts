@@ -47,6 +47,7 @@ include(
     "kwikibot-protocol",
     "kwikibot-client",
     "kwikibot-wikibase",
+    "kwikibot-wiktionary",
     "kwikibot-bot",
     "kwikibot-fleet",
     "kwikibot-testkit",

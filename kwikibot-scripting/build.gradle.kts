@@ -5,6 +5,7 @@ plugins {
 
 dependencies {
     api(project(":kwikibot"))
+    api(project(":kwikibot-wiktionary"))
     api(libs.kotlin.scripting.common)
     api(libs.kotlin.scripting.jvm)
 

@@ -132,7 +132,7 @@ class ScriptsTest {
             result.stdout shouldContain Regex("(?m)^${script.name} +${Regex.escape(script.summary)}$")
         }
         BUNDLED_SCRIPTS.map { it.name } shouldContainAll
-            listOf("replace", "category", "template", "redirects", "addtext")
+            listOf("replace", "category", "template", "redirects", "addtext", "wiktionary-layout")
         BUNDLED_SCRIPTS.map { it.name } shouldContainAll listOf("touch", "unlink", "cosmetic", "listpages")
     }
 

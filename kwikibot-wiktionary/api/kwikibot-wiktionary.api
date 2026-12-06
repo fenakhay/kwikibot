@@ -1,0 +1,436 @@
+public final class com/fenakhay/kwikibot/wiktionary/CategoriesKt {
+	public static final fun categorize (Lcom/fenakhay/polyglossa/Language;[Ljava/lang/String;)Lcom/fenakhay/kwikibot/wiktionary/Categorization;
+	public static final fun cln (Lcom/fenakhay/polyglossa/Language;[Ljava/lang/String;)Lcom/fenakhay/kwikibot/wiktionary/Categorization;
+	public static final fun topic (Lcom/fenakhay/polyglossa/Language;[Ljava/lang/String;)Lcom/fenakhay/kwikibot/wiktionary/Categorization;
+}
+
+public final class com/fenakhay/kwikibot/wiktionary/Categorization {
+	public static final field Companion Lcom/fenakhay/kwikibot/wiktionary/Categorization$Companion;
+	public fun <init> (Lcom/fenakhay/kwikibot/wiktionary/CategoryFormat;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/util/Map;Ljava/lang/String;)V
+	public synthetic fun <init> (Lcom/fenakhay/kwikibot/wiktionary/CategoryFormat;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/util/Map;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getCategories ()Ljava/util/List;
+	public final fun getFormat ()Lcom/fenakhay/kwikibot/wiktionary/CategoryFormat;
+	public final fun getLanguages ()Ljava/util/List;
+	public final fun getNames ()Ljava/util/List;
+	public final fun getSortKey ()Ljava/lang/String;
+	public final fun getSortKeys ()Ljava/util/Map;
+	public final fun getTemplate ()Ljava/lang/String;
+	public final fun plus ([Ljava/lang/String;)Lcom/fenakhay/kwikibot/wiktionary/Categorization;
+	public fun toString ()Ljava/lang/String;
+	public final fun toWikitext ()Ljava/lang/String;
+}
+
+public final class com/fenakhay/kwikibot/wiktionary/Categorization$Companion {
+	public final fun all (Lcom/fenakhay/kwikibot/wikitext/Markup;Lcom/fenakhay/polyglossa/Catalog;)Ljava/util/List;
+	public static synthetic fun all$default (Lcom/fenakhay/kwikibot/wiktionary/Categorization$Companion;Lcom/fenakhay/kwikibot/wikitext/Markup;Lcom/fenakhay/polyglossa/Catalog;ILjava/lang/Object;)Ljava/util/List;
+	public final fun of (Lcom/fenakhay/kwikibot/wikitext/node/Template;Lcom/fenakhay/polyglossa/Catalog;)Lcom/fenakhay/kwikibot/wiktionary/Categorization;
+	public static synthetic fun of$default (Lcom/fenakhay/kwikibot/wiktionary/Categorization$Companion;Lcom/fenakhay/kwikibot/wikitext/node/Template;Lcom/fenakhay/polyglossa/Catalog;ILjava/lang/Object;)Lcom/fenakhay/kwikibot/wiktionary/Categorization;
+}
+
+public final class com/fenakhay/kwikibot/wiktionary/CategoryFormat : java/lang/Enum {
+	public static final field Companion Lcom/fenakhay/kwikibot/wiktionary/CategoryFormat$Companion;
+	public static final field LANGUAGE_NAME Lcom/fenakhay/kwikibot/wiktionary/CategoryFormat;
+	public static final field PLAIN Lcom/fenakhay/kwikibot/wiktionary/CategoryFormat;
+	public static final field TOPIC Lcom/fenakhay/kwikibot/wiktionary/CategoryFormat;
+	public final fun category (Lcom/fenakhay/polyglossa/Language;Ljava/lang/String;)Ljava/lang/String;
+	public final fun getAliases ()Ljava/util/List;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getTemplate ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Lcom/fenakhay/kwikibot/wiktionary/CategoryFormat;
+	public static fun values ()[Lcom/fenakhay/kwikibot/wiktionary/CategoryFormat;
+}
+
+public final class com/fenakhay/kwikibot/wiktionary/CategoryFormat$Companion {
+	public final fun of (Lcom/fenakhay/kwikibot/wikitext/node/Template;)Lcom/fenakhay/kwikibot/wiktionary/CategoryFormat;
+}
+
+public final class com/fenakhay/kwikibot/wiktionary/Conversion {
+	public fun <init> (Lcom/fenakhay/kwikibot/wikitext/node/Template;Ljava/util/List;)V
+	public final fun component1 ()Lcom/fenakhay/kwikibot/wikitext/node/Template;
+	public final fun component2 ()Ljava/util/List;
+	public final fun copy (Lcom/fenakhay/kwikibot/wikitext/node/Template;Ljava/util/List;)Lcom/fenakhay/kwikibot/wiktionary/Conversion;
+	public static synthetic fun copy$default (Lcom/fenakhay/kwikibot/wiktionary/Conversion;Lcom/fenakhay/kwikibot/wikitext/node/Template;Ljava/util/List;ILjava/lang/Object;)Lcom/fenakhay/kwikibot/wiktionary/Conversion;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getSkipped ()Ljava/util/List;
+	public final fun getTemplate ()Lcom/fenakhay/kwikibot/wikitext/node/Template;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/fenakhay/kwikibot/wiktionary/Definition {
+	public fun <init> (Ljava/lang/String;ILjava/util/List;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;ILjava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()I
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;ILjava/util/List;Ljava/util/List;)Lcom/fenakhay/kwikibot/wiktionary/Definition;
+	public static synthetic fun copy$default (Lcom/fenakhay/kwikibot/wiktionary/Definition;Ljava/lang/String;ILjava/util/List;Ljava/util/List;ILjava/lang/Object;)Lcom/fenakhay/kwikibot/wiktionary/Definition;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDepth ()I
+	public final fun getExamples ()Ljava/util/List;
+	public final fun getQuotations ()Ljava/util/List;
+	public final fun getText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/fenakhay/kwikibot/wiktionary/Entry {
+	public static final field Companion Lcom/fenakhay/kwikibot/wiktionary/Entry$Companion;
+	public final fun edit (Lcom/fenakhay/kwikibot/wiktionary/LanguageSection;Lkotlin/jvm/functions/Function1;)Lcom/fenakhay/kwikibot/wiktionary/Entry;
+	public final fun edit (Lcom/fenakhay/polyglossa/Language;Lkotlin/jvm/functions/Function1;)Lcom/fenakhay/kwikibot/wiktionary/Entry;
+	public final fun get (Lcom/fenakhay/polyglossa/Language;)Lcom/fenakhay/kwikibot/wiktionary/LanguageSection;
+	public final fun get (Ljava/lang/String;)Lcom/fenakhay/kwikibot/wiktionary/LanguageSection;
+	public final fun getLanguages ()Ljava/util/List;
+	public final fun getLead ()Lcom/fenakhay/kwikibot/wikitext/ops/Section;
+	public final fun serialize ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+	public final fun withLanguage (Lcom/fenakhay/polyglossa/Language;Ljava/lang/String;)Lcom/fenakhay/kwikibot/wiktionary/Entry;
+	public static synthetic fun withLanguage$default (Lcom/fenakhay/kwikibot/wiktionary/Entry;Lcom/fenakhay/polyglossa/Language;Ljava/lang/String;ILjava/lang/Object;)Lcom/fenakhay/kwikibot/wiktionary/Entry;
+}
+
+public final class com/fenakhay/kwikibot/wiktionary/Entry$Companion {
+	public final fun of (Lcom/fenakhay/kwikibot/wikitext/Markup;Lcom/fenakhay/polyglossa/Catalog;)Lcom/fenakhay/kwikibot/wiktionary/Entry;
+	public static synthetic fun of$default (Lcom/fenakhay/kwikibot/wiktionary/Entry$Companion;Lcom/fenakhay/kwikibot/wikitext/Markup;Lcom/fenakhay/polyglossa/Catalog;ILjava/lang/Object;)Lcom/fenakhay/kwikibot/wiktionary/Entry;
+	public final fun parse (Ljava/lang/String;Lcom/fenakhay/polyglossa/Catalog;)Lcom/fenakhay/kwikibot/wiktionary/Entry;
+	public static synthetic fun parse$default (Lcom/fenakhay/kwikibot/wiktionary/Entry$Companion;Ljava/lang/String;Lcom/fenakhay/polyglossa/Catalog;ILjava/lang/Object;)Lcom/fenakhay/kwikibot/wiktionary/Entry;
+}
+
+public final class com/fenakhay/kwikibot/wiktionary/EntryNormalizer {
+	public static final field Companion Lcom/fenakhay/kwikibot/wiktionary/EntryNormalizer$Companion;
+	public fun <init> (Ljava/util/List;)V
+	public final fun normalize (Ljava/lang/String;Lcom/fenakhay/polyglossa/Catalog;)Ljava/lang/String;
+	public static synthetic fun normalize$default (Lcom/fenakhay/kwikibot/wiktionary/EntryNormalizer;Ljava/lang/String;Lcom/fenakhay/polyglossa/Catalog;ILjava/lang/Object;)Ljava/lang/String;
+}
+
+public final class com/fenakhay/kwikibot/wiktionary/EntryNormalizer$Companion {
+	public final fun getAFTER_DEFINITIONS ()Ljava/util/List;
+	public final fun getBEFORE_DEFINITIONS ()Ljava/util/List;
+	public final fun getELE ()Lcom/fenakhay/kwikibot/wiktionary/EntryNormalizer;
+	public final fun getHEADING_NAMES ()Lcom/fenakhay/kwikibot/wiktionary/LayoutPass;
+	public final fun getHEADING_ORDER ()Lcom/fenakhay/kwikibot/wiktionary/LayoutPass;
+	public final fun getLANGUAGE_ORDER ()Lcom/fenakhay/kwikibot/wiktionary/LayoutPass;
+	public final fun getNO_SEPARATORS ()Lcom/fenakhay/kwikibot/wiktionary/LayoutPass;
+}
+
+public final class com/fenakhay/kwikibot/wiktionary/Etymology {
+	public fun <init> (Lcom/fenakhay/kwikibot/wikitext/ops/Section;)V
+	public final fun getNumber ()Ljava/lang/Integer;
+	public final fun getSection ()Lcom/fenakhay/kwikibot/wikitext/ops/Section;
+	public final fun getText ()Lcom/fenakhay/kwikibot/wikitext/Markup;
+	public final fun partsOfSpeech (Lcom/fenakhay/polyglossa/Language;)Ljava/util/List;
+	public static synthetic fun partsOfSpeech$default (Lcom/fenakhay/kwikibot/wiktionary/Etymology;Lcom/fenakhay/polyglossa/Language;ILjava/lang/Object;)Ljava/util/List;
+}
+
+public final class com/fenakhay/kwikibot/wiktionary/InlineModifier {
+	public static final field Companion Lcom/fenakhay/kwikibot/wiktionary/InlineModifier$Companion;
+	public final fun getMain ()Ljava/lang/String;
+	public final fun getPrefix ()Ljava/lang/String;
+	public final fun getRange ()Lkotlin/ranges/IntRange;
+	public final fun getSubModifiers ()Ljava/util/List;
+	public final fun getText ()Ljava/lang/String;
+	public final fun getValue ()Lcom/fenakhay/kwikibot/wikitext/Markup;
+	public final fun isFlag ()Z
+	public final fun serialize ()Ljava/lang/String;
+	public final fun sub (Ljava/lang/String;)Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/fenakhay/kwikibot/wiktionary/InlineModifier$Companion {
+	public final fun of (Ljava/lang/String;Ljava/lang/String;)Lcom/fenakhay/kwikibot/wiktionary/InlineModifier;
+}
+
+public final class com/fenakhay/kwikibot/wiktionary/InlineModifierValuesKt {
+	public static final fun getAccents (Lcom/fenakhay/kwikibot/wiktionary/ModifiedTerm;)Ljava/util/List;
+	public static final fun getAlt (Lcom/fenakhay/kwikibot/wiktionary/ModifiedTerm;)Ljava/lang/String;
+	public static final fun getGenders (Lcom/fenakhay/kwikibot/wiktionary/ModifiedTerm;)Ljava/util/List;
+	public static final fun getGloss (Lcom/fenakhay/kwikibot/wiktionary/ModifiedTerm;)Ljava/lang/String;
+	public static final fun getLabels (Lcom/fenakhay/kwikibot/wiktionary/ModifiedTerm;)Ljava/util/List;
+	public static final fun getLiteral (Lcom/fenakhay/kwikibot/wiktionary/ModifiedTerm;)Ljava/lang/String;
+	public static final fun getNonGloss (Lcom/fenakhay/kwikibot/wiktionary/ModifiedTerm;)Ljava/lang/String;
+	public static final fun getPartOfSpeech (Lcom/fenakhay/kwikibot/wiktionary/ModifiedTerm;)Ljava/lang/String;
+	public static final fun getQualifiers (Lcom/fenakhay/kwikibot/wiktionary/ModifiedTerm;)Ljava/util/List;
+	public static final fun getReferences (Lcom/fenakhay/kwikibot/wiktionary/ModifiedTerm;)Ljava/util/List;
+	public static final fun getRightAccents (Lcom/fenakhay/kwikibot/wiktionary/ModifiedTerm;)Ljava/util/List;
+	public static final fun getRightLabels (Lcom/fenakhay/kwikibot/wiktionary/ModifiedTerm;)Ljava/util/List;
+	public static final fun getRightQualifiers (Lcom/fenakhay/kwikibot/wiktionary/ModifiedTerm;)Ljava/util/List;
+	public static final fun getSenseId (Lcom/fenakhay/kwikibot/wiktionary/ModifiedTerm;)Ljava/lang/String;
+	public static final fun getTranscription (Lcom/fenakhay/kwikibot/wiktionary/ModifiedTerm;)Ljava/lang/String;
+	public static final fun getTransliteration (Lcom/fenakhay/kwikibot/wiktionary/ModifiedTerm;)Ljava/lang/String;
+	public static final fun language (Lcom/fenakhay/kwikibot/wiktionary/ModifiedTerm;Lcom/fenakhay/polyglossa/Catalog;)Lcom/fenakhay/polyglossa/Language;
+	public static synthetic fun language$default (Lcom/fenakhay/kwikibot/wiktionary/ModifiedTerm;Lcom/fenakhay/polyglossa/Catalog;ILjava/lang/Object;)Lcom/fenakhay/polyglossa/Language;
+	public static final fun script (Lcom/fenakhay/kwikibot/wiktionary/ModifiedTerm;Lcom/fenakhay/polyglossa/Catalog;)Lcom/fenakhay/polyglossa/Script;
+	public static synthetic fun script$default (Lcom/fenakhay/kwikibot/wiktionary/ModifiedTerm;Lcom/fenakhay/polyglossa/Catalog;ILjava/lang/Object;)Lcom/fenakhay/polyglossa/Script;
+}
+
+public final class com/fenakhay/kwikibot/wiktionary/InlineModifiers {
+	public static final field INSTANCE Lcom/fenakhay/kwikibot/wiktionary/InlineModifiers;
+	public final fun parse (Lcom/fenakhay/kwikibot/wikitext/Markup;Lcom/fenakhay/kwikibot/wiktionary/Split;Lcom/fenakhay/kwikibot/wikitext/ParseOptions;)Lcom/fenakhay/kwikibot/wiktionary/ModifiedValue;
+	public final fun parse (Ljava/lang/String;Lcom/fenakhay/kwikibot/wiktionary/Split;Lcom/fenakhay/kwikibot/wikitext/ParseOptions;)Lcom/fenakhay/kwikibot/wiktionary/ModifiedValue;
+	public static synthetic fun parse$default (Lcom/fenakhay/kwikibot/wiktionary/InlineModifiers;Lcom/fenakhay/kwikibot/wikitext/Markup;Lcom/fenakhay/kwikibot/wiktionary/Split;Lcom/fenakhay/kwikibot/wikitext/ParseOptions;ILjava/lang/Object;)Lcom/fenakhay/kwikibot/wiktionary/ModifiedValue;
+	public static synthetic fun parse$default (Lcom/fenakhay/kwikibot/wiktionary/InlineModifiers;Ljava/lang/String;Lcom/fenakhay/kwikibot/wiktionary/Split;Lcom/fenakhay/kwikibot/wikitext/ParseOptions;ILjava/lang/Object;)Lcom/fenakhay/kwikibot/wiktionary/ModifiedValue;
+	public final fun parseTerm (Lcom/fenakhay/kwikibot/wikitext/Markup;Lcom/fenakhay/kwikibot/wikitext/ParseOptions;)Lcom/fenakhay/kwikibot/wiktionary/ModifiedTerm;
+	public final fun parseTerm (Ljava/lang/String;Lcom/fenakhay/kwikibot/wikitext/ParseOptions;)Lcom/fenakhay/kwikibot/wiktionary/ModifiedTerm;
+	public static synthetic fun parseTerm$default (Lcom/fenakhay/kwikibot/wiktionary/InlineModifiers;Lcom/fenakhay/kwikibot/wikitext/Markup;Lcom/fenakhay/kwikibot/wikitext/ParseOptions;ILjava/lang/Object;)Lcom/fenakhay/kwikibot/wiktionary/ModifiedTerm;
+	public static synthetic fun parseTerm$default (Lcom/fenakhay/kwikibot/wiktionary/InlineModifiers;Ljava/lang/String;Lcom/fenakhay/kwikibot/wikitext/ParseOptions;ILjava/lang/Object;)Lcom/fenakhay/kwikibot/wiktionary/ModifiedTerm;
+}
+
+public final class com/fenakhay/kwikibot/wiktionary/InlineProblem {
+	public fun <init> (Ljava/lang/String;Lkotlin/ranges/IntRange;Lcom/fenakhay/kwikibot/wiktionary/Severity;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Lkotlin/ranges/IntRange;
+	public final fun component3 ()Lcom/fenakhay/kwikibot/wiktionary/Severity;
+	public final fun copy (Ljava/lang/String;Lkotlin/ranges/IntRange;Lcom/fenakhay/kwikibot/wiktionary/Severity;)Lcom/fenakhay/kwikibot/wiktionary/InlineProblem;
+	public static synthetic fun copy$default (Lcom/fenakhay/kwikibot/wiktionary/InlineProblem;Ljava/lang/String;Lkotlin/ranges/IntRange;Lcom/fenakhay/kwikibot/wiktionary/Severity;ILjava/lang/Object;)Lcom/fenakhay/kwikibot/wiktionary/InlineProblem;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMessage ()Ljava/lang/String;
+	public final fun getRange ()Lkotlin/ranges/IntRange;
+	public final fun getSeverity ()Lcom/fenakhay/kwikibot/wiktionary/Severity;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/fenakhay/kwikibot/wiktionary/LanguageSection {
+	public fun <init> (Lcom/fenakhay/kwikibot/wikitext/ops/Section;Lcom/fenakhay/polyglossa/Language;Lcom/fenakhay/polyglossa/Catalog;)V
+	public synthetic fun <init> (Lcom/fenakhay/kwikibot/wikitext/ops/Section;Lcom/fenakhay/polyglossa/Language;Lcom/fenakhay/polyglossa/Catalog;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun edit (Lcom/fenakhay/kwikibot/wiktionary/PartOfSpeech;Lkotlin/jvm/functions/Function1;)Lcom/fenakhay/kwikibot/wiktionary/LanguageSection;
+	public final fun getCategories ()Ljava/util/List;
+	public final fun getCategorizations ()Ljava/util/List;
+	public final fun getEtymologies ()Ljava/util/List;
+	public final fun getLanguage ()Lcom/fenakhay/polyglossa/Language;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getPartsOfSpeech ()Ljava/util/List;
+	public final fun getSection ()Lcom/fenakhay/kwikibot/wikitext/ops/Section;
+	public final fun sections (Ljava/lang/String;)Ljava/util/List;
+	public final fun withCategories (Lcom/fenakhay/kwikibot/wiktionary/Categorization;)Lcom/fenakhay/kwikibot/wiktionary/LanguageSection;
+	public final fun withSection (Ljava/lang/String;Ljava/lang/String;Lcom/fenakhay/kwikibot/wiktionary/Etymology;)Lcom/fenakhay/kwikibot/wiktionary/LanguageSection;
+	public static synthetic fun withSection$default (Lcom/fenakhay/kwikibot/wiktionary/LanguageSection;Ljava/lang/String;Ljava/lang/String;Lcom/fenakhay/kwikibot/wiktionary/Etymology;ILjava/lang/Object;)Lcom/fenakhay/kwikibot/wiktionary/LanguageSection;
+}
+
+public abstract interface class com/fenakhay/kwikibot/wiktionary/LayoutPass {
+	public abstract fun apply (Lcom/fenakhay/kwikibot/wikitext/ops/Section;Lcom/fenakhay/polyglossa/Catalog;)Lcom/fenakhay/kwikibot/wikitext/ops/Section;
+}
+
+public final class com/fenakhay/kwikibot/wiktionary/ModifiedTerm {
+	public static final field Companion Lcom/fenakhay/kwikibot/wiktionary/ModifiedTerm$Companion;
+	public final fun all (Ljava/lang/String;)Ljava/util/List;
+	public final fun get (Ljava/lang/String;)Ljava/lang/String;
+	public final fun getModifiers ()Ljava/util/List;
+	public final fun getProblems ()Ljava/util/List;
+	public final fun getRange ()Lkotlin/ranges/IntRange;
+	public final fun getTerm ()Lcom/fenakhay/kwikibot/wikitext/Markup;
+	public final fun getTermText ()Ljava/lang/String;
+	public final fun has (Ljava/lang/String;)Z
+	public final fun plus (Lcom/fenakhay/kwikibot/wiktionary/InlineModifier;)Lcom/fenakhay/kwikibot/wiktionary/ModifiedTerm;
+	public final fun plus (Ljava/lang/String;Ljava/lang/String;)Lcom/fenakhay/kwikibot/wiktionary/ModifiedTerm;
+	public final fun serialize ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+	public final fun with (Ljava/lang/String;Ljava/lang/String;)Lcom/fenakhay/kwikibot/wiktionary/ModifiedTerm;
+	public final fun withTerm (Ljava/lang/String;)Lcom/fenakhay/kwikibot/wiktionary/ModifiedTerm;
+	public final fun without (Ljava/lang/String;)Lcom/fenakhay/kwikibot/wiktionary/ModifiedTerm;
+}
+
+public final class com/fenakhay/kwikibot/wiktionary/ModifiedTerm$Companion {
+	public final fun of (Ljava/lang/String;[Lkotlin/Pair;)Lcom/fenakhay/kwikibot/wiktionary/ModifiedTerm;
+}
+
+public final class com/fenakhay/kwikibot/wiktionary/ModifiedValue {
+	public final fun get (I)Lcom/fenakhay/kwikibot/wiktionary/ModifiedTerm;
+	public final fun getIgnoredByWiktionary ()Ljava/lang/String;
+	public final fun getItems ()Ljava/util/List;
+	public final fun getProblems ()Ljava/util/List;
+	public final fun getSize ()I
+	public final fun getSplit ()Lcom/fenakhay/kwikibot/wiktionary/Split;
+	public final fun plus (Lcom/fenakhay/kwikibot/wiktionary/ModifiedTerm;)Lcom/fenakhay/kwikibot/wiktionary/ModifiedValue;
+	public final fun serialize ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+	public final fun with (ILcom/fenakhay/kwikibot/wiktionary/ModifiedTerm;)Lcom/fenakhay/kwikibot/wiktionary/ModifiedValue;
+}
+
+public final class com/fenakhay/kwikibot/wiktionary/ModifierSpec {
+	public static final field Companion Lcom/fenakhay/kwikibot/wiktionary/ModifierSpec$Companion;
+	public fun <init> (Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/Set;
+	public final fun component2 ()Ljava/util/Set;
+	public final fun component3 ()Ljava/util/Set;
+	public final fun component4 ()Ljava/util/Map;
+	public final fun copy (Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Map;)Lcom/fenakhay/kwikibot/wiktionary/ModifierSpec;
+	public static synthetic fun copy$default (Lcom/fenakhay/kwikibot/wiktionary/ModifierSpec;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Map;ILjava/lang/Object;)Lcom/fenakhay/kwikibot/wiktionary/ModifierSpec;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun exclude ([Ljava/lang/String;)Lcom/fenakhay/kwikibot/wiktionary/ModifierSpec;
+	public final fun getAliases ()Ljava/util/Map;
+	public final fun getAllowed ()Ljava/util/Set;
+	public final fun getFlags ()Ljava/util/Set;
+	public final fun getRepeatable ()Ljava/util/Set;
+	public fun hashCode ()I
+	public final fun include ([Ljava/lang/String;)Lcom/fenakhay/kwikibot/wiktionary/ModifierSpec;
+	public final fun plus (Lcom/fenakhay/kwikibot/wiktionary/ModifierSpec;)Lcom/fenakhay/kwikibot/wiktionary/ModifierSpec;
+	public fun toString ()Ljava/lang/String;
+	public final fun withFlags ([Ljava/lang/String;)Lcom/fenakhay/kwikibot/wiktionary/ModifierSpec;
+}
+
+public final class com/fenakhay/kwikibot/wiktionary/ModifierSpec$Companion {
+	public final fun getA ()Lcom/fenakhay/kwikibot/wiktionary/ModifierSpec;
+	public final fun getINFL ()Lcom/fenakhay/kwikibot/wiktionary/ModifierSpec;
+	public final fun getL ()Lcom/fenakhay/kwikibot/wiktionary/ModifierSpec;
+	public final fun getLANG ()Lcom/fenakhay/kwikibot/wiktionary/ModifierSpec;
+	public final fun getLINK ()Lcom/fenakhay/kwikibot/wiktionary/ModifierSpec;
+	public final fun getQ ()Lcom/fenakhay/kwikibot/wiktionary/ModifierSpec;
+	public final fun getREF ()Lcom/fenakhay/kwikibot/wiktionary/ModifierSpec;
+}
+
+public final class com/fenakhay/kwikibot/wiktionary/ModifierSpecKt {
+	public static final fun check (Lcom/fenakhay/kwikibot/wiktionary/ModifiedTerm;Lcom/fenakhay/kwikibot/wiktionary/ModifierSpec;)Ljava/util/List;
+	public static final fun check (Lcom/fenakhay/kwikibot/wiktionary/ModifiedValue;Lcom/fenakhay/kwikibot/wiktionary/ModifierSpec;)Ljava/util/List;
+}
+
+public final class com/fenakhay/kwikibot/wiktionary/PartOfSpeech {
+	public fun <init> (Lcom/fenakhay/kwikibot/wikitext/ops/Section;Lcom/fenakhay/polyglossa/Language;)V
+	public synthetic fun <init> (Lcom/fenakhay/kwikibot/wikitext/ops/Section;Lcom/fenakhay/polyglossa/Language;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getDefinitions ()Ljava/util/List;
+	public final fun getHeadwords ()Ljava/util/List;
+	public final fun getLanguage ()Lcom/fenakhay/polyglossa/Language;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getSection ()Lcom/fenakhay/kwikibot/wikitext/ops/Section;
+	public final fun headwordLanguage (Lcom/fenakhay/polyglossa/Catalog;)Lcom/fenakhay/polyglossa/Language;
+	public static synthetic fun headwordLanguage$default (Lcom/fenakhay/kwikibot/wiktionary/PartOfSpeech;Lcom/fenakhay/polyglossa/Catalog;ILjava/lang/Object;)Lcom/fenakhay/polyglossa/Language;
+	public final fun withDefinition (Ljava/lang/String;Ljava/util/List;)Lcom/fenakhay/kwikibot/wiktionary/PartOfSpeech;
+	public static synthetic fun withDefinition$default (Lcom/fenakhay/kwikibot/wiktionary/PartOfSpeech;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Lcom/fenakhay/kwikibot/wiktionary/PartOfSpeech;
+	public final fun withSection (Ljava/lang/String;Ljava/lang/String;)Lcom/fenakhay/kwikibot/wiktionary/PartOfSpeech;
+	public static synthetic fun withSection$default (Lcom/fenakhay/kwikibot/wiktionary/PartOfSpeech;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/fenakhay/kwikibot/wiktionary/PartOfSpeech;
+}
+
+public final class com/fenakhay/kwikibot/wiktionary/PartsOfSpeech {
+	public static final field INSTANCE Lcom/fenakhay/kwikibot/wiktionary/PartsOfSpeech;
+	public final fun getNAMES ()Ljava/util/Set;
+	public final fun isPartOfSpeech (Ljava/lang/String;)Z
+}
+
+public final class com/fenakhay/kwikibot/wiktionary/Reference {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/fenakhay/kwikibot/wiktionary/Reference;
+	public static synthetic fun copy$default (Lcom/fenakhay/kwikibot/wiktionary/Reference;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/fenakhay/kwikibot/wiktionary/Reference;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getGroup ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/fenakhay/kwikibot/wiktionary/Severity : java/lang/Enum {
+	public static final field ERROR Lcom/fenakhay/kwikibot/wiktionary/Severity;
+	public static final field WARNING Lcom/fenakhay/kwikibot/wiktionary/Severity;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/fenakhay/kwikibot/wiktionary/Severity;
+	public static fun values ()[Lcom/fenakhay/kwikibot/wiktionary/Severity;
+}
+
+public abstract class com/fenakhay/kwikibot/wiktionary/Split {
+	public static final field Companion Lcom/fenakhay/kwikibot/wiktionary/Split$Companion;
+}
+
+public final class com/fenakhay/kwikibot/wiktionary/Split$Comma : com/fenakhay/kwikibot/wiktionary/Split {
+	public static final field INSTANCE Lcom/fenakhay/kwikibot/wiktionary/Split$Comma;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/fenakhay/kwikibot/wiktionary/Split$Companion {
+	public final fun getCOMMA ()Lcom/fenakhay/kwikibot/wiktionary/Split;
+	public final fun on (Ljava/lang/String;)Lcom/fenakhay/kwikibot/wiktionary/Split;
+}
+
+public final class com/fenakhay/kwikibot/wiktionary/Split$On : com/fenakhay/kwikibot/wiktionary/Split {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lcom/fenakhay/kwikibot/wiktionary/Split$On;
+	public static synthetic fun copy$default (Lcom/fenakhay/kwikibot/wiktionary/Split$On;Ljava/lang/String;ILjava/lang/Object;)Lcom/fenakhay/kwikibot/wiktionary/Split$On;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDelimiter ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/fenakhay/kwikibot/wiktionary/TemplateItem {
+	public fun <init> (ILjava/lang/String;Lcom/fenakhay/kwikibot/wiktionary/ModifiedValue;Ljava/util/Map;)V
+	public final fun effective (Ljava/lang/String;)Ljava/lang/String;
+	public final fun getConflicts ()Ljava/util/Set;
+	public final fun getIndex ()I
+	public final fun getKey ()Ljava/lang/String;
+	public final fun getNumbered ()Ljava/util/Map;
+	public final fun getValue ()Lcom/fenakhay/kwikibot/wiktionary/ModifiedValue;
+}
+
+public final class com/fenakhay/kwikibot/wiktionary/TemplateTermsKt {
+	public static final fun items (Lcom/fenakhay/kwikibot/wikitext/node/Template;ILjava/util/Set;Lcom/fenakhay/kwikibot/wiktionary/Split;Lcom/fenakhay/kwikibot/wikitext/ParseOptions;Lkotlin/jvm/functions/Function2;)Ljava/util/List;
+	public static synthetic fun items$default (Lcom/fenakhay/kwikibot/wikitext/node/Template;ILjava/util/Set;Lcom/fenakhay/kwikibot/wiktionary/Split;Lcom/fenakhay/kwikibot/wikitext/ParseOptions;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)Ljava/util/List;
+	public static final fun modifiedValue (Lcom/fenakhay/kwikibot/wikitext/node/Template;Ljava/lang/String;Lcom/fenakhay/kwikibot/wiktionary/Split;Lcom/fenakhay/kwikibot/wikitext/ParseOptions;)Lcom/fenakhay/kwikibot/wiktionary/ModifiedValue;
+	public static synthetic fun modifiedValue$default (Lcom/fenakhay/kwikibot/wikitext/node/Template;Ljava/lang/String;Lcom/fenakhay/kwikibot/wiktionary/Split;Lcom/fenakhay/kwikibot/wikitext/ParseOptions;ILjava/lang/Object;)Lcom/fenakhay/kwikibot/wiktionary/ModifiedValue;
+	public static final fun withModifiersInline (Lcom/fenakhay/kwikibot/wikitext/node/Template;ILjava/util/Set;Lcom/fenakhay/kwikibot/wiktionary/Split;Lcom/fenakhay/kwikibot/wikitext/ParseOptions;Lkotlin/jvm/functions/Function2;)Lcom/fenakhay/kwikibot/wiktionary/Conversion;
+	public static synthetic fun withModifiersInline$default (Lcom/fenakhay/kwikibot/wikitext/node/Template;ILjava/util/Set;Lcom/fenakhay/kwikibot/wiktionary/Split;Lcom/fenakhay/kwikibot/wikitext/ParseOptions;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)Lcom/fenakhay/kwikibot/wiktionary/Conversion;
+	public static final fun withModifiersNumbered (Lcom/fenakhay/kwikibot/wikitext/node/Template;ILjava/util/Set;Lcom/fenakhay/kwikibot/wikitext/ParseOptions;Lkotlin/jvm/functions/Function2;)Lcom/fenakhay/kwikibot/wiktionary/Conversion;
+	public static synthetic fun withModifiersNumbered$default (Lcom/fenakhay/kwikibot/wikitext/node/Template;ILjava/util/Set;Lcom/fenakhay/kwikibot/wikitext/ParseOptions;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)Lcom/fenakhay/kwikibot/wiktionary/Conversion;
+}
+
+public final class com/fenakhay/kwikibot/wiktionary/TermPage {
+	public static final field Companion Lcom/fenakhay/kwikibot/wiktionary/TermPage$Companion;
+	public fun <init> (Lcom/fenakhay/polyglossa/Language;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Lcom/fenakhay/polyglossa/Language;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Lcom/fenakhay/polyglossa/Language;Ljava/lang/String;Ljava/lang/String;)Lcom/fenakhay/kwikibot/wiktionary/TermPage;
+	public static synthetic fun copy$default (Lcom/fenakhay/kwikibot/wiktionary/TermPage;Lcom/fenakhay/polyglossa/Language;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/fenakhay/kwikibot/wiktionary/TermPage;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLanguage ()Lcom/fenakhay/polyglossa/Language;
+	public final fun getReconstructed ()Z
+	public final fun getTerm ()Ljava/lang/String;
+	public final fun getTitle ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/fenakhay/kwikibot/wiktionary/TermPage$Companion {
+	public final fun of (Lcom/fenakhay/polyglossa/Language;Ljava/lang/String;Ljava/lang/String;)Lcom/fenakhay/kwikibot/wiktionary/TermPage;
+	public static synthetic fun of$default (Lcom/fenakhay/kwikibot/wiktionary/TermPage$Companion;Lcom/fenakhay/polyglossa/Language;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/fenakhay/kwikibot/wiktionary/TermPage;
+	public final fun parse (Ljava/lang/String;Lcom/fenakhay/polyglossa/Catalog;)Lcom/fenakhay/kwikibot/wiktionary/TermPage;
+	public static synthetic fun parse$default (Lcom/fenakhay/kwikibot/wiktionary/TermPage$Companion;Ljava/lang/String;Lcom/fenakhay/polyglossa/Catalog;ILjava/lang/Object;)Lcom/fenakhay/kwikibot/wiktionary/TermPage;
+}
+
+public final class com/fenakhay/kwikibot/wiktionary/TermPageKt {
+	public static final fun termPages (Lcom/fenakhay/kwikibot/client/Wiki;Lcom/fenakhay/polyglossa/Language;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/fenakhay/kwikibot/wiktionary/TermPrefix {
+	public static final field Companion Lcom/fenakhay/kwikibot/wiktionary/TermPrefix$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/fenakhay/kwikibot/wiktionary/TermPrefix;
+	public static synthetic fun copy$default (Lcom/fenakhay/kwikibot/wiktionary/TermPrefix;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/fenakhay/kwikibot/wiktionary/TermPrefix;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLanguages ()Ljava/util/List;
+	public final fun getPrefix ()Ljava/lang/String;
+	public final fun getTerm ()Ljava/lang/String;
+	public final fun getUnknownCodes ()Ljava/util/List;
+	public final fun getWiki ()Ljava/lang/String;
+	public final fun getWikiCode ()Ljava/lang/String;
+	public fun hashCode ()I
+	public final fun serialize ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/fenakhay/kwikibot/wiktionary/TermPrefix$Companion {
+	public final fun of (Ljava/lang/String;ZLcom/fenakhay/polyglossa/Catalog;)Lcom/fenakhay/kwikibot/wiktionary/TermPrefix;
+	public static synthetic fun of$default (Lcom/fenakhay/kwikibot/wiktionary/TermPrefix$Companion;Ljava/lang/String;ZLcom/fenakhay/polyglossa/Catalog;ILjava/lang/Object;)Lcom/fenakhay/kwikibot/wiktionary/TermPrefix;
+}
+

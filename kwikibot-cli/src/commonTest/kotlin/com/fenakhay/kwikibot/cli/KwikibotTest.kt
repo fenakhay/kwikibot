@@ -38,6 +38,7 @@ class KwikibotTest {
                 "shell" to "Run Kotlin a line at a time against the wiki.",
                 "undo-run" to "Undo the edits a run saved, from its --state directory.",
                 "compare-render" to "Show how pages render with changed templates and modules.",
+                "wikt" to "Look up Wiktionary's languages, entries and term pages.",
                 "init-script" to "Write a starter bot script to run with kwikibot run.",
                 "scripts" to "List the bot scripts kwikibot run knows by name.",
                 "completion" to "Print the tab-completion script for bash, zsh or fish.",
