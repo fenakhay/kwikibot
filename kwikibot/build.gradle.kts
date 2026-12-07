@@ -59,6 +59,12 @@ kotlin {
     }
 }
 
+dokka {
+    dokkaSourceSets.configureEach {
+        suppressGeneratedFiles = false
+    }
+}
+
 dependencies {
     aggregated.forEach { "dokka"(project(it)) }
 }

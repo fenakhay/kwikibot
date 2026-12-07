@@ -1,0 +1,63 @@
+:root:root {
+  --color-key-blue: #7f52ff;
+  --color-key-blue-hover: #9d7bff;
+  --color-key-blue-50: rgba(127, 82, 255, 0.5);
+  --color-background-nav: #ffffff;
+  --color-background-nav-dt: #0b0c0f;
+  --color-background-page-dt: #0b0c0f;
+  --color-background-footer: #ffffff;
+  --color-background-footer-dt: #0b0c0f;
+  --kwikibot-accent: #c711e1;
+  --kwikibot-accent-10: rgba(199, 17, 225, 0.1);
+}
+
+html:not(.theme-dark) .navigation {
+  --color-text-dt: rgba(0, 0, 0, 0.87);
+  --color-w10: rgba(0, 0, 0, 0.05);
+  --color-w16: rgba(0, 0, 0, 0.08);
+  --color-w21: rgba(0, 0, 0, 0.12);
+  border-bottom: 1px solid var(--color-b08);
+}
+
+html:not(.theme-dark) .navigation-controls--btn_theme,
+html:not(.theme-dark) .navigation-controls--btn_search,
+html:not(.theme-dark) .navigation-controls--btn_toc,
+html:not(.theme-dark) .filter-section--dropdown-toggle:not(.button_dropdown_active) {
+  filter: invert(1);
+}
+
+html:not(.theme-dark) .navigation .navigation-controls,
+html:not(.theme-dark) .navigation .library-version {
+  background-color: transparent;
+}
+
+.theme-dark .navigation {
+  border-bottom: 1px solid var(--color-w08);
+}
+
+.toc--part[data-active] > .toc--row .toc--link,
+.toc--part[data-active] > .toc--row .toc--button {
+  background: var(--kwikibot-accent-10);
+  color: var(--kwikibot-accent);
+}
+
+.toc--part[data-active] > .toc--row .toc--link:hover,
+.toc--part[data-active] > .toc--row .toc--button ~ .toc--link:hover {
+  background: var(--kwikibot-accent-10);
+}
+
+.main-content a:not([data-name]) {
+  color: var(--color-key-blue);
+}
+
+.theme-dark .main-content a:not([data-name]) {
+  color: #b49bff;
+}
+
+.navigation-controls--btn_guides {
+  width: auto;
+  padding: 0 var(--size-s2);
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+}

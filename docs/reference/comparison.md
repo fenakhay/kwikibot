@@ -46,10 +46,10 @@ a pull request.
 | Talks to a wiki | ✓ | – | Fetches its parser configuration | Reads pages |
 
 A kwikibot run saves only with `dryRun = false` or `--save`, and retries up to 5 times, waiting as
-long as `Retry-After` asks; [Running on Wikimedia wikis](../README.md#running-on-wikimedia-wikis)
+long as `Retry-After` asks; [Running on Wikimedia wikis](../guides/wikimedia.md)
 lists its other defaults. kwikibot runs on Node and in browsers through its npm package, which covers
 parsing, reading and editing pages, listings, Wikibase entities, SPARQL and bot runs. See
-[From JavaScript and TypeScript](../README.md#from-javascript-and-typescript).
+[Installing](../getting-started/installing.md).
 
 ## Performance
 

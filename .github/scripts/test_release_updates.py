@@ -77,6 +77,13 @@ class Readme(unittest.TestCase):
         with self.assertRaises(SystemExit):
             update_readme.updated("nothing to see", "1.11.0")
 
+    def test_the_instructions_may_be_split_between_the_readme_and_the_site(self):
+        texts = {"README.md": README.split("kwikibot = ")[0], "installing.md": 'kwikibot = "1.10.0"\n<version>1.10.0</version>\n'}
+        moved = update_readme.updated_all(texts, "1.11.0")
+        self.assertEqual({name: text.replace("1.10.0", "1.11.0") for name, text in texts.items()}, moved)
+        with self.assertRaises(SystemExit):
+            update_readme.updated_all({"README.md": "nothing", "installing.md": "to see"}, "1.11.0")
+
 
 class Homebrew(unittest.TestCase):
     DIGEST = "a" * 64

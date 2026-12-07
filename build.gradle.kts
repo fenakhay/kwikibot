@@ -11,6 +11,7 @@ plugins {
     alias(libs.plugins.kover)
     alias(libs.plugins.spotless) apply false
     id("kwikibot.nodejs")
+    id("kwikibot.dokka")
 }
 
 group = "com.fenakhay.kwikibot"
@@ -137,6 +138,10 @@ val aggregatedModules = listOf(
     ":kwikibot-scripting",
 )
 
+dokka {
+    moduleName = "kwikibot"
+}
+
 val checkPublishedModules = tasks.register("checkPublishedModules") {
     group = "verification"
     description = "Fails when a module that applies kwikibot.published would not reach the Central Portal."
@@ -157,5 +162,8 @@ tasks.named("check") {
 dependencies {
     covered.forEach { kover(project(it)) }
 
-    aggregatedModules.forEach { nmcpAggregation(project(it)) }
+    aggregatedModules.forEach {
+        nmcpAggregation(project(it))
+        dokka(project(it))
+    }
 }

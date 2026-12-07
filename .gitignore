@@ -49,3 +49,5 @@ desktop.ini
 # Left by a merge that went badly
 *.orig
 *.rej
+site/
+docs/brand/
