@@ -55,4 +55,23 @@ internal object DumpFixtures {
         Base64.decode(
             "QlpoOTFBWSZTWVateTkAAA/bgoAQAADgBUQAJ6/dwAACAAgwAKyhKGpkU0ZBoyMhRoaAAAAKVKAAAGgS0jEw00iVZr8SiXd2Oumu2h73qLRaqhNVzmCqCrHUhVBVk3NrOhVBVg1vGWWbGa3HthsbHtxemT64Oz6wZHccyL41MFCtwIhO+YhJ35ECTvBRgdhCqCr+LuSKcKEgrVrycg=="
         )
+
+    /**
+     * A multistream dump: a stream holding the siteinfo, three of two pages each, and one closing the dump,
+     * made with Python's `bz2` as Wikimedia makes them, one `bz2.compress` a stream.
+     */
+    val multistream: ByteArray =
+        Base64.decode(
+            "QlpoOTFBWSZTWfVdL5IAAB7bgAAQUAPgFwQAL+/d4DAAprCURTJ6myniDSNpPU9TQSinpAyNAAAAlNUaA0NAAAHitapMU25ye9YpxgwLBiXd3nDOqhD3E0VxqWdPmhmtFSK9UWO5eV2tVdGN7MHEkOMkSfIeiI/fhh5KWC8iSRgQTHsg5iytn5E5daZqNx2ckCV0UH6mxItZKNU3+MQ6SFVMCguRjCI3xWs0IQSpZ0kyYgGcYqrkGRVpCgHg5PsMXivGJU/F3JFOFCQ9V0vkgEJaaDkxQVkmU1miwRJJAAAtX4BQEEAA8BUgAAQANq3dQCAAlQSqfoUAaBoAAqimieo9EDQYIoiLIJQhegkxOzJEWxqj0pTKLuazdaYOlRAhhEHhMmI5GEMO4kQ6WuIkdntiaDVqS3LI2NjQ7nBgVScnBVVYlclLMofkdV7BKV5mh/F3JFOFCQosESSQQlpoOTFBWSZTWaVxTz0AAC1dgFAQQADMFQgEJqXdQCAAlQSqfoiDJoDQ0Aqip6ag/VPSGgYiyIpBKEMkEmfbCIrryRmtbBzU2dKxBK6IhhESxuYCOhhDDjhB0qB6WCpV9GrUluUjQ2NTuYLjcuuolwSloWPyPjJdKWRTyh/F3JFOFCQpXFPPQEJaaDkxQVkmU1mP19tiAAAtX4BQEEAA4xUABAQQJq3dQCAAlQSqfoiAaAAaAVRUw1D0Ro0aHpC5EVQShC9BJppmiK5UR4XXZM55Kt1ayglREQwiJM2KhHQwhhxwg6WhiHpMNmzF8FliVn0yRqbljsdDA4pMX0ooqS4JS1Lj8j0vYJSvKOqH8XckU4UJCP19tiBCWmg5MUFZJlNZ7b5zqgAAAVmAABAAAIAFJioAgCAAIgaGmggGmmgCSxSXWu8XckU4UJDtvnOq"
+        )
+
+    /** The index of [multistream], `offset:id:title` a line. */
+    val multistreamIndex: String =
+        "208:1:A b\n208:2:Talk:A b\n348:3:C:d\n348:4:Lava\n484:5:Talk:Lava\n484:6:Zed\n"
+
+    /** [multistreamIndex], compressed by Python's `bz2`. */
+    val multistreamIndexBzip2: ByteArray =
+        Base64.decode(
+            "QlpoOTFBWSZTWegCPTcAAAXfgAAQQAB/UCgEBBA2DAEAIABUNQAAD1NAlU/VPUaaaaepmo00QKByY8hISKDjaVOhDAiv0m1m/lqAfggghHp4dA+LuSKcKEh0AR6bgA=="
+        )
 }

@@ -30,6 +30,43 @@ class XmlDumpEdgesTest {
         GzipSource(source(bytes)).buffered().use { it.readString() }
 
     @Test
+    fun `deleted text comment and contributor are flagged and read as before`() {
+        val page =
+            pageOf(
+                "<title>A</title><ns>0</ns><id>1</id><revision><id>2</id><minor/>" +
+                    "<contributor deleted=\"deleted\" /><comment deleted=\"deleted\" />" +
+                    "<text bytes=\"0\" deleted=\"deleted\" /><sha1 /></revision>"
+            )
+
+        page.revisionId shouldBe 2L
+        page.isMinor shouldBe true
+        page.text shouldBe ""
+        page.comment shouldBe ""
+        page.contributor shouldBe null
+        page.contributorId shouldBe null
+        page.sha1 shouldBe null
+        page.isTextDeleted shouldBe true
+        page.isCommentDeleted shouldBe true
+        page.isContributorDeleted shouldBe true
+    }
+
+    @Test
+    fun `an ip contributor has no id and a hidden contributor does not swallow the revision's fields`() {
+        val ip =
+            pageOf(
+                "<revision><id>2</id><contributor><ip>192.0.2.1</ip></contributor><text>t</text></revision>"
+            )
+        ip.contributor shouldBe "192.0.2.1"
+        ip.contributorId shouldBe null
+
+        val hidden =
+            pageOf("<revision><contributor deleted=\"deleted\"/><id>5</id><parentid>4</parentid></revision>")
+        hidden.revisionId shouldBe 5L
+        hidden.parentId shouldBe 4L
+        hidden.contributorId shouldBe null
+    }
+
+    @Test
     fun `every kind of character reference reads as what it names`() {
         pageOf("<title>&#65;&#x42;&lt;&gt;&amp;&quot;&apos;&#x1F30B;</title>").title shouldBe
             "AB<>&\"'\uD83C\uDF0B"

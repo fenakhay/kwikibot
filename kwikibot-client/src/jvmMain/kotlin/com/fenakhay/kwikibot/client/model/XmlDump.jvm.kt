@@ -3,6 +3,9 @@ package com.fenakhay.kwikibot.client.model
 import com.fenakhay.kwikibot.client.model.dump.compressionOf
 import com.fenakhay.kwikibot.client.model.dump.corrupt
 import com.fenakhay.kwikibot.client.model.dump.dumpFlow
+import com.fenakhay.kwikibot.client.model.dump.multistreamFlow
+import com.fenakhay.kwikibot.client.model.dump.multistreamPages
+import com.fenakhay.kwikibot.client.model.dump.readSiteInfo
 import com.fenakhay.kwikibot.client.model.dump.scanDump
 import com.fenakhay.kwikibot.client.model.dump.sequentialPages
 import com.fenakhay.kwikibot.model.MwTimestamp
@@ -57,8 +60,12 @@ import org.apache.commons.compress.compressors.bzip2.BZip2CompressorInputStream
 public actual object XmlDump {
 
     /** See the common declaration. */
-    public actual fun pages(path: KxPath, namespaces: Set<Int>): Sequence<DumpPage> = sequence {
-        yieldAll(sequentialPages(SystemFileSystem.source(path), compressionOf(path), namespaces))
+    public actual fun pages(
+        path: KxPath,
+        namespaces: Set<Int>,
+        revisions: DumpRevisions,
+    ): Sequence<DumpPage> = sequence {
+        yieldAll(sequentialPages(SystemFileSystem.source(path), compressionOf(path), namespaces, revisions))
     }
 
     /** See the common declaration. */
@@ -66,30 +73,65 @@ public actual object XmlDump {
         source: Source,
         namespaces: Set<Int>,
         compression: Compression,
-    ): Sequence<DumpPage> = sequentialPages(source, compression, namespaces)
+        revisions: DumpRevisions,
+    ): Sequence<DumpPage> = sequentialPages(source, compression, namespaces, revisions)
 
     /** See the common declaration. */
     public actual suspend fun scan(
         path: KxPath,
         namespaces: Set<Int>,
         workers: Int,
+        revisions: DumpRevisions,
         block: suspend (DumpPage) -> Unit,
     ) {
         require(workers > 0) { "a scan needs at least one worker" }
-        scanDump(path, workers, namespaces, block)
+        scanDump(path, workers, namespaces, revisions, block)
     }
 
     /** See the common declaration. */
-    public actual fun flow(path: KxPath, namespaces: Set<Int>, workers: Int): Flow<DumpPage> {
+    public actual fun flow(
+        path: KxPath,
+        namespaces: Set<Int>,
+        workers: Int,
+        revisions: DumpRevisions,
+    ): Flow<DumpPage> {
         require(workers > 0) { "a flow needs at least one worker" }
-        return dumpFlow(path, workers, namespaces)
+        return dumpFlow(path, workers, namespaces, revisions)
+    }
+
+    /** See the common declaration. */
+    public actual fun siteInfo(path: KxPath): DumpSiteInfo? =
+        readSiteInfo(SystemFileSystem.source(path), compressionOf(path))
+
+    /** See the common declaration. */
+    public actual fun siteInfo(source: Source, compression: Compression): DumpSiteInfo? =
+        readSiteInfo(source, compression)
+
+    /** See the common declaration. */
+    public actual fun pages(
+        dump: KxPath,
+        index: KxPath,
+        titles: Collection<String>,
+        pageIds: Collection<Long>,
+    ): Sequence<DumpPage> = multistreamPages(dump, index, titles, pageIds)
+
+    /** See the common declaration. */
+    public actual fun flow(
+        dump: KxPath,
+        index: KxPath,
+        titles: Collection<String>,
+        pageIds: Collection<Long>,
+        workers: Int,
+    ): Flow<DumpPage> {
+        require(workers > 0) { "a flow needs at least one worker" }
+        return multistreamFlow(dump, index, titles, pageIds, workers)
     }
 
     /** The pages of a dump file. */
     @Deprecated(
         "Paths are kotlinx-io's now, and this reader runs on the JVM alone. " +
             "Deprecated since kwikibot 1.5.0, to be removed in 2.0.0.",
-        ReplaceWith("pages(kotlinx.io.files.Path(path.toString()), emptySet())"),
+        ReplaceWith("pages(kotlinx.io.files.Path(path.toString()), emptySet(), DumpRevisions.FIRST)"),
     )
     public fun pages(path: Path): Sequence<DumpPage> = pages(path, emptySet())
 
@@ -102,7 +144,7 @@ public actual object XmlDump {
     @Deprecated(
         "Paths are kotlinx-io's now, and this reader runs on the JVM alone. " +
             "Deprecated since kwikibot 1.5.0, to be removed in 2.0.0.",
-        ReplaceWith("pages(kotlinx.io.files.Path(path.toString()), namespaces)"),
+        ReplaceWith("pages(kotlinx.io.files.Path(path.toString()), namespaces, DumpRevisions.FIRST)"),
     )
     public fun pages(path: Path, namespaces: Set<Int>): Sequence<DumpPage> = sequence {
         open(path).use { input -> yieldAll(read(input, namespaces)) }
@@ -113,7 +155,7 @@ public actual object XmlDump {
         "Paths are kotlinx-io's now, and this reader runs on the JVM alone. " +
             "Deprecated since kwikibot 1.5.0, to be removed in 2.0.0.",
         ReplaceWith(
-            "pages(input.asSource().buffered(), emptySet())",
+            "pages(input.asSource().buffered(), emptySet(), revisions = DumpRevisions.FIRST)",
             "kotlinx.io.asSource",
             "kotlinx.io.buffered",
         ),
@@ -125,7 +167,7 @@ public actual object XmlDump {
         "Paths are kotlinx-io's now, and this reader runs on the JVM alone. " +
             "Deprecated since kwikibot 1.5.0, to be removed in 2.0.0.",
         ReplaceWith(
-            "pages(input.asSource().buffered(), namespaces)",
+            "pages(input.asSource().buffered(), namespaces, revisions = DumpRevisions.FIRST)",
             "kotlinx.io.asSource",
             "kotlinx.io.buffered",
         ),
@@ -147,7 +189,9 @@ public actual object XmlDump {
     @Deprecated(
         "Paths are kotlinx-io's now, and this reader runs on the JVM alone. " +
             "Deprecated since kwikibot 1.5.0, to be removed in 2.0.0.",
-        ReplaceWith("scan(kotlinx.io.files.Path(path.toString()), namespaces, workers, block)"),
+        ReplaceWith(
+            "scan(kotlinx.io.files.Path(path.toString()), namespaces, workers, DumpRevisions.FIRST, block)"
+        ),
     )
     public suspend fun scan(
         path: Path,

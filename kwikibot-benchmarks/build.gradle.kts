@@ -72,6 +72,7 @@ kotlin {
 
             dependencies {
                 implementation(project(":kwikibot-wikitext"))
+                implementation(project(":kwikibot-client"))
                 implementation(libs.benchmark.runtime)
                 implementation(libs.kotlinx.serialization.json)
                 implementation(libs.kotlinx.io.core)
@@ -79,6 +80,7 @@ kotlin {
         }
         jvmMain.dependencies {
             implementation(project(":kwikibot-bot"))
+            implementation(libs.commons.compress)
             implementation(project(":kwikibot-testkit"))
         }
     }
@@ -100,6 +102,17 @@ benchmark {
             outputTimeUnit = "ms"
             mode = "avgt"
             reportFormat = "json"
+        }
+
+        register("dumps") {
+            include("Dump")
+            warmups = 2
+            iterations = 3
+            iterationTime = 2
+            iterationTimeUnit = "s"
+            outputTimeUnit = "ms"
+            mode = "avgt"
+            reportFormat = "text"
         }
 
         register("quick") {

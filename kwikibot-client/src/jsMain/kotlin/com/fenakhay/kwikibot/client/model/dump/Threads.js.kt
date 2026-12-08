@@ -2,9 +2,10 @@
 
 package com.fenakhay.kwikibot.client.model.dump
 
-import kotlinx.coroutines.CancellableContinuation
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.suspendCancellableCoroutine
+import com.fenakhay.kwikibot.client.internal.NodeWorkerPort
+import com.fenakhay.kwikibot.client.internal.WorkerJobs
+import com.fenakhay.kwikibot.client.internal.WorkerPool
+import com.fenakhay.kwikibot.client.internal.nodeWorkerOptions
 import kotlinx.io.Buffer
 import kotlinx.io.IOException
 import kotlinx.io.RawSource
@@ -22,7 +23,7 @@ internal actual fun decodeUtf8(bytes: ByteArray, start: Int, end: Int): String =
     utf8.decode(subarray(bytes, start, end)) as String
 
 /** A built-in Node module, or `null` outside Node. */
-private fun nodeModule(name: String): dynamic {
+internal fun nodeModule(name: String): dynamic {
     val process: dynamic = js("typeof process === 'undefined' ? null : process")
     return if (process == null || process.getBuiltinModule == undefined) null
     else process.getBuiltinModule(name)
@@ -111,54 +112,51 @@ private fun requireForBundledModule() {
     js("Object").defineProperty(js("globalThis"), "require", descriptor)
 }
 
-/**
- * On a worker thread, answers each block it is sent. On the main thread, sees that modules can be found.
- *
- * Runs as this module loads, which is the one thing a worker does on its own when given this file.
- */
+/** Sees that modules can be found, and lets workers decode bzip2 blocks. Runs as this module loads. */
 @Suppress("DEPRECATION", "unused")
 @OptIn(ExperimentalStdlibApi::class)
 @EagerInitialization
-private val workerLoop: Unit = run {
+private val workerSetup: Unit = run {
     requireForBundledModule()
-    val threads = nodeModule("worker_threads")
-    if (threads != null && threads.isMainThread == false && threads.workerData?.kwikibotDump == true) {
-        val decoder = Bzip2BlockDecoder()
-        val port = threads.parentPort
-        port.on("message") { message: dynamic ->
-            val bytes = message.bytes.unsafeCast<ByteArray>()
-            val decoded =
-                decoder.decodeRange(
-                    bytes,
-                    (message.start as Double).toLong(),
-                    (message.end as Double).toLong(),
-                    MAX_AHEAD_OUTPUT,
-                )
-            val answer: dynamic = js("({})")
-            answer.id = message.id
-            if (decoded != null) {
-                answer.output = decoded.output
-                answer.endBit = decoded.endBit.toDouble()
-                answer.crc = decoded.crc
-                val buffer = decoded.output.unsafeCast<Int8Array>().buffer
-                port.postMessage(answer, arrayOf(buffer))
-            } else {
-                port.postMessage(answer)
-            }
-        }
-    }
+    val decoder by lazy { Bzip2BlockDecoder() }
+    WorkerJobs.register(BZIP2_BLOCK) { message -> answerBlock(decoder, message) }
+}
+
+/** The name of the job that decodes one bzip2 block. */
+internal const val BZIP2_BLOCK = "bzip2-block"
+
+/**
+ * The answer to one block a worker is sent, and what it transfers: the decoded bytes, moved rather than
+ * copied, or nothing for a range that holds no whole block.
+ */
+internal fun answerBlock(decoder: Bzip2BlockDecoder, message: dynamic): Pair<dynamic, Array<dynamic>> {
+    val bytes = message.bytes.unsafeCast<ByteArray>()
+    val decoded =
+        decoder.decodeRange(
+            bytes,
+            (message.start as Double).toLong(),
+            (message.end as Double).toLong(),
+            MAX_AHEAD_OUTPUT,
+        )
+    val answer: dynamic = js("({})")
+    if (decoded == null) return Pair(answer, emptyArray<dynamic>())
+    answer.output = decoded.output
+    answer.endBit = decoded.endBit.toDouble()
+    answer.crc = decoded.crc
+    return Pair(answer, arrayOf(decoded.output.unsafeCast<Int8Array>().buffer))
 }
 
 /**
- * Decodes blocks on Node's worker threads, sending each its block's bytes and taking the decoded ones back
- * without copying either. Where there are no worker threads, as in a browser, or this is not in a file of its
- * own to give them, as in a bundle, there is nothing to offer, and blocks are decoded on the main thread.
+ * Decodes blocks on Node's worker threads. Where there are no worker threads, as in a browser, or this is not
+ * in a file of its own to give them, as in a bundle, there is nothing to offer, and blocks are decoded on the
+ * main thread.
  */
 internal actual fun platformBlockDecoders(workers: Int): BlockDecoders? {
     val threads = nodeModule("worker_threads") ?: return null
     val file = ownFile ?: return null
     if (threads.isMainThread != true) return null
-    return NodeBlockDecoders(threads, file, workers)
+    val options = nodeWorkerOptions()
+    return WorkerBlockDecoders(WorkerPool(workers) { NodeWorkerPort(newWorker(threads, file, options)) })
 }
 
 @Suppress("UNUSED_PARAMETER", "UnusedParameter")
@@ -166,95 +164,24 @@ private fun newWorker(threads: dynamic, file: String, options: dynamic): dynamic
     js("new threads.Worker(file, options)")
 
 /**
- * A worker holds Node open only while it has a block: one with nothing to do is no reason to stay, so a read
- * nobody finishes does not keep the process alive, while a read somebody is waiting for always has a block
- * out or work queued on the main thread.
+ * Decodes blocks on the workers of [pool], sending each its block's bytes and taking the decoded ones back
+ * without copying either. A block a worker could not decode is decoded on the main thread instead, which
+ * gives the same answer or the true failure.
  */
-private class NodeBlockDecoders(threads: dynamic, file: String, workers: Int) : BlockDecoders {
-    private val outstanding = HashMap<dynamic, Int>()
-    private val idle = Channel<dynamic>(workers)
-    private val waiting = HashMap<Int, CancellableContinuation<DecodedRange?>>()
-    private val dead = HashSet<dynamic>()
-    private val all = ArrayList<dynamic>()
-    private val owners = HashMap<Int, dynamic>()
-    private var nextId = 0
-
-    init {
-        val options: dynamic = js("({})")
-        val data: dynamic = js("({})")
-        data.kwikibotDump = true
-        options.workerData = data
-        repeat(workers) {
-            val worker = newWorker(threads, file, options)
-            worker.unref()
-            worker.on("message") { message: dynamic ->
-                settled(worker)
-                val id = message.id as Int
-                owners.remove(id)
-                val output: ByteArray? = message.output?.unsafeCast<ByteArray>()
-                val decoded = output?.let {
-                    DecodedRange(it, (message.endBit as Double).toLong(), message.crc as Int)
-                }
-                waiting.remove(id)?.resumeWith(Result.success(decoded))
-            }
-            worker.on("error") { _: dynamic -> abandon(worker) }
-            all.add(worker)
-            val _ = idle.trySend(worker)
-        }
-    }
-
-    /**
-     * A worker that fails answers nothing more. What it held is decoded on the main thread instead, which
-     * gives the same answer or the true failure.
-     */
-    private fun abandon(worker: dynamic) {
-        dead.add(worker)
-        outstanding.remove(worker)
-        worker.unref()
-        val lost = owners.entries.filter { it.value === worker }.map { it.key }
-        lost.forEach { id ->
-            owners.remove(id)
-            waiting.remove(id)?.resumeWith(Result.success(null))
-        }
-    }
-
-    private fun settled(worker: dynamic) {
-        val left = (outstanding[worker] ?: 1) - 1
-        outstanding[worker] = left
-        if (left == 0) worker.unref()
-    }
-
+internal class WorkerBlockDecoders(private val pool: WorkerPool) : BlockDecoders {
     override suspend fun decode(bytes: ByteArray, start: Long, end: Long): DecodedRange? {
         val first = (start ushr 3).toInt()
         val last = minOf(((end + 7) ushr 3).toInt(), bytes.size)
         val slice = bytes.copyOfRange(first, last)
-        val worker = idle.receive()
-        try {
-            if (worker in dead) return null
-            val answer: DecodedRange? = suspendCancellableCoroutine { continuation ->
-                val id = nextId++
-                waiting[id] = continuation
-                owners[id] = worker
-                continuation.invokeOnCancellation {
-                    waiting.remove(id)
-                    owners.remove(id)
-                }
-                val message: dynamic = js("({})")
-                message.id = id
-                message.bytes = slice
-                message.start = (start - first * 8L).toDouble()
-                message.end = (end - first * 8L).toDouble()
-                outstanding[worker] = (outstanding[worker] ?: 0) + 1
-                worker.ref()
-                worker.postMessage(message, arrayOf(slice.unsafeCast<Int8Array>().buffer))
-            }
-            return answer?.let { DecodedRange(it.output, it.endBit + first * 8L, it.crc) }
-        } finally {
-            val _ = idle.trySend(worker)
-        }
+        val message: dynamic = js("({})")
+        message.bytes = slice
+        message.start = (start - first * 8L).toDouble()
+        message.end = (end - first * 8L).toDouble()
+        val answer =
+            pool.run(BZIP2_BLOCK, message, arrayOf(slice.unsafeCast<Int8Array>().buffer)) ?: return null
+        val output = answer.output?.unsafeCast<ByteArray>() ?: return null
+        return DecodedRange(output, (answer.endBit as Double).toLong() + first * 8L, answer.crc as Int)
     }
 
-    override fun close() {
-        all.forEach { worker -> worker.terminate() }
-    }
+    override fun close() = pool.close()
 }

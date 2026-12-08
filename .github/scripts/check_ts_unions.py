@@ -49,6 +49,7 @@ ENUMS: dict[str, tuple[str, str]] = {
     "ParserName": ("kwikibot-client", "Parser"),
     "RevisionPart": ("kwikibot-client", "RevisionPart"),
     "DumpCompression": ("kwikibot-client", "Compression"),
+    "DumpRevisions": ("kwikibot-client", "DumpRevisions"),
     "PageviewAccess": ("kwikibot-client", "PageviewAccess"),
     "PageviewAgent": ("kwikibot-client", "PageviewAgent"),
     "PageviewGranularity": ("kwikibot-client", "PageviewGranularity"),

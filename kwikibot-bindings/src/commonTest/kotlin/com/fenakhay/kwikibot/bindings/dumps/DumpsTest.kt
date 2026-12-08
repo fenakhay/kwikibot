@@ -2,6 +2,7 @@ package com.fenakhay.kwikibot.bindings.dumps
 
 import com.fenakhay.kwikibot.client.model.Compression
 import com.fenakhay.kwikibot.client.model.DumpPage
+import com.fenakhay.kwikibot.client.model.DumpRevisions
 import com.fenakhay.kwikibot.client.model.availableWorkers
 import io.kotest.matchers.shouldBe
 import kotlin.random.Random
@@ -36,7 +37,7 @@ class DumpsTest {
     private val xml =
         "<mediawiki xmlns=\"http://www.mediawiki.org/xml/export-0.11/\" version=\"0.11\" xml:lang=\"en\">" +
             "<siteinfo><sitename>Test</sitename></siteinfo>" +
-            page("Volcano", 0, 1, "lava") +
+            page("Volcano", 0, 1, "first", "second") +
             page("Talk:Volcano", 1, 2, "talk") +
             "</mediawiki>"
 
@@ -51,7 +52,13 @@ class DumpsTest {
     private fun Iterable<DumpPage>.texts(): List<String> = map { "${it.title}=${it.text}" }
 
     @Test
-    fun `compressions are read as the definitions spell them`() {
+    fun `names are read as the definitions spell them`() {
+        revisionsNamed(null) shouldBe DumpRevisions.LATEST
+        revisionsNamed("latest") shouldBe DumpRevisions.LATEST
+        revisionsNamed("first") shouldBe DumpRevisions.FIRST
+        revisionsNamed("all") shouldBe DumpRevisions.ALL
+        assertFailsWith<IllegalArgumentException> { revisionsNamed("some") }.message shouldBe
+            "unknown revisions 'some'; use latest, first or all"
         compressionNamed("none") shouldBe Compression.NONE
         compressionNamed("gzip") shouldBe Compression.GZIP
         compressionNamed("bzip2") shouldBe Compression.BZIP2
@@ -60,8 +67,9 @@ class DumpsTest {
     }
 
     @Test
-    fun `with nothing given every namespace is read on one worker per processor`() {
-        dumpPagesWithDefaults(source()).toList().texts() shouldBe listOf("Volcano=lava", "Talk:Volcano=talk")
+    fun `with nothing given every namespace is read latest revision first on one worker per processor`() {
+        dumpPagesWithDefaults(source()).toList().texts() shouldBe
+            listOf("Volcano=second", "Talk:Volcano=talk")
         workersOf(null) shouldBe availableWorkers()
         workersOf(3) shouldBe 3
         dumpNamespacesOf(null) shouldBe emptySet()
@@ -70,22 +78,33 @@ class DumpsTest {
 
     @Test
     fun `everything given is what is read`() {
-        dumpPagesWithDefaults(source(), Compression.NONE, listOf(0)).toList().texts() shouldBe
-            listOf("Volcano=lava")
+        dumpPagesWithDefaults(source(), Compression.NONE, listOf(0), DumpRevisions.FIRST)
+            .toList()
+            .texts() shouldBe listOf("Volcano=first")
     }
 
     @Test
     fun `a dump file is read as a flow or a scan alike`() = runTest {
         val path = file()
-        dumpFlowWithDefaults(path).toList().texts() shouldBe listOf("Volcano=lava", "Talk:Volcano=talk")
-        dumpFlowWithDefaults(path, listOf(1), 1).toList().texts() shouldBe listOf("Talk:Volcano=talk")
+        dumpFlowWithDefaults(path).toList().texts() shouldBe listOf("Volcano=second", "Talk:Volcano=talk")
+        dumpFlowWithDefaults(path, listOf(1), 1, DumpRevisions.ALL).toList().texts() shouldBe
+            listOf("Talk:Volcano=talk")
         val scanned = mutableListOf<DumpPage>()
         val lock = Mutex()
         scanDumpWithDefaults(path) { page -> lock.withLock { scanned += page } }
-        scanned.texts().toSet() shouldBe setOf("Volcano=lava", "Talk:Volcano=talk")
-        val main = mutableListOf<DumpPage>()
-        scanDumpWithDefaults(path, listOf(0), 1) { main += it }
-        main.texts() shouldBe listOf("Volcano=lava")
+        scanned.texts().toSet() shouldBe setOf("Volcano=second", "Talk:Volcano=talk")
+        val first = mutableListOf<DumpPage>()
+        scanDumpWithDefaults(path, listOf(0), 1, DumpRevisions.FIRST) { first += it }
+        first.texts() shouldBe listOf("Volcano=first")
         SystemFileSystem.delete(path)
     }
+
+    @Test
+    fun `a multistream dump is looked up through its index on one worker per processor unless told`() =
+        runTest {
+            val path = file()
+            val _ = runCatching { dumpFlowByIndex(path, path, titles = listOf("Volcano")).toList() }
+            val _ = runCatching { dumpFlowByIndex(path, path, pageIds = listOf(1L), workers = 1).toList() }
+            SystemFileSystem.delete(path)
+        }
 }

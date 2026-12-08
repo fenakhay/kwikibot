@@ -70,6 +70,8 @@ that the parser is correct is the other corpus's job.
 | `ParserBenchmark` | Parsing, serializing, and the two together, split so a regression can be attributed to one of them. Short and long pages are timed separately, since a category walk feels the per-page cost and an article feels the per-character one |
 | `QueryBenchmark` | Questions asked of a page that is already parsed: templates, links, headings, the section tree, visible text. Parsing happens in setup, so what these time is the query |
 | `PathologicalBenchmark` | Input that invites backtracking, including the shape that once took the parser from linear to exponential on a real page. If these ever stop returning rather than merely getting slower, that bug is back |
+| `DumpBenchmark` | Reading an XML dump made from the corpus, about nine thousand pages: on the calling thread, as the latest or the first revision, on one worker and on four, and a history dump of five revisions a page read as its latest or as every revision. Run on its own with `./gradlew :kwikibot-benchmarks:jvmDumpsBenchmark` |
+| `CompressedDumpBenchmark` | The same dump as gzip and as bzip2, on one thread and bzip2 on four. JVM only, since it uses the JDK's and commons-compress's compressors to make them |
 
-They are kept apart because they fail in different ways, and one number covering all three would
+They are kept apart because they fail in different ways, and one number covering all of them would
 hide which of them moved.

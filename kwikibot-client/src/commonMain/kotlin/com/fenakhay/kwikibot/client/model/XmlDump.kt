@@ -19,6 +19,18 @@ import kotlinx.io.files.Path
  * @param isRedirect whether the page is a redirect.
  * @param redirectTarget the page a redirect points to, as the dump names it, or `null` for a page that is not
  *   one.
+ * @param model the revision's content model, such as `wikitext`, or `null` where the dump does not say.
+ * @param format the serialisation of its content, such as `text/x-wiki`, or `null` where the dump does not
+ *   say.
+ * @param isMinor whether the edit was marked minor.
+ * @param parentId the revision this one was made on, or `null` for a page's first revision.
+ * @param sha1 the base-36 SHA-1 of the content, as the dump gives it.
+ * @param contributorId the contributor's user id, or `null` for an IP edit or one whose contributor is
+ *   hidden.
+ * @param isTextDeleted whether the text has been deleted or suppressed, in which case [text] is empty.
+ * @param isCommentDeleted whether the edit summary has been deleted or suppressed, in which case [comment] is
+ *   empty.
+ * @param isContributorDeleted whether the contributor has been hidden, in which case [contributor] is `null`.
  */
 public data class DumpPage(
     val title: String,
@@ -31,10 +43,92 @@ public data class DumpPage(
     val comment: String? = null,
     val isRedirect: Boolean = false,
     val redirectTarget: String? = null,
+    val model: String? = null,
+    val format: String? = null,
+    val isMinor: Boolean = false,
+    val parentId: Long? = null,
+    val sha1: String? = null,
+    val contributorId: Long? = null,
+    val isTextDeleted: Boolean = false,
+    val isCommentDeleted: Boolean = false,
+    val isContributorDeleted: Boolean = false,
 ) {
+
+    /** The constructor of kwikibot 1.4, kept for code compiled against it. */
+    @Deprecated("Kept for binary compatibility.", level = DeprecationLevel.HIDDEN)
+    public constructor(
+        title: String,
+        namespace: Int,
+        pageId: Long,
+        revisionId: Long,
+        text: String,
+        timestamp: Instant? = null,
+        contributor: String? = null,
+        comment: String? = null,
+        isRedirect: Boolean = false,
+        redirectTarget: String? = null,
+    ) : this(
+        title,
+        namespace,
+        pageId,
+        revisionId,
+        text,
+        timestamp,
+        contributor,
+        comment,
+        isRedirect,
+        redirectTarget,
+        model = null,
+    )
+
+    /** The `copy` of kwikibot 1.4, kept for code compiled against it. */
+    @Deprecated("Kept for binary compatibility.", level = DeprecationLevel.HIDDEN)
+    public fun copy(
+        title: String = this.title,
+        namespace: Int = this.namespace,
+        pageId: Long = this.pageId,
+        revisionId: Long = this.revisionId,
+        text: String = this.text,
+        timestamp: Instant? = this.timestamp,
+        contributor: String? = this.contributor,
+        comment: String? = this.comment,
+        isRedirect: Boolean = this.isRedirect,
+        redirectTarget: String? = this.redirectTarget,
+    ): DumpPage =
+        copy(
+            title = title,
+            namespace = namespace,
+            pageId = pageId,
+            revisionId = revisionId,
+            text = text,
+            timestamp = timestamp,
+            contributor = contributor,
+            comment = comment,
+            isRedirect = isRedirect,
+            redirectTarget = redirectTarget,
+            model = model,
+        )
 
     /** Whether this page is in one of [namespaces]. Every namespace matches an empty set. */
     public fun inNamespaces(namespaces: Set<Int>): Boolean = namespaces.isEmpty() || namespace in namespaces
+}
+
+/**
+ * Which revisions of a page to read. A current-pages dump has one revision a page, which every choice reads
+ * the same; they differ on a history dump, which holds a page's revisions oldest first.
+ */
+public enum class DumpRevisions {
+    /** The first revision the dump gives for a page, which in a history dump is its oldest. */
+    FIRST,
+
+    /** The last revision the dump gives for a page, which in a history dump is its current one. */
+    LATEST,
+
+    /**
+     * Every revision, each as a [DumpPage] of its own carrying the page's title, namespace, id and redirect,
+     * in the order of the dump.
+     */
+    ALL,
 }
 
 /** How a dump is compressed. */
@@ -74,8 +168,8 @@ public enum class Compression {
  * every missing page has been deleted. A read on many threads checks the same things as one on a single
  * thread, every block and stream checksum and marker among them, and gives the same pages or throws.
  *
- * **History dumps.** Only a page's first revision is held and read, so a page with thousands of them takes no
- * more memory than a page with one.
+ * **History dumps.** A page's latest revision is read unless [DumpRevisions] asks for its first or for every
+ * one. However many revisions a page has, no more than one of them is held at a time.
  *
  * **Untrusted input.** A DTD is refused and nothing but XML's own five entities and character references is
  * expanded, so a dump can neither read other files nor blow up in size. A dump that says it is in anything
@@ -91,17 +185,23 @@ public expect object XmlDump {
      *
      * The file is opened when the sequence is first read, not when this is called, and closed when it is read
      * to the end. A sequence abandoned midway leaves it open until it is collected; [scan] and [flow] do not.
+     * [revisions] says which revisions of each page to read.
      */
-    public fun pages(path: Path, namespaces: Set<Int> = emptySet()): Sequence<DumpPage>
+    public fun pages(
+        path: Path,
+        namespaces: Set<Int> = emptySet(),
+        revisions: DumpRevisions = DumpRevisions.LATEST,
+    ): Sequence<DumpPage>
 
     /**
      * The pages of a dump read from [source], compressed as [compression] says, in [namespaces] or every page
-     * when it is empty. [source] is closed when the sequence ends.
+     * when it is empty, reading the revisions [revisions] names. [source] is closed when the sequence ends.
      */
     public fun pages(
         source: Source,
         namespaces: Set<Int> = emptySet(),
         compression: Compression = Compression.NONE,
+        revisions: DumpRevisions = DumpRevisions.LATEST,
     ): Sequence<DumpPage>
 
     /**
@@ -115,12 +215,14 @@ public expect object XmlDump {
      * @param namespaces the namespaces wanted, or every one when it is empty.
      * @param workers how many coroutines to run; one per processor by default. Decompression takes no more
      *   threads than there are processors, however many this asks for.
+     * @param revisions which revisions of each page to read.
      * @param block what to do with each page.
      */
     public suspend fun scan(
         path: Path,
         namespaces: Set<Int> = emptySet(),
         workers: Int = availableWorkers(),
+        revisions: DumpRevisions = DumpRevisions.LATEST,
         block: suspend (DumpPage) -> Unit,
     )
 
@@ -132,10 +234,74 @@ public expect object XmlDump {
      * @param namespaces the namespaces wanted, or every one when it is empty.
      * @param workers how many coroutines to run; one per processor by default. Decompression takes no more
      *   threads than there are processors, however many this asks for.
+     * @param revisions which revisions of each page to read.
      */
     public fun flow(
         path: Path,
         namespaces: Set<Int> = emptySet(),
+        workers: Int = availableWorkers(),
+        revisions: DumpRevisions = DumpRevisions.LATEST,
+    ): Flow<DumpPage>
+
+    /**
+     * What the dump at [path] says about its wiki, or `null` if it says nothing before its first page. Reads
+     * the start of the file and no more: the first stream of a multistream dump, which holds nothing else.
+     *
+     * @throws com.fenakhay.kwikibot.client.model.dump.DumpFormatException if the dump ends first or is not
+     *   one kwikibot reads, as [pages] would.
+     */
+    public fun siteInfo(path: Path): DumpSiteInfo?
+
+    /**
+     * What the dump read from [source], compressed as [compression] says, says about its wiki, or `null` if
+     * it says nothing before its first page. [source] is closed.
+     */
+    public fun siteInfo(source: Source, compression: Compression = Compression.NONE): DumpSiteInfo?
+
+    /**
+     * The pages of a multistream dump whose title is in [titles] or whose id is in [pageIds], read through
+     * the dump's index without reading the rest of the dump.
+     *
+     * Wikimedia publishes such a dump as `…-pages-articles-multistream.xml.bz2`, with its index beside it as
+     * `…-multistream-index.txt.bz2`. The index is read once, from end to end, and only the streams holding a
+     * page asked for are read from the dump. On a large wiki the index is the slow part, which [flow] reads
+     * on every core.
+     *
+     * Pages come in the dump's order, not the order asked for, and each once. A title or id the dump does not
+     * hold is left out, so compare the pages with what was asked for to find which are missing. Titles are
+     * written as the wiki writes them before they are looked up, with the namespaces the dump's siteinfo
+     * names: `talk:a_b` finds `Talk:A b` on a wiki that capitalises first letters.
+     *
+     * @param dump the multistream dump.
+     * @param index its index: `.bz2`, or plain text.
+     * @param titles the titles of the pages wanted.
+     * @param pageIds the ids of the pages wanted.
+     * @throws com.fenakhay.kwikibot.client.model.dump.DumpFormatException if the index is not one, or names a
+     *   stream the dump cannot hold, or a stream is damaged.
+     */
+    public fun pages(
+        dump: Path,
+        index: Path,
+        titles: Collection<String> = emptyList(),
+        pageIds: Collection<Long> = emptyList(),
+    ): Sequence<DumpPage>
+
+    /**
+     * The pages of a multistream dump whose title is in [titles] or whose id is in [pageIds], as [pages]
+     * gives them, with the index decoded on [workers] coroutines and the streams wanted decoded as many at
+     * once.
+     *
+     * @param dump the multistream dump.
+     * @param index its index: `.bz2`, or plain text.
+     * @param titles the titles of the pages wanted.
+     * @param pageIds the ids of the pages wanted.
+     * @param workers how many coroutines to run; one per processor by default.
+     */
+    public fun flow(
+        dump: Path,
+        index: Path,
+        titles: Collection<String> = emptyList(),
+        pageIds: Collection<Long> = emptyList(),
         workers: Int = availableWorkers(),
     ): Flow<DumpPage>
 }

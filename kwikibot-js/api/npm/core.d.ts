@@ -1,6 +1,77 @@
 type Nullable<T> = T | null | undefined
 declare function KtSingleton<T>(): T & (abstract new() => any);
 /**
+ * The pages of a dump held in a `Blob`, such as a `File` from a file input, in the dump's order, as an async
+ * iterable. The dump is read a slice at a time, so a browser can read one of any size.
+ * 
+ * @param blob - the dump.
+ * @param options - how to read it.
+ */
+export declare function dumpPagesOfBlob(blob: Blob, options?: Nullable<DumpBlobOptions>): AsyncIterable<DumpPage>;
+/**
+ * What a dump held in a `Blob` says about its wiki, or `null` if it says nothing before its first page. Reads
+ * as little of the `Blob` as that takes.
+ * 
+ * @param blob - the dump.
+ * @param compression - `"none"`, `"gzip"` or `"bzip2"`; by default, what a `File`'s name ends in.
+ */
+export declare function dumpSiteInfoOfBlob(blob: Blob, compression?: Nullable<DumpCompression>): Promise<Nullable<DumpSiteInfo>>;
+/**
+ * The pages of a multistream dump held in a `Blob` whose title is in [titles], found through its index, held
+ * in another, as [dumpPagesByTitle] finds them in files.
+ * 
+ * @param dump - the multistream dump.
+ * @param index - its index, `.bz2` or plain text, going by a `File`'s name.
+ * @param titles - the titles of the pages wanted.
+ * @param options - how many Web Workers to decode the index on, and how to start them.
+ */
+export declare function dumpPagesOfBlobByTitle(dump: Blob, index: Blob, titles: Array<string>, options?: Nullable<DumpBlobOptions>): AsyncIterable<DumpPage>;
+/**
+ * What a Web Worker running `kwikibot/worker.mjs` is to kwikibot: a browser's `Worker` is one. Declared here
+ * so that code type-checked without the DOM's types can still name it.
+ */
+export declare interface KwikibotWorker {
+    /**
+     * Sends [message] to the worker, moving the buffers in [transfer].
+     */
+    postMessage(message: Nullable<any>, transfer: Array<Nullable<any>>): void;
+    /**
+     * Calls [listener] with each event of [type] the worker sends.
+     */
+    addEventListener(type: string, listener: (event: any) => void): void;
+    /**
+     * Stops the worker.
+     */
+    terminate(): void;
+}
+/**
+ * How a dump held in a `Blob` is read. Every field may be left out.
+ */
+export declare interface DumpBlobOptions {
+    /**
+     * `"none"`, `"gzip"` or `"bzip2"`; by default, what a `File`'s name ends in, or none.
+     */
+    readonly compression?: Nullable<DumpCompression>;
+    /**
+     * The namespaces wanted, or every one when absent.
+     */
+    readonly namespaces?: Nullable<Array<number>>;
+    /**
+     * `"latest"`, `"first"` or `"all"`: which revisions of each page to read.
+     */
+    readonly revisions?: Nullable<DumpRevisions>;
+    /**
+     * How many Web Workers to decode bzip2 on, when [createWorker] is given; one per core by default.
+     */
+    readonly workers?: Nullable<number>;
+    /**
+     * Starts a Web Worker running `kwikibot/worker.mjs`, such as `() => new Worker(new
+     * URL("kwikibot/worker.mjs", import.meta.url))` with webpack 5, or the `?worker` import with Vite.
+     * Without it, bzip2 is decoded on the main thread, a block at a time.
+     */
+    readonly createWorker?: Nullable<() => KwikibotWorker>;
+}
+/**
  * How many threads `dumpPages` and `scanDump` decode on unless told.
  */
 export declare function availableDumpWorkers(): number;
@@ -15,8 +86,10 @@ export declare function availableDumpWorkers(): number;
  * @param path - the dump.
  * @param namespaces - the namespaces wanted, or every one when `null`.
  * @param workers - how many threads to work on, of which decoding takes at most one per processor.
+ * @param revisions - `"latest"`, `"first"` or `"all"`: which revisions of each page to read. A history dump
+ * holds many; every other dump holds one, which each choice reads alike.
  */
-export declare function dumpPages(path: string, namespaces?: Nullable<Array<number>>, workers?: Nullable<number>): AsyncIterable<DumpPage>;
+export declare function dumpPages(path: string, namespaces?: Nullable<Array<number>>, workers?: Nullable<number>, revisions?: Nullable<DumpRevisions>): AsyncIterable<DumpPage>;
 /**
  * The pages of a dump already in memory, which is the way to read one in a browser: on one thread, and only
  * for a dump small enough to hold.
@@ -24,8 +97,9 @@ export declare function dumpPages(path: string, namespaces?: Nullable<Array<numb
  * @param bytes - the dump.
  * @param compression - `"none"`, `"gzip"` or `"bzip2"`.
  * @param namespaces - the namespaces wanted, or every one when `null`.
+ * @param revisions - `"latest"`, `"first"` or `"all"`: which revisions of each page to read.
  */
-export declare function dumpPagesOf(bytes: Uint8Array, compression?: DumpCompression, namespaces?: Nullable<Array<number>>): Array<DumpPage>;
+export declare function dumpPagesOf(bytes: Uint8Array, compression?: DumpCompression, namespaces?: Nullable<Array<number>>, revisions?: Nullable<DumpRevisions>): Array<DumpPage>;
 /**
  * Calls [block] with every page of the dump file at [path], which may return a promise. The fastest way
  * through a dump when the order does not matter, as pages come in no particular order. Rejects with the first
@@ -35,10 +109,33 @@ export declare function dumpPagesOf(bytes: Uint8Array, compression?: DumpCompres
  * @param block - what to do with each page.
  * @param namespaces - the namespaces wanted, or every one when `null`.
  * @param workers - how many threads to work on, of which decoding takes at most one per processor.
+ * @param revisions - `"latest"`, `"first"` or `"all"`: which revisions of each page to read.
  */
-export declare function scanDump(path: string, block: (page: DumpPage) => Awaitable<Ignored>, namespaces?: Nullable<Array<number>>, workers?: Nullable<number>): Promise<void>;
+export declare function scanDump(path: string, block: (page: DumpPage) => Awaitable<Ignored>, namespaces?: Nullable<Array<number>>, workers?: Nullable<number>, revisions?: Nullable<DumpRevisions>): Promise<void>;
 /**
- * One page of an XML dump, with the one revision the dump carries.
+ * The pages of the multistream dump at [dump] whose title is in [titles], found through its index at [index]
+ * without reading the rest of the dump, as an async iterable. Pages come in the dump's order, each once, and
+ * a title the dump does not hold is left out. Titles are written as the wiki writes them before they are
+ * looked up. Node only.
+ * 
+ * @param dump - the multistream dump, `…-pages-articles-multistream.xml.bz2`.
+ * @param index - its index, `…-multistream-index.txt.bz2` or plain text.
+ * @param titles - the titles of the pages wanted.
+ * @param workers - how many threads to decode the index and the streams on.
+ */
+export declare function dumpPagesByTitle(dump: string, index: string, titles: Array<string>, workers?: Nullable<number>): AsyncIterable<DumpPage>;
+/**
+ * The pages of the multistream dump at [dump] whose id is in [pageIds], found through its index at [index],
+ * as [dumpPagesByTitle] finds them by title. Node only.
+ * 
+ * @param dump - the multistream dump.
+ * @param index - its index, `.bz2` or plain text.
+ * @param pageIds - the ids of the pages wanted.
+ * @param workers - how many threads to decode the index and the streams on.
+ */
+export declare function dumpPagesById(dump: string, index: string, pageIds: Array<number>, workers?: Nullable<number>): AsyncIterable<DumpPage>;
+/**
+ * One page of an XML dump, with one of its revisions: the latest, unless a read asked for another.
  */
 export declare class DumpPage {
     private readonly __nominal;
@@ -87,11 +184,135 @@ export declare class DumpPage {
      * The page a redirect points to, or `null` for a page that is not one.
      */
     get redirectTarget(): Nullable<string>;
+    /**
+     * The revision's content model, such as `wikitext`, if the dump says.
+     */
+    get model(): Nullable<string>;
+    /**
+     * The serialisation of its content, such as `text/x-wiki`, if the dump says.
+     */
+    get format(): Nullable<string>;
+    /**
+     * Whether the edit was marked minor.
+     */
+    get isMinor(): boolean;
+    /**
+     * The revision this one was made on, or `null` for a page's first revision.
+     */
+    get parentId(): Nullable<number>;
+    /**
+     * The base-36 SHA-1 of the content, as the dump gives it.
+     */
+    get sha1(): Nullable<string>;
+    /**
+     * The contributor's user id, or `null` for an IP edit or a hidden contributor.
+     */
+    get contributorId(): Nullable<number>;
+    /**
+     * Whether the text has been deleted or suppressed, in which case [text] is empty.
+     */
+    get isTextDeleted(): boolean;
+    /**
+     * Whether the edit summary has been deleted or suppressed.
+     */
+    get isCommentDeleted(): boolean;
+    /**
+     * Whether the contributor has been hidden.
+     */
+    get isContributorDeleted(): boolean;
 }
 export declare namespace DumpPage {
     /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
     namespace $metadata$ {
         const constructor: abstract new () => DumpPage;
+    }
+}
+/**
+ * What the dump file at [path] says about its wiki, or `null` if it says nothing before its first page. Plain
+ * XML, `.gz` or `.bz2`, going by the name. Reads only the start of the file. Node only.
+ * 
+ * @param path - the dump.
+ */
+export declare function dumpSiteInfo(path: string): Nullable<DumpSiteInfo>;
+/**
+ * What a dump already in memory says about its wiki, or `null` if it says nothing before its first page.
+ * 
+ * @param bytes - the dump, or its start.
+ * @param compression - `"none"`, `"gzip"` or `"bzip2"`.
+ */
+export declare function dumpSiteInfoOf(bytes: Uint8Array, compression?: DumpCompression): Nullable<DumpSiteInfo>;
+/**
+ * What a dump says about its wiki before its first page. Each value is `null` where the dump does not say.
+ */
+export declare class DumpSiteInfo {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The namespaces as the lookup a wiki's info gives, by their names in the wiki's language only.
+     */
+    namespaceMap(): Namespaces;
+    /**
+     * The wiki's name, such as `Wiktionary`.
+     */
+    get siteName(): Nullable<string>;
+    /**
+     * The wiki's database name, such as `enwiktionary`.
+     */
+    get dbName(): Nullable<string>;
+    /**
+     * The URL of the wiki's main page.
+     */
+    get base(): Nullable<string>;
+    /**
+     * The MediaWiki version that wrote the dump.
+     */
+    get generator(): Nullable<string>;
+    /**
+     * How the wiki cases the first letter of a title.
+     */
+    get case(): Nullable<TitleCase>;
+    /**
+     * The wiki's namespaces, in the dump's order.
+     */
+    get namespaces(): Array<DumpNamespace>;
+    /**
+     * The version of the export format, such as `0.11`.
+     */
+    get schemaVersion(): Nullable<string>;
+    /**
+     * The language of the wiki's content, such as `en`.
+     */
+    get language(): Nullable<string>;
+}
+export declare namespace DumpSiteInfo {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => DumpSiteInfo;
+    }
+}
+/**
+ * One namespace as a dump's siteinfo lists it.
+ */
+export declare class DumpNamespace {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The namespace's number.
+     */
+    get key(): number;
+    /**
+     * How titles in it are cased, if the dump names a known rule.
+     */
+    get case(): Nullable<TitleCase>;
+    /**
+     * Its name in the wiki's language, empty for the main namespace.
+     */
+    get name(): string;
+}
+export declare namespace DumpNamespace {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => DumpNamespace;
     }
 }
 /**
@@ -12608,6 +12829,7 @@ export type EventType = ChangeType | (string & {});
 export type HexMarker = "x" | "X";
 export type QuoteMark = "\"" | "'";
 export type DumpCompression = "none" | "gzip" | "bzip2";
+export type DumpRevisions = "first" | "latest" | "all";
 export type ContributionFilter = Negatable<"minor" | "new" | "top" | "patrolled" | "autopatrolled">;
 export type BlockFilter = Negatable<"account" | "ip" | "range" | "temp">;
 export type RecentChangeFilter = Negatable<"minor" | "bot" | "anon" | "redirect" | "patrolled" | "autopatrolled"> | (string & {});

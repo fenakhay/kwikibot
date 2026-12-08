@@ -40,6 +40,89 @@ class DumpTest {
     }
 
     @Test
+    fun `a history dump reads its latest revision unless asked for the first or every one`() {
+        val history =
+            js("new TextEncoder()")
+                .encode(
+                    "<mediawiki><page><title>A</title><ns>0</ns><id>1</id>" +
+                        "<revision><id>2</id><contributor><username>U</username><id>9</id></contributor>" +
+                        "<model>wikitext</model><text>one</text></revision>" +
+                        "<revision><id>3</id><parentid>2</parentid><minor/>" +
+                        "<text deleted=\"deleted\"/></revision>" +
+                        "</page></mediawiki>"
+                )
+                .unsafeCast<Uint8Array>()
+
+        val latest = dumpPagesOf(history).single()
+        latest.revisionId shouldBe 3.0
+        latest.parentId shouldBe 2.0
+        latest.isMinor shouldBe true
+        latest.isTextDeleted shouldBe true
+        dumpPagesOf(history, revisions = literal("first")).single().contributorId shouldBe 9.0
+        dumpPagesOf(history, revisions = literal("first")).single().model shouldBe "wikitext"
+        dumpPagesOf(history, revisions = literal("all")).map { it.revisionId } shouldBe listOf(2.0, 3.0)
+        assertFails { dumpPagesOf(history, revisions = literal("newest")) }
+    }
+
+    @Test
+    fun `a dump's siteinfo names its wiki and namespaces`() {
+        val xml =
+            js("new TextEncoder()")
+                .encode(
+                    "<mediawiki version=\"0.11\" xml:lang=\"en\"><siteinfo><sitename>Wiktionary</sitename>" +
+                        "<dbname>enwiktionary</dbname><case>case-sensitive</case><namespaces>" +
+                        "<namespace key=\"0\" case=\"case-sensitive\" />" +
+                        "<namespace key=\"1\" case=\"first-letter\">Talk</namespace>" +
+                        "</namespaces></siteinfo>" +
+                        "<page><title>a</title></page></mediawiki>"
+                )
+                .unsafeCast<Uint8Array>()
+
+        val info = dumpSiteInfoOf(xml)!!
+        info.siteName shouldBe "Wiktionary"
+        info.dbName shouldBe "enwiktionary"
+        info.case shouldBe literal("case-sensitive")
+        info.schemaVersion shouldBe "0.11"
+        info.language shouldBe "en"
+        info.namespaces.map { it.key } shouldBe listOf(0, 1)
+        info.namespaces.last().name shouldBe "Talk"
+        info.namespaces.last().case shouldBe literal("first-letter")
+        info.namespaceMap().byPrefix("talk")?.id shouldBe 1
+        dumpSiteInfoOf(bytes) shouldBe null
+    }
+
+    @Test
+    fun `a dump in a blob reads as pages and names its compression by its file name`() = runTest {
+        if (js("typeof Blob === 'undefined' || typeof File === 'undefined'") as Boolean) return@runTest
+        val xmlBytes = bytes
+        val blob = js("new Blob([xmlBytes])")
+        val iterator = dumpPagesOfBlob(blob).asDynamic()[js("Symbol.asyncIterator")]()
+        val titles = mutableListOf<String>()
+        withContext(Dispatchers.Default) {
+            while (true) {
+                val step = iterator.next().unsafeCast<Promise<dynamic>>().await()
+                if (step.done == true) break
+                titles += step.value.unsafeCast<DumpPage>().title
+            }
+        }
+        titles shouldBe listOf("Volcano", "Talk:Volcano")
+
+        if (js("typeof process === 'undefined'") as Boolean) return@runTest
+        val gzip = js("process.getBuiltinModule('zlib')").gzipSync(xmlBytes)
+        val file = js("new File([gzip], 'dump.xml.gz')")
+        val options: dynamic = js("({ namespaces: [1], revisions: 'first' })")
+        val fromFile = dumpPagesOfBlob(file, options.unsafeCast<DumpBlobOptions>()).asDynamic()
+        val first =
+            withContext(Dispatchers.Default) {
+                fromFile[js("Symbol.asyncIterator")]().next().unsafeCast<Promise<dynamic>>().await()
+            }
+        first.value.unsafeCast<DumpPage>().title shouldBe "Talk:Volcano"
+
+        val site = js("new Blob(['<mediawiki><siteinfo><sitename>T</sitename></siteinfo></mediawiki>'])")
+        withContext(Dispatchers.Default) { dumpSiteInfoOfBlob(site).await() }?.siteName shouldBe "T"
+    }
+
+    @Test
     fun `a compression nobody has heard of is refused and so is a damaged dump`() {
         assertFails { dumpPagesOf(bytes, literal("zip")) }
         assertFails { dumpPagesOf(bytes, literal("bzip2")) }

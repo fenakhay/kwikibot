@@ -74,14 +74,35 @@ class DumpAgreementTest {
                 expected.size shouldBe 4_000
                 val path = Path(file.toString())
 
-                XmlDump.pages(path).toList() shouldBe expected
+                XmlDump.pages(path, revisions = DumpRevisions.FIRST)
+                    .map { it.asOldReaderReads() }
+                    .toList() shouldBe expected
                 for (workers in listOf(1, 3, 8)) {
-                    XmlDump.flow(path, workers = workers).toList() shouldBe expected
+                    XmlDump.flow(path, workers = workers, revisions = DumpRevisions.FIRST).toList().map {
+                        it.asOldReaderReads()
+                    } shouldBe expected
                 }
-                XmlDump.pages(path, namespaces = setOf(1)).toList() shouldBe
-                    expected.filter { it.namespace == 1 }
+                XmlDump.pages(path, namespaces = setOf(1), revisions = DumpRevisions.FIRST)
+                    .map { it.asOldReaderReads() }
+                    .toList() shouldBe expected.filter { it.namespace == 1 }
             }
         }
+
+    /**
+     * The page with only what the old reader reads, which leaves the fields added since at their defaults.
+     */
+    private fun DumpPage.asOldReaderReads(): DumpPage =
+        copy(
+            model = null,
+            format = null,
+            isMinor = false,
+            parentId = null,
+            sha1 = null,
+            contributorId = null,
+            isTextDeleted = false,
+            isCommentDeleted = false,
+            isContributorDeleted = false,
+        )
 
     @Test
     fun `the JDK's gzip reads every member and a bad file fails as any other does`() {

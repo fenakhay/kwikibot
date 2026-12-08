@@ -1,2 +1,2 @@
-export { availableDumpWorkers, DumpPage, dumpPages, dumpPagesOf, scanDump } from "./core";
-export type { DumpCompression, DumpProblem } from "./core";
+export { availableDumpWorkers, DumpNamespace, DumpPage, dumpPages, dumpPagesById, dumpPagesByTitle, dumpPagesOf, dumpPagesOfBlob, dumpPagesOfBlobByTitle, dumpSiteInfo, DumpSiteInfo, dumpSiteInfoOf, dumpSiteInfoOfBlob, scanDump } from "./core";
+export type { DumpBlobOptions, DumpCompression, DumpProblem, DumpRevisions, KwikibotWorker } from "./core";

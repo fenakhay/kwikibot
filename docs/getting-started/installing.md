@@ -66,7 +66,7 @@ from the area they belong to, as `libraryVersion` from `"kwikibot/client"` here:
 | `kwikibot/wikitext` | The parser, nodes, tables, text scopes, fixes, cosmetic changes and diffs |
 | `kwikibot/titles` | Titles, namespaces, families, endpoints, timestamps, signatures and day titles |
 | `kwikibot/bot` | Bot runs, page sources, options, stop policies, run state, reports, progress and `botMain` |
-| `kwikibot/dumps` | XML dumps |
+| `kwikibot/dumps` | XML dumps, in Node and in browsers |
 | `kwikibot/wikibase` | Entities, claims, snaks, data values, lexemes and constraints |
 | `kwikibot/sparql` | SPARQL, PetScan and PagePile |
 | `kwikibot/events` | EventStreams |

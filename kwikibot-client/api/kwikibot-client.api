@@ -291,11 +291,31 @@ public final class com/fenakhay/kwikibot/client/model/Coordinate {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class com/fenakhay/kwikibot/client/model/DumpNamespace {
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCase ()Lcom/fenakhay/kwikibot/model/title/TitleCase;
+	public final fun getKey ()I
+	public final fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class com/fenakhay/kwikibot/client/model/DumpPage {
-	public fun <init> (Ljava/lang/String;IJJLjava/lang/String;Lkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;IJJLjava/lang/String;Lkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;)V
 	public synthetic fun <init> (Ljava/lang/String;IJJLjava/lang/String;Lkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;IJJLjava/lang/String;Lkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/Long;Ljava/lang/String;Ljava/lang/Long;ZZZ)V
+	public synthetic fun <init> (Ljava/lang/String;IJJLjava/lang/String;Lkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/Long;Ljava/lang/String;Ljava/lang/Long;ZZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component10 ()Ljava/lang/String;
+	public final fun component11 ()Ljava/lang/String;
+	public final fun component12 ()Ljava/lang/String;
+	public final fun component13 ()Z
+	public final fun component14 ()Ljava/lang/Long;
+	public final fun component15 ()Ljava/lang/String;
+	public final fun component16 ()Ljava/lang/Long;
+	public final fun component17 ()Z
+	public final fun component18 ()Z
+	public final fun component19 ()Z
 	public final fun component2 ()I
 	public final fun component3 ()J
 	public final fun component4 ()J
@@ -304,21 +324,56 @@ public final class com/fenakhay/kwikibot/client/model/DumpPage {
 	public final fun component7 ()Ljava/lang/String;
 	public final fun component8 ()Ljava/lang/String;
 	public final fun component9 ()Z
-	public final fun copy (Ljava/lang/String;IJJLjava/lang/String;Lkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;)Lcom/fenakhay/kwikibot/client/model/DumpPage;
+	public final synthetic fun copy (Ljava/lang/String;IJJLjava/lang/String;Lkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;)Lcom/fenakhay/kwikibot/client/model/DumpPage;
+	public final fun copy (Ljava/lang/String;IJJLjava/lang/String;Lkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/Long;Ljava/lang/String;Ljava/lang/Long;ZZZ)Lcom/fenakhay/kwikibot/client/model/DumpPage;
 	public static synthetic fun copy$default (Lcom/fenakhay/kwikibot/client/model/DumpPage;Ljava/lang/String;IJJLjava/lang/String;Lkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;ILjava/lang/Object;)Lcom/fenakhay/kwikibot/client/model/DumpPage;
+	public static synthetic fun copy$default (Lcom/fenakhay/kwikibot/client/model/DumpPage;Ljava/lang/String;IJJLjava/lang/String;Lkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/Long;Ljava/lang/String;Ljava/lang/Long;ZZZILjava/lang/Object;)Lcom/fenakhay/kwikibot/client/model/DumpPage;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getComment ()Ljava/lang/String;
 	public final fun getContributor ()Ljava/lang/String;
+	public final fun getContributorId ()Ljava/lang/Long;
+	public final fun getFormat ()Ljava/lang/String;
+	public final fun getModel ()Ljava/lang/String;
 	public final fun getNamespace ()I
 	public final fun getPageId ()J
+	public final fun getParentId ()Ljava/lang/Long;
 	public final fun getRedirectTarget ()Ljava/lang/String;
 	public final fun getRevisionId ()J
+	public final fun getSha1 ()Ljava/lang/String;
 	public final fun getText ()Ljava/lang/String;
 	public final fun getTimestamp ()Lkotlin/time/Instant;
 	public final fun getTitle ()Ljava/lang/String;
 	public fun hashCode ()I
 	public final fun inNamespaces (Ljava/util/Set;)Z
+	public final fun isCommentDeleted ()Z
+	public final fun isContributorDeleted ()Z
+	public final fun isMinor ()Z
 	public final fun isRedirect ()Z
+	public final fun isTextDeleted ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/fenakhay/kwikibot/client/model/DumpRevisions : java/lang/Enum {
+	public static final field ALL Lcom/fenakhay/kwikibot/client/model/DumpRevisions;
+	public static final field FIRST Lcom/fenakhay/kwikibot/client/model/DumpRevisions;
+	public static final field LATEST Lcom/fenakhay/kwikibot/client/model/DumpRevisions;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/fenakhay/kwikibot/client/model/DumpRevisions;
+	public static fun values ()[Lcom/fenakhay/kwikibot/client/model/DumpRevisions;
+}
+
+public final class com/fenakhay/kwikibot/client/model/DumpSiteInfo {
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBase ()Ljava/lang/String;
+	public final fun getCase ()Lcom/fenakhay/kwikibot/model/title/TitleCase;
+	public final fun getDbName ()Ljava/lang/String;
+	public final fun getGenerator ()Ljava/lang/String;
+	public final fun getLanguage ()Ljava/lang/String;
+	public final fun getNamespaceMap ()Lcom/fenakhay/kwikibot/model/title/NamespaceMap;
+	public final fun getNamespaces ()Ljava/util/List;
+	public final fun getSchemaVersion ()Ljava/lang/String;
+	public final fun getSiteName ()Ljava/lang/String;
+	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
 
@@ -915,20 +970,27 @@ public final class com/fenakhay/kwikibot/client/model/WikiEvent {
 
 public final class com/fenakhay/kwikibot/client/model/XmlDump {
 	public static final field INSTANCE Lcom/fenakhay/kwikibot/client/model/XmlDump;
-	public final fun flow (Lkotlinx/io/files/Path;Ljava/util/Set;I)Lkotlinx/coroutines/flow/Flow;
-	public static synthetic fun flow$default (Lcom/fenakhay/kwikibot/client/model/XmlDump;Lkotlinx/io/files/Path;Ljava/util/Set;IILjava/lang/Object;)Lkotlinx/coroutines/flow/Flow;
+	public final fun flow (Lkotlinx/io/files/Path;Ljava/util/Set;ILcom/fenakhay/kwikibot/client/model/DumpRevisions;)Lkotlinx/coroutines/flow/Flow;
+	public final fun flow (Lkotlinx/io/files/Path;Lkotlinx/io/files/Path;Ljava/util/Collection;Ljava/util/Collection;I)Lkotlinx/coroutines/flow/Flow;
+	public static synthetic fun flow$default (Lcom/fenakhay/kwikibot/client/model/XmlDump;Lkotlinx/io/files/Path;Ljava/util/Set;ILcom/fenakhay/kwikibot/client/model/DumpRevisions;ILjava/lang/Object;)Lkotlinx/coroutines/flow/Flow;
+	public static synthetic fun flow$default (Lcom/fenakhay/kwikibot/client/model/XmlDump;Lkotlinx/io/files/Path;Lkotlinx/io/files/Path;Ljava/util/Collection;Ljava/util/Collection;IILjava/lang/Object;)Lkotlinx/coroutines/flow/Flow;
 	public final fun pages (Ljava/io/InputStream;)Lkotlin/sequences/Sequence;
 	public final fun pages (Ljava/io/InputStream;Ljava/util/Set;)Lkotlin/sequences/Sequence;
 	public final fun pages (Ljava/nio/file/Path;)Lkotlin/sequences/Sequence;
 	public final fun pages (Ljava/nio/file/Path;Ljava/util/Set;)Lkotlin/sequences/Sequence;
-	public final fun pages (Lkotlinx/io/Source;Ljava/util/Set;Lcom/fenakhay/kwikibot/client/model/Compression;)Lkotlin/sequences/Sequence;
-	public final fun pages (Lkotlinx/io/files/Path;Ljava/util/Set;)Lkotlin/sequences/Sequence;
-	public static synthetic fun pages$default (Lcom/fenakhay/kwikibot/client/model/XmlDump;Lkotlinx/io/Source;Ljava/util/Set;Lcom/fenakhay/kwikibot/client/model/Compression;ILjava/lang/Object;)Lkotlin/sequences/Sequence;
-	public static synthetic fun pages$default (Lcom/fenakhay/kwikibot/client/model/XmlDump;Lkotlinx/io/files/Path;Ljava/util/Set;ILjava/lang/Object;)Lkotlin/sequences/Sequence;
+	public final fun pages (Lkotlinx/io/Source;Ljava/util/Set;Lcom/fenakhay/kwikibot/client/model/Compression;Lcom/fenakhay/kwikibot/client/model/DumpRevisions;)Lkotlin/sequences/Sequence;
+	public final fun pages (Lkotlinx/io/files/Path;Ljava/util/Set;Lcom/fenakhay/kwikibot/client/model/DumpRevisions;)Lkotlin/sequences/Sequence;
+	public final fun pages (Lkotlinx/io/files/Path;Lkotlinx/io/files/Path;Ljava/util/Collection;Ljava/util/Collection;)Lkotlin/sequences/Sequence;
+	public static synthetic fun pages$default (Lcom/fenakhay/kwikibot/client/model/XmlDump;Lkotlinx/io/Source;Ljava/util/Set;Lcom/fenakhay/kwikibot/client/model/Compression;Lcom/fenakhay/kwikibot/client/model/DumpRevisions;ILjava/lang/Object;)Lkotlin/sequences/Sequence;
+	public static synthetic fun pages$default (Lcom/fenakhay/kwikibot/client/model/XmlDump;Lkotlinx/io/files/Path;Ljava/util/Set;Lcom/fenakhay/kwikibot/client/model/DumpRevisions;ILjava/lang/Object;)Lkotlin/sequences/Sequence;
+	public static synthetic fun pages$default (Lcom/fenakhay/kwikibot/client/model/XmlDump;Lkotlinx/io/files/Path;Lkotlinx/io/files/Path;Ljava/util/Collection;Ljava/util/Collection;ILjava/lang/Object;)Lkotlin/sequences/Sequence;
 	public final fun scan (Ljava/nio/file/Path;ILjava/util/Set;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public final fun scan (Lkotlinx/io/files/Path;Ljava/util/Set;ILkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun scan (Lkotlinx/io/files/Path;Ljava/util/Set;ILcom/fenakhay/kwikibot/client/model/DumpRevisions;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun scan$default (Lcom/fenakhay/kwikibot/client/model/XmlDump;Ljava/nio/file/Path;ILjava/util/Set;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
-	public static synthetic fun scan$default (Lcom/fenakhay/kwikibot/client/model/XmlDump;Lkotlinx/io/files/Path;Ljava/util/Set;ILkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun scan$default (Lcom/fenakhay/kwikibot/client/model/XmlDump;Lkotlinx/io/files/Path;Ljava/util/Set;ILcom/fenakhay/kwikibot/client/model/DumpRevisions;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun siteInfo (Lkotlinx/io/Source;Lcom/fenakhay/kwikibot/client/model/Compression;)Lcom/fenakhay/kwikibot/client/model/DumpSiteInfo;
+	public final fun siteInfo (Lkotlinx/io/files/Path;)Lcom/fenakhay/kwikibot/client/model/DumpSiteInfo;
+	public static synthetic fun siteInfo$default (Lcom/fenakhay/kwikibot/client/model/XmlDump;Lkotlinx/io/Source;Lcom/fenakhay/kwikibot/client/model/Compression;ILjava/lang/Object;)Lcom/fenakhay/kwikibot/client/model/DumpSiteInfo;
 }
 
 public final class com/fenakhay/kwikibot/client/model/XmlDump_jvmKt {

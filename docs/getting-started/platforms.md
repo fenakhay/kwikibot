@@ -14,7 +14,7 @@ terminal.
 |---|---|---|---|---|
 | HTTP engine | OkHttp | Darwin, Curl, WinHTTP | fetch | fetch |
 | Files: `DiskCache`, file uploads and downloads, `BotConfig`, `RunState`, diff and skip logs | Yes | Yes | Yes | No |
-| XML dumps (`XmlDump`, `DumpPage`) | Yes | Yes | Yes, on worker threads | From bytes, on one thread |
+| XML dumps (`XmlDump`, `DumpPage`) | Yes | Yes | Yes, on worker threads | From a `File` or `Blob`, on Web Workers |
 | `botMain`, `TerminalPrompt`, environment variables | Yes | Yes | Yes | No |
 | Tested by `./gradlew check` and CI | Yes | Yes | Yes | The npm package, in headless Chrome |
 
@@ -46,9 +46,36 @@ A file API reads the same on every platform that has files. Reading an XML dump,
     ```
 
 Paths are `kotlinx.io.files.Path` in Kotlin and strings in TypeScript. The file APIs fail in a
-browser, which has no filesystem. There, a small dump is read from bytes instead
-(`XmlDump.pages` with a `Source` in Kotlin, `dumpPagesOf` in TypeScript), and environment
-variables read as unset and a prompt reads no answer.
+browser, which has no filesystem, and environment variables read as unset and a prompt reads no
+answer. A browser reads a dump from a `File` or `Blob` instead, a slice at a time, so its size does
+not matter: `XmlDump.flow` on a `Blob` in Kotlin, and `dumpPagesOfBlob`, `dumpSiteInfoOfBlob` and
+`dumpPagesOfBlobByTitle` in TypeScript. bzip2 is decoded on Web Workers when the read is told how to
+start one, each running the package's `kwikibot/worker.mjs`:
+
+=== "TypeScript, Vite"
+
+    ```typescript
+    import { dumpPagesOfBlob } from "kwikibot/dumps";
+    import KwikibotWorker from "kwikibot/worker.mjs?worker";
+
+    const file = input.files[0];
+    for await (const page of dumpPagesOfBlob(file, { createWorker: () => new KwikibotWorker() })) {
+      if (page.text.includes("{{col|")) console.log(page.title);
+    }
+    ```
+
+=== "TypeScript, webpack 5"
+
+    ```typescript
+    const createWorker = () => new Worker(new URL("kwikibot/worker.mjs", import.meta.url));
+    for await (const page of dumpPagesOfBlob(file, { createWorker })) console.log(page.title);
+    ```
+
+Vite's production build needs `worker: { format: "es" }` in `vite.config.js`, since the package's
+code is split into chunks a classic worker script cannot load. Without `createWorker`, bzip2 is
+decoded on the main thread a block at a time, which keeps yielding
+it. gzip is always decoded on the main thread. A small dump already in memory can still be read from
+bytes, with `XmlDump.pages` on a `Source` in Kotlin or `dumpPagesOf` in TypeScript.
 
 ## Requests from JavaScript
 
@@ -65,4 +92,5 @@ page on the wiki's own site.
 The package runs in browsers through a bundler. XML dumps are read on worker threads in Node, so the
 event loop stays free, but a worker can only be started from the package's own file: a bundled bot reads
 dumps on the main thread. Leave `kwikibot` out of the bundle, such as with esbuild's
-`--external:kwikibot`, to keep the worker threads.
+`--external:kwikibot`, to keep the worker threads. In a browser the bundler builds the worker itself,
+from `kwikibot/worker.mjs`, as the examples above show.

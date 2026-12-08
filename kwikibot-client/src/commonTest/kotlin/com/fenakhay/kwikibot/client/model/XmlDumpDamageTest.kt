@@ -14,6 +14,7 @@ import com.fenakhay.kwikibot.client.model.dump.PageSplitter
 import com.fenakhay.kwikibot.client.model.dump.decodeRange
 import com.fenakhay.kwikibot.client.model.dump.decodersFor
 import com.fenakhay.kwikibot.client.model.dump.gunzipping
+import com.fenakhay.kwikibot.client.model.dump.readSiteInfo
 import com.fenakhay.kwikibot.client.temporaryDirectory
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
@@ -406,22 +407,55 @@ class XmlDumpDamageTest {
     }
 
     @Test
-    fun `only the first revision of a page is held`() {
-        val splitter = PageSplitter(maxPage = 1 shl 16)
-        val pages = mutableListOf<ByteArray>()
-        val feed = { text: String ->
-            val bytes = text.encodeToByteArray()
-            splitter.feed(bytes, bytes.size) { pages += it }
-        }
-        val revision = "<revision><id>9</id><text>${"y".repeat(1 shl 14)}</text></revision>"
+    fun `no more than one revision of a page is held whichever revisions are read`() {
+        for (revisions in DumpRevisions.entries) {
+            val splitter = PageSplitter(maxPage = 1 shl 16, revisions = revisions)
+            val pages = mutableListOf<ByteArray>()
+            val feed = { text: String ->
+                val bytes = text.encodeToByteArray()
+                splitter.feed(bytes, bytes.size) { pages += it }
+            }
+            val revision = "<revision><id>9</id><text>${"y".repeat(1 shl 14)}</text></revision>"
 
-        feed("<mediawiki><page><title>H</title><revision><id>1</id><text>first</text></revision>")
-        repeat(64) { feed(revision) }
-        feed("</page>")
-        pages.size shouldBe 1
-        feed("<page><title>Next</title></page></mediawiki>")
-        splitter.finish()
-        pages.size shouldBe 2
+            feed("<mediawiki><page><title>H</title><revision><id>1</id><text>first</text></revision>")
+            repeat(64) { feed(revision) }
+            feed("</page>")
+            pages.size shouldBe if (revisions == DumpRevisions.ALL) 65 else 1
+            feed("<page><title>Next</title></page></mediawiki>")
+            splitter.finish()
+            pages.size shouldBe if (revisions == DumpRevisions.ALL) 66 else 2
+        }
+    }
+
+    @Test
+    fun `one revision past what may be held is refused whichever revisions are read`() {
+        val text =
+            "<page><title>H</title><revision><id>1</id></revision><revision><text>${"y".repeat(1 shl 17)}"
+                .encodeToByteArray()
+        for (revisions in listOf(DumpRevisions.LATEST, DumpRevisions.ALL)) {
+            val splitter = PageSplitter(maxPage = 1 shl 16, revisions = revisions)
+            assertFailsWith<DumpFormatException> { splitter.feed(text, text.size) {} }.code shouldBe
+                DumpFormatException.Code.BAD_DATA
+        }
+    }
+
+    @Test
+    fun `a history page cut in its second revision gives what it can and then says so`() {
+        val xml =
+            "<mediawiki><page><title>A</title><ns>0</ns><revision><id>1</id><text>a</text></revision><revision><id>2"
+                .encodeToByteArray()
+        val seen = mutableListOf<Long>()
+
+        assertFailsWith<DumpFormatException> {
+                XmlDump.pages(source(xml), revisions = DumpRevisions.ALL).forEach { seen += it.revisionId }
+            }
+            .code shouldBe DumpFormatException.Code.UNEXPECTED_EOF
+        seen shouldBe listOf(1L)
+
+        assertFailsWith<DumpFormatException> {
+                XmlDump.pages(source(xml), revisions = DumpRevisions.LATEST).toList()
+            }
+            .code shouldBe DumpFormatException.Code.UNEXPECTED_EOF
     }
 
     @Test
@@ -444,6 +478,103 @@ class XmlDumpDamageTest {
         assertFailsWith<DumpFormatException> { XmlDump.pages(source(xml)).toList() }.code shouldBe
             DumpFormatException.Code.UNEXPECTED_EOF
     }
+
+    @Test
+    fun `a siteinfo that is cut refused or missing says so`() {
+        fun info(xml: String) = XmlDump.siteInfo(source(xml.encodeToByteArray()))
+        fun refused(xml: String) = assertFailsWith<DumpFormatException> { info(xml) }.code
+
+        refused("<mediawiki><siteinfo><sitename>T") shouldBe DumpFormatException.Code.UNEXPECTED_EOF
+        refused("") shouldBe DumpFormatException.Code.UNEXPECTED_EOF
+        refused("<!DOCTYPE x []><mediawiki><siteinfo></siteinfo>") shouldBe DumpFormatException.Code.BAD_DATA
+        refused("<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?><mediawiki><siteinfo></siteinfo>") shouldBe
+            DumpFormatException.Code.BAD_DATA
+        val unnumbered = "<namespace case=\"first-letter\">X</namespace>"
+        refused("<mediawiki><siteinfo><namespaces>$unnumbered</namespaces></siteinfo>") shouldBe
+            DumpFormatException.Code.BAD_DATA
+        info("<mediawiki><page><title>A</title></page></mediawiki>") shouldBe null
+        info("<mediawiki></mediawiki>") shouldBe null
+
+        val long = "<mediawiki><siteinfo><sitename>${"y".repeat(1 shl 17)}</sitename></siteinfo>"
+        assertFailsWith<DumpFormatException> {
+                readSiteInfo(source(long.encodeToByteArray()), Compression.NONE, maxPrologue = 1 shl 16)
+            }
+            .code shouldBe DumpFormatException.Code.BAD_DATA
+    }
+
+    @Test
+    fun `a multistream index that is not one or names what the dump cannot hold is refused`() {
+        if (!filesAvailable()) return
+        val dump = file("ms-damaged.xml.bz2", DumpFixtures.multistream)
+        fun refused(index: String) =
+            assertFailsWith<DumpFormatException> {
+                    XmlDump.pages(
+                            dump,
+                            file("ms-damaged-index.txt", index.encodeToByteArray()),
+                            pageIds = listOf(1L),
+                        )
+                        .toList()
+                }
+                .code
+
+        refused("348:1:A b\n208:2:Talk:A b\n") shouldBe DumpFormatException.Code.BAD_DATA
+        refused("99999:1:A b\n") shouldBe DumpFormatException.Code.BAD_DATA
+        refused("208:x:A b\n") shouldBe DumpFormatException.Code.BAD_DATA
+        refused("not an index\n") shouldBe DumpFormatException.Code.BAD_DATA
+        refused("200:1:A b\n") shouldBe DumpFormatException.Code.BAD_DATA
+
+        val cut = file("ms-cut.xml.bz2", DumpFixtures.multistream.copyOf(400))
+        assertFailsWith<DumpFormatException> {
+                XmlDump.pages(
+                        cut,
+                        file("ms-cut-index.txt", "208:1:A b\n".encodeToByteArray()),
+                        pageIds = listOf(1L),
+                    )
+                    .toList()
+            }
+            .code shouldBe DumpFormatException.Code.UNEXPECTED_EOF
+
+        val flipped = DumpFixtures.multistream.copyOf().also { it[500] = (it[500].toInt() xor 0x10).toByte() }
+        val flippedDump = file("ms-flipped.xml.bz2", flipped)
+        val index = file("ms-flipped-index.txt", DumpFixtures.multistreamIndex.encodeToByteArray())
+        XmlDump.pages(flippedDump, index, pageIds = listOf(1L, 4L)).map { it.pageId }.toList() shouldBe
+            listOf(1L, 4L)
+        assertFailsWith<DumpFormatException> {
+            XmlDump.pages(flippedDump, index, pageIds = listOf(6L)).toList()
+        }
+
+        val cutIndex = file("ms-cut-index.txt.bz2", DumpFixtures.multistreamIndexBzip2.copyOf(40))
+        assertFailsWith<DumpFormatException> { XmlDump.pages(dump, cutIndex, pageIds = listOf(1L)).toList() }
+    }
+
+    @Test
+    fun `one worker hands on every page before a cut and ends with the first failure of its block`() =
+        runTest {
+            if (!filesAvailable()) return@runTest
+            val cut =
+                file("one-cut.xml.bz2", DumpFixtures.bzip2Streams.copyOf(DumpFixtures.bzip2Streams.size - 40))
+
+            val scanned = mutableListOf<String>()
+            assertFailsWith<DumpFormatException> { XmlDump.scan(cut, workers = 1) { scanned += it.title } }
+            scanned shouldBe listOf("Volcano", "Talk:Volcano")
+
+            val flowed = mutableListOf<String>()
+            assertFailsWith<DumpFormatException> {
+                XmlDump.flow(cut, workers = 1).collect { flowed += it.title }
+            }
+            flowed shouldBe listOf("Volcano", "Talk:Volcano")
+
+            val whole = file("one-whole.xml.bz2", DumpFixtures.bzip2Streams)
+            var seen = 0
+            assertFailsWith<IllegalStateException> {
+                    XmlDump.scan(whole, workers = 1) {
+                        seen++
+                        error("the bot gave up")
+                    }
+                }
+                .message shouldBe "the bot gave up"
+            seen shouldBe 1
+        }
 
     @Test
     fun `a dtd cut across pieces is refused`() {

@@ -199,6 +199,9 @@ public external interface Thrown
 /** `"none"`, `"gzip"` or `"bzip2"`. */
 public external interface DumpCompression
 
+/** `"first"`, `"latest"` or `"all"`: which revisions of each page a dump read gives. */
+public external interface DumpRevisions
+
 /** What a user's contributions can be narrowed by. */
 public external interface ContributionFilter
 

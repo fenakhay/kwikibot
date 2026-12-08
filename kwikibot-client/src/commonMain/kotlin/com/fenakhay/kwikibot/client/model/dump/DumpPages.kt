@@ -11,11 +11,14 @@
 package com.fenakhay.kwikibot.client.model.dump
 
 import com.fenakhay.kwikibot.client.model.DumpPage
+import com.fenakhay.kwikibot.client.model.DumpRevisions
 import com.fenakhay.kwikibot.model.MwTimestamp
 
 private val PAGE = "page".encodeToByteArray()
 private val REVISION = "revision".encodeToByteArray()
 private val DUMP = "mediawiki".encodeToByteArray()
+private val NS_OPEN = "<ns>".encodeToByteArray()
+private val NS_CLOSE = "</ns>".encodeToByteArray()
 private val DTD = "!DOCTYPE".encodeToByteArray()
 private val XML_DECLARATION = "<?xml".encodeToByteArray()
 private val DECLARATION_END = "?>".encodeToByteArray()
@@ -63,20 +66,37 @@ internal fun indexOf(bytes: ByteArray, pattern: ByteArray, from: Int, to: Int): 
  * Cuts a stream of XML into the bytes of its pages, without decoding any of it.
  *
  * A dump escapes `<` in text, so the tags that open and close a page mark real boundaries and a page can be
- * cut out by searching. That is what lets separate threads parse separate pages. Only the first revision of a
- * page is kept, as that is all [parsePage] reads, and the rest is passed over without being held, so a
- * full-history dump takes no more memory than any other. MediaWiki writes no CDATA sections; a dump from
- * elsewhere with `</page>` inside one would be cut wrongly.
+ * cut out by searching. That is what lets separate threads parse separate pages. What is handed on for a page
+ * runs from `<page>` to the end of the one revision it stands for, as that is all [parsePage] reads: the
+ * first, the latest, or each in turn, as [revisions] says. One revision at most is held, beside a copy of
+ * what comes before the first, so a full-history dump takes no more memory than any other. MediaWiki writes
+ * no CDATA sections; a dump from elsewhere with `</page>` inside one would be cut wrongly.
  *
  * @param maxPage the most of a page to hold before refusing it.
+ * @param revisions which revisions of a page to hand on.
+ * @param namespaces the namespaces whose pages are wanted, or every one when it is empty. Only
+ *   [DumpRevisions.LATEST] and [DumpRevisions.ALL] read a page's namespace here, to pass over the revisions
+ *   of a page not wanted; [parsePage] filters the rest.
+ * @param fragment whether the XML is a run of pages cut from a dump, as one stream of a multistream dump is,
+ *   which may end without the dump's closing tag.
  */
-internal class PageSplitter(private val maxPage: Int = MAX_PAGE) {
+internal class PageSplitter(
+    private val maxPage: Int = MAX_PAGE,
+    private val revisions: DumpRevisions = DumpRevisions.FIRST,
+    private val namespaces: Set<Int> = emptySet(),
+    private val fragment: Boolean = false,
+) {
     private var carry = ByteArray(1 shl 16)
     private var length = 0
     private var searched = 0
     private var state = State.OUTSIDE
     private var pageStart = 0
     private var firstRevision: ByteArray? = null
+    private var header: ByteArray? = null
+    private var revisionStart = 0
+    private var latestStart = 0
+    private var latestEnd = 0
+    private var revisionsSeen = 0
     private var finished = false
     private var seenPrologue = false
     private var declarationRead = false
@@ -85,6 +105,9 @@ internal class PageSplitter(private val maxPage: Int = MAX_PAGE) {
         OUTSIDE,
         IN_PAGE,
         PAST_FIRST_REVISION,
+        IN_REVISION,
+        BETWEEN_REVISIONS,
+        SKIPPING_PAGE,
     }
 
     /** Takes the next [count] bytes of the XML, and hands on each page that is now whole. */
@@ -101,7 +124,7 @@ internal class PageSplitter(private val maxPage: Int = MAX_PAGE) {
      */
     fun finish() {
         if (state != State.OUTSIDE) truncated("a page")
-        if (!finished) truncated("the dump's last page")
+        if (!finished && !fragment) truncated("the dump's last page")
     }
 
     @PublishedApi
@@ -126,6 +149,9 @@ internal class PageSplitter(private val maxPage: Int = MAX_PAGE) {
                     State.OUTSIDE -> outside(at)
                     State.IN_PAGE -> inPage(at)
                     State.PAST_FIRST_REVISION -> pastFirstRevision(at)
+                    State.IN_REVISION -> inRevision(at)
+                    State.BETWEEN_REVISIONS -> betweenRevisions(at)
+                    State.SKIPPING_PAGE -> skippingPage(at)
                 }
             if (result === WAIT) {
                 searched = at
@@ -158,6 +184,8 @@ internal class PageSplitter(private val maxPage: Int = MAX_PAGE) {
         searched = open
         if (carry[open - 2] == SLASH) return carry.copyOfRange(at, open)
         pageStart = at
+        header = null
+        revisionsSeen = 0
         state = State.IN_PAGE
         return null
     }
@@ -170,6 +198,7 @@ internal class PageSplitter(private val maxPage: Int = MAX_PAGE) {
             searched = close
             return carry.copyOfRange(pageStart, close)
         }
+        if (revisions != DumpRevisions.FIRST) return firstRevisionOpens(at)
         val revision = tagEnd(at, REVISION, closing = true)
         if (revision == INCOMPLETE) return WAIT
         if (revision != NO_MATCH) {
@@ -181,6 +210,105 @@ internal class PageSplitter(private val maxPage: Int = MAX_PAGE) {
         searched = at + 1
         return null
     }
+
+    /** Where a page's first `<revision>` starts, when every revision or the latest is wanted. */
+    private fun firstRevisionOpens(at: Int): ByteArray? {
+        val open = tagEnd(at, REVISION, closing = false)
+        if (open == INCOMPLETE) return WAIT
+        if (open == NO_MATCH) {
+            searched = at + 1
+            return null
+        }
+        searched = open
+        if (!wanted(at)) {
+            state = State.SKIPPING_PAGE
+            return null
+        }
+        revisionStart = at
+        state = State.IN_REVISION
+        return null
+    }
+
+    /** Whether the page whose header ends at [headerEnd] is in a namespace asked for. */
+    private fun wanted(headerEnd: Int): Boolean {
+        if (namespaces.isEmpty()) return true
+        val open = indexOf(carry, NS_OPEN, pageStart, headerEnd)
+        if (open < 0) return 0 in namespaces
+        val close = indexOf(carry, NS_CLOSE, open, headerEnd)
+        if (close < 0) return true
+        val namespace = carry.decodeToString(open + NS_OPEN.size, close).trim().toIntOrNull() ?: 0
+        return namespace in namespaces
+    }
+
+    private fun inRevision(at: Int): ByteArray? {
+        val close = tagEnd(at, REVISION, closing = true)
+        if (close == INCOMPLETE) return WAIT
+        if (close == NO_MATCH) {
+            searched = at + 1
+            return null
+        }
+        searched = close
+        state = State.BETWEEN_REVISIONS
+        revisionsSeen++
+        if (revisions == DumpRevisions.LATEST) {
+            latestStart = revisionStart
+            latestEnd = close
+            return null
+        }
+        val held = header
+        if (held != null) return held + carry.copyOfRange(revisionStart, close)
+        header = carry.copyOfRange(pageStart, revisionStart)
+        return carry.copyOfRange(pageStart, close)
+    }
+
+    private fun betweenRevisions(at: Int): ByteArray? {
+        val close = tagEnd(at, PAGE, closing = true)
+        if (close == INCOMPLETE) return WAIT
+        if (close != NO_MATCH) {
+            state = State.OUTSIDE
+            searched = close
+            if (revisions == DumpRevisions.ALL) return null
+            val held = header ?: return carry.copyOfRange(pageStart, latestEnd)
+            return held + carry.copyOfRange(latestStart, latestEnd)
+        }
+        val open = tagEnd(at, REVISION, closing = false)
+        if (open == INCOMPLETE) return WAIT
+        if (open == NO_MATCH) {
+            searched = at + 1
+            return null
+        }
+        if (header == null) header = carry.copyOfRange(pageStart, latestStart)
+        revisionStart = at
+        searched = open
+        state = State.IN_REVISION
+        return null
+    }
+
+    private fun skippingPage(at: Int): ByteArray? {
+        val close = tagEnd(at, PAGE, closing = true)
+        if (close == INCOMPLETE) return WAIT
+        if (close == NO_MATCH) {
+            searched = at + 1
+            return null
+        }
+        state = State.OUTSIDE
+        searched = close
+        return null
+    }
+
+    /** Where what is still needed starts: the page, the revision being held, or where the search reached. */
+    private fun keepFrom(): Int =
+        when (state) {
+            State.IN_PAGE -> pageStart
+            State.IN_REVISION -> if (header == null) pageStart else revisionStart
+            State.BETWEEN_REVISIONS ->
+                when {
+                    revisions != DumpRevisions.LATEST -> searched
+                    header == null -> pageStart
+                    else -> latestStart
+                }
+            else -> searched
+        }
 
     private fun pastFirstRevision(at: Int): ByteArray? {
         val close = tagEnd(at, PAGE, closing = true)
@@ -249,8 +377,8 @@ internal class PageSplitter(private val maxPage: Int = MAX_PAGE) {
     }
 
     private fun refuseIfTooLong() {
-        val from = if (state == State.IN_PAGE) pageStart else searched
-        if (length - from > maxPage) corrupt("a page of this dump is longer than any page can be")
+        val held = length - minOf(keepFrom(), length) + (header?.size ?: 0)
+        if (held > maxPage) corrupt("a page of this dump is longer than any page can be")
     }
 
     /** Refuses a dump that says it is not in UTF-8. Says whether enough has arrived to tell. */
@@ -285,13 +413,16 @@ internal class PageSplitter(private val maxPage: Int = MAX_PAGE) {
 
     @PublishedApi
     internal fun compact() {
-        val keepFrom = if (state == State.IN_PAGE) pageStart else minOf(searched, length)
+        val keepFrom = minOf(keepFrom(), length)
         if (keepFrom == 0) return
         val kept = length - keepFrom
         carry.copyInto(carry, 0, keepFrom, length)
         length = kept
         searched -= keepFrom
-        if (state == State.IN_PAGE) pageStart = 0
+        pageStart -= keepFrom
+        revisionStart -= keepFrom
+        latestStart -= keepFrom
+        latestEnd -= keepFrom
         if (waitingFrom >= keepFrom) {
             waitingFrom -= keepFrom
             waitingAt -= keepFrom
@@ -339,6 +470,15 @@ internal fun parsePage(bytes: ByteArray, namespaces: Set<Int>): DumpPage? {
     var comment: String? = null
     var isRedirect = false
     var redirectTarget: String? = null
+    var model: String? = null
+    var format: String? = null
+    var isMinor = false
+    var parentId: Long? = null
+    var sha1: String? = null
+    var contributorId: Long? = null
+    var isTextDeleted = false
+    var isCommentDeleted = false
+    var isContributorDeleted = false
     var inRevision = false
     var inContributor = false
 
@@ -376,7 +516,13 @@ internal fun parsePage(bytes: ByteArray, namespaces: Set<Int>): DumpPage? {
             continue
         }
         if (matches(bytes, nameStart, nameEnd, "contributor")) {
-            inContributor = true
+            if (attribute(bytes, nameEnd, close, "deleted") != null) isContributorDeleted = true
+            if (!selfClosed) inContributor = true
+            continue
+        }
+        if (matches(bytes, nameStart, nameEnd, "minor")) {
+            isMinor = true
+            if (!selfClosed) position = skipElement(bytes, close + 1, end, nameStart, nameEnd)
             continue
         }
         if (matches(bytes, nameStart, nameEnd, "redirect")) {
@@ -397,6 +543,7 @@ internal fun parsePage(bytes: ByteArray, namespaces: Set<Int>): DumpPage? {
 
         val valueStart = close + 1
         val valueEnd = if (selfClosed) valueStart else elementEnd(bytes, valueStart, end, nameStart, nameEnd)
+        val deleted = attribute(bytes, nameEnd, close, "deleted") != null
         when {
             matches(bytes, nameStart, nameEnd, "title") -> title = textOf(bytes, valueStart, valueEnd)
             matches(bytes, nameStart, nameEnd, "ns") -> {
@@ -406,7 +553,7 @@ internal fun parsePage(bytes: ByteArray, namespaces: Set<Int>): DumpPage? {
             matches(bytes, nameStart, nameEnd, "id") -> {
                 val id = textOf(bytes, valueStart, valueEnd).trim().toLongOrNull() ?: 0L
                 when {
-                    inContributor -> Unit
+                    inContributor -> contributorId = textOf(bytes, valueStart, valueEnd).trim().toLongOrNull()
                     inRevision -> revisionId = id
                     else -> pageId = id
                 }
@@ -415,8 +562,20 @@ internal fun parsePage(bytes: ByteArray, namespaces: Set<Int>): DumpPage? {
                 timestamp = MwTimestamp.parseOrNull(textOf(bytes, valueStart, valueEnd))
             matches(bytes, nameStart, nameEnd, "username") || matches(bytes, nameStart, nameEnd, "ip") ->
                 contributor = textOf(bytes, valueStart, valueEnd)
-            matches(bytes, nameStart, nameEnd, "comment") -> comment = textOf(bytes, valueStart, valueEnd)
-            matches(bytes, nameStart, nameEnd, "text") -> text = textOf(bytes, valueStart, valueEnd)
+            matches(bytes, nameStart, nameEnd, "comment") -> {
+                comment = textOf(bytes, valueStart, valueEnd)
+                if (deleted) isCommentDeleted = true
+            }
+            matches(bytes, nameStart, nameEnd, "text") -> {
+                text = textOf(bytes, valueStart, valueEnd)
+                if (deleted) isTextDeleted = true
+            }
+            matches(bytes, nameStart, nameEnd, "model") -> model = textOf(bytes, valueStart, valueEnd)
+            matches(bytes, nameStart, nameEnd, "format") -> format = textOf(bytes, valueStart, valueEnd)
+            matches(bytes, nameStart, nameEnd, "sha1") ->
+                sha1 = textOf(bytes, valueStart, valueEnd).ifEmpty { null }
+            matches(bytes, nameStart, nameEnd, "parentid") ->
+                parentId = textOf(bytes, valueStart, valueEnd).trim().toLongOrNull()
         }
         position = if (selfClosed) valueStart else indexOfGreater(bytes, valueEnd, end) + 1
     }
@@ -432,15 +591,38 @@ internal fun parsePage(bytes: ByteArray, namespaces: Set<Int>): DumpPage? {
         comment = comment,
         isRedirect = isRedirect,
         redirectTarget = redirectTarget,
+        model = model,
+        format = format,
+        isMinor = isMinor,
+        parentId = parentId,
+        sha1 = sha1,
+        contributorId = contributorId,
+        isTextDeleted = isTextDeleted,
+        isCommentDeleted = isCommentDeleted,
+        isContributorDeleted = isContributorDeleted,
     )
 }
 
 private const val CDATA_OPEN = "<![CDATA["
 
 private val TEXT_FIELDS =
-    listOf("title", "ns", "id", "timestamp", "username", "ip", "comment", "text").map {
-        it.encodeToByteArray()
-    }
+    listOf(
+            "title",
+            "ns",
+            "id",
+            "timestamp",
+            "username",
+            "ip",
+            "comment",
+            "text",
+            "model",
+            "format",
+            "sha1",
+            "parentid",
+        )
+        .map {
+            it.encodeToByteArray()
+        }
 
 private fun isTextField(bytes: ByteArray, start: Int, end: Int): Boolean = TEXT_FIELDS.any { field ->
     matches(bytes, start, end, field)
@@ -530,7 +712,7 @@ private fun elementEnd(bytes: ByteArray, from: Int, to: Int, nameStart: Int, nam
     }
 }
 
-private fun attribute(bytes: ByteArray, from: Int, to: Int, name: String): String? {
+internal fun attribute(bytes: ByteArray, from: Int, to: Int, name: String): String? {
     val wanted = "$name=".encodeToByteArray()
     val found = indexOf(bytes, wanted, from, to)
     if (found < 0) return null
@@ -543,7 +725,7 @@ private fun attribute(bytes: ByteArray, from: Int, to: Int, name: String): Strin
 }
 
 /** The text in a range: UTF-8, with its line ends normalised and its entities and CDATA sections resolved. */
-private fun textOf(bytes: ByteArray, start: Int, end: Int): String {
+internal fun textOf(bytes: ByteArray, start: Int, end: Int): String {
     var plain = true
     var index = start
     while (index < end) {

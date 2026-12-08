@@ -70,6 +70,7 @@ tasks
     .configureEach {
         from(layout.settingsDirectory.file("LICENSE"))
         from(layout.projectDirectory.file("README.md"))
+        from(layout.projectDirectory.file("worker.mjs"))
         exclude("kwikibot.d.ts")
 
         val directory = destinationDir
@@ -153,6 +154,7 @@ tasks
             export type HexMarker = "x" | "X";
             export type QuoteMark = "\"" | "'";
             export type DumpCompression = "none" | "gzip" | "bzip2";
+            export type DumpRevisions = "first" | "latest" | "all";
             export type ContributionFilter = Negatable<"minor" | "new" | "top" | "patrolled" | "autopatrolled">;
             export type BlockFilter = Negatable<"account" | "ip" | "range" | "temp">;
             export type RecentChangeFilter = Negatable<"minor" | "bot" | "anon" | "redirect" | "patrolled" | "autopatrolled"> | (string & {});
@@ -252,6 +254,7 @@ tasks
                 buildMap<String, Any> {
                     put(".", mapOf("types" to "./index.d.ts", "default" to "./index.js"))
                     areas.forEach { put("./$it", mapOf("types" to "./$it.d.ts", "default" to "./$it.js")) }
+                    put("./worker.mjs", "./worker.mjs")
                     put("./package.json", "./package.json")
                 }
             json["typesVersions"] = mapOf("*" to areas.associateWith { listOf("$it.d.ts") })

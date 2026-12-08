@@ -1,2 +1,2 @@
-export { EditQualityScore, LiftWing, liftWing, LiftWingResult, PagePageviews, PageviewCount, Pageviews, pageviews, QualityScore, RevertRiskScore, TopPage, Unscorable, WIKIMEDIA_LIFT_WING, WIKIMEDIA_PAGEVIEWS } from "./core";
+export { EditQualityScore, liftWing, LiftWing, LiftWingResult, PagePageviews, PageviewCount, pageviews, Pageviews, QualityScore, RevertRiskScore, TopPage, Unscorable, WIKIMEDIA_LIFT_WING, WIKIMEDIA_PAGEVIEWS } from "./core";
 export type { LiftWingOptions, PageviewAccess, PageviewAgent, PageviewGranularity, PageviewsOptions, PageviewsQuery, RevertRiskModel, TopPagesOptions, UnscorableReason } from "./core";

@@ -148,25 +148,54 @@ empty one, and a native one took no measurable extra time.
 
 ### Reading a dump
 
-One read each of a synthetic dump of 60,489 pages and 400 MB of XML, 172 MB as bzip2 and 234 MB as gzip,
-on the same machine and the same day as the rest, with nothing done per page. The version in the table above
-does not apply here: these were taken while the new reader was being written, and it has been corrected since
-without them being taken again, so its rows are older than its code. The old reader is the JDK's StAX with
-commons-compress, kept for its deprecated `java.nio` overloads.
+One read each of English Wiktionary's dump of 1 November 2026, `enwiktionary-20261101-pages-articles.xml.bz2`:
+1.68 GB of bzip2 in one stream, 12,052,307 pages and 4.6 GB of wikitext, with nothing done per page. Taken
+on 7 November 2026 on an Apple M3 Pro with 11 cores. Every reader gave the same pages and the same text.
+Each figure is a single run.
 
-| | Plain | gzip | bzip2 |
-|---|---|---|---|
-| Old reader, one thread | 0.6 s | 2.1 s | 17.8 s |
-| JVM, one thread | 0.8 s | 2.2 s | 10.6 s |
-| JVM, 4 workers | 0.5 s | 2.1 s | 5.3 s |
-| JVM, 8 workers | 0.5 s | 2.0 s | 3.2 s |
-| Kotlin/Native debug build, one thread | 10 s | 42 s | 58 s |
-| Kotlin/Native debug build, 8 workers | 3.3 s | 35 s | 10 s |
-| Node, one thread | 17 s | 39 s | 37 s |
-| Node, 8 worker threads | – | – | 17 s |
+| | Time | Peak memory |
+|---|---|---|
+| kwikibot, JVM, `scan`, 8 workers | 51 s | 1.8 GB; 270 MB with `-Xmx128m` (65 s) |
+| kwikibot, JVM, `pages`, one thread | 203 s | 564 MB; 182 MB with `-Xmx64m` (214 s) |
+| parse-mediawiki-dump-reboot 1.0.2 (Rust) | 205 s | 21 MB |
+| pywikibot 11.10 `xmlreader` | 391 s | 84 MB |
+| go-wikiparse | 436 s | 40 MB |
+| mwxml 0.3.8 | 798 s | 1.1 GB |
 
-gzip has no boundaries to split on, so more workers only help its parsing. On Node, worker threads
-decompress and the main thread parses and runs your code, so they help bzip2 alone.
+Peak memory is the resident set size. The JVM's default heap on this machine may grow to 9 GB, and with
+that much room G1 leaves garbage uncollected, so kwikibot's first figure is what the JVM took rather than
+what the reader needs. The smallest heaps that read the whole dump were 64 MB on one thread (48 MB ran out
+on its largest pages) and 128 MB on eight workers (96 MB ran out), at the times shown. Each bzip2 decoder
+holds 4.6 MB of tables, and twice as many blocks as decoders are decoded ahead, which is most of what eight
+workers add. The Rust crate decodes bzip2 with the C library and
+parses with quick-xml on one thread; it reads current pages only, with no ids, timestamps or contributors.
+pywikibot, mwxml and go-wikiparse each decompress on one thread. kwikibot splits bzip2 by block, so its
+workers share the decompression of any `.bz2` file, multistream or not; eight workers are four times as fast
+as one here, the rest of the time going to cutting the XML into pages, which one thread does.
+
+A smaller dump made from simple Wiktionary's current pages repeated four times, 233,384 pages and 246 MB of
+XML, also gives plain and gzip, in seconds:
+
+| | Plain | gzip | bzip2 | bzip2, 8 workers |
+|---|---|---|---|---|
+| kwikibot, JVM, `pages` | 1.3 | 1.4 | 5.1 | – |
+| kwikibot, JVM, `scan` | 1.1 | 1.3 | 5.3 | 2.1 |
+| parse-mediawiki-dump-reboot 1.0.2 (Rust) | 0.63 | 0.92 | 4.8 | – |
+| pywikibot 11.10 `xmlreader` | 5.6 | 5.0 | 11.6 | – |
+| go-wikiparse | 4.1 | 4.8 | 12.4 | – |
+| mwxml 0.3.8 | 13.3 | 15.2 | 24.0 | – |
+
+gzip has no boundaries to split on, so more workers only help its parsing.
+
+On the multistream file itself, 10 MB of bzip2 in 584 streams, kwikibot took 1.4 s on one thread and
+0.6 s on eight, needing no index; go-wikiparse took 2.7 s on one thread and 0.53 s on eight through the
+index, and 2.5 s without it.
+
+A damaged file is where the readers differ most. Every one of them stops at a dump cut short, but with
+one bit flipped in the bzip2 data, go-wikiparse, mwxml and pywikibot hand the damaged bytes to their XML
+parser before the block's checksum is checked, so what fails, or does not, is the parse. kwikibot checks
+every block and stream checksum, on every thread, and gives only the whole pages before the damage. mwxml
+also reads bad UTF-8 as replacement characters without saying so.
 
 ## How the numbers were measured
 
@@ -193,7 +222,8 @@ JetBrains' `annotations`, and the native executable holds the parser, Kotlin's r
 reading this test needed. How much code the JVM and Python load was not measured.
 
 A dump is timed by `DumpSpeedTest`, and the old reader by `DumpAgreementTest`, each on the file `KWIKI_DUMP`
-names:
+names. `DumpBenchmark` in `kwikibot-benchmarks` times the reader under JMH on a dump made from the corpus,
+with `./gradlew :kwikibot-benchmarks:jvmDumpsBenchmark`:
 
 ```bash
 KWIKI_DUMP=big.xml.bz2 ./gradlew :kwikibot-client:jvmTest --tests '*DumpSpeedTest*' --tests '*DumpAgreementTest*'
@@ -201,8 +231,11 @@ KWIKI_DUMP=big.xml.bz2 ./gradlew :kwikibot-client:macosArm64Test --tests '*DumpS
 KWIKI_DUMP=big.xml.bz2 KWIKI_DUMP_WORKERS=8 ./gradlew :kwikibot-client:jsNodeTest --tests '*DumpSpeedTest*'
 ```
 
-The JVM ran on the build's JDK 25 toolchain, native as the debug test binary, and Node was 26.13.0, the version
-the build downloads. One-thread rows time `XmlDump.pages`. Rows with workers time `scan` and `flow`, which took
-about the same, at the worker counts the rows name; `KWIKI_DUMP_WORKERS` picks those and leaves `pages` out.
-Each figure is a single run, not a median. A pass on Node can outlast the test runner's 60-second timeout, which
-fails the test, so its figures are the lines printed before that.
+kwikibot's figures above were taken in a JVM of its own, Oracle GraalVM for JDK 25 run outside Gradle under
+`/usr/bin/time -l`, reading with `XmlDump.pages` or `XmlDump.scan` and counting pages and characters. The same
+reads in `DumpSpeedTest` take longer on a large dump, about 100 s rather than 51 s on eight workers, since
+the build's test JVM carries Kover's coverage agent. In that test, `pages` rows time `XmlDump.pages`, and the
+others `scan` and `flow` at the worker counts they name; `KWIKI_DUMP_WORKERS` picks those and leaves `pages` out. On Node and natively the same
+test runs as the commands above show; a pass on Node can outlast the test runner's 60-second timeout, which fails
+the test, so its figures are the lines printed before that. The other readers ran on CPython 3.13, Go 1.25 and
+Rust 1.87 release builds, each counting pages and bytes of text, under `/usr/bin/time -l` for peak memory.
