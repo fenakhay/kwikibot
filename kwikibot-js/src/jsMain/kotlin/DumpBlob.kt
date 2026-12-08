@@ -44,8 +44,9 @@ public external interface DumpBlobOptions {
 
     /**
      * Starts a Web Worker running `kwikibot/worker.mjs`, such as `() => new Worker(new
-     * URL("kwikibot/worker.mjs", import.meta.url))` with webpack 5, or the `?worker` import with Vite.
-     * Without it, bzip2 is decoded on the main thread, a block at a time.
+     * URL("kwikibot/worker.mjs", import.meta.url))` with webpack 5, or the `?worker` import with Vite. bzip2
+     * is decoded on several, and gzip on one. Without it, both are decoded on the main thread, a little at a
+     * time.
      */
     public val createWorker: (() -> KwikibotWorker)?
 }

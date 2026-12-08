@@ -52,7 +52,7 @@ public class CompressedDumpBenchmark {
         seen.load()
     }
 
-    private fun compressed(
+    internal fun compressed(
         plain: File,
         name: String,
         wrap: (java.io.OutputStream) -> java.io.OutputStream,

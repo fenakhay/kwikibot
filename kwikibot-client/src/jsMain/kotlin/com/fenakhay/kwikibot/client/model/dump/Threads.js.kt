@@ -112,7 +112,9 @@ private fun requireForBundledModule() {
     js("Object").defineProperty(js("globalThis"), "require", descriptor)
 }
 
-/** Sees that modules can be found, and lets workers decode bzip2 blocks. Runs as this module loads. */
+/**
+ * Sees that modules can be found, and lets workers decode bzip2 blocks and gzip. Runs as this module loads.
+ */
 @Suppress("DEPRECATION", "unused")
 @OptIn(ExperimentalStdlibApi::class)
 @EagerInitialization
@@ -120,6 +122,7 @@ private val workerSetup: Unit = run {
     requireForBundledModule()
     val decoder by lazy { Bzip2BlockDecoder() }
     WorkerJobs.register(BZIP2_BLOCK) { message -> answerBlock(decoder, message) }
+    WorkerJobs.register(GZIP_PART, ::gzipPart)
 }
 
 /** The name of the job that decodes one bzip2 block. */

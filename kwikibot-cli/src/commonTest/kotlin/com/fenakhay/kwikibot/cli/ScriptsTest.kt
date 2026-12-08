@@ -147,6 +147,14 @@ class ScriptsTest {
         missing.stderr shouldContain "no bundled script named nothing"
     }
 
+    @Test
+    fun `the bootstrap names each repository as a Kotlin string that reads back as written`() {
+        val bootstrap = bootstrapScript("1.0", listOf("C:\\m2\n\r\t${'$'}HOME"))
+
+        bootstrap.lines().first() shouldBe "@file:Repository(\"C:\\\\m2\\n\\r\\t\\${'$'}HOME\")"
+        bootstrap shouldContain "$SCRIPTS_MAIN.main(args)"
+    }
+
     private fun Path.writeText(text: String) {
         SystemFileSystem.sink(this).buffered().use { it.writeString(text) }
     }

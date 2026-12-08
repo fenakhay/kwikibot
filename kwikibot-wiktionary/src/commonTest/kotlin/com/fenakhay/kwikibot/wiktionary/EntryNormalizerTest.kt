@@ -78,4 +78,33 @@ class EntryNormalizerTest {
 
         normalize(text, EntryNormalizer.HEADING_ORDER) shouldBe text
     }
+
+    @Test
+    fun `a language heading the catalog does not know is only trimmed`() {
+        normalize(
+            "== Klingon ==\n# a\n\n==<b>x</b>==\n# b\n\n=={{l|en|y}}==\n# c\n\n== ==\n# d",
+            EntryNormalizer.HEADING_NAMES,
+        ) shouldBe "==Klingon==\n# a\n\n==<b>x</b>==\n# b\n\n=={{l|en|y}}==\n# c\n\n== ==\n# d"
+        EntryNormalizer(listOf(EntryNormalizer.HEADING_NAMES))
+            .normalize("==early modern english==\n# e", TEST_CATALOG) shouldBe "==early modern english==\n# e"
+    }
+
+    @Test
+    fun `only the language sections that end in a rule lose it`() {
+        normalize(
+            "==English==\n# a\n\n==French==\n# b\n----\n\n==Dutch==\n# c",
+            EntryNormalizer.NO_SEPARATORS,
+        ) shouldBe "==English==\n# a\n\n==French==\n# b\n\n==Dutch==\n# c"
+    }
+
+    @Test
+    fun `languages under another level are left in their order`() {
+        val text = "=Title=\n==French==\n# f\n\n==English==\n# e"
+        normalize(text, EntryNormalizer.LANGUAGE_ORDER) shouldBe text
+    }
+
+    @Test
+    fun `no rule at all gives the text back with the bundled catalog`() {
+        EntryNormalizer(emptyList()).normalize("==english==\n# x") shouldBe "==english==\n# x"
+    }
 }

@@ -72,4 +72,40 @@ class InlineModifierToolsTest {
         numbered.template.serialize() shouldBe "{{syn|en|a|b<q:p><q:r>|t1=x}}"
         numbered.skipped shouldBe listOf("item 2 gives <q> in a way q2 cannot hold, so it stays inline")
     }
+
+    @Test
+    fun `a prefix needs a code and a term and is read whole unless several are allowed`() {
+        TermPrefix.of(":foo") shouldBe null
+        TermPrefix.of("la:") shouldBe null
+        TermPrefix.of("nan-hbl+hak:x", multiple = false) shouldBe null
+        TermPrefix.of("lw:qqq:Foo")?.unknownCodes shouldBe listOf("qqq")
+        TermPrefix.of("s:Walden")?.wiki shouldBe "s"
+    }
+
+    @Test
+    fun `a spec with one prefix names it alone and one with none names nothing`() {
+        InlineModifiers.parse("x<t:y>").check(ModifierSpec.LANG).single().message shouldBe
+            "Unrecognized prefix 't', should be one of 'lang'"
+        InlineModifiers.parse("x<t:y>").check(ModifierSpec.LANG.include()).single().message shouldBe
+            "Unrecognized prefix 't', should be one of "
+    }
+
+    @Test
+    fun `a parameter is read for modifiers only when the template has it`() {
+        val syn = template("{{syn|en|a<t:x>,b|t2=y}}")
+        syn.modifiedValue("9") shouldBe null
+        syn.modifiedValue("2")?.get(0)?.get("t") shouldBe "x"
+        val items = syn.items(2, setOf("t"), Split.COMMA)
+        items.single().effective("t") shouldBe null
+        template("{{syn|en|a|b|t2=y}}").items(2, setOf("t"))[1].effective("t") shouldBe "y"
+    }
+
+    @Test
+    fun `a flag or a numbered parameter already there keeps a modifier inline`() {
+        val flagged = template("{{syn|en|a<t>}}").withModifiersNumbered(2, setOf("t"))
+        flagged.skipped shouldBe listOf("item 1 gives <t> in a way t1 cannot hold, so it stays inline")
+        val numbered = template("{{syn|en|a<t:x>|t1=y}}").withModifiersNumbered(2, setOf("t"))
+        numbered.template.serialize() shouldBe "{{syn|en|a<t:x>|t1=y}}"
+        numbered.skipped shouldBe listOf("item 1 has t1 already, so <t:…> stays")
+    }
 }

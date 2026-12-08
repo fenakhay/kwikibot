@@ -72,10 +72,10 @@ start one, each running the package's `kwikibot/worker.mjs`:
     ```
 
 Vite's production build needs `worker: { format: "es" }` in `vite.config.js`, since the package's
-code is split into chunks a classic worker script cannot load. Without `createWorker`, bzip2 is
-decoded on the main thread a block at a time, which keeps yielding
-it. gzip is always decoded on the main thread. A small dump already in memory can still be read from
-bytes, with `XmlDump.pages` on a `Source` in Kotlin or `dumpPagesOf` in TypeScript.
+code is split into chunks a classic worker script cannot load. gzip, which cannot be split, is
+decoded on one Web Worker. Without `createWorker`, both are decoded on the main thread a little at a
+time, which keeps yielding it. A small dump already in memory can still be read from bytes, with
+`XmlDump.pages` on a `Source` in Kotlin or `dumpPagesOf` in TypeScript.
 
 ## Requests from JavaScript
 

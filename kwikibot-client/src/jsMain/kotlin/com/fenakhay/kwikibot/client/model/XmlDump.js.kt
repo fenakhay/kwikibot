@@ -90,8 +90,8 @@ public actual object XmlDump {
      * can be read where files are Blobs, as in a browser.
      *
      * bzip2 is decoded on the Web Workers [createWorker] starts, [workers] of them, each running
-     * `kwikibot/worker.mjs`; without it, on this thread a block at a time, which keeps yielding it. gzip is
-     * decoded on this thread.
+     * `kwikibot/worker.mjs`; without it, on this thread a block at a time, which keeps yielding it. gzip,
+     * which cannot be split, is decoded on one such worker, or on this thread without [createWorker].
      *
      * @param blob the dump, such as a `File` from a file input.
      * @param compression how it is compressed.

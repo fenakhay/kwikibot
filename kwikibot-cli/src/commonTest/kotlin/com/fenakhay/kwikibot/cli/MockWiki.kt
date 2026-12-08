@@ -27,11 +27,14 @@ import kotlinx.serialization.json.JsonPrimitive
  * @param password the bot password it accepts; any other is refused.
  * @param groups the groups a logged-in account is in.
  * @param pages the pages it has, by title.
+ * @param answers the JSON body to answer a request's parameters with, asked before anything else; `null`
+ *   leaves the request to the answers above.
  */
 class MockWiki(
     private val password: String = "secret",
     private val groups: List<String> = listOf("bot", "user"),
     private val pages: Map<String, String> = emptyMap(),
+    private val answers: (Map<String, String>) -> String? = { null },
 ) {
     /** One request: where it went, what it carried, and who it said it came from. */
     data class Request(val host: String, val parameters: Map<String, String>, val userAgent: String?)
@@ -56,6 +59,9 @@ class MockWiki(
                 .associate { it.key to it.value.first() }
         sent.update { it + Request(request.url.host, parameters, request.headers[HttpHeaders.UserAgent]) }
 
+        answers(parameters)?.let {
+            return json(it)
+        }
         return when {
             parameters["meta"] == "tokens" -> json("""{"query":{"tokens":{"logintoken":"login+\\"}}}""")
             parameters["action"] == "login" -> login(parameters)

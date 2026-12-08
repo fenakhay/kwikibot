@@ -57,4 +57,26 @@ class TermPageTest {
         wiki.termPages(language("gem-pro"), listOf("*fōhu")).single().title shouldBe
             "Reconstruction:Proto-Germanic/fohu"
     }
+
+    @Test
+    fun `a lone star or two exclamation marks are terms of their own`() {
+        TermPage.of(language("en"), "*").title shouldBe "*"
+        TermPage.of(language("en"), "!!").title shouldBe "!!"
+        TermPage.of(language("gem-pro"), "*!!x").title shouldBe "Reconstruction:Proto-Germanic/!!x"
+    }
+
+    @Test
+    fun `a title whose language is unknown or etymology-only or in another namespace names none`() {
+        TermPage.parse("Reconstruction:Early Modern English/foo", TEST_CATALOG).language shouldBe null
+        TermPage.parse("Reconstruction:Nowhere/foo", TEST_CATALOG).language shouldBe null
+        TermPage.parse("Category:English/foo", TEST_CATALOG).language shouldBe null
+        TermPage.parse("cat").term shouldBe "cat"
+    }
+
+    @Test
+    fun `a term already written as a page title keeps that title whatever the wiki answers`() = runTest {
+        val wiki = FakeWiki(FakePageService(expander = { _, _ -> "other" }))
+        wiki.termPages(language("en"), listOf(":Appendix:Glossary")).single().title shouldBe
+            "Appendix:Glossary"
+    }
 }

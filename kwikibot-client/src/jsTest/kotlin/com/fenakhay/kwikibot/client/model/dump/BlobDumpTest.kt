@@ -88,6 +88,45 @@ class BlobDumpTest {
     }
 
     @Test
+    fun `gzip decoded on a web worker gives what this thread gives, members and all`() = runTest {
+        if (!hasBlob()) return@runTest
+        var started = 0
+        for (bytes in listOf(DumpFixtures.gzip, DumpFixtures.gzipMembers, DumpFixtures.gzipStored)) {
+            val pages =
+                blobFlow(blob(bytes), Compression.GZIP, emptySet(), DumpRevisions.LATEST, 4) {
+                        started++
+                        inlineWorker()
+                    }
+                    .toList()
+            pages.map { it.title } shouldBe expected(Compression.GZIP, bytes)
+        }
+        started shouldBe 3
+
+        if (js("typeof process !== 'undefined'") as Boolean) {
+            val pages = 3_000
+            fun words(index: Int) =
+                (0 until 40).joinToString(" ") { "w${(index * 7919 + it * 104729) % 100003}" }
+            fun page(index: Int) =
+                "<page><title>P$index</title><ns>0</ns><id>${index + 1}</id>" +
+                    "<revision><id>$index</id><text>${words(index)}</text></revision></page>"
+            val xml = "<mediawiki>" + (0 until pages).joinToString("") { page(it) } + "</mediawiki>"
+            val zlib = js("process.getBuiltinModule('zlib')")
+            val raw = zlib.gzipSync(js("new TextEncoder()").encode(xml))
+            val big = js("new Int8Array(raw.buffer, raw.byteOffset, raw.length)").unsafeCast<ByteArray>()
+            blobFlow(blob(big), Compression.GZIP, emptySet(), DumpRevisions.LATEST, 1) { inlineWorker() }
+                .toList()
+                .size shouldBe pages
+        }
+
+        val cut = DumpFixtures.gzip.copyOf(DumpFixtures.gzip.size - 3)
+        assertFailsWith<DumpFormatException> {
+                blobFlow(blob(cut), Compression.GZIP, emptySet(), DumpRevisions.LATEST, 1) { inlineWorker() }
+                    .toList()
+            }
+            .code shouldBe DumpFormatException.Code.UNEXPECTED_EOF
+    }
+
+    @Test
     fun `a damaged blob gives the pages before the damage and then says so`() = runTest {
         if (!hasBlob()) return@runTest
         val cut = DumpFixtures.bzip2Streams.copyOf(DumpFixtures.bzip2Streams.size - 40)

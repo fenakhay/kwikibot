@@ -4,6 +4,7 @@ import com.fenakhay.kwikibot.wikitext.Wikitext
 import com.fenakhay.kwikibot.wikitext.node.Template
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
+import kotlin.test.assertFailsWith
 
 /** Categories named as `{{cat}}`, `{{cln}}` and `{{C}}` name them. */
 class CategoriesTest {
@@ -45,5 +46,24 @@ class CategoriesTest {
         Categorization.of(template("{{topics|xx|Food}}"), TEST_CATALOG) shouldBe null
         Categorization.of(template("{{l|en|cat}}"), TEST_CATALOG) shouldBe null
         topic(english, "Food").plus("Drinks", "Food").toString() shouldBe "{{C|en|Food|Drinks}}"
+    }
+
+    @Test
+    fun `a categorization needs a language and writes its sort keys back`() {
+        assertFailsWith<IllegalArgumentException> {
+            Categorization(CategoryFormat.PLAIN, emptyList(), listOf("x"))
+        }
+        val read = Categorization.of(template("{{C|en|Food|Drinks|sort=x|sort2=y}}"), TEST_CATALOG)!!
+        read.toWikitext() shouldBe "{{C|en|Food|Drinks|sort=x|sort2=y}}"
+    }
+
+    @Test
+    fun `a template without a language or with an empty name categorizes nothing`() {
+        Categorization.of(template("{{C}}"), TEST_CATALOG) shouldBe null
+        Categorization.of(template("{{C| , }}"), TEST_CATALOG) shouldBe null
+        Categorization.of(template("{{_|en|x}}"), TEST_CATALOG) shouldBe null
+        Categorization.of(template("{{cln|en|nouns}}"))?.categories shouldBe listOf("English nouns")
+        Categorization.all(Wikitext.parse("{{cln|en|nouns}} {{C|en|Food}}")).map { it.format } shouldBe
+            listOf(CategoryFormat.LANGUAGE_NAME, CategoryFormat.TOPIC)
     }
 }

@@ -7,10 +7,14 @@ import com.fenakhay.kwikibot.client.model.DumpPage
 import com.fenakhay.kwikibot.client.model.DumpRevisions
 import com.fenakhay.kwikibot.client.model.DumpSiteInfo
 import kotlin.js.Promise
+import kotlinx.coroutines.async
 import kotlinx.coroutines.await
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.yield
 import kotlinx.io.Buffer
+import kotlinx.io.IOException
+import kotlinx.io.readByteArray
 import org.khronos.webgl.ArrayBuffer
 import org.khronos.webgl.Int8Array
 import org.w3c.files.Blob
@@ -49,8 +53,8 @@ internal class BlobInput(private val blob: Blob) : DumpInput {
 
 /**
  * The XML of the dump in [blob], compressed as [compression] says. bzip2 is decoded on Web Workers that
- * [createWorker] starts, [workers] of them, or on this thread a block at a time without it. gzip goes through
- * the runtime's own `DecompressionStream`.
+ * [createWorker] starts, [workers] of them, or on this thread a block at a time without it. gzip is decoded
+ * on one such worker, or on this thread without one.
  */
 internal fun blobPieces(
     blob: Blob,
@@ -76,7 +80,9 @@ internal fun blobPieces(
                 else WorkerBlockDecoders(WorkerPool(workers) { WebWorkerPort(createWorker()) })
             parallelBzip2({ BlobInput(blob) }, decoders, threads, piece)
         }
-        Compression.GZIP -> gunzipBlob(blob, piece)
+        Compression.GZIP ->
+            if (createWorker == null) gunzipBlob(blob, piece)
+            else WorkerPool(1) { WebWorkerPort(createWorker()) }.use { gunzipOnWorker(blob, it, piece) }
     }
 }
 
@@ -110,6 +116,93 @@ private suspend fun gunzipBlob(blob: Blob, piece: suspend (ByteArray, Int) -> Un
         }
     }
 }
+
+/** The name of the job that decodes the next part of a gzip stream. */
+internal const val GZIP_PART = "gzip-part"
+
+/** The gzip streams a worker is decoding, by the number the main thread gave each. */
+private val gzipStreams = HashMap<Int, GzipStream>()
+
+private var nextGzipStream = 0
+
+/** One gzip stream being decoded on a worker: what has arrived of it, and the decoder reading that. */
+private class GzipStream {
+    val compressed = Buffer()
+    val source = GzipSource(compressed)
+    var ended = false
+}
+
+/**
+ * Decodes the next part of the gzip stream [message] names, on a worker: appends `bytes` to what it holds,
+ * and answers with as much as can be decoded while [GZIP_LOOKAHEAD] remains ahead, or all of it once the
+ * message says the input has ended. A stream that fails is answered with its error's code and message.
+ */
+internal fun gzipPart(message: dynamic): Pair<dynamic, Array<dynamic>> {
+    val id = message.stream as Int
+    val stream = gzipStreams.getOrPut(id) { GzipStream() }
+    val answer: dynamic = js("({})")
+    try {
+        val bytes = message.bytes.unsafeCast<ByteArray>()
+        stream.compressed.write(bytes, 0, bytes.size)
+        if (message.last == true) stream.ended = true
+        val step = Buffer()
+        val parts = ArrayList<ByteArray>()
+        var done = false
+        while (!done && (stream.ended || stream.compressed.size >= GZIP_LOOKAHEAD)) {
+            done = stream.source.readAtMostTo(step, GZIP_STEP.toLong()) < 0
+            if (!step.exhausted()) parts += step.readByteArray()
+        }
+        val decoded = ByteArray(parts.sumOf { it.size })
+        var at = 0
+        for (part in parts) {
+            part.copyInto(decoded, at)
+            at += part.size
+        }
+        answer.output = decoded
+        answer.done = done
+        if (done) gzipStreams.remove(id)
+        return Pair(answer, arrayOf(decoded.unsafeCast<Int8Array>().buffer))
+    } catch (e: DumpFormatException) {
+        gzipStreams.remove(id)
+        answer.dumpError = e.code.name
+        answer.message = e.message
+        return Pair(answer, emptyArray())
+    }
+}
+
+/**
+ * The gzip data in [blob], decoded on the one worker of [pool] a slice at a time while this thread cuts pages
+ * from the slice before.
+ */
+private suspend fun gunzipOnWorker(blob: Blob, pool: WorkerPool, piece: suspend (ByteArray, Int) -> Unit) =
+    coroutineScope {
+        val stream = nextGzipStream++
+        val input = BlobInput(blob)
+        val chunk = ByteArray(GZIP_LOOKAHEAD)
+        suspend fun send(): dynamic {
+            val count = input.read(chunk)
+            val bytes = chunk.copyOf(count)
+            val message: dynamic = js("({})")
+            message.stream = stream
+            message.bytes = bytes
+            message.last = count < chunk.size
+            return pool.run(GZIP_PART, message, arrayOf(bytes.unsafeCast<Int8Array>().buffer))
+                ?: throw IOException("the worker decoding gzip stopped")
+        }
+        var next = async { send() }
+        var done = false
+        while (!done) {
+            val answer = next.await()
+            val code = answer.dumpError as String?
+            if (code != null) {
+                throw DumpFormatException(DumpFormatException.Code.valueOf(code), answer.message as String)
+            }
+            done = answer.done == true
+            if (!done) next = async { send() }
+            val output = answer.output.unsafeCast<ByteArray>()
+            if (output.isNotEmpty()) piece(output, output.size)
+        }
+    }
 
 /** The pages of the dump in [blob], in its order, read as [blobPieces] reads it. */
 internal fun blobFlow(
