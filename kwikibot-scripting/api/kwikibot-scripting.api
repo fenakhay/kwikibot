@@ -68,3 +68,7 @@ public final class com/fenakhay/kwikibot/scripting/SweepKt {
 	public static final fun sweep (Lcom/fenakhay/kwikibot/bot/BotStart;Lcom/fenakhay/kwikibot/bot/source/PageSource;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
+public final class com/fenakhay/kwikibot/scripting/TerminalProgressKt {
+	public static final fun terminalProgress ()Lcom/fenakhay/kwikibot/bot/run/ProgressDisplay;
+}
+

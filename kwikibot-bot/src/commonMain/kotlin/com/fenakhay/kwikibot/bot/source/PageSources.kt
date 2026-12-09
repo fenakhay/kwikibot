@@ -4,6 +4,7 @@ import com.fenakhay.kwikibot.bot.readText
 import com.fenakhay.kwikibot.client.Wiki
 import com.fenakhay.kwikibot.client.service.CategoryMemberType
 import com.fenakhay.kwikibot.client.service.SearchScope
+import com.fenakhay.kwikibot.model.page.CategoryInfo
 import com.fenakhay.kwikibot.model.page.PageRef
 import com.fenakhay.kwikibot.model.title.Namespace
 import kotlinx.coroutines.flow.Flow
@@ -29,19 +30,42 @@ public fun interface PageSource {
     public companion object {
 
         /** A source that yields the given pages, resolved against the wiki when it runs. */
-        public fun titles(titles: List<String>): PageSource = PageSource { wiki ->
-            titles.asFlow().map { wiki.ref(it) }
-        }
+        public fun titles(titles: List<String>): PageSource =
+            counted({ titles.size }) { wiki -> titles.asFlow().map { wiki.ref(it) } }
 
-        /** Every source in turn, in the order given. */
-        public fun concat(sources: List<PageSource>): PageSource = PageSource { wiki ->
-            flow { sources.forEach { source -> emitAll(source.pages(wiki)) } }
-        }
+        /** Every source in turn, in the order given. Counted when every one of [sources] is. */
+        public fun concat(sources: List<PageSource>): PageSource =
+            counted({ wiki -> sources.map { it.count(wiki) ?: return@counted null }.sum() }) { wiki ->
+                flow { sources.forEach { source -> emitAll(source.pages(wiki)) } }
+            }
 
         /** A source that yields nothing, for the case where nothing was asked for. */
         public val EMPTY: PageSource = PageSource { emptyList<PageRef>().asFlow() }
     }
 }
+
+/**
+ * A [PageSource] that can say how many pages it will give before giving them, so that a run's progress has a
+ * total from the start.
+ */
+public interface CountedPageSource : PageSource {
+
+    /**
+     * How many pages [pages] will give on [wiki], or `null` when that cannot be told without listing them.
+     */
+    public suspend fun count(wiki: Wiki): Int?
+}
+
+/** How many pages this source will give on [wiki], when it can tell; see [CountedPageSource]. */
+public suspend fun PageSource.count(wiki: Wiki): Int? = (this as? CountedPageSource)?.count(wiki)
+
+/** A source giving [pages], which says it will give [count] of them. */
+private fun counted(count: suspend (Wiki) -> Int?, pages: (Wiki) -> Flow<PageRef>): PageSource =
+    object : CountedPageSource {
+        override fun pages(wiki: Wiki): Flow<PageRef> = pages(wiki)
+
+        override suspend fun count(wiki: Wiki): Int? = count(wiki)
+    }
 
 /**
  * Reads the page sources a command line names.
@@ -93,17 +117,19 @@ public object PageSourceSpec {
             "page" to { argument -> PageSource.titles(listOf(argument)) },
             "cat" to
                 { argument ->
-                    PageSource { wiki -> wiki.lists.categoryMembers(wiki.category(argument)) }
+                    counted({ wiki -> wiki.categorySize(argument)?.pages }) { wiki ->
+                        wiki.lists.categoryMembers(wiki.category(argument))
+                    }
                 },
             "subcats" to
                 { argument ->
-                    PageSource { wiki ->
+                    counted({ wiki -> wiki.categorySize(argument)?.subcategories }) { wiki ->
                         wiki.lists.categoryMembers(wiki.category(argument), CategoryMemberType.SUBCATEGORY)
                     }
                 },
             "catfiles" to
                 { argument ->
-                    PageSource { wiki ->
+                    counted({ wiki -> wiki.categorySize(argument)?.files }) { wiki ->
                         wiki.lists.categoryMembers(wiki.category(argument), CategoryMemberType.FILE)
                     }
                 },
@@ -137,14 +163,8 @@ public object PageSourceSpec {
                 },
             "file" to
                 { argument ->
-                    PageSource { wiki ->
-                        Path(argument)
-                            .readText()
-                            .lines()
-                            .map { it.trim() }
-                            .filter { it.isNotEmpty() && !it.startsWith("#") }
-                            .asFlow()
-                            .map { wiki.ref(it) }
+                    counted({ titlesIn(argument).size }) { wiki ->
+                        titlesIn(argument).asFlow().map { wiki.ref(it) }
                     }
                 },
         )
@@ -159,6 +179,16 @@ public object PageSourceSpec {
      * the category namespace by default means a bot author does not have to remember which one to write.
      */
     private fun Wiki.category(name: String): PageRef = ref(name, Namespace.CATEGORY)
+
+    /** What the wiki says the category [name] holds, by kind of member. */
+    private suspend fun Wiki.categorySize(name: String): CategoryInfo? {
+        val category = category(name)
+        return pages.categoryInfo(listOf(category))[category]
+    }
+
+    /** The titles in the file at [path], one a line, leaving out blank lines and `#` comments. */
+    private fun titlesIn(path: String): List<String> =
+        Path(path).readText().lines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }
 
     private const val DEFAULT_RECENT = 100
 }

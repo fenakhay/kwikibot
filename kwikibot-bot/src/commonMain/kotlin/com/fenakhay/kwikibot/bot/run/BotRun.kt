@@ -428,6 +428,19 @@ public class BotRunBuilder internal constructor() {
     public var onFinished: ((BotReport) -> Unit)? = null
 
     /**
+     * Shows how the run is going, as the common flags set it to unless `--no-progress` says not to: told of
+     * each page as it finishes, of the pages a resumed run leaves out, and of the end, before [onOutcome] and
+     * [onFinished] are. The run gives it [maxEdits] and, from [expectedPages] and [limit], its total.
+     */
+    public var progress: Progress? = null
+
+    /**
+     * How many pages the source will give, when the bot can tell, for [progress] to show as its total, cut to
+     * [limit]. `sweep` sets it from a source that knows its size, as a category does.
+     */
+    public var expectedPages: Int? = null
+
+    /**
      * The report `--report` asks for, told of each outcome before [onOutcome] and of the end of the run
      * before [onFinished], so a bot's own handlers do not take its place.
      */
@@ -601,12 +614,18 @@ private suspend fun run(pages: PageService, wiki: WikiId?, block: BotRunBuilder.
     }
 
     val pagesToRun = source ?: checkNotNull(state).failedPages().asFlow()
+    config.progress?.let { progress ->
+        if (progress.maxEdits == null) progress.maxEdits = config.maxEdits
+        val expected = config.expectedPages ?: progress.total
+        progress.total = listOfNotNull(expected, config.limit).minOrNull()
+    }
     val runner = Runner(pages, config, transform)
     return config.finished(runner.run(pagesToRun))
 }
 
 /** Hands [report] to whatever is told of the end of the run, and returns it. */
 private fun BotRunBuilder.finished(report: BotReport): BotReport {
+    progress?.finish(report)
     flagReport?.finish(report)
     onFinished?.invoke(report)
     return report
@@ -727,7 +746,14 @@ private class Runner(
             if (state == null) {
                 source
             } else {
-                source.filter { ref -> state.admit(ref, config.resume).also { if (!it) resumed++ } }
+                source.filter { ref ->
+                    state.admit(ref, config.resume).also { admitted ->
+                        if (!admitted) {
+                            resumed++
+                            config.progress?.resumedOne()
+                        }
+                    }
+                }
             }
         val limited = config.limit?.let { remaining.take(it) } ?: remaining
 
@@ -1044,8 +1070,10 @@ private class Runner(
                 problems += outcome
             }
 
+            config.progress?.record(outcome)
             config.flagReport?.record(outcome)
             config.onOutcome?.invoke(outcome)
+            config.progress?.stepAsideIfBotRecorded(outcome)
         }
     }
 }

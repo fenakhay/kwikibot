@@ -6457,13 +6457,18 @@ export declare interface ProgressOptions {
      */
     readonly write?: Nullable<(text: string) => void>;
     /**
-     * Whether to draw anything; `true` unless given. Off for a run whose output is not a terminal.
+     * Whether to draw anything. Unless given: on standard error, only while it is a terminal, so that a run
+     * whose standard error goes to a file draws nothing there; with [write], always.
      */
     readonly enabled?: Nullable<boolean>;
     /**
-     * The widest the line may be: the `COLUMNS` the shell reports, or 100, unless given.
+     * The widest the line may be; unless given, the terminal's width as it is resized, or 100 away from one.
      */
     readonly width?: Nullable<number>;
+    /**
+     * How many edits the run may make at most, at which it stops; the time left counts on it.
+     */
+    readonly maxEdits?: Nullable<number>;
     /**
      * What the time is, in milliseconds, for the rate and the redraws; the system's clock unless given.
      */

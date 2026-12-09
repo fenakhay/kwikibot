@@ -1,5 +1,7 @@
 package com.fenakhay.kwikibot.bot
 
+import java.io.Console
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.io.Sink
@@ -12,3 +14,38 @@ internal actual fun standardError(): Sink = System.err.asSink().buffered()
 
 /** Read on a thread kept for blocking, so that coroutines sharing the caller's thread go on meanwhile. */
 internal actual suspend fun readInputLine(): String? = withContext(Dispatchers.IO) { readlnOrNull() }
+
+/**
+ * Whether the process has a console that is a terminal. The JDK says this of standard input and output, not
+ * of standard error alone, so a run whose standard error alone is redirected is taken for one at a terminal.
+ */
+internal actual fun standardErrorIsTerminal(): Boolean {
+    val console = System.console() ?: return false
+    return runCatching { Console::class.java.getMethod("isTerminal").invoke(console) as Boolean }
+        .getOrDefault(true)
+}
+
+/** The width `stty` reports for the controlling terminal, which the JDK has no way of its own to ask. */
+internal actual fun terminalColumns(): Int? {
+    if (windows) return null
+    return runCatching {
+        val process =
+            ProcessBuilder("sh", "-c", "stty size < /dev/tty")
+                .redirectError(ProcessBuilder.Redirect.DISCARD)
+                .start()
+        val answer = process.inputStream.bufferedReader().readText()
+        if (!process.waitFor(STTY_TIMEOUT_SECONDS, TimeUnit.SECONDS)) process.destroy()
+        columnsFrom(answer)
+    }
+        .getOrNull()
+}
+
+/** The columns in what `stty size` answered, its rows and then its columns, or `null` if it gave none. */
+internal fun columnsFrom(sttySize: String): Int? =
+    sttySize.trim().split(' ').getOrNull(1)?.toIntOrNull()?.takeIf { it > 0 }
+
+internal actual fun terminalDrawsUnicode(): Boolean = !windows || System.getenv("WT_SESSION") != null
+
+private val windows: Boolean = System.getProperty("os.name").orEmpty().startsWith("Windows")
+
+private const val STTY_TIMEOUT_SECONDS = 2L

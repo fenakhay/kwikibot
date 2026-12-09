@@ -452,8 +452,7 @@ pages that failed:
                 dryRun = false
                 this.state = state
                 resume = true
-                onOutcome = progress::record
-                onFinished = progress::finish
+                this.progress = progress
             }
         println(report)
         wiki.botRun(wiki.stopPage()) {
@@ -526,7 +525,29 @@ one each:
     ```
 
 `RunLog` writes unified diffs and JSON Lines skip records, and `Progress` keeps the rate, the time left and
-what the run would change (or has saved) on one line that fits the terminal.
+what the run would change (or has saved) on one line that fits the terminal:
+
+```
+[████████▍           ] 42.1%  3,120/7,410  42.5/s  1m41s left  would change 87  skipped 3,001  failed 2
+```
+
+A run whose flags go through `CommonOptions.applyTo` shows it on its own, unless `--no-progress` says not to.
+It is drawn on standard error, and only while that is a terminal, so a run piped into a file writes nothing
+there. The line follows the terminal's width as the window is resized, and what is logged meanwhile is written
+above it rather than through it. A bot that sets `progress` on the run, or records outcomes in a `Progress`
+of its own, keeps its own; the flags' one steps aside.
+
+- The bar fills in eighths of a cell, beside the share done to a tenth of a percent. A slow run gives its
+  rate per minute or per hour, so a bot saving an edit every ten seconds reads `6.0/min`, not `0.1/s`.
+- The rate is over the last ten seconds. The time left is over the last minute, so a run whose edits are
+  throttled and whose reads are not still settles on an estimate, and it stops where `maxEdits` stops the
+  run.
+- The total comes from `expectedPages` on the run, cut to `limit`. `sweep` sets it from a source that knows its
+  size: a list of titles, a file of them, and `cat:`, `subcats:` and `catfiles:`, which ask the wiki how many
+  members the category has. A source that cannot tell, as a search, shows how many pages it has done instead.
+- In a script, `sweep` draws it with Mordant when standard output is a terminal, with the bar and the counts in
+  colour; `terminalProgress()` gives the same display to a script that runs `botRun` itself. Any other
+  display implements `ProgressDisplay` and is given to `Progress(total, display)`.
 
 ## Edit preview reports
 

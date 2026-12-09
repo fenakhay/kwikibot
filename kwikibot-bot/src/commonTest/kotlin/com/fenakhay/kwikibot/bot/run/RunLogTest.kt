@@ -261,6 +261,8 @@ class FlushCounting : RawSink {
 /** What was written to this buffer, leaving it as it was. */
 private fun Buffer.text(): String = copy().readString()
 
+private const val ERASE = "\u001B[K"
+
 class ProgressTest {
 
     private fun ref(title: String) = PageRef(WikiId("testwiki"), Title.Local(Namespace.MAIN, title))
@@ -341,19 +343,19 @@ class ProgressTest {
 
         progress.record(PageOutcome.Unchanged(ref("a")))
 
-        val line = out.text().removePrefix("\r")
-        line.startsWith("1/10") shouldBe true
+        val line = out.text().removePrefix("\r").removeSuffix(ERASE)
+        line shouldBe "10.0%  1/10  unchanged 1"
         (line.length < 30) shouldBe true
     }
 
     /** One column is left free, so the cursor does not wrap onto the next line. */
     @Test
-    fun `a terminal too narrow even for the counts gets as much of them as fits`() {
+    fun `a terminal too narrow even for the counts gets the share done and drops whole counts`() {
         val out = Buffer()
 
         progress(total = 10, out, width = 12).record(PageOutcome.Unchanged(ref("a")))
 
-        out.text().removePrefix("\r") shouldBe "1/10  unchanged 1".take(11)
+        out.text().removePrefix("\r").removeSuffix(ERASE) shouldBe "10.0%  1/10"
     }
 
     @Test
@@ -399,7 +401,9 @@ class ProgressTest {
 
         progress.finish()
 
-        out.text() shouldBe "\r[####################] 0/0\n"
+        val drawn = out.text()
+        drawn shouldContain "100.0%  0/0$ERASE\n"
+        drawn.startsWith("\r[") shouldBe true
     }
 
     @Test

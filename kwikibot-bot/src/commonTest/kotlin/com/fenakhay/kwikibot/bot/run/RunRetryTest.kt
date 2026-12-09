@@ -227,7 +227,7 @@ class RunRetryTest {
         val last = out.readString().split("\r").last()
         last shouldContain "4/4"
         last shouldContain "resumed 2"
-        last shouldContain "[####################]"
+        last shouldContain "100.0%"
     }
 
     @Test

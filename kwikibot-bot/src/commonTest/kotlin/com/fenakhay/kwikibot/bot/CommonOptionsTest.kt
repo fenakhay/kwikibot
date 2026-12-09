@@ -3,6 +3,7 @@ package com.fenakhay.kwikibot.bot
 import com.fenakhay.kwikibot.bot.run.BotRunBuilder
 import com.fenakhay.kwikibot.bot.run.Edit
 import com.fenakhay.kwikibot.bot.run.PageOutcome
+import com.fenakhay.kwikibot.bot.run.Progress
 import com.fenakhay.kwikibot.bot.run.ReportFormat
 import com.fenakhay.kwikibot.bot.run.RunState
 import com.fenakhay.kwikibot.bot.run.StopPolicy
@@ -20,6 +21,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
+import kotlinx.io.Buffer
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 
@@ -110,6 +112,26 @@ class CommonOptionsTest {
         builder.limit shouldBe 5
         builder.state.shouldNotBeNull().close()
         builder.resume shouldBe false
+    }
+
+    @Test
+    fun `a run shows its progress unless --no-progress says not to and keeps one the bot set`() {
+        val wiki = FakeWiki(FakePageService())
+        val shown = BotRunBuilder()
+        val hidden = BotRunBuilder()
+        val own = Progress(total = 3, sink = Buffer())
+        val kept = BotRunBuilder().apply { progress = own }
+
+        CommonOptions().applyTo(shown, wiki)
+        CommonOptions.parse(listOf("--no-progress")).first.applyTo(hidden, wiki)
+        CommonOptions().applyTo(kept, wiki)
+
+        shown.progress.shouldNotBeNull().automatic shouldBe true
+        hidden.progress shouldBe null
+        kept.progress shouldBe own
+        CommonOptions.parse(listOf("--no-progress", "--save")).first shouldBe
+            CommonOptions(save = true, progress = false)
+        CommonOptions.usage shouldContain "--no-progress"
     }
 
     @Test

@@ -3,11 +3,15 @@ package com.fenakhay.kwikibot.bot.source
 import com.fenakhay.kwikibot.bot.temporaryDirectory
 import com.fenakhay.kwikibot.client.WikiClient
 import com.fenakhay.kwikibot.client.WikiConfig
+import com.fenakhay.kwikibot.client.service.PageService
+import com.fenakhay.kwikibot.model.page.CategoryInfo
+import com.fenakhay.kwikibot.model.page.PageRef
 import com.fenakhay.kwikibot.model.title.Namespace
 import com.fenakhay.kwikibot.net.RetryPolicy
 import com.fenakhay.kwikibot.net.Throttle
 import com.fenakhay.kwikibot.net.UserAgent
 import com.fenakhay.kwikibot.net.transport.ApiEndpoint
+import com.fenakhay.kwikibot.testkit.FakePageService
 import com.fenakhay.kwikibot.testkit.FakeWiki
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -29,6 +33,32 @@ import kotlinx.io.files.SystemFileSystem
 import kotlinx.io.writeString
 
 class PageSourceSpecTest {
+
+    @Test
+    fun `a list of titles and a file of them and a category say how many pages they will give`() = runTest {
+        val file = Path(temporaryDirectory("kwikibot-count"), "titles.txt")
+        SystemFileSystem.sink(file).buffered().use { it.writeString("a\n\n# a comment\nb\nc\n") }
+        val category = CategoryInfo(size = 12, pages = 7, files = 2, subcategories = 3, hidden = false)
+        val fake = FakePageService()
+        val wiki =
+            FakeWiki(
+                object : PageService by fake {
+                    override suspend fun categoryInfo(refs: Collection<PageRef>): Map<PageRef, CategoryInfo> =
+                        refs.associateWith {
+                            category
+                        }
+                }
+            )
+
+        PageSource.titles(listOf("a", "b")).count(wiki) shouldBe 2
+        PageSourceSpec.parse("file:$file").count(wiki) shouldBe 3
+        PageSourceSpec.parse("cat:Nouns").count(wiki) shouldBe 7
+        PageSourceSpec.parse("subcats:Nouns").count(wiki) shouldBe 3
+        PageSourceSpec.parse("catfiles:Nouns").count(wiki) shouldBe 2
+        PageSourceSpec.parseAll(listOf("page:a", "cat:Nouns")).count(wiki) shouldBe 8
+        PageSourceSpec.parseAll(listOf("page:a", "search:x")).count(wiki) shouldBe null
+        PageSourceSpec.parse("cat:Nouns").count(FakeWiki(fake)) shouldBe null
+    }
 
     @Test
     fun `every advertised kind parses`() {

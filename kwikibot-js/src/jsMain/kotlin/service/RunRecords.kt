@@ -1,9 +1,9 @@
 import com.fenakhay.kwikibot.bindings.client.titleOf
 import com.fenakhay.kwikibot.bot.fix.Diffs
 import com.fenakhay.kwikibot.bot.run.Progress as ClientProgress
+import com.fenakhay.kwikibot.bot.run.ProgressDisplay
 import com.fenakhay.kwikibot.bot.run.RunLog as ClientRunLog
 import com.fenakhay.kwikibot.bot.run.RunState as ClientRunState
-import com.fenakhay.kwikibot.net.environmentVariable
 import kotlin.js.Promise
 import kotlin.time.AbstractLongTimeSource
 import kotlin.time.DurationUnit
@@ -137,11 +137,19 @@ public external interface ProgressOptions {
     /** Takes the line as it is drawn; standard error, or the console in a browser, unless given. */
     public val write: ((text: String) -> Unit)?
 
-    /** Whether to draw anything; `true` unless given. Off for a run whose output is not a terminal. */
+    /**
+     * Whether to draw anything. Unless given: on standard error, only while it is a terminal, so that a run
+     * whose standard error goes to a file draws nothing there; with [write], always.
+     */
     public val enabled: Boolean?
 
-    /** The widest the line may be: the `COLUMNS` the shell reports, or 100, unless given. */
+    /**
+     * The widest the line may be; unless given, the terminal's width as it is resized, or 100 away from one.
+     */
     public val width: Int?
+
+    /** How many edits the run may make at most, at which it stops; the time left counts on it. */
+    public val maxEdits: Int?
 
     /** What the time is, in milliseconds, for the rate and the redraws; the system's clock unless given. */
     public val now: (() -> Double)?
@@ -179,17 +187,19 @@ public class Progress internal constructor(private val progress: ClientProgress)
 public fun createProgress(options: ProgressOptions? = null): Progress {
     val clock = options?.now
     val write = options?.write ?: ::standardError
-    val width =
-        options?.width
-            ?: environmentVariable("COLUMNS")?.toIntOrNull()?.takeIf { it > 0 }
-            ?: DEFAULT_PROGRESS_WIDTH
+    val width = options?.width ?: ProgressDisplay.FOLLOW_TERMINAL
     val sink = TextSink(write).buffered()
-    val enabled = options?.enabled ?: true
-    return Progress(
+    val enabled = options?.enabled ?: (options?.write != null || standardErrorIsTerminal())
+    val progress =
         if (clock == null) ClientProgress(options?.total, sink, enabled, width)
         else ClientProgress(options.total, sink, enabled, width, ClockedSource(clock))
-    )
+    progress.maxEdits = options?.maxEdits
+    return Progress(progress)
 }
+
+/** Whether Node's standard error is a terminal; never in a browser. */
+private fun standardErrorIsTerminal(): Boolean =
+    js("typeof process !== 'undefined' && process.stderr != null && process.stderr.isTTY === true") as Boolean
 
 private class ClockedSource(private val now: () -> Double) :
     AbstractLongTimeSource(DurationUnit.MILLISECONDS) {
@@ -262,5 +272,3 @@ private fun standardError(text: String) {
     val process: dynamic = js("typeof process === 'undefined' ? null : process")
     if (process != null) process.stderr.write(text) else console.error(text)
 }
-
-private const val DEFAULT_PROGRESS_WIDTH = 100

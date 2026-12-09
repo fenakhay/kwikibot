@@ -3,6 +3,7 @@ package com.fenakhay.kwikibot.bot
 import com.fenakhay.kwikibot.bot.run.AskEachEdit
 import com.fenakhay.kwikibot.bot.run.BotRunBuilder
 import com.fenakhay.kwikibot.bot.run.EditGuards
+import com.fenakhay.kwikibot.bot.run.Progress
 import com.fenakhay.kwikibot.bot.run.ReportFormat
 import com.fenakhay.kwikibot.bot.run.RunLog
 import com.fenakhay.kwikibot.bot.run.RunReport
@@ -64,6 +65,8 @@ private val log = KotlinLogging.logger("com.fenakhay.kwikibot.bot.CommonOptions"
  *   [save], since a dry run saves nothing to ask about.
  * @param guards the checks each edit must pass before it is saved, `--guard all` or `--guard
  *   shrink=0.2,categories`; see [EditGuards]. `null`, the default, leaves the run's own.
+ * @param progress whether to show the run's progress on standard error while it is a terminal;
+ *   `--no-progress` turns it off. A bot that sets its own [BotRunBuilder.progress] keeps it.
  */
 public data class CommonOptions(
     val save: Boolean = false,
@@ -84,6 +87,7 @@ public data class CommonOptions(
     @IntroducedAt("1.5.0") val reportFormat: ReportFormat? = null,
     @IntroducedAt("1.6.0") val ask: Boolean = false,
     @IntroducedAt("1.6.0") val guards: EditGuards? = null,
+    @IntroducedAt("1.6.0") val progress: Boolean = true,
 ) {
     init {
         require(!resume || state != null) { "--resume needs --state, the directory to resume from" }
@@ -142,6 +146,8 @@ public data class CommonOptions(
         limit?.let { builder.limit = it }
         if (ask) builder.review = AskEachEdit(namespaces = wiki.namespaces)::review
         guards?.let { builder.guards = it }
+        if (progress && builder.progress == null)
+            builder.progress = Progress(total = null).also { it.automatic = true }
         stopPage?.let {
             val page = StopPolicy.page(wiki.pages, wiki.ref(it))
             builder.stopPolicy =
@@ -202,6 +208,7 @@ public data class CommonOptions(
             --trial                 save without the bot flag, for a trial; needs --save and --limit
             --report FILE           write a report of the run to FILE when it ends: .wiki, .md or .html
             --report-format F       write --report as wikitext, markdown or html, whatever its name
+            --no-progress           draw no progress line on standard error
             """
                 .trimIndent()
 
@@ -222,7 +229,7 @@ public data class CommonOptions(
 
         /** The flags that take nothing after them. */
         private val SWITCHES: Map<String, (CommonOptions) -> CommonOptions> =
-            mapOf("--save" to { it.copy(save = true) })
+            mapOf("--save" to { it.copy(save = true) }, "--no-progress" to { it.copy(progress = false) })
 
         /** The flags that take a value, and how each reads it. */
         private val VALUES: Map<String, (CommonOptions, String) -> CommonOptions> =

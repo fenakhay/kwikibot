@@ -1119,6 +1119,27 @@ async function aProgressLineSaysHowFarARunHasCome(): Promise<void> {
       assert.match(written, /skipped 2/);
       assert.ok(written.endsWith("\n"));
 
+      const timeLeft = (most: number | null): string => {
+        let line = "";
+        let clock = 0;
+        const sized = createProgress({
+          total: 300,
+          width: 200,
+          maxEdits: most,
+          write: (text) => {
+            line += text;
+          },
+          now: () => clock,
+        });
+        for (const outcome of outcomes) {
+          clock += 1000;
+          sized.record(outcome);
+        }
+        return [...line.matchAll(/(\w+) left/g)].at(-1)?.[1] ?? "";
+      };
+      assert.match(timeLeft(null), /m/);
+      assert.equal(timeLeft(2), "3s");
+
       let off = "";
       const hidden = createProgress({
         enabled: false,

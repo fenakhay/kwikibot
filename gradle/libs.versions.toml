@@ -6,6 +6,7 @@ datetime = "0.8.0"
 io = "0.9.1"
 ktor = "3.6.0"
 clikt = "5.1.0"
+mordant = "3.1.1"
 kotlinLogging = "8.0.4"
 slf4j = "2.0.20"
 ktoml = "0.7.1"
@@ -52,6 +53,7 @@ ktor-client-winhttp = { module = "io.ktor:ktor-client-winhttp", version.ref = "k
 ktor-client-mock = { module = "io.ktor:ktor-client-mock", version.ref = "ktor" }
 
 clikt = { module = "com.github.ajalt.clikt:clikt", version.ref = "clikt" }
+mordant = { module = "com.github.ajalt.mordant:mordant", version.ref = "mordant" }
 
 kotlin-logging = { module = "io.github.oshai:kotlin-logging", version.ref = "kotlinLogging" }
 kotlin-scripting-common = { module = "org.jetbrains.kotlin:kotlin-scripting-common", version.ref = "kotlin" }

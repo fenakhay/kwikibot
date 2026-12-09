@@ -74,6 +74,26 @@ abstract fun interface com.fenakhay.kwikibot.bot.source/PageSource { // com.fena
     }
 }
 
+abstract interface com.fenakhay.kwikibot.bot.run/ProgressDisplay { // com.fenakhay.kwikibot.bot.run/ProgressDisplay|null[0]
+    open val visible // com.fenakhay.kwikibot.bot.run/ProgressDisplay.visible|{}visible[0]
+        open fun <get-visible>(): kotlin/Boolean // com.fenakhay.kwikibot.bot.run/ProgressDisplay.visible.<get-visible>|<get-visible>(){}[0]
+
+    abstract fun finish(com.fenakhay.kwikibot.bot.run/ProgressSnapshot) // com.fenakhay.kwikibot.bot.run/ProgressDisplay.finish|finish(com.fenakhay.kwikibot.bot.run.ProgressSnapshot){}[0]
+    abstract fun show(com.fenakhay.kwikibot.bot.run/ProgressSnapshot) // com.fenakhay.kwikibot.bot.run/ProgressDisplay.show|show(com.fenakhay.kwikibot.bot.run.ProgressSnapshot){}[0]
+    open fun <#A1: kotlin/Any?> above(kotlin/Function0<#A1>): #A1 // com.fenakhay.kwikibot.bot.run/ProgressDisplay.above|above(kotlin.Function0<0:0>){0§<kotlin.Any?>}[0]
+
+    final object Companion { // com.fenakhay.kwikibot.bot.run/ProgressDisplay.Companion|null[0]
+        final const val FOLLOW_TERMINAL // com.fenakhay.kwikibot.bot.run/ProgressDisplay.Companion.FOLLOW_TERMINAL|{}FOLLOW_TERMINAL[0]
+            final fun <get-FOLLOW_TERMINAL>(): kotlin/Int // com.fenakhay.kwikibot.bot.run/ProgressDisplay.Companion.FOLLOW_TERMINAL.<get-FOLLOW_TERMINAL>|<get-FOLLOW_TERMINAL>(){}[0]
+
+        final fun line(kotlinx.io/Sink = ..., kotlin/Int = ..., kotlin/Boolean = ...): com.fenakhay.kwikibot.bot.run/ProgressDisplay // com.fenakhay.kwikibot.bot.run/ProgressDisplay.Companion.line|line(kotlinx.io.Sink;kotlin.Int;kotlin.Boolean){}[0]
+    }
+}
+
+abstract interface com.fenakhay.kwikibot.bot.source/CountedPageSource : com.fenakhay.kwikibot.bot.source/PageSource { // com.fenakhay.kwikibot.bot.source/CountedPageSource|null[0]
+    abstract suspend fun count(com.fenakhay.kwikibot.client/Wiki): kotlin/Int? // com.fenakhay.kwikibot.bot.source/CountedPageSource.count|count(com.fenakhay.kwikibot.client.Wiki){}[0]
+}
+
 abstract interface com.fenakhay.kwikibot.bot/Prompt { // com.fenakhay.kwikibot.bot/Prompt|null[0]
     abstract val isInteractive // com.fenakhay.kwikibot.bot/Prompt.isInteractive|{}isInteractive[0]
         abstract fun <get-isInteractive>(): kotlin/Boolean // com.fenakhay.kwikibot.bot/Prompt.isInteractive.<get-isInteractive>|<get-isInteractive>(){}[0]
@@ -465,6 +485,9 @@ final class com.fenakhay.kwikibot.bot.run/BotRunBuilder { // com.fenakhay.kwikib
     final var exclusionPolicy // com.fenakhay.kwikibot.bot.run/BotRunBuilder.exclusionPolicy|{}exclusionPolicy[0]
         final fun <get-exclusionPolicy>(): com.fenakhay.kwikibot.bot/BotPolicy? // com.fenakhay.kwikibot.bot.run/BotRunBuilder.exclusionPolicy.<get-exclusionPolicy>|<get-exclusionPolicy>(){}[0]
         final fun <set-exclusionPolicy>(com.fenakhay.kwikibot.bot/BotPolicy?) // com.fenakhay.kwikibot.bot.run/BotRunBuilder.exclusionPolicy.<set-exclusionPolicy>|<set-exclusionPolicy>(com.fenakhay.kwikibot.bot.BotPolicy?){}[0]
+    final var expectedPages // com.fenakhay.kwikibot.bot.run/BotRunBuilder.expectedPages|{}expectedPages[0]
+        final fun <get-expectedPages>(): kotlin/Int? // com.fenakhay.kwikibot.bot.run/BotRunBuilder.expectedPages.<get-expectedPages>|<get-expectedPages>(){}[0]
+        final fun <set-expectedPages>(kotlin/Int?) // com.fenakhay.kwikibot.bot.run/BotRunBuilder.expectedPages.<set-expectedPages>|<set-expectedPages>(kotlin.Int?){}[0]
     final var guards // com.fenakhay.kwikibot.bot.run/BotRunBuilder.guards|{}guards[0]
         final fun <get-guards>(): com.fenakhay.kwikibot.bot.run/EditGuards // com.fenakhay.kwikibot.bot.run/BotRunBuilder.guards.<get-guards>|<get-guards>(){}[0]
         final fun <set-guards>(com.fenakhay.kwikibot.bot.run/EditGuards) // com.fenakhay.kwikibot.bot.run/BotRunBuilder.guards.<set-guards>|<set-guards>(com.fenakhay.kwikibot.bot.run.EditGuards){}[0]
@@ -480,6 +503,9 @@ final class com.fenakhay.kwikibot.bot.run/BotRunBuilder { // com.fenakhay.kwikib
     final var onOutcome // com.fenakhay.kwikibot.bot.run/BotRunBuilder.onOutcome|{}onOutcome[0]
         final fun <get-onOutcome>(): kotlin/Function1<com.fenakhay.kwikibot.bot.run/PageOutcome, kotlin/Unit>? // com.fenakhay.kwikibot.bot.run/BotRunBuilder.onOutcome.<get-onOutcome>|<get-onOutcome>(){}[0]
         final fun <set-onOutcome>(kotlin/Function1<com.fenakhay.kwikibot.bot.run/PageOutcome, kotlin/Unit>?) // com.fenakhay.kwikibot.bot.run/BotRunBuilder.onOutcome.<set-onOutcome>|<set-onOutcome>(kotlin.Function1<com.fenakhay.kwikibot.bot.run.PageOutcome,kotlin.Unit>?){}[0]
+    final var progress // com.fenakhay.kwikibot.bot.run/BotRunBuilder.progress|{}progress[0]
+        final fun <get-progress>(): com.fenakhay.kwikibot.bot.run/Progress? // com.fenakhay.kwikibot.bot.run/BotRunBuilder.progress.<get-progress>|<get-progress>(){}[0]
+        final fun <set-progress>(com.fenakhay.kwikibot.bot.run/Progress?) // com.fenakhay.kwikibot.bot.run/BotRunBuilder.progress.<set-progress>|<set-progress>(com.fenakhay.kwikibot.bot.run.Progress?){}[0]
     final var readBatch // com.fenakhay.kwikibot.bot.run/BotRunBuilder.readBatch|{}readBatch[0]
         final fun <get-readBatch>(): kotlin/Int // com.fenakhay.kwikibot.bot.run/BotRunBuilder.readBatch.<get-readBatch>|<get-readBatch>(){}[0]
         final fun <set-readBatch>(kotlin/Int) // com.fenakhay.kwikibot.bot.run/BotRunBuilder.readBatch.<set-readBatch>|<set-readBatch>(kotlin.Int){}[0]
@@ -590,11 +616,58 @@ final class com.fenakhay.kwikibot.bot.run/GuardTripped : kotlin/IllegalStateExce
 }
 
 final class com.fenakhay.kwikibot.bot.run/Progress { // com.fenakhay.kwikibot.bot.run/Progress|null[0]
+    constructor <init>(kotlin/Int?, com.fenakhay.kwikibot.bot.run/ProgressDisplay, kotlin.time/TimeSource = ...) // com.fenakhay.kwikibot.bot.run/Progress.<init>|<init>(kotlin.Int?;com.fenakhay.kwikibot.bot.run.ProgressDisplay;kotlin.time.TimeSource){}[0]
     constructor <init>(kotlin/Int?, kotlinx.io/Sink = ..., kotlin/Boolean = ..., kotlin/Int = ..., kotlin.time/TimeSource = ...) // com.fenakhay.kwikibot.bot.run/Progress.<init>|<init>(kotlin.Int?;kotlinx.io.Sink;kotlin.Boolean;kotlin.Int;kotlin.time.TimeSource){}[0]
 
+    final var maxEdits // com.fenakhay.kwikibot.bot.run/Progress.maxEdits|{}maxEdits[0]
+        final fun <get-maxEdits>(): kotlin/Int? // com.fenakhay.kwikibot.bot.run/Progress.maxEdits.<get-maxEdits>|<get-maxEdits>(){}[0]
+        final fun <set-maxEdits>(kotlin/Int?) // com.fenakhay.kwikibot.bot.run/Progress.maxEdits.<set-maxEdits>|<set-maxEdits>(kotlin.Int?){}[0]
+    final var total // com.fenakhay.kwikibot.bot.run/Progress.total|{}total[0]
+        final fun <get-total>(): kotlin/Int? // com.fenakhay.kwikibot.bot.run/Progress.total.<get-total>|<get-total>(){}[0]
+        final fun <set-total>(kotlin/Int?) // com.fenakhay.kwikibot.bot.run/Progress.total.<set-total>|<set-total>(kotlin.Int?){}[0]
+
+    final fun <#A1: kotlin/Any?> above(kotlin/Function0<#A1>): #A1 // com.fenakhay.kwikibot.bot.run/Progress.above|above(kotlin.Function0<0:0>){0§<kotlin.Any?>}[0]
     final fun finish() // com.fenakhay.kwikibot.bot.run/Progress.finish|finish(){}[0]
     final fun finish(com.fenakhay.kwikibot.bot.run/BotReport) // com.fenakhay.kwikibot.bot.run/Progress.finish|finish(com.fenakhay.kwikibot.bot.run.BotReport){}[0]
     final fun record(com.fenakhay.kwikibot.bot.run/PageOutcome) // com.fenakhay.kwikibot.bot.run/Progress.record|record(com.fenakhay.kwikibot.bot.run.PageOutcome){}[0]
+    final fun snapshot(): com.fenakhay.kwikibot.bot.run/ProgressSnapshot // com.fenakhay.kwikibot.bot.run/Progress.snapshot|snapshot(){}[0]
+}
+
+final class com.fenakhay.kwikibot.bot.run/ProgressSnapshot { // com.fenakhay.kwikibot.bot.run/ProgressSnapshot|null[0]
+    final val counts // com.fenakhay.kwikibot.bot.run/ProgressSnapshot.counts|{}counts[0]
+        final fun <get-counts>(): kotlin.collections/List<kotlin/Pair<kotlin/String, kotlin/Int>> // com.fenakhay.kwikibot.bot.run/ProgressSnapshot.counts.<get-counts>|<get-counts>(){}[0]
+    final val done // com.fenakhay.kwikibot.bot.run/ProgressSnapshot.done|{}done[0]
+        final fun <get-done>(): kotlin/Boolean // com.fenakhay.kwikibot.bot.run/ProgressSnapshot.done.<get-done>|<get-done>(){}[0]
+    final val elapsed // com.fenakhay.kwikibot.bot.run/ProgressSnapshot.elapsed|{}elapsed[0]
+        final fun <get-elapsed>(): kotlin.time/Duration // com.fenakhay.kwikibot.bot.run/ProgressSnapshot.elapsed.<get-elapsed>|<get-elapsed>(){}[0]
+    final val failed // com.fenakhay.kwikibot.bot.run/ProgressSnapshot.failed|{}failed[0]
+        final fun <get-failed>(): kotlin/Int // com.fenakhay.kwikibot.bot.run/ProgressSnapshot.failed.<get-failed>|<get-failed>(){}[0]
+    final val fraction // com.fenakhay.kwikibot.bot.run/ProgressSnapshot.fraction|{}fraction[0]
+        final fun <get-fraction>(): kotlin/Double? // com.fenakhay.kwikibot.bot.run/ProgressSnapshot.fraction.<get-fraction>|<get-fraction>(){}[0]
+    final val handled // com.fenakhay.kwikibot.bot.run/ProgressSnapshot.handled|{}handled[0]
+        final fun <get-handled>(): kotlin/Int // com.fenakhay.kwikibot.bot.run/ProgressSnapshot.handled.<get-handled>|<get-handled>(){}[0]
+    final val notAttempted // com.fenakhay.kwikibot.bot.run/ProgressSnapshot.notAttempted|{}notAttempted[0]
+        final fun <get-notAttempted>(): kotlin/Int // com.fenakhay.kwikibot.bot.run/ProgressSnapshot.notAttempted.<get-notAttempted>|<get-notAttempted>(){}[0]
+    final val perSecond // com.fenakhay.kwikibot.bot.run/ProgressSnapshot.perSecond|{}perSecond[0]
+        final fun <get-perSecond>(): kotlin/Double // com.fenakhay.kwikibot.bot.run/ProgressSnapshot.perSecond.<get-perSecond>|<get-perSecond>(){}[0]
+    final val processed // com.fenakhay.kwikibot.bot.run/ProgressSnapshot.processed|{}processed[0]
+        final fun <get-processed>(): kotlin/Int // com.fenakhay.kwikibot.bot.run/ProgressSnapshot.processed.<get-processed>|<get-processed>(){}[0]
+    final val resumed // com.fenakhay.kwikibot.bot.run/ProgressSnapshot.resumed|{}resumed[0]
+        final fun <get-resumed>(): kotlin/Int // com.fenakhay.kwikibot.bot.run/ProgressSnapshot.resumed.<get-resumed>|<get-resumed>(){}[0]
+    final val saved // com.fenakhay.kwikibot.bot.run/ProgressSnapshot.saved|{}saved[0]
+        final fun <get-saved>(): kotlin/Int // com.fenakhay.kwikibot.bot.run/ProgressSnapshot.saved.<get-saved>|<get-saved>(){}[0]
+    final val skipped // com.fenakhay.kwikibot.bot.run/ProgressSnapshot.skipped|{}skipped[0]
+        final fun <get-skipped>(): kotlin/Int // com.fenakhay.kwikibot.bot.run/ProgressSnapshot.skipped.<get-skipped>|<get-skipped>(){}[0]
+    final val timeLeft // com.fenakhay.kwikibot.bot.run/ProgressSnapshot.timeLeft|{}timeLeft[0]
+        final fun <get-timeLeft>(): kotlin.time/Duration? // com.fenakhay.kwikibot.bot.run/ProgressSnapshot.timeLeft.<get-timeLeft>|<get-timeLeft>(){}[0]
+    final val total // com.fenakhay.kwikibot.bot.run/ProgressSnapshot.total|{}total[0]
+        final fun <get-total>(): kotlin/Int? // com.fenakhay.kwikibot.bot.run/ProgressSnapshot.total.<get-total>|<get-total>(){}[0]
+    final val unchanged // com.fenakhay.kwikibot.bot.run/ProgressSnapshot.unchanged|{}unchanged[0]
+        final fun <get-unchanged>(): kotlin/Int // com.fenakhay.kwikibot.bot.run/ProgressSnapshot.unchanged.<get-unchanged>|<get-unchanged>(){}[0]
+    final val wouldChange // com.fenakhay.kwikibot.bot.run/ProgressSnapshot.wouldChange|{}wouldChange[0]
+        final fun <get-wouldChange>(): kotlin/Int // com.fenakhay.kwikibot.bot.run/ProgressSnapshot.wouldChange.<get-wouldChange>|<get-wouldChange>(){}[0]
+
+    final fun paceText(): kotlin/String // com.fenakhay.kwikibot.bot.run/ProgressSnapshot.paceText|paceText(){}[0]
 }
 
 final class com.fenakhay.kwikibot.bot.run/RunLog { // com.fenakhay.kwikibot.bot.run/RunLog|null[0]
@@ -1105,7 +1178,7 @@ final class com.fenakhay.kwikibot.bot/BotStart { // com.fenakhay.kwikibot.bot/Bo
 final class com.fenakhay.kwikibot.bot/CommonOptions { // com.fenakhay.kwikibot.bot/CommonOptions|null[0]
     constructor <init>(kotlin/Boolean = ..., kotlin/Int? = ..., kotlinx.io.files/Path? = ..., kotlinx.io.files/Path? = ..., kotlin/String? = ..., kotlin.time/Duration? = ..., kotlin.time/Duration? = ..., kotlin/Int? = ..., kotlin/String? = ..., kotlinx.io.files/Path? = ..., kotlin/Boolean = ..., kotlin/Boolean = ...) // com.fenakhay.kwikibot.bot/CommonOptions.<init>|<init>(kotlin.Boolean;kotlin.Int?;kotlinx.io.files.Path?;kotlinx.io.files.Path?;kotlin.String?;kotlin.time.Duration?;kotlin.time.Duration?;kotlin.Int?;kotlin.String?;kotlinx.io.files.Path?;kotlin.Boolean;kotlin.Boolean){}[0]
     constructor <init>(kotlin/Boolean = ..., kotlin/Int? = ..., kotlinx.io.files/Path? = ..., kotlinx.io.files/Path? = ..., kotlin/String? = ..., kotlin.time/Duration? = ..., kotlin.time/Duration? = ..., kotlin/Int? = ..., kotlin/String? = ..., kotlinx.io.files/Path? = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/String? = ..., kotlin/Boolean = ..., kotlinx.io.files/Path? = ..., com.fenakhay.kwikibot.bot.run/ReportFormat? = ...) // com.fenakhay.kwikibot.bot/CommonOptions.<init>|<init>(kotlin.Boolean;kotlin.Int?;kotlinx.io.files.Path?;kotlinx.io.files.Path?;kotlin.String?;kotlin.time.Duration?;kotlin.time.Duration?;kotlin.Int?;kotlin.String?;kotlinx.io.files.Path?;kotlin.Boolean;kotlin.Boolean;kotlin.String?;kotlin.Boolean;kotlinx.io.files.Path?;com.fenakhay.kwikibot.bot.run.ReportFormat?){}[0]
-    constructor <init>(kotlin/Boolean = ..., kotlin/Int? = ..., kotlinx.io.files/Path? = ..., kotlinx.io.files/Path? = ..., kotlin/String? = ..., kotlin.time/Duration? = ..., kotlin.time/Duration? = ..., kotlin/Int? = ..., kotlin/String? = ..., kotlinx.io.files/Path? = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/String? = ..., kotlin/Boolean = ..., kotlinx.io.files/Path? = ..., com.fenakhay.kwikibot.bot.run/ReportFormat? = ..., kotlin/Boolean = ..., com.fenakhay.kwikibot.bot.run/EditGuards? = ...) // com.fenakhay.kwikibot.bot/CommonOptions.<init>|<init>(kotlin.Boolean;kotlin.Int?;kotlinx.io.files.Path?;kotlinx.io.files.Path?;kotlin.String?;kotlin.time.Duration?;kotlin.time.Duration?;kotlin.Int?;kotlin.String?;kotlinx.io.files.Path?;kotlin.Boolean;kotlin.Boolean;kotlin.String?;kotlin.Boolean;kotlinx.io.files.Path?;com.fenakhay.kwikibot.bot.run.ReportFormat?;kotlin.Boolean;com.fenakhay.kwikibot.bot.run.EditGuards?){}[0]
+    constructor <init>(kotlin/Boolean = ..., kotlin/Int? = ..., kotlinx.io.files/Path? = ..., kotlinx.io.files/Path? = ..., kotlin/String? = ..., kotlin.time/Duration? = ..., kotlin.time/Duration? = ..., kotlin/Int? = ..., kotlin/String? = ..., kotlinx.io.files/Path? = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/String? = ..., kotlin/Boolean = ..., kotlinx.io.files/Path? = ..., com.fenakhay.kwikibot.bot.run/ReportFormat? = ..., kotlin/Boolean = ..., com.fenakhay.kwikibot.bot.run/EditGuards? = ..., kotlin/Boolean = ...) // com.fenakhay.kwikibot.bot/CommonOptions.<init>|<init>(kotlin.Boolean;kotlin.Int?;kotlinx.io.files.Path?;kotlinx.io.files.Path?;kotlin.String?;kotlin.time.Duration?;kotlin.time.Duration?;kotlin.Int?;kotlin.String?;kotlinx.io.files.Path?;kotlin.Boolean;kotlin.Boolean;kotlin.String?;kotlin.Boolean;kotlinx.io.files.Path?;com.fenakhay.kwikibot.bot.run.ReportFormat?;kotlin.Boolean;com.fenakhay.kwikibot.bot.run.EditGuards?;kotlin.Boolean){}[0]
 
     final val ask // com.fenakhay.kwikibot.bot/CommonOptions.ask|{}ask[0]
         final fun <get-ask>(): kotlin/Boolean // com.fenakhay.kwikibot.bot/CommonOptions.ask.<get-ask>|<get-ask>(){}[0]
@@ -1119,6 +1192,8 @@ final class com.fenakhay.kwikibot.bot/CommonOptions { // com.fenakhay.kwikibot.b
         final fun <get-httpConnections>(): kotlin/Int? // com.fenakhay.kwikibot.bot/CommonOptions.httpConnections.<get-httpConnections>|<get-httpConnections>(){}[0]
     final val limit // com.fenakhay.kwikibot.bot/CommonOptions.limit|{}limit[0]
         final fun <get-limit>(): kotlin/Int? // com.fenakhay.kwikibot.bot/CommonOptions.limit.<get-limit>|<get-limit>(){}[0]
+    final val progress // com.fenakhay.kwikibot.bot/CommonOptions.progress|{}progress[0]
+        final fun <get-progress>(): kotlin/Boolean // com.fenakhay.kwikibot.bot/CommonOptions.progress.<get-progress>|<get-progress>(){}[0]
     final val readDelay // com.fenakhay.kwikibot.bot/CommonOptions.readDelay|{}readDelay[0]
         final fun <get-readDelay>(): kotlin.time/Duration? // com.fenakhay.kwikibot.bot/CommonOptions.readDelay.<get-readDelay>|<get-readDelay>(){}[0]
     final val report // com.fenakhay.kwikibot.bot/CommonOptions.report|{}report[0]
@@ -1156,6 +1231,7 @@ final class com.fenakhay.kwikibot.bot/CommonOptions { // com.fenakhay.kwikibot.b
     final fun component16(): com.fenakhay.kwikibot.bot.run/ReportFormat? // com.fenakhay.kwikibot.bot/CommonOptions.component16|component16(){}[0]
     final fun component17(): kotlin/Boolean // com.fenakhay.kwikibot.bot/CommonOptions.component17|component17(){}[0]
     final fun component18(): com.fenakhay.kwikibot.bot.run/EditGuards? // com.fenakhay.kwikibot.bot/CommonOptions.component18|component18(){}[0]
+    final fun component19(): kotlin/Boolean // com.fenakhay.kwikibot.bot/CommonOptions.component19|component19(){}[0]
     final fun component2(): kotlin/Int? // com.fenakhay.kwikibot.bot/CommonOptions.component2|component2(){}[0]
     final fun component3(): kotlinx.io.files/Path? // com.fenakhay.kwikibot.bot/CommonOptions.component3|component3(){}[0]
     final fun component4(): kotlinx.io.files/Path? // com.fenakhay.kwikibot.bot/CommonOptions.component4|component4(){}[0]
@@ -1166,7 +1242,7 @@ final class com.fenakhay.kwikibot.bot/CommonOptions { // com.fenakhay.kwikibot.b
     final fun component9(): kotlin/String? // com.fenakhay.kwikibot.bot/CommonOptions.component9|component9(){}[0]
     final fun copy(kotlin/Boolean = ..., kotlin/Int? = ..., kotlinx.io.files/Path? = ..., kotlinx.io.files/Path? = ..., kotlin/String? = ..., kotlin.time/Duration? = ..., kotlin.time/Duration? = ..., kotlin/Int? = ..., kotlin/String? = ..., kotlinx.io.files/Path? = ..., kotlin/Boolean = ..., kotlin/Boolean = ...): com.fenakhay.kwikibot.bot/CommonOptions // com.fenakhay.kwikibot.bot/CommonOptions.copy|copy(kotlin.Boolean;kotlin.Int?;kotlinx.io.files.Path?;kotlinx.io.files.Path?;kotlin.String?;kotlin.time.Duration?;kotlin.time.Duration?;kotlin.Int?;kotlin.String?;kotlinx.io.files.Path?;kotlin.Boolean;kotlin.Boolean){}[0]
     final fun copy(kotlin/Boolean = ..., kotlin/Int? = ..., kotlinx.io.files/Path? = ..., kotlinx.io.files/Path? = ..., kotlin/String? = ..., kotlin.time/Duration? = ..., kotlin.time/Duration? = ..., kotlin/Int? = ..., kotlin/String? = ..., kotlinx.io.files/Path? = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/String? = ..., kotlin/Boolean = ..., kotlinx.io.files/Path? = ..., com.fenakhay.kwikibot.bot.run/ReportFormat? = ...): com.fenakhay.kwikibot.bot/CommonOptions // com.fenakhay.kwikibot.bot/CommonOptions.copy|copy(kotlin.Boolean;kotlin.Int?;kotlinx.io.files.Path?;kotlinx.io.files.Path?;kotlin.String?;kotlin.time.Duration?;kotlin.time.Duration?;kotlin.Int?;kotlin.String?;kotlinx.io.files.Path?;kotlin.Boolean;kotlin.Boolean;kotlin.String?;kotlin.Boolean;kotlinx.io.files.Path?;com.fenakhay.kwikibot.bot.run.ReportFormat?){}[0]
-    final fun copy(kotlin/Boolean = ..., kotlin/Int? = ..., kotlinx.io.files/Path? = ..., kotlinx.io.files/Path? = ..., kotlin/String? = ..., kotlin.time/Duration? = ..., kotlin.time/Duration? = ..., kotlin/Int? = ..., kotlin/String? = ..., kotlinx.io.files/Path? = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/String? = ..., kotlin/Boolean = ..., kotlinx.io.files/Path? = ..., com.fenakhay.kwikibot.bot.run/ReportFormat? = ..., kotlin/Boolean = ..., com.fenakhay.kwikibot.bot.run/EditGuards? = ...): com.fenakhay.kwikibot.bot/CommonOptions // com.fenakhay.kwikibot.bot/CommonOptions.copy|copy(kotlin.Boolean;kotlin.Int?;kotlinx.io.files.Path?;kotlinx.io.files.Path?;kotlin.String?;kotlin.time.Duration?;kotlin.time.Duration?;kotlin.Int?;kotlin.String?;kotlinx.io.files.Path?;kotlin.Boolean;kotlin.Boolean;kotlin.String?;kotlin.Boolean;kotlinx.io.files.Path?;com.fenakhay.kwikibot.bot.run.ReportFormat?;kotlin.Boolean;com.fenakhay.kwikibot.bot.run.EditGuards?){}[0]
+    final fun copy(kotlin/Boolean = ..., kotlin/Int? = ..., kotlinx.io.files/Path? = ..., kotlinx.io.files/Path? = ..., kotlin/String? = ..., kotlin.time/Duration? = ..., kotlin.time/Duration? = ..., kotlin/Int? = ..., kotlin/String? = ..., kotlinx.io.files/Path? = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/String? = ..., kotlin/Boolean = ..., kotlinx.io.files/Path? = ..., com.fenakhay.kwikibot.bot.run/ReportFormat? = ..., kotlin/Boolean = ..., com.fenakhay.kwikibot.bot.run/EditGuards? = ..., kotlin/Boolean = ...): com.fenakhay.kwikibot.bot/CommonOptions // com.fenakhay.kwikibot.bot/CommonOptions.copy|copy(kotlin.Boolean;kotlin.Int?;kotlinx.io.files.Path?;kotlinx.io.files.Path?;kotlin.String?;kotlin.time.Duration?;kotlin.time.Duration?;kotlin.Int?;kotlin.String?;kotlinx.io.files.Path?;kotlin.Boolean;kotlin.Boolean;kotlin.String?;kotlin.Boolean;kotlinx.io.files.Path?;com.fenakhay.kwikibot.bot.run.ReportFormat?;kotlin.Boolean;com.fenakhay.kwikibot.bot.run.EditGuards?;kotlin.Boolean){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // com.fenakhay.kwikibot.bot/CommonOptions.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // com.fenakhay.kwikibot.bot/CommonOptions.hashCode|hashCode(){}[0]
     final fun runLog(com.fenakhay.kwikibot.client/Wiki): com.fenakhay.kwikibot.bot.run/RunLog // com.fenakhay.kwikibot.bot/CommonOptions.runLog|runLog(com.fenakhay.kwikibot.client.Wiki){}[0]
@@ -1278,6 +1354,7 @@ final fun com.fenakhay.kwikibot.bot.render/renderSummary(kotlin.collections/List
 final fun com.fenakhay.kwikibot.bot.run/reportTo(kotlin/Array<out kotlin/Function1<com.fenakhay.kwikibot.bot.run/PageOutcome, kotlin/Unit>>...): kotlin/Function1<com.fenakhay.kwikibot.bot.run/PageOutcome, kotlin/Unit> // com.fenakhay.kwikibot.bot.run/reportTo|reportTo(kotlin.Array<out|kotlin.Function1<com.fenakhay.kwikibot.bot.run.PageOutcome,kotlin.Unit>>...){}[0]
 final fun com.fenakhay.kwikibot.bot/botMain(kotlin/Array<kotlin/String>, kotlin/Boolean = ..., kotlin.coroutines/SuspendFunction1<com.fenakhay.kwikibot.bot/BotStart, kotlin/Int>) // com.fenakhay.kwikibot.bot/botMain|botMain(kotlin.Array<kotlin.String>;kotlin.Boolean;kotlin.coroutines.SuspendFunction1<com.fenakhay.kwikibot.bot.BotStart,kotlin.Int>){}[0]
 final fun com.fenakhay.kwikibot.bot/botMain(kotlin/Array<kotlin/String>, kotlin/Boolean = ..., kotlin/Function1<com.fenakhay.kwikibot.client/WikiConfig, com.fenakhay.kwikibot.client/WikiConfig>, kotlin.coroutines/SuspendFunction1<com.fenakhay.kwikibot.bot/BotStart, kotlin/Int>) // com.fenakhay.kwikibot.bot/botMain|botMain(kotlin.Array<kotlin.String>;kotlin.Boolean;kotlin.Function1<com.fenakhay.kwikibot.client.WikiConfig,com.fenakhay.kwikibot.client.WikiConfig>;kotlin.coroutines.SuspendFunction1<com.fenakhay.kwikibot.bot.BotStart,kotlin.Int>){}[0]
+final suspend fun (com.fenakhay.kwikibot.bot.source/PageSource).com.fenakhay.kwikibot.bot.source/count(com.fenakhay.kwikibot.client/Wiki): kotlin/Int? // com.fenakhay.kwikibot.bot.source/count|count@com.fenakhay.kwikibot.bot.source.PageSource(com.fenakhay.kwikibot.client.Wiki){}[0]
 final suspend fun (com.fenakhay.kwikibot.client/Wiki).com.fenakhay.kwikibot.bot.run/botRun(com.fenakhay.kwikibot.bot.run/StopPolicy, kotlin/Function1<com.fenakhay.kwikibot.bot.run/BotRunBuilder, kotlin/Unit>): com.fenakhay.kwikibot.bot.run/BotReport // com.fenakhay.kwikibot.bot.run/botRun|botRun@com.fenakhay.kwikibot.client.Wiki(com.fenakhay.kwikibot.bot.run.StopPolicy;kotlin.Function1<com.fenakhay.kwikibot.bot.run.BotRunBuilder,kotlin.Unit>){}[0]
 final suspend fun (com.fenakhay.kwikibot.client/Wiki).com.fenakhay.kwikibot.bot.run/botRun(kotlin/Function1<com.fenakhay.kwikibot.bot.run/BotRunBuilder, kotlin/Unit>): com.fenakhay.kwikibot.bot.run/BotReport // com.fenakhay.kwikibot.bot.run/botRun|botRun@com.fenakhay.kwikibot.client.Wiki(kotlin.Function1<com.fenakhay.kwikibot.bot.run.BotRunBuilder,kotlin.Unit>){}[0]
 final suspend fun (com.fenakhay.kwikibot.client/Wiki).com.fenakhay.kwikibot.bot.run/undoRun(kotlinx.io.files/Path, kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/String = ..., com.fenakhay.kwikibot.bot.run/StopPolicy = ...): com.fenakhay.kwikibot.bot.run/UndoReport // com.fenakhay.kwikibot.bot.run/undoRun|undoRun@com.fenakhay.kwikibot.client.Wiki(kotlinx.io.files.Path;kotlin.Boolean;kotlin.Boolean;kotlin.String;com.fenakhay.kwikibot.bot.run.StopPolicy){}[0]

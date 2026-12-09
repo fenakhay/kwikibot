@@ -15,6 +15,8 @@ dependencies {
     implementation(libs.kotlin.scripting.dependencies)
     implementation(libs.kotlin.scripting.dependencies.maven)
     implementation(libs.kotlinx.coroutines.core)
+    implementation(libs.mordant)
+    implementation(libs.kotlin.logging)
     runtimeOnly(libs.slf4j.simple)
 
     testImplementation(project(":kwikibot-testkit"))

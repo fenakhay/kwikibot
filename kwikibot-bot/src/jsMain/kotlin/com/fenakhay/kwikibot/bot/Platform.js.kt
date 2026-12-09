@@ -75,3 +75,19 @@ private object StandardError : RawSink {
 
     override fun close() = Unit
 }
+
+internal actual fun standardErrorIsTerminal(): Boolean {
+    val process: dynamic = js("typeof process === 'undefined' ? null : process")
+    return process != null && process.stderr?.isTTY == true
+}
+
+internal actual fun terminalColumns(): Int? {
+    val process: dynamic = js("typeof process === 'undefined' ? null : process")
+    val columns = process?.stderr?.columns
+    return (columns as? Int)?.takeIf { it > 0 }
+}
+
+internal actual fun terminalDrawsUnicode(): Boolean {
+    val process: dynamic = js("typeof process === 'undefined' ? null : process")
+    return process == null || process.platform != "win32" || process.env.WT_SESSION != undefined
+}
