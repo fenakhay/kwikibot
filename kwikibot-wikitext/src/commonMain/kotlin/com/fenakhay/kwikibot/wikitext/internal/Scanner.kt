@@ -614,8 +614,21 @@ internal class Scanner(
         /** Unicode's space separators, `\p{Zs}`. */
         fun isSpaceSeparator(char: Char): Boolean = char.category == CharCategory.SPACE_SEPARATOR
 
-        /** A word character for `\b` with Unicode on: a letter, a digit or `_`. */
-        fun isWordChar(char: Char): Boolean = char.isLetterOrDigit() || char == '_'
+        /** The ASCII word characters: letters, digits and `_`. */
+        private val WORD_CHARS =
+            BooleanArray(ASCII).apply {
+                for (char in '0'..'9') this[char.code] = true
+                for (char in 'A'..'Z') this[char.code] = true
+                for (char in 'a'..'z') this[char.code] = true
+                this['_'.code] = true
+            }
+
+        /**
+         * A word character for `\b` with Unicode on: a letter, a digit or `_`. ASCII is answered from a
+         * table, and only the rest of Unicode asks for the character's category.
+         */
+        fun isWordChar(char: Char): Boolean =
+            if (char.code < ASCII) WORD_CHARS[char.code] else char.isLetterOrDigit()
 
         fun isAsciiLetter(char: Char): Boolean = char in 'a'..'z' || char in 'A'..'Z'
 

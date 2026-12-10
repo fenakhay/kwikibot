@@ -514,14 +514,34 @@ internal class Preprocessor(private val text: String, private val options: Parse
         return before - i
     }
 
+    /**
+     * The first [char] at or after [from] and before [to], or -1.
+     *
+     * A search that may run to the end of the text is left to the platform's own `indexOf`; one bounded short
+     * of it, in the body of an extension tag, looks no further than [to], so that a page of tags whose bodies
+     * hold no match is not read to its end once per tag.
+     */
     private fun indexOf(char: Char, from: Int, to: Int): Int {
-        val at = text.indexOf(char, from)
-        return if (at in 0 until to) at else -1
+        if (to >= text.length) return text.indexOf(char, from)
+        var i = maxOf(from, 0)
+        while (i < to) {
+            if (text[i] == char) return i
+            i++
+        }
+        return -1
     }
 
+    /** The first [string] at or after [from] that ends by [to], or -1, bounded as the [Char] search is. */
     private fun indexOf(string: String, from: Int, to: Int): Int {
-        val at = text.indexOf(string, from)
-        return if (at >= 0 && at + string.length <= to) at else -1
+        if (to >= text.length) return text.indexOf(string, from)
+        val first = string[0]
+        val last = to - string.length
+        var i = maxOf(from, 0)
+        while (i <= last) {
+            if (text[i] == first && text.regionMatches(i, string, 0, string.length)) return i
+            i++
+        }
+        return -1
     }
 
     /**

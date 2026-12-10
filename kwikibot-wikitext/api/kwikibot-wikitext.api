@@ -331,6 +331,7 @@ public abstract interface class com/fenakhay/kwikibot/wikitext/node/Node {
 }
 
 public final class com/fenakhay/kwikibot/wikitext/node/Parameter {
+	public static final field Companion Lcom/fenakhay/kwikibot/wikitext/node/Parameter$Companion;
 	public fun <init> (Lcom/fenakhay/kwikibot/wikitext/Markup;Lcom/fenakhay/kwikibot/wikitext/Markup;Z)V
 	public final fun component1 ()Lcom/fenakhay/kwikibot/wikitext/Markup;
 	public final fun component2 ()Lcom/fenakhay/kwikibot/wikitext/Markup;
@@ -347,6 +348,13 @@ public final class com/fenakhay/kwikibot/wikitext/node/Parameter {
 	public fun hashCode ()I
 	public final fun serialize ()Ljava/lang/String;
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/fenakhay/kwikibot/wikitext/node/Parameter$Companion {
+	public final fun named (Lcom/fenakhay/kwikibot/wikitext/Markup;Lcom/fenakhay/kwikibot/wikitext/Markup;)Lcom/fenakhay/kwikibot/wikitext/node/Parameter;
+	public final fun named (Ljava/lang/String;Ljava/lang/String;)Lcom/fenakhay/kwikibot/wikitext/node/Parameter;
+	public final fun positional (ILcom/fenakhay/kwikibot/wikitext/Markup;)Lcom/fenakhay/kwikibot/wikitext/node/Parameter;
+	public final fun positional (ILjava/lang/String;)Lcom/fenakhay/kwikibot/wikitext/node/Parameter;
 }
 
 public final class com/fenakhay/kwikibot/wikitext/node/Tag : com/fenakhay/kwikibot/wikitext/node/Node {

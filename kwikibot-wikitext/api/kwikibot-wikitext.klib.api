@@ -161,6 +161,13 @@ final class com.fenakhay.kwikibot.wikitext.node/Parameter { // com.fenakhay.kwik
     final fun hashCode(): kotlin/Int // com.fenakhay.kwikibot.wikitext.node/Parameter.hashCode|hashCode(){}[0]
     final fun serialize(): kotlin/String // com.fenakhay.kwikibot.wikitext.node/Parameter.serialize|serialize(){}[0]
     final fun toString(): kotlin/String // com.fenakhay.kwikibot.wikitext.node/Parameter.toString|toString(){}[0]
+
+    final object Companion { // com.fenakhay.kwikibot.wikitext.node/Parameter.Companion|null[0]
+        final fun named(com.fenakhay.kwikibot.wikitext/Markup, com.fenakhay.kwikibot.wikitext/Markup): com.fenakhay.kwikibot.wikitext.node/Parameter // com.fenakhay.kwikibot.wikitext.node/Parameter.Companion.named|named(com.fenakhay.kwikibot.wikitext.Markup;com.fenakhay.kwikibot.wikitext.Markup){}[0]
+        final fun named(kotlin/String, kotlin/String): com.fenakhay.kwikibot.wikitext.node/Parameter // com.fenakhay.kwikibot.wikitext.node/Parameter.Companion.named|named(kotlin.String;kotlin.String){}[0]
+        final fun positional(kotlin/Int, com.fenakhay.kwikibot.wikitext/Markup): com.fenakhay.kwikibot.wikitext.node/Parameter // com.fenakhay.kwikibot.wikitext.node/Parameter.Companion.positional|positional(kotlin.Int;com.fenakhay.kwikibot.wikitext.Markup){}[0]
+        final fun positional(kotlin/Int, kotlin/String): com.fenakhay.kwikibot.wikitext.node/Parameter // com.fenakhay.kwikibot.wikitext.node/Parameter.Companion.positional|positional(kotlin.Int;kotlin.String){}[0]
+    }
 }
 
 final class com.fenakhay.kwikibot.wikitext.node/Tag : com.fenakhay.kwikibot.wikitext.node/Node { // com.fenakhay.kwikibot.wikitext.node/Tag|null[0]

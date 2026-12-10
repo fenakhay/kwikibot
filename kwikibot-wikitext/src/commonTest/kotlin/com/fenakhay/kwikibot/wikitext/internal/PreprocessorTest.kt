@@ -147,6 +147,27 @@ class PreprocessorTest {
 
     /** Each of these would search to the end once per opening without the caches. */
     @Test
+    fun `a search inside an extension tag's body ends with the body`() {
+        val comment = "<ref>a<!--b</ref> c -->"
+        val commentRun = preprocess(comment).apply { run(5, comment.indexOf("</ref>")) }
+        commentRun.kinds[6] shouldBe Preprocessor.COMMENT_OPEN_ENDED
+        commentRun.end(6) shouldBe comment.indexOf("</ref>")
+
+        val closing = "<ref><nowiki>a</ref>x</nowiki>"
+        val closingRun = preprocess(closing).apply { run(5, closing.indexOf("</ref>")) }
+        closingRun.kinds[5] shouldBe 0.toByte()
+
+        val angle = "<ref><nowiki a</ref>>"
+        val angleRun = preprocess(angle).apply { run(5, angle.indexOf("</ref>")) }
+        angleRun.kinds[5] shouldBe 0.toByte()
+
+        val closed = "<ref>a<!--b-->c<nowiki>d</nowiki></ref>"
+        val closedRun = preprocess(closed).apply { run(5, closed.indexOf("</ref>")) }
+        closed.substring(6, closedRun.end(6)) shouldBe "<!--b-->"
+        closed.substring(15, closedRun.end(15)) shouldBe "<nowiki>d</nowiki>"
+    }
+
+    @Test
     fun `a failed search is not repeated`() {
         val text = "<ref>a".repeat(5) + "<ref b".repeat(5)
         val pp = preprocess(text)
