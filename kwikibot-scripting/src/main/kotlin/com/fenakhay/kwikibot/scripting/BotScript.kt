@@ -2,6 +2,7 @@ package com.fenakhay.kwikibot.scripting
 
 import com.fenakhay.kwikibot.bot.BotStart
 import com.fenakhay.kwikibot.bot.botMain
+import com.fenakhay.kwikibot.net.displayable
 import kotlin.script.experimental.annotations.KotlinScript
 import kotlin.script.experimental.api.ResultWithDiagnostics
 import kotlin.script.experimental.api.ScriptAcceptedLocation
@@ -64,7 +65,7 @@ public abstract class BotScript(public val args: Array<String>) {
      * account, runs [block] with the wiki, and exits with the status it returns.
      *
      * A [ScriptUsage] the block throws, from [ScriptArguments], is printed with the script's usage and exits
-     * with 2.
+     * with 2. Its control characters are escaped, since what it names can come from a configuration file.
      *
      * @param anonymous whether the bot may run without logging in, as long as it does not save.
      * @param block the bot, given the wiki, the options and the arguments left over, returning the status to
@@ -75,7 +76,9 @@ public abstract class BotScript(public val args: Array<String>) {
             try {
                 block()
             } catch (e: ScriptUsage) {
-                System.err.println("${e.message}\nusage: kwikibot run ${e.usage}")
+                System.err.println(
+                    displayable("${e.message}\nusage: kwikibot run ${e.usage}", multiline = true)
+                )
                 USAGE_STATUS
             }
         }

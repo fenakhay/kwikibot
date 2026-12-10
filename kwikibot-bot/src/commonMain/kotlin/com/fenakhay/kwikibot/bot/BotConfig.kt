@@ -28,6 +28,12 @@ import kotlinx.serialization.SerializationException
 
 private val log = KotlinLogging.logger("com.fenakhay.kwikibot.bot.BotConfig")
 
+/** The flags `[scripts.<name>]` may not give, since saving is asked for on the command line each time. */
+private val SAVING_FLAGS = setOf("--save", "--trial")
+
+/** The flags that name a file a run writes to. */
+private val WRITING_FLAGS = setOf("--diff-log", "--skip-log", "--state", "--report")
+
 /**
  * A bot's configuration, read from a TOML file into an immutable value.
  *
@@ -58,6 +64,13 @@ private val log = KotlinLogging.logger("com.fenakhay.kwikibot.bot.BotConfig")
  *
  * [http]
  * maxConcurrentRequests = 3
+ *
+ * [fixes.typos]
+ * summary = "Fixing typos"
+ * replacements = [["teh", "the"], ["recieve", "receive"]]
+ *
+ * [scripts.replace]
+ * arguments = ["--fix", "typos"]
  * ```
  *
  * An unknown key is logged as a warning, not an error, so a configuration written for a newer version still
@@ -78,6 +91,10 @@ private val log = KotlinLogging.logger("com.fenakhay.kwikibot.bot.BotConfig")
  * @param oauth1 an OAuth 1.0a login, or `null`. Used in place of [login] when both are given and its
  *   variables are set. Set beside [oauth] with both logins' variables set, it is refused, since nothing says
  *   which was meant.
+ * @param fixes named sets of replacements, `[fixes.<name>]`, which `kwikibot run replace --fix <name>` makes
+ *   and [fix] gives a bot.
+ * @param scripts the arguments `kwikibot run <name>` gives a script before those on its command line,
+ *   `[scripts.<name>]`; see [scriptArguments].
  */
 @Serializable
 public data class BotConfig(
@@ -92,7 +109,18 @@ public data class BotConfig(
     val http: HttpSection = HttpSection(),
     val retry: RetrySettings = RetrySettings(),
     @IntroducedAt("1.5.0") val oauth1: OAuth1Settings? = null,
+    @IntroducedAt("1.6.0") val fixes: Map<String, FixSet> = emptyMap(),
+    @IntroducedAt("1.6.0") val scripts: Map<String, ScriptDefaults> = emptyMap(),
 ) {
+
+    /** The set of replacements `[fixes.<name>]` holds, or `null` when the file has none of that name. */
+    public fun fix(name: String): FixSet? = fixes[name]
+
+    /**
+     * The arguments `[scripts.<name>]` gives the script [name], to go before those on its command line so
+     * that those win, or none. [name] is a bundled script's, or a script file's without `.bot.kts`.
+     */
+    public fun scriptArguments(name: String): List<String> = scripts[name]?.arguments.orEmpty()
 
     /** The client configuration this file describes. */
     public fun toWikiConfig(): WikiConfig =
@@ -163,12 +191,19 @@ public data class BotConfig(
     }
 
     /**
-     * Refuses a file found in the working directory that would send a login to a server it names itself.
+     * Refuses a file found in the working directory that would send a login to a server it names itself, or
+     * have a script write to files it names.
      *
      * Anyone who can write to the directory a bot is started in could have put the file there, and it names
-     * both the server and the variables the secrets are read from.
+     * both the server and the variables the secrets are read from, and could name a file of the operator's
+     * for a script's diffs to be added to.
      */
     private fun checkFoundImplicitly() {
+        val writing = scripts.entries.firstOrNull { it.value.writesFiles }?.key
+        check(writing == null) {
+            "$FILE_NAME in the working directory would have $writing write to a file it names; set " +
+                "KWIKIBOT_CONFIG to its absolute path, or pass it to BotConfig.find, if you trust it"
+        }
         val server = wiki.server ?: return
         check(login == null && oauth == null && oauth1 == null) {
             "$FILE_NAME in the working directory would send a login to $server; set KWIKIBOT_CONFIG to its " +
@@ -387,6 +422,85 @@ public data class BotConfig(
         }
     }
 
+    /**
+     * A named set of replacements, `[fixes.<name>]`, made in order: what `kwikibot run replace --fix <name>`
+     * makes, and what a bot reads with [fix].
+     *
+     * ```toml
+     * [fixes.typos]
+     * summary = "Fixing typos"
+     * regex = true
+     * replacements = [
+     *     ['\bteh\b', "the"],
+     *     ['\brecieve(s|d)?\b', 'receive$1'],
+     * ]
+     * ```
+     *
+     * @param replacements each replacement as a pair: what to find, and what to put in its place.
+     * @param regex whether what to find is a regular expression, whose replacement may name its groups as
+     *   `$1`. Otherwise both are taken as written.
+     * @param summary the edit summary, or `null` for the script to write one.
+     * @throws IllegalArgumentException when there are no replacements, a replacement is not a pair or finds
+     *   nothing, or, with [regex], what it finds is not a regular expression.
+     */
+    @Serializable
+    public data class FixSet(
+        val replacements: List<List<String>>,
+        val regex: Boolean = false,
+        val summary: String? = null,
+    ) {
+        init {
+            require(replacements.isNotEmpty()) { "a fix needs at least one replacement" }
+            for (replacement in replacements) {
+                require(replacement.size == 2) {
+                    "each replacement of a fix is a pair, what to find and what to put in its place; " +
+                        "got ${replacement.size} values"
+                }
+                require(replacement[0].isNotEmpty()) { "a replacement of a fix has nothing to find" }
+                require(!regex || runCatching { Regex(replacement[0]) }.isSuccess) {
+                    "${replacement[0]} is not a regular expression"
+                }
+            }
+        }
+
+        /**
+         * Each replacement as a pattern and the replacement to give `Regex.replace` or `Markup.replaceText`,
+         * in order. Without [regex], both are escaped, so each is found and written as it is.
+         */
+        public fun patterns(): List<Pair<Regex, String>> = replacements.map { [from, to] ->
+            if (regex) Regex(from) to to else Regex(Regex.escape(from)) to Regex.escapeReplacement(to)
+        }
+    }
+
+    /**
+     * What `kwikibot run <name>` gives a script before the arguments on its command line, `[scripts.<name>]`.
+     * The command line comes after, so an option given there wins over the same option here.
+     *
+     * ```toml
+     * [scripts.replace]
+     * arguments = ["--fix", "typos", "--limit", "100"]
+     * ```
+     *
+     * @param arguments the script's arguments and common flags, one an element.
+     * @throws IllegalArgumentException when [arguments] holds `--save` or `--trial`: saving is asked for on
+     *   the command line each time, never by a file.
+     */
+    @Serializable
+    public data class ScriptDefaults(val arguments: List<String> = emptyList()) {
+        init {
+            val saving = arguments.map { it.substringBefore('=') }.firstOrNull { it in SAVING_FLAGS }
+            require(saving == null) { "$saving is given on the command line, not in [scripts]" }
+        }
+
+        /**
+         * Whether [arguments] name a file a run writes to: `--diff-log`, `--skip-log`, `--state` or
+         * `--report`. A file found in the working directory may not, since anyone who could write there could
+         * have named a file of the operator's.
+         */
+        public val writesFiles: Boolean
+            get() = arguments.any { it.substringBefore('=') in WRITING_FLAGS }
+    }
+
     /** Where read responses are remembered. Absent means they are not. */
     @Serializable
     public data class CacheSettings(
@@ -501,65 +615,79 @@ public data class BotConfig(
          * Written by `kwikibot init-config`. The login section names an environment variable rather than
          * holding a password.
          */
-        public fun template(): String =
-            """
-            # kwikibot configuration. Passwords are never stored here: the login section names
-            # an environment variable to read one from.
-
-            [bot]
-            name = "MyBot"
-            version = "1.0"
-            # Required by the Wikimedia user-agent policy: somewhere an operator can be reached.
-            contact = "https://en.wiktionary.org/wiki/User:MyBot"
-
-            [wiki]
-            lang = "en"
-            family = "wiktionary"
-            # Or a wiki of your own:
-            # server = "wiki.example.org"
-            # scriptPath = "/w"
-
-            [throttle]
-            read = "100ms"
-            write = "10s"
-
-            # Create one at Special:BotPasswords, then:
-            #     export KWIKIBOT_PASSWORD=...
-            [login]
-            account = "MyBot"
-            botName = "mytask"
-            passwordEnv = "KWIKIBOT_PASSWORD"
-            # optional = true    # go on anonymously when the password is not set
-
-            # Or an owner-only OAuth 2.0 consumer, which needs no login round trip:
-            # [oauth]
-            # tokenEnv = "KWIKIBOT_OAUTH_TOKEN"
-
-            # Or an owner-only OAuth 1.0a consumer, which signs every request. Its four values are
-            # read from KWIKIBOT_OAUTH_CONSUMER_KEY, _CONSUMER_SECRET, _ACCESS_TOKEN and _ACCESS_SECRET:
-            # [oauth1]
-
-            # How a run reads and writes.
-            # [run]
-            # readConcurrency = 4
-            # writeConcurrency = 1
-            # readBatch = 50
-
-            # How many requests may be in flight at once; Wikimedia asks for 3 or fewer.
-            # [http]
-            # maxConcurrentRequests = 3
-            # timeout = "60s"
-
-            # [retry]
-            # maxRetries = 5
-            # relogins = 3
-
-            # Remembers read responses, which is for developing a bot rather than running one.
-            # [cache]
-            # path = "apicache"
-            # ttl = "12h"
-
-            """
-                .trimIndent()
+        public fun template(): String = TEMPLATE
     }
 }
+
+/** What [BotConfig.template] gives: a commented file to start from. */
+private val TEMPLATE: String =
+    """
+    # kwikibot configuration. Passwords are never stored here: the login section names
+    # an environment variable to read one from.
+
+    [bot]
+    name = "MyBot"
+    version = "1.0"
+    # Required by the Wikimedia user-agent policy: somewhere an operator can be reached.
+    contact = "https://en.wiktionary.org/wiki/User:MyBot"
+
+    [wiki]
+    lang = "en"
+    family = "wiktionary"
+    # Or a wiki of your own:
+    # server = "wiki.example.org"
+    # scriptPath = "/w"
+
+    [throttle]
+    read = "100ms"
+    write = "10s"
+
+    # Create one at Special:BotPasswords, then:
+    #     export KWIKIBOT_PASSWORD=...
+    [login]
+    account = "MyBot"
+    botName = "mytask"
+    passwordEnv = "KWIKIBOT_PASSWORD"
+    # optional = true    # go on anonymously when the password is not set
+
+    # Or an owner-only OAuth 2.0 consumer, which needs no login round trip:
+    # [oauth]
+    # tokenEnv = "KWIKIBOT_OAUTH_TOKEN"
+
+    # Or an owner-only OAuth 1.0a consumer, which signs every request. Its four values are
+    # read from KWIKIBOT_OAUTH_CONSUMER_KEY, _CONSUMER_SECRET, _ACCESS_TOKEN and _ACCESS_SECRET:
+    # [oauth1]
+
+    # How a run reads and writes.
+    # [run]
+    # readConcurrency = 4
+    # writeConcurrency = 1
+    # readBatch = 50
+
+    # How many requests may be in flight at once; Wikimedia asks for 3 or fewer.
+    # [http]
+    # maxConcurrentRequests = 3
+    # timeout = "60s"
+
+    # [retry]
+    # maxRetries = 5
+    # relogins = 3
+
+    # Replacements kwikibot run replace --fix typos makes, in order. With regex = true,
+    # what to find is a regular expression and the replacement may name its groups as $1.
+    # [fixes.typos]
+    # summary = "Fixing typos"
+    # replacements = [["teh", "the"], ["recieve", "receive"]]
+
+    # Arguments kwikibot run replace gives the script before its command line's.
+    # --save is never one of them.
+    # [scripts.replace]
+    # arguments = ["--fix", "typos", "--limit", "100"]
+
+    # Remembers read responses, which is for developing a bot rather than running one.
+    # [cache]
+    # path = "apicache"
+    # ttl = "12h"
+
+    """
+        .trimIndent()

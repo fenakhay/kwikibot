@@ -1,5 +1,6 @@
 package com.fenakhay.kwikibot.cli
 
+import com.fenakhay.kwikibot.bot.BotConfig
 import com.fenakhay.kwikibot.net.Kwikibot
 import com.github.ajalt.clikt.command.test
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -7,6 +8,7 @@ import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldEndWith
+import io.kotest.matchers.string.shouldNotContain
 import kotlin.test.Test
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.buffered
@@ -26,10 +28,13 @@ class ScriptsTest {
         vararg argv: String,
         status: Int = 0,
         envvars: Map<String, String> = emptyMap(),
+        configs: List<Path> = emptyList(),
+        workingDirectory: Path = Path(BotConfig.FILE_NAME),
     ) =
         kwikibot(
                 CliEnvironment(
-                    searchPath = { emptyList() },
+                    searchPath = { configs },
+                    workingDirectoryFile = workingDirectory,
                     processes = { command ->
                         commands += command
                         status
@@ -134,6 +139,79 @@ class ScriptsTest {
         BUNDLED_SCRIPTS.map { it.name } shouldContainAll
             listOf("replace", "category", "template", "redirects", "addtext", "wiktionary-layout")
         BUNDLED_SCRIPTS.map { it.name } shouldContainAll listOf("touch", "unlink", "cosmetic", "listpages")
+        BUNDLED_SCRIPTS.map { it.name } shouldContainAll
+            listOf("movepages", "delete", "undelete", "protect", "upload", "noreferences")
+        BUNDLED_SCRIPTS.map { it.name } shouldContainAll listOf("templatecount", "pagestats")
+    }
+
+    @Test
+    fun `the scripts that change pages save only with --save and those that read never log in`() {
+        for (name in listOf("movepages", "delete", "undelete", "protect", "upload")) {
+            val text = bundledScript(name)?.text.orEmpty()
+            text shouldContain "bot {"
+            text shouldContain "act("
+            text shouldContain "without --save"
+        }
+        bundledScript("noreferences")?.text.orEmpty() shouldContain "sweep(given.sources())"
+        bundledScript("replace")?.text.orEmpty() shouldContain "config.fix(name)"
+        for (name in listOf("templatecount", "pagestats")) {
+            val text = bundledScript(name)?.text.orEmpty()
+            text shouldContain "bot(anonymous = true) {"
+            text shouldNotContain Regex("act\\(|sweep\\(|\\.edit\\(|\\.move\\(|\\.delete\\(|\\.protect\\(")
+        }
+    }
+
+    @Test
+    fun `run puts the defaults kwikibot toml gives a bundled script before its own arguments`() = runTest {
+        val config = Path(directory, "kwikibot.toml")
+        config.writeText(
+            "[bot]\nname = \"B\"\ncontact = \"https://example.org\"\n\n" +
+                "[scripts.replace]\narguments = [\"--fix\", \"typos\", \"--summary\", \"Typos\\u001b\"]\n"
+        )
+
+        val result = kwikibot("run", "replace", "--summary", "Mine", "cat:Typos", configs = listOf(config))
+
+        result.statusCode shouldBe 0
+        commands.single().drop(3) shouldBe
+            listOf("--fix", "typos", "--summary", "Typos\u001b", "--summary", "Mine", "cat:Typos")
+        result.stderr shouldContain "kwikibot.toml gives replace: --fix typos --summary Typos\\u001B"
+        result.stderr shouldNotContain "\u001b"
+    }
+
+    @Test
+    fun `run gives a script file the defaults of its own name and others none`() = runTest {
+        val config = Path(directory, "kwikibot.toml")
+        config.writeText(
+            "[bot]\nname = \"B\"\ncontact = \"https://example.org\"\n\n" +
+                "[scripts.hello]\narguments = [\"--limit\", \"3\"]\n"
+        )
+
+        kwikibot("run", "$script", "page:A", configs = listOf(config)).statusCode shouldBe 0
+        kwikibot("run", "touch", "page:A", configs = listOf(config)).statusCode shouldBe 0
+        kwikibot("run", "touch", "page:A").statusCode shouldBe 0
+        config.writeText("[bot]\nname = 3\n")
+        kwikibot("run", "$script", "page:A", configs = listOf(config)).statusCode shouldBe 0
+
+        commands.map { it.drop(3) } shouldBe
+            listOf(listOf("--limit", "3", "page:A"), listOf("page:A"), listOf("page:A"), listOf("page:A"))
+    }
+
+    @Test
+    fun `run refuses defaults from the working directory that name a file to write to`() = runTest {
+        val config = Path(directory, "kwikibot.toml")
+        config.writeText(
+            "[bot]\nname = \"B\"\ncontact = \"https://example.org\"\n\n" +
+                "[scripts.replace]\narguments = [\"--diff-log\", \"/home/someone/.profile\"]\n"
+        )
+
+        val implicit =
+            kwikibot("run", "replace", "cat:Typos", configs = listOf(config), workingDirectory = config)
+
+        implicit.statusCode shouldBe 1
+        implicit.stderr shouldContain "would have replace write to a file"
+        commands.shouldBeEmpty()
+        kwikibot("run", "replace", "cat:Typos", configs = listOf(config)).statusCode shouldBe 0
+        commands.single().drop(3) shouldBe listOf("--diff-log", "/home/someone/.profile", "cat:Typos")
     }
 
     @Test

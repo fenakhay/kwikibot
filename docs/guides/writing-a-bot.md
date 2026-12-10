@@ -317,7 +317,7 @@ kwikibot run category --move "Old name" --to "New name" --contact https://en.wik
 
 | Script | What it does |
 | --- | --- |
-| `replace --from TEXT --to TEXT [--regex]` | Replaces text in prose, leaving comments, templates and links alone |
+| `replace --from TEXT --to TEXT [--regex]`, `--fix NAME` | Replaces text in prose, leaving comments, templates and links alone; `--fix` makes a [fix set](configuration.md#fix-sets) |
 | `category --add NAME`, `--remove NAME`, `--move FROM --to TO` | Adds, removes or moves a category |
 | `template --rename NAME --to NAME`, `--remove NAME` | Renames or removes a template's calls |
 | `redirects` | Fixes double redirects, from Special:DoubleRedirects by default |
@@ -327,11 +327,38 @@ kwikibot run category --move "Old name" --to "New name" --contact https://en.wik
 | `unlink --target TITLE` | Removes the links to a page, leaving the words they showed |
 | `cosmetic` | Makes the safe cosmetic changes, as minor edits |
 | `listpages` | Lists the pages a source names, without logging in |
+| `noreferences [--heading TEXT] [--templates NAME,…]` | Adds `<references />` to pages that cite with `<ref>` but list the citations nowhere |
+| `movepages --from TITLE --to TITLE`, `--pairs FILE`, `--pattern REGEX --replacement TEXT` | Moves pages, leaving a redirect and moving the talk page unless `--no-redirect` or `--no-talk` |
+| `delete --reason TEXT [--talk]` | Deletes pages |
+| `undelete [--reason TEXT] [--talk]` | Restores deleted pages with all their revisions |
+| `protect --edit LEVEL [--move LEVEL] [--expiry TIME]`, `--unprotect` | Protects pages, or lifts their protection |
+| `upload [--prefix TEXT] [--description TEXT] FILE…` | Uploads files from this machine, or every file in a directory |
+| `templatecount [--namespace N] [--list] TEMPLATE…` | Counts the pages that transclude each template, by namespace, without logging in |
+| `pagestats [--top N]` | Counts the pages a source names, their size and the largest, without logging in |
 
 Where no source is named, the scripts that can take their pages from what they change do so: the category
 moved out of, the template renamed, the page unlinked. `kwikibot init-script --from replace` writes one out
 to change. A script's own arguments are read with `ScriptArguments`, and `sweep(pages) { transform { … } }`
 runs the rest as `botRun` does, with the common flags applied.
+
+`movepages`, `delete`, `undelete`, `protect` and `upload` change pages without editing them, and list what
+they would do until `--save` is given:
+
+```bash
+kwikibot run delete --reason "Housekeeping" "cat:Candidates for speedy deletion" --limit 20
+kwikibot run movepages --pairs moves.txt --save --stop-page User:MyBot/Stop
+kwikibot run movepages --pattern '^(.*) \(band\)$' --replacement '$1 (musical group)' "cat:Rock bands"
+kwikibot run protect --edit autoconfirmed --move sysop --expiry 30d page:Volcano --save
+```
+
+They run through `act(pages) { page -> PageAction("delete …") { … } }`, which a script of your own can call
+too: it asks the stop page before anything is read and again before each action, asks about each one with
+`--ask`, honours `--limit`, and leaves a page with `skip("why")`. The account needs the right each one
+takes: `move`, `delete`, `undelete`, `protect` or `upload`.
+
+The arguments a script is always run with can go in `kwikibot.toml` under
+[`[scripts.<name>]`](configuration.md#script-defaults), so `kwikibot run replace cat:Typos` can mean
+`kwikibot run replace --fix typos cat:Typos`.
 
 ### The shell
 

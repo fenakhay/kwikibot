@@ -743,11 +743,14 @@ final class com.fenakhay.kwikibot.bot.run/UndoReport { // com.fenakhay.kwikibot.
 final class com.fenakhay.kwikibot.bot/BotConfig { // com.fenakhay.kwikibot.bot/BotConfig|null[0]
     constructor <init>(com.fenakhay.kwikibot.bot/BotConfig.BotIdentity, com.fenakhay.kwikibot.bot/BotConfig.WikiSelection = ..., com.fenakhay.kwikibot.bot/BotConfig.ThrottleSettings = ..., com.fenakhay.kwikibot.bot/BotConfig.LoginSettings? = ..., com.fenakhay.kwikibot.bot/BotConfig.CacheSettings? = ..., kotlin/Int = ..., com.fenakhay.kwikibot.bot/BotConfig.OAuthSettings? = ..., com.fenakhay.kwikibot.bot/BotConfig.RunSettings = ..., com.fenakhay.kwikibot.bot/BotConfig.HttpSection = ..., com.fenakhay.kwikibot.bot/BotConfig.RetrySettings = ...) // com.fenakhay.kwikibot.bot/BotConfig.<init>|<init>(com.fenakhay.kwikibot.bot.BotConfig.BotIdentity;com.fenakhay.kwikibot.bot.BotConfig.WikiSelection;com.fenakhay.kwikibot.bot.BotConfig.ThrottleSettings;com.fenakhay.kwikibot.bot.BotConfig.LoginSettings?;com.fenakhay.kwikibot.bot.BotConfig.CacheSettings?;kotlin.Int;com.fenakhay.kwikibot.bot.BotConfig.OAuthSettings?;com.fenakhay.kwikibot.bot.BotConfig.RunSettings;com.fenakhay.kwikibot.bot.BotConfig.HttpSection;com.fenakhay.kwikibot.bot.BotConfig.RetrySettings){}[0]
     constructor <init>(com.fenakhay.kwikibot.bot/BotConfig.BotIdentity, com.fenakhay.kwikibot.bot/BotConfig.WikiSelection = ..., com.fenakhay.kwikibot.bot/BotConfig.ThrottleSettings = ..., com.fenakhay.kwikibot.bot/BotConfig.LoginSettings? = ..., com.fenakhay.kwikibot.bot/BotConfig.CacheSettings? = ..., kotlin/Int = ..., com.fenakhay.kwikibot.bot/BotConfig.OAuthSettings? = ..., com.fenakhay.kwikibot.bot/BotConfig.RunSettings = ..., com.fenakhay.kwikibot.bot/BotConfig.HttpSection = ..., com.fenakhay.kwikibot.bot/BotConfig.RetrySettings = ..., com.fenakhay.kwikibot.bot/BotConfig.OAuth1Settings? = ...) // com.fenakhay.kwikibot.bot/BotConfig.<init>|<init>(com.fenakhay.kwikibot.bot.BotConfig.BotIdentity;com.fenakhay.kwikibot.bot.BotConfig.WikiSelection;com.fenakhay.kwikibot.bot.BotConfig.ThrottleSettings;com.fenakhay.kwikibot.bot.BotConfig.LoginSettings?;com.fenakhay.kwikibot.bot.BotConfig.CacheSettings?;kotlin.Int;com.fenakhay.kwikibot.bot.BotConfig.OAuthSettings?;com.fenakhay.kwikibot.bot.BotConfig.RunSettings;com.fenakhay.kwikibot.bot.BotConfig.HttpSection;com.fenakhay.kwikibot.bot.BotConfig.RetrySettings;com.fenakhay.kwikibot.bot.BotConfig.OAuth1Settings?){}[0]
+    constructor <init>(com.fenakhay.kwikibot.bot/BotConfig.BotIdentity, com.fenakhay.kwikibot.bot/BotConfig.WikiSelection = ..., com.fenakhay.kwikibot.bot/BotConfig.ThrottleSettings = ..., com.fenakhay.kwikibot.bot/BotConfig.LoginSettings? = ..., com.fenakhay.kwikibot.bot/BotConfig.CacheSettings? = ..., kotlin/Int = ..., com.fenakhay.kwikibot.bot/BotConfig.OAuthSettings? = ..., com.fenakhay.kwikibot.bot/BotConfig.RunSettings = ..., com.fenakhay.kwikibot.bot/BotConfig.HttpSection = ..., com.fenakhay.kwikibot.bot/BotConfig.RetrySettings = ..., com.fenakhay.kwikibot.bot/BotConfig.OAuth1Settings? = ..., kotlin.collections/Map<kotlin/String, com.fenakhay.kwikibot.bot/BotConfig.FixSet> = ..., kotlin.collections/Map<kotlin/String, com.fenakhay.kwikibot.bot/BotConfig.ScriptDefaults> = ...) // com.fenakhay.kwikibot.bot/BotConfig.<init>|<init>(com.fenakhay.kwikibot.bot.BotConfig.BotIdentity;com.fenakhay.kwikibot.bot.BotConfig.WikiSelection;com.fenakhay.kwikibot.bot.BotConfig.ThrottleSettings;com.fenakhay.kwikibot.bot.BotConfig.LoginSettings?;com.fenakhay.kwikibot.bot.BotConfig.CacheSettings?;kotlin.Int;com.fenakhay.kwikibot.bot.BotConfig.OAuthSettings?;com.fenakhay.kwikibot.bot.BotConfig.RunSettings;com.fenakhay.kwikibot.bot.BotConfig.HttpSection;com.fenakhay.kwikibot.bot.BotConfig.RetrySettings;com.fenakhay.kwikibot.bot.BotConfig.OAuth1Settings?;kotlin.collections.Map<kotlin.String,com.fenakhay.kwikibot.bot.BotConfig.FixSet>;kotlin.collections.Map<kotlin.String,com.fenakhay.kwikibot.bot.BotConfig.ScriptDefaults>){}[0]
 
     final val bot // com.fenakhay.kwikibot.bot/BotConfig.bot|{}bot[0]
         final fun <get-bot>(): com.fenakhay.kwikibot.bot/BotConfig.BotIdentity // com.fenakhay.kwikibot.bot/BotConfig.bot.<get-bot>|<get-bot>(){}[0]
     final val cache // com.fenakhay.kwikibot.bot/BotConfig.cache|{}cache[0]
         final fun <get-cache>(): com.fenakhay.kwikibot.bot/BotConfig.CacheSettings? // com.fenakhay.kwikibot.bot/BotConfig.cache.<get-cache>|<get-cache>(){}[0]
+    final val fixes // com.fenakhay.kwikibot.bot/BotConfig.fixes|{}fixes[0]
+        final fun <get-fixes>(): kotlin.collections/Map<kotlin/String, com.fenakhay.kwikibot.bot/BotConfig.FixSet> // com.fenakhay.kwikibot.bot/BotConfig.fixes.<get-fixes>|<get-fixes>(){}[0]
     final val http // com.fenakhay.kwikibot.bot/BotConfig.http|{}http[0]
         final fun <get-http>(): com.fenakhay.kwikibot.bot/BotConfig.HttpSection // com.fenakhay.kwikibot.bot/BotConfig.http.<get-http>|<get-http>(){}[0]
     final val login // com.fenakhay.kwikibot.bot/BotConfig.login|{}login[0]
@@ -762,6 +765,8 @@ final class com.fenakhay.kwikibot.bot/BotConfig { // com.fenakhay.kwikibot.bot/B
         final fun <get-retry>(): com.fenakhay.kwikibot.bot/BotConfig.RetrySettings // com.fenakhay.kwikibot.bot/BotConfig.retry.<get-retry>|<get-retry>(){}[0]
     final val run // com.fenakhay.kwikibot.bot/BotConfig.run|{}run[0]
         final fun <get-run>(): com.fenakhay.kwikibot.bot/BotConfig.RunSettings // com.fenakhay.kwikibot.bot/BotConfig.run.<get-run>|<get-run>(){}[0]
+    final val scripts // com.fenakhay.kwikibot.bot/BotConfig.scripts|{}scripts[0]
+        final fun <get-scripts>(): kotlin.collections/Map<kotlin/String, com.fenakhay.kwikibot.bot/BotConfig.ScriptDefaults> // com.fenakhay.kwikibot.bot/BotConfig.scripts.<get-scripts>|<get-scripts>(){}[0]
     final val throttle // com.fenakhay.kwikibot.bot/BotConfig.throttle|{}throttle[0]
         final fun <get-throttle>(): com.fenakhay.kwikibot.bot/BotConfig.ThrottleSettings // com.fenakhay.kwikibot.bot/BotConfig.throttle.<get-throttle>|<get-throttle>(){}[0]
     final val wiki // com.fenakhay.kwikibot.bot/BotConfig.wiki|{}wiki[0]
@@ -771,6 +776,8 @@ final class com.fenakhay.kwikibot.bot/BotConfig { // com.fenakhay.kwikibot.bot/B
     final fun component1(): com.fenakhay.kwikibot.bot/BotConfig.BotIdentity // com.fenakhay.kwikibot.bot/BotConfig.component1|component1(){}[0]
     final fun component10(): com.fenakhay.kwikibot.bot/BotConfig.RetrySettings // com.fenakhay.kwikibot.bot/BotConfig.component10|component10(){}[0]
     final fun component11(): com.fenakhay.kwikibot.bot/BotConfig.OAuth1Settings? // com.fenakhay.kwikibot.bot/BotConfig.component11|component11(){}[0]
+    final fun component12(): kotlin.collections/Map<kotlin/String, com.fenakhay.kwikibot.bot/BotConfig.FixSet> // com.fenakhay.kwikibot.bot/BotConfig.component12|component12(){}[0]
+    final fun component13(): kotlin.collections/Map<kotlin/String, com.fenakhay.kwikibot.bot/BotConfig.ScriptDefaults> // com.fenakhay.kwikibot.bot/BotConfig.component13|component13(){}[0]
     final fun component2(): com.fenakhay.kwikibot.bot/BotConfig.WikiSelection // com.fenakhay.kwikibot.bot/BotConfig.component2|component2(){}[0]
     final fun component3(): com.fenakhay.kwikibot.bot/BotConfig.ThrottleSettings // com.fenakhay.kwikibot.bot/BotConfig.component3|component3(){}[0]
     final fun component4(): com.fenakhay.kwikibot.bot/BotConfig.LoginSettings? // com.fenakhay.kwikibot.bot/BotConfig.component4|component4(){}[0]
@@ -781,12 +788,15 @@ final class com.fenakhay.kwikibot.bot/BotConfig { // com.fenakhay.kwikibot.bot/B
     final fun component9(): com.fenakhay.kwikibot.bot/BotConfig.HttpSection // com.fenakhay.kwikibot.bot/BotConfig.component9|component9(){}[0]
     final fun copy(com.fenakhay.kwikibot.bot/BotConfig.BotIdentity = ..., com.fenakhay.kwikibot.bot/BotConfig.WikiSelection = ..., com.fenakhay.kwikibot.bot/BotConfig.ThrottleSettings = ..., com.fenakhay.kwikibot.bot/BotConfig.LoginSettings? = ..., com.fenakhay.kwikibot.bot/BotConfig.CacheSettings? = ..., kotlin/Int = ..., com.fenakhay.kwikibot.bot/BotConfig.OAuthSettings? = ..., com.fenakhay.kwikibot.bot/BotConfig.RunSettings = ..., com.fenakhay.kwikibot.bot/BotConfig.HttpSection = ..., com.fenakhay.kwikibot.bot/BotConfig.RetrySettings = ...): com.fenakhay.kwikibot.bot/BotConfig // com.fenakhay.kwikibot.bot/BotConfig.copy|copy(com.fenakhay.kwikibot.bot.BotConfig.BotIdentity;com.fenakhay.kwikibot.bot.BotConfig.WikiSelection;com.fenakhay.kwikibot.bot.BotConfig.ThrottleSettings;com.fenakhay.kwikibot.bot.BotConfig.LoginSettings?;com.fenakhay.kwikibot.bot.BotConfig.CacheSettings?;kotlin.Int;com.fenakhay.kwikibot.bot.BotConfig.OAuthSettings?;com.fenakhay.kwikibot.bot.BotConfig.RunSettings;com.fenakhay.kwikibot.bot.BotConfig.HttpSection;com.fenakhay.kwikibot.bot.BotConfig.RetrySettings){}[0]
     final fun copy(com.fenakhay.kwikibot.bot/BotConfig.BotIdentity = ..., com.fenakhay.kwikibot.bot/BotConfig.WikiSelection = ..., com.fenakhay.kwikibot.bot/BotConfig.ThrottleSettings = ..., com.fenakhay.kwikibot.bot/BotConfig.LoginSettings? = ..., com.fenakhay.kwikibot.bot/BotConfig.CacheSettings? = ..., kotlin/Int = ..., com.fenakhay.kwikibot.bot/BotConfig.OAuthSettings? = ..., com.fenakhay.kwikibot.bot/BotConfig.RunSettings = ..., com.fenakhay.kwikibot.bot/BotConfig.HttpSection = ..., com.fenakhay.kwikibot.bot/BotConfig.RetrySettings = ..., com.fenakhay.kwikibot.bot/BotConfig.OAuth1Settings? = ...): com.fenakhay.kwikibot.bot/BotConfig // com.fenakhay.kwikibot.bot/BotConfig.copy|copy(com.fenakhay.kwikibot.bot.BotConfig.BotIdentity;com.fenakhay.kwikibot.bot.BotConfig.WikiSelection;com.fenakhay.kwikibot.bot.BotConfig.ThrottleSettings;com.fenakhay.kwikibot.bot.BotConfig.LoginSettings?;com.fenakhay.kwikibot.bot.BotConfig.CacheSettings?;kotlin.Int;com.fenakhay.kwikibot.bot.BotConfig.OAuthSettings?;com.fenakhay.kwikibot.bot.BotConfig.RunSettings;com.fenakhay.kwikibot.bot.BotConfig.HttpSection;com.fenakhay.kwikibot.bot.BotConfig.RetrySettings;com.fenakhay.kwikibot.bot.BotConfig.OAuth1Settings?){}[0]
+    final fun copy(com.fenakhay.kwikibot.bot/BotConfig.BotIdentity = ..., com.fenakhay.kwikibot.bot/BotConfig.WikiSelection = ..., com.fenakhay.kwikibot.bot/BotConfig.ThrottleSettings = ..., com.fenakhay.kwikibot.bot/BotConfig.LoginSettings? = ..., com.fenakhay.kwikibot.bot/BotConfig.CacheSettings? = ..., kotlin/Int = ..., com.fenakhay.kwikibot.bot/BotConfig.OAuthSettings? = ..., com.fenakhay.kwikibot.bot/BotConfig.RunSettings = ..., com.fenakhay.kwikibot.bot/BotConfig.HttpSection = ..., com.fenakhay.kwikibot.bot/BotConfig.RetrySettings = ..., com.fenakhay.kwikibot.bot/BotConfig.OAuth1Settings? = ..., kotlin.collections/Map<kotlin/String, com.fenakhay.kwikibot.bot/BotConfig.FixSet> = ..., kotlin.collections/Map<kotlin/String, com.fenakhay.kwikibot.bot/BotConfig.ScriptDefaults> = ...): com.fenakhay.kwikibot.bot/BotConfig // com.fenakhay.kwikibot.bot/BotConfig.copy|copy(com.fenakhay.kwikibot.bot.BotConfig.BotIdentity;com.fenakhay.kwikibot.bot.BotConfig.WikiSelection;com.fenakhay.kwikibot.bot.BotConfig.ThrottleSettings;com.fenakhay.kwikibot.bot.BotConfig.LoginSettings?;com.fenakhay.kwikibot.bot.BotConfig.CacheSettings?;kotlin.Int;com.fenakhay.kwikibot.bot.BotConfig.OAuthSettings?;com.fenakhay.kwikibot.bot.BotConfig.RunSettings;com.fenakhay.kwikibot.bot.BotConfig.HttpSection;com.fenakhay.kwikibot.bot.BotConfig.RetrySettings;com.fenakhay.kwikibot.bot.BotConfig.OAuth1Settings?;kotlin.collections.Map<kotlin.String,com.fenakhay.kwikibot.bot.BotConfig.FixSet>;kotlin.collections.Map<kotlin.String,com.fenakhay.kwikibot.bot.BotConfig.ScriptDefaults>){}[0]
     final fun credentials(kotlin/Function1<kotlin/String, kotlin/String?> = ...): com.fenakhay.kwikibot.net.auth/Credentials // com.fenakhay.kwikibot.bot/BotConfig.credentials|credentials(kotlin.Function1<kotlin.String,kotlin.String?>){}[0]
     final fun endpoint(): com.fenakhay.kwikibot.net.transport/ApiEndpoint // com.fenakhay.kwikibot.bot/BotConfig.endpoint|endpoint(){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // com.fenakhay.kwikibot.bot/BotConfig.equals|equals(kotlin.Any?){}[0]
     final fun family(): com.fenakhay.kwikibot.client/Family // com.fenakhay.kwikibot.bot/BotConfig.family|family(){}[0]
+    final fun fix(kotlin/String): com.fenakhay.kwikibot.bot/BotConfig.FixSet? // com.fenakhay.kwikibot.bot/BotConfig.fix|fix(kotlin.String){}[0]
     final fun hashCode(): kotlin/Int // com.fenakhay.kwikibot.bot/BotConfig.hashCode|hashCode(){}[0]
     final fun language(): com.fenakhay.kwikibot.model/LangCode // com.fenakhay.kwikibot.bot/BotConfig.language|language(){}[0]
+    final fun scriptArguments(kotlin/String): kotlin.collections/List<kotlin/String> // com.fenakhay.kwikibot.bot/BotConfig.scriptArguments|scriptArguments(kotlin.String){}[0]
     final fun toString(): kotlin/String // com.fenakhay.kwikibot.bot/BotConfig.toString|toString(){}[0]
     final fun toWikiConfig(): com.fenakhay.kwikibot.client/WikiConfig // com.fenakhay.kwikibot.bot/BotConfig.toWikiConfig|toWikiConfig(){}[0]
     final suspend fun connect(com.fenakhay.kwikibot.client/WikiClient): com.fenakhay.kwikibot.client/Wiki // com.fenakhay.kwikibot.bot/BotConfig.connect|connect(com.fenakhay.kwikibot.client.WikiClient){}[0]
@@ -849,6 +859,41 @@ final class com.fenakhay.kwikibot.bot/BotConfig { // com.fenakhay.kwikibot.bot/B
 
         final object Companion { // com.fenakhay.kwikibot.bot/BotConfig.CacheSettings.Companion|null[0]
             final fun serializer(): kotlinx.serialization/KSerializer<com.fenakhay.kwikibot.bot/BotConfig.CacheSettings> // com.fenakhay.kwikibot.bot/BotConfig.CacheSettings.Companion.serializer|serializer(){}[0]
+        }
+    }
+
+    final class FixSet { // com.fenakhay.kwikibot.bot/BotConfig.FixSet|null[0]
+        constructor <init>(kotlin.collections/List<kotlin.collections/List<kotlin/String>>, kotlin/Boolean = ..., kotlin/String? = ...) // com.fenakhay.kwikibot.bot/BotConfig.FixSet.<init>|<init>(kotlin.collections.List<kotlin.collections.List<kotlin.String>>;kotlin.Boolean;kotlin.String?){}[0]
+
+        final val regex // com.fenakhay.kwikibot.bot/BotConfig.FixSet.regex|{}regex[0]
+            final fun <get-regex>(): kotlin/Boolean // com.fenakhay.kwikibot.bot/BotConfig.FixSet.regex.<get-regex>|<get-regex>(){}[0]
+        final val replacements // com.fenakhay.kwikibot.bot/BotConfig.FixSet.replacements|{}replacements[0]
+            final fun <get-replacements>(): kotlin.collections/List<kotlin.collections/List<kotlin/String>> // com.fenakhay.kwikibot.bot/BotConfig.FixSet.replacements.<get-replacements>|<get-replacements>(){}[0]
+        final val summary // com.fenakhay.kwikibot.bot/BotConfig.FixSet.summary|{}summary[0]
+            final fun <get-summary>(): kotlin/String? // com.fenakhay.kwikibot.bot/BotConfig.FixSet.summary.<get-summary>|<get-summary>(){}[0]
+
+        final fun component1(): kotlin.collections/List<kotlin.collections/List<kotlin/String>> // com.fenakhay.kwikibot.bot/BotConfig.FixSet.component1|component1(){}[0]
+        final fun component2(): kotlin/Boolean // com.fenakhay.kwikibot.bot/BotConfig.FixSet.component2|component2(){}[0]
+        final fun component3(): kotlin/String? // com.fenakhay.kwikibot.bot/BotConfig.FixSet.component3|component3(){}[0]
+        final fun copy(kotlin.collections/List<kotlin.collections/List<kotlin/String>> = ..., kotlin/Boolean = ..., kotlin/String? = ...): com.fenakhay.kwikibot.bot/BotConfig.FixSet // com.fenakhay.kwikibot.bot/BotConfig.FixSet.copy|copy(kotlin.collections.List<kotlin.collections.List<kotlin.String>>;kotlin.Boolean;kotlin.String?){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.fenakhay.kwikibot.bot/BotConfig.FixSet.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.fenakhay.kwikibot.bot/BotConfig.FixSet.hashCode|hashCode(){}[0]
+        final fun patterns(): kotlin.collections/List<kotlin/Pair<kotlin.text/Regex, kotlin/String>> // com.fenakhay.kwikibot.bot/BotConfig.FixSet.patterns|patterns(){}[0]
+        final fun toString(): kotlin/String // com.fenakhay.kwikibot.bot/BotConfig.FixSet.toString|toString(){}[0]
+
+        final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<com.fenakhay.kwikibot.bot/BotConfig.FixSet> { // com.fenakhay.kwikibot.bot/BotConfig.FixSet.$serializer|null[0]
+            final val descriptor // com.fenakhay.kwikibot.bot/BotConfig.FixSet.$serializer.descriptor|{}descriptor[0]
+                final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // com.fenakhay.kwikibot.bot/BotConfig.FixSet.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+            final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // com.fenakhay.kwikibot.bot/BotConfig.FixSet.$serializer.childSerializers|childSerializers(){}[0]
+            final fun deserialize(kotlinx.serialization.encoding/Decoder): com.fenakhay.kwikibot.bot/BotConfig.FixSet // com.fenakhay.kwikibot.bot/BotConfig.FixSet.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+            final fun serialize(kotlinx.serialization.encoding/Encoder, com.fenakhay.kwikibot.bot/BotConfig.FixSet) // com.fenakhay.kwikibot.bot/BotConfig.FixSet.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;com.fenakhay.kwikibot.bot.BotConfig.FixSet){}[0]
+        }
+
+        final object Companion { // com.fenakhay.kwikibot.bot/BotConfig.FixSet.Companion|null[0]
+            final val $childSerializers // com.fenakhay.kwikibot.bot/BotConfig.FixSet.Companion.$childSerializers|{}$childSerializers[0]
+
+            final fun serializer(): kotlinx.serialization/KSerializer<com.fenakhay.kwikibot.bot/BotConfig.FixSet> // com.fenakhay.kwikibot.bot/BotConfig.FixSet.Companion.serializer|serializer(){}[0]
         }
     }
 
@@ -1066,6 +1111,36 @@ final class com.fenakhay.kwikibot.bot/BotConfig { // com.fenakhay.kwikibot.bot/B
         }
     }
 
+    final class ScriptDefaults { // com.fenakhay.kwikibot.bot/BotConfig.ScriptDefaults|null[0]
+        constructor <init>(kotlin.collections/List<kotlin/String> = ...) // com.fenakhay.kwikibot.bot/BotConfig.ScriptDefaults.<init>|<init>(kotlin.collections.List<kotlin.String>){}[0]
+
+        final val arguments // com.fenakhay.kwikibot.bot/BotConfig.ScriptDefaults.arguments|{}arguments[0]
+            final fun <get-arguments>(): kotlin.collections/List<kotlin/String> // com.fenakhay.kwikibot.bot/BotConfig.ScriptDefaults.arguments.<get-arguments>|<get-arguments>(){}[0]
+        final val writesFiles // com.fenakhay.kwikibot.bot/BotConfig.ScriptDefaults.writesFiles|{}writesFiles[0]
+            final fun <get-writesFiles>(): kotlin/Boolean // com.fenakhay.kwikibot.bot/BotConfig.ScriptDefaults.writesFiles.<get-writesFiles>|<get-writesFiles>(){}[0]
+
+        final fun component1(): kotlin.collections/List<kotlin/String> // com.fenakhay.kwikibot.bot/BotConfig.ScriptDefaults.component1|component1(){}[0]
+        final fun copy(kotlin.collections/List<kotlin/String> = ...): com.fenakhay.kwikibot.bot/BotConfig.ScriptDefaults // com.fenakhay.kwikibot.bot/BotConfig.ScriptDefaults.copy|copy(kotlin.collections.List<kotlin.String>){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.fenakhay.kwikibot.bot/BotConfig.ScriptDefaults.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.fenakhay.kwikibot.bot/BotConfig.ScriptDefaults.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.fenakhay.kwikibot.bot/BotConfig.ScriptDefaults.toString|toString(){}[0]
+
+        final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<com.fenakhay.kwikibot.bot/BotConfig.ScriptDefaults> { // com.fenakhay.kwikibot.bot/BotConfig.ScriptDefaults.$serializer|null[0]
+            final val descriptor // com.fenakhay.kwikibot.bot/BotConfig.ScriptDefaults.$serializer.descriptor|{}descriptor[0]
+                final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // com.fenakhay.kwikibot.bot/BotConfig.ScriptDefaults.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+            final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // com.fenakhay.kwikibot.bot/BotConfig.ScriptDefaults.$serializer.childSerializers|childSerializers(){}[0]
+            final fun deserialize(kotlinx.serialization.encoding/Decoder): com.fenakhay.kwikibot.bot/BotConfig.ScriptDefaults // com.fenakhay.kwikibot.bot/BotConfig.ScriptDefaults.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+            final fun serialize(kotlinx.serialization.encoding/Encoder, com.fenakhay.kwikibot.bot/BotConfig.ScriptDefaults) // com.fenakhay.kwikibot.bot/BotConfig.ScriptDefaults.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;com.fenakhay.kwikibot.bot.BotConfig.ScriptDefaults){}[0]
+        }
+
+        final object Companion { // com.fenakhay.kwikibot.bot/BotConfig.ScriptDefaults.Companion|null[0]
+            final val $childSerializers // com.fenakhay.kwikibot.bot/BotConfig.ScriptDefaults.Companion.$childSerializers|{}$childSerializers[0]
+
+            final fun serializer(): kotlinx.serialization/KSerializer<com.fenakhay.kwikibot.bot/BotConfig.ScriptDefaults> // com.fenakhay.kwikibot.bot/BotConfig.ScriptDefaults.Companion.serializer|serializer(){}[0]
+        }
+    }
+
     final class ThrottleSettings { // com.fenakhay.kwikibot.bot/BotConfig.ThrottleSettings|null[0]
         constructor <init>(kotlin/String = ..., kotlin/String = ...) // com.fenakhay.kwikibot.bot/BotConfig.ThrottleSettings.<init>|<init>(kotlin.String;kotlin.String){}[0]
 
@@ -1144,6 +1219,8 @@ final class com.fenakhay.kwikibot.bot/BotConfig { // com.fenakhay.kwikibot.bot/B
             final fun <get-DEFAULT_MAXLAG>(): kotlin/Int // com.fenakhay.kwikibot.bot/BotConfig.Companion.DEFAULT_MAXLAG.<get-DEFAULT_MAXLAG>|<get-DEFAULT_MAXLAG>(){}[0]
         final const val FILE_NAME // com.fenakhay.kwikibot.bot/BotConfig.Companion.FILE_NAME|{}FILE_NAME[0]
             final fun <get-FILE_NAME>(): kotlin/String // com.fenakhay.kwikibot.bot/BotConfig.Companion.FILE_NAME.<get-FILE_NAME>|<get-FILE_NAME>(){}[0]
+
+        final val $childSerializers // com.fenakhay.kwikibot.bot/BotConfig.Companion.$childSerializers|{}$childSerializers[0]
 
         final fun find(kotlinx.io.files/Path? = ...): com.fenakhay.kwikibot.bot/BotConfig? // com.fenakhay.kwikibot.bot/BotConfig.Companion.find|find(kotlinx.io.files.Path?){}[0]
         final fun parse(kotlin/String): com.fenakhay.kwikibot.bot/BotConfig // com.fenakhay.kwikibot.bot/BotConfig.Companion.parse|parse(kotlin.String){}[0]

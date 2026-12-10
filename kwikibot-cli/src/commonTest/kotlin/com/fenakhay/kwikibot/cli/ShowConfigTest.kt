@@ -151,6 +151,42 @@ class ShowConfigTest {
     }
 
     @Test
+    fun `config shows each fix set and each script's defaults with what they say escaped`() = runTest {
+        write(
+            """
+            [bot]
+            name = "TestBot"
+            contact = "https://example.org/TestBot"
+
+            [fixes.typos]
+            summary = "Fixing typos\u001b[2J"
+            replacements = [["teh", "the"], ["recieve", "receive"]]
+
+            [fixes.dates]
+            regex = true
+            replacements = [['(\d+)th', '$1']]
+
+            [scripts.replace]
+            arguments = ["--fix", "typos"]
+
+            [scripts.touch]
+            arguments = []
+            """
+        )
+
+        val result = config()
+
+        result.statusCode shouldBe 0
+        result.stdout.lines().filter { it.startsWith("fix:") || it.startsWith("script:") } shouldBe
+            listOf(
+                "fix:       typos, 2 replacements: Fixing typos\\u001B[2J",
+                "fix:       dates, 1 regular expression",
+                "script:    replace --fix typos",
+                "script:    touch",
+            )
+    }
+
+    @Test
     fun `a secret held in a blank variable is not set as logging in treats it`() = runTest {
         write(
             """

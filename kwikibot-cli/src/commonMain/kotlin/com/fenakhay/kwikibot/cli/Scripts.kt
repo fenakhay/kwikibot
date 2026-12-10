@@ -1,5 +1,6 @@
 package com.fenakhay.kwikibot.cli
 
+import com.fenakhay.kwikibot.bot.BotConfig
 import com.fenakhay.kwikibot.net.Kwikibot
 import com.fenakhay.kwikibot.net.displayable
 import com.github.ajalt.clikt.command.SuspendingCliktCommand
@@ -27,6 +28,9 @@ import kotlinx.io.files.SystemTemporaryDirectory
  *
  * A name that is not a file, such as `replace`, runs the script of that name bundled with this version, which
  * `kwikibot scripts` lists.
+ *
+ * The arguments `[scripts.<name>]` in `kwikibot.toml` gives the script go before those on the command line,
+ * so the command line wins.
  */
 internal class RunScript(private val environment: CliEnvironment) : SuspendingCliktCommand(name = "run") {
     override fun help(context: Context): String = "Run a bot script, a .bot.kts file."
@@ -56,12 +60,45 @@ internal class RunScript(private val environment: CliEnvironment) : SuspendingCl
 
     override suspend fun run() {
         val file = scriptFile()
+        val defaults = scriptDefaults()
+        if (defaults.isNotEmpty()) {
+            echo(
+                displayable("${BotConfig.FILE_NAME} gives $scriptName: ${defaults.joinToString(" ")}"),
+                err = true,
+            )
+        }
         val launch = KotlinLaunch(environment, kotlin, scriptingVersion, repositories)
         launch(
             currentContext.readEnvvar("KOTLIN_HOME"),
             SCRIPTS_MAIN,
-            listOf(file.toString()) + scriptArguments,
+            listOf(file.toString()) + defaults + scriptArguments,
         )
+    }
+
+    /** What `[scripts.<name>]` knows [script] by: a bundled script's name, or a file's without `.bot.kts`. */
+    private val scriptName: String
+        get() =
+            if (SystemFileSystem.exists(Path(script))) Path(script).name.removeSuffix(".bot.kts") else script
+
+    /**
+     * The arguments `[scripts.<name>]` of the configuration the script will read gives it, to go before its
+     * own so that those win. A configuration that cannot be read gives none, and the script reports it. One
+     * found in the working directory may not name a file for the script to write to, as `BotConfig.find`
+     * refuses it.
+     */
+    private fun scriptDefaults(): List<String> {
+        val path = environment.configFile() ?: return emptyList()
+        val config = runCatching { BotConfig.read(path) }.getOrNull() ?: return emptyList()
+        val defaults = config.scripts[scriptName] ?: return emptyList()
+        if (path == environment.workingDirectoryFile && defaults.writesFiles) {
+            throw CliktError(
+                displayable(
+                    "${BotConfig.FILE_NAME} in the working directory would have $scriptName write to a " +
+                        "file it names; set KWIKIBOT_CONFIG to its absolute path if you trust it"
+                )
+            )
+        }
+        return defaults.arguments
     }
 
     /** The file [script] names, or the bundled script of that name written out to run. */

@@ -1,3 +1,12 @@
+public final class com/fenakhay/kwikibot/scripting/ActKt {
+	public static final fun act (Lcom/fenakhay/kwikibot/bot/BotStart;Lcom/fenakhay/kwikibot/bot/source/PageSource;Lkotlin/jvm/functions/Function3;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static final fun act (Lcom/fenakhay/kwikibot/bot/BotStart;Lkotlinx/coroutines/flow/Flow;Lkotlin/jvm/functions/Function3;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/fenakhay/kwikibot/scripting/ActionScope {
+	public final fun skip (Ljava/lang/String;)Ljava/lang/Void;
+}
+
 public abstract class com/fenakhay/kwikibot/scripting/BotScript {
 	public fun <init> ([Ljava/lang/String;)V
 	public final fun bot (ZLkotlin/jvm/functions/Function2;)V
@@ -26,6 +35,12 @@ public final class com/fenakhay/kwikibot/scripting/BotScripts {
 public final class com/fenakhay/kwikibot/scripting/BotShell {
 	public static final field INSTANCE Lcom/fenakhay/kwikibot/scripting/BotShell;
 	public static final fun main ([Ljava/lang/String;)V
+}
+
+public final class com/fenakhay/kwikibot/scripting/PageAction {
+	public fun <init> (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
+	public final fun getDescription ()Ljava/lang/String;
+	public final fun getPerform ()Lkotlin/jvm/functions/Function1;
 }
 
 public final class com/fenakhay/kwikibot/scripting/ScriptArguments {

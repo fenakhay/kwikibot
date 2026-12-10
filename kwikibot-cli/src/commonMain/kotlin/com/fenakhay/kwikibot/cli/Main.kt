@@ -284,6 +284,10 @@ internal class ShowConfig(private val environment: CliEnvironment) : SuspendingC
         )
         echo(displayable("relogins:  ${config.retry.relogins} in ten minutes"))
         run(config.run)?.let { echo(displayable("run:       $it")) }
+        for (entry in config.fixes) echo(displayable("fix:       ${entry.key}, ${fix(entry.value)}"))
+        for (entry in config.scripts) {
+            echo(displayable("script:    ${entry.key} ${entry.value.arguments.joinToString(" ")}".trimEnd()))
+        }
         config.oauth?.let { echo(displayable("oauth:     ${secret(it.tokenEnv, it.optional)}")) }
         config.oauth1?.let { settings ->
             echo(
@@ -313,6 +317,12 @@ internal class ShowConfig(private val environment: CliEnvironment) : SuspendingC
             )
             .takeIf { it.isNotEmpty() }
             ?.joinToString(", ")
+
+    private fun fix(fix: BotConfig.FixSet): String {
+        val count = fix.replacements.size
+        val kind = if (fix.regex) "regular expression" else "replacement"
+        return "$count $kind${if (count == 1) "" else "s"}" + (fix.summary?.let { ": $it" } ?: "")
+    }
 
     /**
      * Whether the variable holding a secret is set, never what is in it. A blank one is not set, as logging

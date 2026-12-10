@@ -165,6 +165,8 @@ stops. The message names the variable, never what it holds.
 | `[http]` | `maxConcurrentRequests` (3), `maxIdleConnections` (32), `timeout` (`"60s"`) | The client's connections |
 | `[retry]` | `maxRetries` (5), `initialDelay` (`"1s"`), `maxDelay` (`"120s"`), `relogins` (3) | How failed requests and lost sessions are retried |
 | `[cache]` | `path` (`"apicache"`), `ttl` (`"12h"`) | Remembers read responses, which is for developing a bot rather than running one. No cache without this section |
+| `[fixes.<name>]` | `replacements`, `regex` (`false`), `summary` | A named set of replacements; see [Fix sets](#fix-sets) |
+| `[scripts.<name>]` | `arguments` (`[]`) | What `kwikibot run <name>` gives a script before its command line's; see [Script defaults](#script-defaults) |
 | top level | `maxlag` (5) | The replication lag, in seconds, above which the wiki should defer requests. 0 sends no `maxlag`, which only makes sense for a self-hosted wiki |
 
 Durations are written `"100ms"`, `"10s"` or `"12h"`. `maxlag` goes above the first section, since
@@ -232,6 +234,84 @@ configuration. A setting the file leaves out keeps the run's own default:
     ```
 
 What the run sets itself comes after the file, and wins.
+
+### Fix sets
+
+A fix set is a list of replacements kept under a name, `[fixes.<name>]`, which the bundled `replace` script
+makes with `--fix <name>`. Each replacement is a pair, what to find and what to put in its place, and they are
+made in order. Without `regex = true` both are taken as written; with it, what to find is a regular
+expression, and the replacement may name its groups as `$1`. TOML's single-quoted strings keep backslashes
+as written:
+
+```toml
+[fixes.typos]
+summary = "Fixing common typos"
+replacements = [
+    ["teh", "the"],
+    ["recieve", "receive"],
+]
+
+[fixes.ordinals]
+regex = true
+replacements = [['\b(\d+)(st|nd|rd|th)\b', "$1<sup>$2</sup>"]]
+```
+
+```bash
+kwikibot run replace --fix typos --fix ordinals "cat:Pages with typos"
+```
+
+`--fix` may be given several times, and beside `--from` and `--to`, which are made after the fix sets. The
+edit summary is `--summary`, or the sets' `summary`, or one the script writes. A set with no replacement, a
+replacement that is not a pair or finds nothing, or with `regex = true` a pattern that is not a regular
+expression, makes the file invalid.
+
+A bot of your own reads a set with `fix`:
+
+```kotlin
+fun main(args: Array<String>) = botMain(args) {
+    val typos = config.fix("typos") ?: error("kwikibot.toml has no [fixes.typos]")
+    val report = wiki.botRun(options.stopPolicy(wiki)) {
+        options.applyTo(this, wiki)
+        source(PageSourceSpec.parse("cat:Pages with typos").pages(wiki))
+        transform { page ->
+            val code = typos.patterns().fold(Wikitext.parse(page.text)) { code, [pattern, to] ->
+                code.replaceText(pattern, to)
+            }
+            Edit(code.serialize(), typos.summary ?: "Fixing typos")
+        }
+    }
+    if (report.clean) 0 else 1
+}
+```
+
+`patterns()` gives each replacement as a `Regex` and the replacement to hand `replaceText` or
+`Regex.replace`, escaped when the set is not `regex`.
+
+### Script defaults
+
+`[scripts.<name>]` holds the arguments `kwikibot run <name>` gives a script before the ones on its command
+line. The name is a bundled script's, or a script file's without `.bot.kts`, so `[scripts.mybot]` is for
+`kwikibot run mybot.bot.kts`:
+
+```toml
+[scripts.replace]
+arguments = ["--fix", "typos", "--stop-page", "User:MyBot/Stop", "--limit", "500"]
+```
+
+```bash
+kwikibot run replace "cat:Pages with typos" --limit 50 --save
+```
+
+runs `replace --fix typos --stop-page User:MyBot/Stop --limit 500 "cat:Pages with typos" --limit 50 --save`:
+the command line comes last, so where an option is given twice, its value there wins. `kwikibot run` says on
+standard error which arguments the file gave, and `kwikibot config` lists every fix set and script default.
+`scriptArguments(name)` reads them in Kotlin.
+
+Saving is asked for on the command line each time: a file whose `[scripts]` give `--save` or `--trial` is
+invalid. A file found in the working directory may not name a file for a script to write to, with
+`--diff-log`, `--skip-log`, `--state` or `--report`, for the same reason it may not send a login to a server
+of its own: anyone who can write to that directory could have put it there, and named a file of yours. Name
+the file with `$KWIKIBOT_CONFIG`, or pass it to `BotConfig.find`, to use it anyway.
 
 ## Logging
 
