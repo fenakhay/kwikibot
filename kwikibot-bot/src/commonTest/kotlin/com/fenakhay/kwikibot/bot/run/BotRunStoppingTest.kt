@@ -7,6 +7,10 @@ import com.fenakhay.kwikibot.model.WikiError
 import com.fenakhay.kwikibot.model.edit.EditOutcome
 import com.fenakhay.kwikibot.model.page.PageContent
 import com.fenakhay.kwikibot.model.page.PageRef
+import com.fenakhay.kwikibot.net.RequestKind
+import com.fenakhay.kwikibot.net.transport.ApiRequest
+import com.fenakhay.kwikibot.net.transport.BeforeWrite
+import com.fenakhay.kwikibot.net.transport.WriteWithheld
 import com.fenakhay.kwikibot.testkit.FakePageService
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -18,6 +22,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.flow.flowOf
@@ -248,4 +253,36 @@ class BotRunStoppingTest {
     fun `a stop check that is cancelled is cancelled not a reason to stop`() = runTest {
         assertFailsWith<CancellationException> { StopPolicy { throw CancellationException("gone") }.check() }
     }
+
+    /**
+     * Pages that ask [BeforeWrite] before each save, as a transport does once the write throttle lets it go.
+     */
+    private inner class AskingBeforeSend : PageService by pages {
+        override suspend fun edit(ref: PageRef, block: EditBuilder.() -> Unit): EditOutcome {
+            val write = ApiRequest.of("edit", "title" to ref.title.text, kind = RequestKind.WRITE)
+            currentCoroutineContext()[BeforeWrite]?.let { if (!it.allows()) throw WriteWithheld(write) }
+            return pages.edit(ref, block)
+        }
+    }
+
+    @Test
+    fun `a stop page that changes while an edit waits to be sent stops it before the wiki hears of it`() =
+        runTest {
+            var checks = 0
+
+            val report =
+                botRun(AskingBeforeSend(), { ++checks < 3 }, null) {
+                    source(listOf("a", "b").map { pages.ref(it) }.asFlow())
+                    transform { Edit(it.text + "!", "s") }
+                    readConcurrency = 1
+                    dryRun = false
+                }
+
+            checks shouldBe 3
+            report.saved shouldBe 0
+            report.notAttempted shouldBe 2
+            report.stopped shouldBe true
+            report.stopReason shouldBe StopReason.POLICY
+            pages.text("a") shouldBe "t"
+        }
 }

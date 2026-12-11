@@ -396,6 +396,15 @@ final class com.fenakhay.kwikibot.net.transport/ApiRequest { // com.fenakhay.kwi
     }
 }
 
+final class com.fenakhay.kwikibot.net.transport/BeforeWrite : kotlin.coroutines/AbstractCoroutineContextElement { // com.fenakhay.kwikibot.net.transport/BeforeWrite|null[0]
+    constructor <init>(kotlin.coroutines/SuspendFunction0<kotlin/Boolean>) // com.fenakhay.kwikibot.net.transport/BeforeWrite.<init>|<init>(kotlin.coroutines.SuspendFunction0<kotlin.Boolean>){}[0]
+
+    final val allows // com.fenakhay.kwikibot.net.transport/BeforeWrite.allows|{}allows[0]
+        final fun <get-allows>(): kotlin.coroutines/SuspendFunction0<kotlin/Boolean> // com.fenakhay.kwikibot.net.transport/BeforeWrite.allows.<get-allows>|<get-allows>(){}[0]
+
+    final object Key : kotlin.coroutines/CoroutineContext.Key<com.fenakhay.kwikibot.net.transport/BeforeWrite> // com.fenakhay.kwikibot.net.transport/BeforeWrite.Key|null[0]
+}
+
 final class com.fenakhay.kwikibot.net.transport/HostBoundCookies : io.ktor.client.plugins.cookies/CookiesStorage { // com.fenakhay.kwikibot.net.transport/HostBoundCookies|null[0]
     constructor <init>(io.ktor.client.plugins.cookies/CookiesStorage = ...) // com.fenakhay.kwikibot.net.transport/HostBoundCookies.<init>|<init>(io.ktor.client.plugins.cookies.CookiesStorage){}[0]
 
@@ -447,6 +456,13 @@ final class com.fenakhay.kwikibot.net.transport/KtorTransport : com.fenakhay.kwi
         final val DEFAULT_PARAMS // com.fenakhay.kwikibot.net.transport/KtorTransport.Companion.DEFAULT_PARAMS|{}DEFAULT_PARAMS[0]
             final fun <get-DEFAULT_PARAMS>(): kotlin.collections/Map<kotlin/String, kotlin/String> // com.fenakhay.kwikibot.net.transport/KtorTransport.Companion.DEFAULT_PARAMS.<get-DEFAULT_PARAMS>|<get-DEFAULT_PARAMS>(){}[0]
     }
+}
+
+final class com.fenakhay.kwikibot.net.transport/WriteWithheld : kotlin/IllegalStateException { // com.fenakhay.kwikibot.net.transport/WriteWithheld|null[0]
+    constructor <init>(com.fenakhay.kwikibot.net.transport/ApiRequest) // com.fenakhay.kwikibot.net.transport/WriteWithheld.<init>|<init>(com.fenakhay.kwikibot.net.transport.ApiRequest){}[0]
+
+    final val request // com.fenakhay.kwikibot.net.transport/WriteWithheld.request|{}request[0]
+        final fun <get-request>(): com.fenakhay.kwikibot.net.transport/ApiRequest // com.fenakhay.kwikibot.net.transport/WriteWithheld.request.<get-request>|<get-request>(){}[0]
 }
 
 final class com.fenakhay.kwikibot.net/RetryPolicy { // com.fenakhay.kwikibot.net/RetryPolicy|null[0]

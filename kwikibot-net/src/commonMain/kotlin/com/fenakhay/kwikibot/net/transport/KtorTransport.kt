@@ -25,6 +25,7 @@ import io.ktor.http.encodeURLParameter
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -118,6 +119,7 @@ public class KtorTransport(
 
         while (true) {
             throttle.acquire(request.kind)
+            holdBackIfWithheld(request)
 
             val outcome = attemptOnce(request, params)
             adjustPace(outcome)
@@ -152,6 +154,13 @@ public class KtorTransport(
             }
             delay(wait)
         }
+    }
+
+    /** Throws [WriteWithheld] when [request] is a write the [BeforeWrite] in the context no longer allows. */
+    private suspend fun holdBackIfWithheld(request: ApiRequest) {
+        if (!request.isWrite) return
+        val before = currentCoroutineContext()[BeforeWrite] ?: return
+        if (!before.allows()) throw WriteWithheld(request)
     }
 
     /** Whether sending [request] again could make the wiki act on it twice. */

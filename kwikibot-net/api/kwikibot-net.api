@@ -398,6 +398,15 @@ public final class com/fenakhay/kwikibot/net/transport/ApiRequest$Companion {
 	public static synthetic fun of$default (Lcom/fenakhay/kwikibot/net/transport/ApiRequest$Companion;Ljava/lang/String;[Lkotlin/Pair;Lcom/fenakhay/kwikibot/net/RequestKind;ILjava/lang/Object;)Lcom/fenakhay/kwikibot/net/transport/ApiRequest;
 }
 
+public final class com/fenakhay/kwikibot/net/transport/BeforeWrite : kotlin/coroutines/AbstractCoroutineContextElement {
+	public static final field Key Lcom/fenakhay/kwikibot/net/transport/BeforeWrite$Key;
+	public fun <init> (Lkotlin/jvm/functions/Function1;)V
+	public final fun getAllows ()Lkotlin/jvm/functions/Function1;
+}
+
+public final class com/fenakhay/kwikibot/net/transport/BeforeWrite$Key : kotlin/coroutines/CoroutineContext$Key {
+}
+
 public final class com/fenakhay/kwikibot/net/transport/FailuresKt {
 	public static final field MAX_ANSWER_BYTES J
 	public static final field MAX_EXCERPT_BYTES J
@@ -500,5 +509,10 @@ public final class com/fenakhay/kwikibot/net/transport/WikiHttpClient {
 
 public final class com/fenakhay/kwikibot/net/transport/WikiHttpClientKt {
 	public static final fun withRequestPermit (Lio/ktor/client/HttpClient;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/fenakhay/kwikibot/net/transport/WriteWithheld : java/lang/IllegalStateException {
+	public fun <init> (Lcom/fenakhay/kwikibot/net/transport/ApiRequest;)V
+	public final fun getRequest ()Lcom/fenakhay/kwikibot/net/transport/ApiRequest;
 }
 

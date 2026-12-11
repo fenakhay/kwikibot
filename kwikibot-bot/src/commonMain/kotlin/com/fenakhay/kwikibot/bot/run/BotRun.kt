@@ -14,6 +14,8 @@ import com.fenakhay.kwikibot.model.page.PageContent
 import com.fenakhay.kwikibot.model.page.PageRef
 import com.fenakhay.kwikibot.model.page.WikiId
 import com.fenakhay.kwikibot.model.title.Namespace
+import com.fenakhay.kwikibot.net.transport.BeforeWrite
+import com.fenakhay.kwikibot.net.transport.WriteWithheld
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.AtomicInt
@@ -1024,11 +1026,12 @@ private class Runner(
      * to a page changed since with the change made in between if it can, and refuses it as a conflict if it
      * cannot; a page deleted since is refused, not recreated.
      *
-     * The stop policy is asked once the write permit is held, right before the edit is sent. A run can last
-     * hours and pages queue here behind the write throttle, and an administrator stopping the bot expects it
-     * to stop within one edit. Whatever else has stopped the run since this page was picked up, such as a
-     * dead session, stops it too. Reaching the cap on edits does not: the edits it already allowed still go,
-     * since the page that went over the cap can get here before those within it.
+     * The stop policy is asked once the write permit is held, and again by [BeforeWrite] right before each
+     * attempt to send the edit, once the write throttle and any retries let it go. A run can last hours and
+     * pages queue here behind the write throttle, and an administrator stopping the bot expects it to stop
+     * within one edit. Whatever else has stopped the run since this page was picked up, such as a dead
+     * session, stops it too. Reaching the cap on edits does not: the edits it already allowed still go, since
+     * the page that went over the cap can get here before those within it.
      */
     @OptIn(ExperimentalAtomicApi::class)
     private suspend fun save(ref: PageRef, content: PageContent?, edit: Edit): PageOutcome {
@@ -1039,13 +1042,25 @@ private class Runner(
                 return@withPermit notAttempted(ref)
             }
 
+            var withheld: StopReason? = null
+            val stillAllowed = BeforeWrite {
+                withheld = stopCheck(config.stopPolicy)
+                withheld == null
+            }
             val outcome =
-                pages.edit(ref) {
-                    fill(edit)
-                    if (content != null) {
-                        baseRevision = content.revisionId
-                        noCreate = !edit.createOnly
+                try {
+                    withContext(stillAllowed) {
+                        pages.edit(ref) {
+                            fill(edit)
+                            if (content != null) {
+                                baseRevision = content.revisionId
+                                noCreate = !edit.createOnly
+                            }
+                        }
                     }
+                } catch (_: WriteWithheld) {
+                    stopFor(withheld ?: StopReason.POLICY)
+                    return@withPermit notAttempted(ref)
                 }
 
             when (outcome) {
