@@ -24,7 +24,9 @@ public enum class RequestKind {
  *
  * Reads and writes are paced separately. On top of that sits a penalty: when a server answers `429` or
  * reports replication lag it can ask for a pause, and that pause holds back reads and writes alike until it
- * elapses.
+ * elapses. Each such answer also doubles the spacing of both, up to eight times [read] and [write], and each
+ * answer that goes through takes a tenth of the extra off again, so a wiki under strain is asked less often
+ * until it recovers, whether or not it says how long to wait.
  *
  * Each request takes the next free slot of its kind and waits for it on its own. A pool of coroutines sharing
  * a throttle produces one evenly spaced stream of each kind rather than bursts, and a write waiting for its
@@ -57,6 +59,10 @@ public class Throttle(
 
     /** The end of any penalty. */
     private var penaltyUntil = Duration.ZERO
+
+    /** How many times [read] and [write] apart requests are spaced now: 1 until a server asks for less. */
+    internal var slowdown: Double = 1.0
+        private set
 
     /**
      * The start of each pending or recent write: no read may start within [read] after one. Writes are few,
@@ -98,17 +104,22 @@ public class Throttle(
                 RequestKind.WRITE -> nextWrite
             }
         var at = maxOf(now, next, penaltyUntil)
+        val gap =
+            when (kind) {
+                RequestKind.READ -> read
+                RequestKind.WRITE -> write
+            } * slowdown
 
         while (writes.isNotEmpty() && writes.first() + read <= now) writes.removeFirst()
         if (kind == RequestKind.READ) {
             for (start in writes) if (at >= start && at < start + read) at = start + read
         }
 
-        val slot = Slot(kind, at, at - now, nextRead, nextWrite)
+        val slot = Slot(kind, at, at - now, nextRead, nextWrite, gap)
         when (kind) {
-            RequestKind.READ -> nextRead = at + read
+            RequestKind.READ -> nextRead = at + gap
             RequestKind.WRITE -> {
-                nextWrite = at + write
+                nextWrite = at + gap
                 writes.addLast(at)
             }
         }
@@ -118,9 +129,9 @@ public class Throttle(
     /** Hands back a slot nobody has queued behind, so a cancelled caller costs the others nothing. */
     private fun release(slot: Slot) {
         when (slot.kind) {
-            RequestKind.READ -> if (nextRead == slot.at + read) nextRead = slot.previousRead
+            RequestKind.READ -> if (nextRead == slot.at + slot.gap) nextRead = slot.previousRead
             RequestKind.WRITE ->
-                if (nextWrite == slot.at + write) {
+                if (nextWrite == slot.at + slot.gap) {
                     nextWrite = slot.previousWrite
                     writes.remove(slot.at)
                 }
@@ -137,6 +148,17 @@ public class Throttle(
     public suspend fun penalize(pause: Duration) {
         if (pause <= Duration.ZERO) return
         mutex.withLock { penaltyUntil = maxOf(penaltyUntil, origin.elapsedNow() + serverWait(pause)) }
+    }
+
+    /** Doubles the spacing of reads and writes, up to eight times, because the server is strained. */
+    internal suspend fun slowDown() {
+        mutex.withLock { slowdown = (slowdown * 2).coerceAtMost(MAX_SLOWDOWN) }
+    }
+
+    /** Takes a tenth of the extra spacing off again, because a request went through. */
+    internal suspend fun recover() {
+        if (slowdown == 1.0) return
+        mutex.withLock { slowdown = (1 + (slowdown - 1) * RECOVERY).let { if (it < SETTLED) 1.0 else it } }
     }
 
     /** How long a request of this [kind] would have to wait right now. For diagnostics. */
@@ -159,6 +181,7 @@ public class Throttle(
         val wait: Duration,
         val previousRead: Duration,
         val previousWrite: Duration,
+        val gap: Duration,
     )
 
     /** The pacing Wikimedia asks of bots, which is what this defaults to. */
@@ -176,5 +199,9 @@ public class Throttle(
          * for, so a single shared instance would let one caller slow down another.
          */
         public fun unpaced(): Throttle = Throttle(Duration.ZERO, Duration.ZERO)
+
+        private const val MAX_SLOWDOWN = 8.0
+        private const val RECOVERY = 0.9
+        private const val SETTLED = 1.01
     }
 }

@@ -120,6 +120,7 @@ public class KtorTransport(
             throttle.acquire(request.kind)
 
             val outcome = attemptOnce(request, params)
+            adjustPace(outcome)
             if (outcome is Attempt.Done) {
                 listener.onResponse(request, outcome.body)
                 if (request.cacheable) cache.put(request, outcome.body)
@@ -156,6 +157,18 @@ public class KtorTransport(
     /** Whether sending [request] again could make the wiki act on it twice. */
     private fun Attempt.Deferred.unsafeToRepeat(request: ApiRequest): Boolean =
         request.isWrite && this is Attempt.Deferred.Unanswered && mayHaveApplied
+
+    /**
+     * Spaces requests further apart after a rate limit or replication lag, and closer once one goes through.
+     */
+    private suspend fun adjustPace(outcome: Attempt) {
+        when (outcome) {
+            is Attempt.Deferred.RateLimited,
+            is Attempt.Deferred.Lag -> throttle.slowDown()
+            is Attempt.Done -> throttle.recover()
+            else -> Unit
+        }
+    }
 
     private suspend fun attemptOnce(request: ApiRequest, params: List<Pair<String, String>>): Attempt {
         val answered = runCatching {

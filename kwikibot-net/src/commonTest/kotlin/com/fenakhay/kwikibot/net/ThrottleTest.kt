@@ -223,4 +223,22 @@ class ThrottleTest {
         throttle.peek(RequestKind.READ) shouldBe 100.milliseconds
         currentTime shouldBe 0
     }
+
+    @Test
+    fun `a strained server doubles the spacing up to eight times and answers that go through ease it back`() =
+        runTest {
+            val throttle = Throttle(read = 100.milliseconds, timeSource = testScheduler.timeSource)
+
+            repeat(5) { throttle.slowDown() }
+            throttle.slowdown shouldBe 8.0
+            repeat(2) { throttle.acquire(RequestKind.READ) }
+            currentTime shouldBe 800
+
+            throttle.recover()
+            throttle.slowdown shouldBe 1 + 7 * 0.9
+            repeat(80) { throttle.recover() }
+            throttle.slowdown shouldBe 1.0
+            throttle.recover()
+            throttle.slowdown shouldBe 1.0
+        }
 }
