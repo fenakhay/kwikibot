@@ -791,8 +791,8 @@ public final class com/fenakhay/kwikibot/bot/render/RenderReportKt {
 
 public final class com/fenakhay/kwikibot/bot/run/AskEachEdit {
 	public fun <init> ()V
-	public fun <init> (Lcom/fenakhay/kwikibot/bot/Prompt;Lcom/fenakhay/kwikibot/model/title/NamespaceMap;)V
-	public synthetic fun <init> (Lcom/fenakhay/kwikibot/bot/Prompt;Lcom/fenakhay/kwikibot/model/title/NamespaceMap;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lcom/fenakhay/kwikibot/bot/Prompt;Lcom/fenakhay/kwikibot/model/title/NamespaceMap;Lcom/fenakhay/kwikibot/bot/run/TextEditor;)V
+	public synthetic fun <init> (Lcom/fenakhay/kwikibot/bot/Prompt;Lcom/fenakhay/kwikibot/model/title/NamespaceMap;Lcom/fenakhay/kwikibot/bot/run/TextEditor;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun review (Lcom/fenakhay/kwikibot/model/page/PageContent;Lcom/fenakhay/kwikibot/bot/run/Edit;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
@@ -916,13 +916,36 @@ public final class com/fenakhay/kwikibot/bot/run/Edit {
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class com/fenakhay/kwikibot/bot/run/EditDecision : java/lang/Enum {
-	public static final field SAVE Lcom/fenakhay/kwikibot/bot/run/EditDecision;
-	public static final field SKIP Lcom/fenakhay/kwikibot/bot/run/EditDecision;
-	public static final field STOP Lcom/fenakhay/kwikibot/bot/run/EditDecision;
-	public static fun getEntries ()Lkotlin/enums/EnumEntries;
-	public static fun valueOf (Ljava/lang/String;)Lcom/fenakhay/kwikibot/bot/run/EditDecision;
-	public static fun values ()[Lcom/fenakhay/kwikibot/bot/run/EditDecision;
+public abstract interface class com/fenakhay/kwikibot/bot/run/EditDecision {
+}
+
+public final class com/fenakhay/kwikibot/bot/run/EditDecision$Changed : com/fenakhay/kwikibot/bot/run/EditDecision {
+	public fun <init> (Lcom/fenakhay/kwikibot/bot/run/Edit;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEdit ()Lcom/fenakhay/kwikibot/bot/run/Edit;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/fenakhay/kwikibot/bot/run/EditDecision$Save : com/fenakhay/kwikibot/bot/run/EditDecision {
+	public static final field INSTANCE Lcom/fenakhay/kwikibot/bot/run/EditDecision$Save;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/fenakhay/kwikibot/bot/run/EditDecision$Skip : com/fenakhay/kwikibot/bot/run/EditDecision {
+	public static final field INSTANCE Lcom/fenakhay/kwikibot/bot/run/EditDecision$Skip;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/fenakhay/kwikibot/bot/run/EditDecision$Stop : com/fenakhay/kwikibot/bot/run/EditDecision {
+	public static final field INSTANCE Lcom/fenakhay/kwikibot/bot/run/EditDecision$Stop;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class com/fenakhay/kwikibot/bot/run/EditGuards {
@@ -1216,6 +1239,15 @@ public final class com/fenakhay/kwikibot/bot/run/StopReason : java/lang/Enum {
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lcom/fenakhay/kwikibot/bot/run/StopReason;
 	public static fun values ()[Lcom/fenakhay/kwikibot/bot/run/StopReason;
+}
+
+public abstract interface class com/fenakhay/kwikibot/bot/run/TextEditor {
+	public static final field Companion Lcom/fenakhay/kwikibot/bot/run/TextEditor$Companion;
+	public abstract fun edit (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/fenakhay/kwikibot/bot/run/TextEditor$Companion {
+	public final fun system ()Lcom/fenakhay/kwikibot/bot/run/TextEditor;
 }
 
 public final class com/fenakhay/kwikibot/bot/run/UndoReport {

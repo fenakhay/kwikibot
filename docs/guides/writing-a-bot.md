@@ -251,11 +251,12 @@ en.wiktionary and assembles its run itself, without `botMain`, in one file.
 ### Asking before each save
 
 `--save --ask` shows each edit's diff and asks before saving it: `y` saves, `n` skips the page, `a` saves it
-and the rest without asking, and `q` stops the run, as does closing standard input. A TypeScript bot gets
+and the rest without asking, `e` opens it in `$VISUAL` or `$EDITOR` to change it first, and `q` stops the
+run, as does closing standard input. A changed edit passes the edit guards again. A TypeScript bot gets
 this from the flag when it passes `common`, in Node.
 
 In Kotlin, `review = AskEachEdit(namespaces = wiki.namespaces)::review` does the same in code, and `review`
-can be any `suspend (PageContent, Edit) -> EditDecision`.
+can be any `suspend (PageContent, Edit) -> EditDecision`: `Save`, `Changed(edit)`, `Skip` or `Stop`.
 
 !!! note "Kotlin only"
     The npm package has no `review` option or `AskEachEdit`; it is available from Kotlin.

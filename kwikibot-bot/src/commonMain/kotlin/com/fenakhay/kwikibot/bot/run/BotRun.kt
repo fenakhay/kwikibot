@@ -397,8 +397,9 @@ public class BotRunBuilder internal constructor() {
     public var exclusionPolicy: BotPolicy? = null
 
     /**
-     * Asked about each edit before it is saved, to save it, leave the page, or stop the run; [AskEachEdit]
-     * asks a person, as `--ask` does. `null`, the default, saves every edit.
+     * Asked about each edit before it is saved, to save it as it is or changed, leave the page, or stop the
+     * run; [AskEachEdit] asks a person, as `--ask` does. A changed edit passes [guards] again. `null`, the
+     * default, saves every edit.
      *
      * Only one edit is reviewed at a time, so its answer can rely on the ones before it, and a run stopped
      * while an edit waited for review does not ask about it. A dry run saves nothing, so asks nothing. An
@@ -916,13 +917,30 @@ private class Runner(
         retries: Int,
         claimed: Boolean,
     ): PageOutcome =
-        when (reviewed(content, edit)) {
-            EditDecision.SKIP -> PageOutcome.Skipped(ref, "declined on review")
-            EditDecision.STOP -> notAttempted(ref)
-            EditDecision.SAVE ->
-                if (!claimed && !claimEdit()) notAttempted(ref)
-                else retried(ref, save(ref, content, edit), retries)
+        when (val decision = reviewed(content, edit)) {
+            EditDecision.Skip -> PageOutcome.Skipped(ref, "declined on review")
+            EditDecision.Stop -> notAttempted(ref)
+            EditDecision.Save -> saveClaimed(ref, content, edit, retries, claimed)
+            is EditDecision.Changed -> {
+                val changed = decision.edit
+                val tripped = if (changed.section == null) guarded(content.text, changed.text) else null
+                when {
+                    changed.section == null && changed.text == content.text -> PageOutcome.Unchanged(ref)
+                    tripped != null -> PageOutcome.Failed(ref, tripped)
+                    else -> saveClaimed(ref, content, changed, retries, claimed)
+                }
+            }
         }
+
+    /** [edit] saved once the cap on edits has room for it, and tried again after an edit conflict. */
+    private suspend fun saveClaimed(
+        ref: PageRef,
+        content: PageContent,
+        edit: Edit,
+        retries: Int,
+        claimed: Boolean,
+    ): PageOutcome =
+        if (!claimed && !claimEdit()) notAttempted(ref) else retried(ref, save(ref, content, edit), retries)
 
     private val guards: EditGuards =
         config.guards.copy(categoryPrefixes = config.guards.categoryPrefixes + config.categoryPrefixes)
@@ -934,14 +952,14 @@ private class Runner(
         if (guards.active) guards.check(before, after) else null
 
     /**
-     * What [BotRunBuilder.review] makes of [edit], one edit at a time: [EditDecision.SAVE] with no review,
-     * and [EditDecision.STOP] for a run that stopped while the edit waited, or that the review stops.
+     * What [BotRunBuilder.review] makes of [edit], one edit at a time: [EditDecision.Save] with no review,
+     * and [EditDecision.Stop] for a run that stopped while the edit waited, or that the review stops.
      */
     private suspend fun reviewed(content: PageContent, edit: Edit): EditDecision {
-        val review = config.review ?: return EditDecision.SAVE
+        val review = config.review ?: return EditDecision.Save
         return reviewing.withLock {
-            if (stopped) return@withLock EditDecision.STOP
-            review(content, edit).also { if (it == EditDecision.STOP) stopFor(StopReason.POLICY) }
+            if (stopped) return@withLock EditDecision.Stop
+            review(content, edit).also { if (it == EditDecision.Stop) stopFor(StopReason.POLICY) }
         }
     }
 

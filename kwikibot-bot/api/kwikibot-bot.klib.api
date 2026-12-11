@@ -6,18 +6,6 @@
 // - Show declarations: true
 
 // Library unique name: <com.fenakhay.kwikibot:kwikibot-bot>
-final enum class com.fenakhay.kwikibot.bot.run/EditDecision : kotlin/Enum<com.fenakhay.kwikibot.bot.run/EditDecision> { // com.fenakhay.kwikibot.bot.run/EditDecision|null[0]
-    enum entry SAVE // com.fenakhay.kwikibot.bot.run/EditDecision.SAVE|null[0]
-    enum entry SKIP // com.fenakhay.kwikibot.bot.run/EditDecision.SKIP|null[0]
-    enum entry STOP // com.fenakhay.kwikibot.bot.run/EditDecision.STOP|null[0]
-
-    final val entries // com.fenakhay.kwikibot.bot.run/EditDecision.entries|#static{}entries[0]
-        final fun <get-entries>(): kotlin.enums/EnumEntries<com.fenakhay.kwikibot.bot.run/EditDecision> // com.fenakhay.kwikibot.bot.run/EditDecision.entries.<get-entries>|<get-entries>#static(){}[0]
-
-    final fun valueOf(kotlin/String): com.fenakhay.kwikibot.bot.run/EditDecision // com.fenakhay.kwikibot.bot.run/EditDecision.valueOf|valueOf#static(kotlin.String){}[0]
-    final fun values(): kotlin/Array<com.fenakhay.kwikibot.bot.run/EditDecision> // com.fenakhay.kwikibot.bot.run/EditDecision.values|values#static(){}[0]
-}
-
 final enum class com.fenakhay.kwikibot.bot.run/ReportFormat : kotlin/Enum<com.fenakhay.kwikibot.bot.run/ReportFormat> { // com.fenakhay.kwikibot.bot.run/ReportFormat|null[0]
     enum entry HTML // com.fenakhay.kwikibot.bot.run/ReportFormat.HTML|null[0]
     enum entry MARKDOWN // com.fenakhay.kwikibot.bot.run/ReportFormat.MARKDOWN|null[0]
@@ -62,6 +50,14 @@ abstract fun interface com.fenakhay.kwikibot.bot.run/StopPolicy { // com.fenakha
     }
 }
 
+abstract fun interface com.fenakhay.kwikibot.bot.run/TextEditor { // com.fenakhay.kwikibot.bot.run/TextEditor|null[0]
+    abstract suspend fun edit(kotlin/String): kotlin/String? // com.fenakhay.kwikibot.bot.run/TextEditor.edit|edit(kotlin.String){}[0]
+
+    final object Companion { // com.fenakhay.kwikibot.bot.run/TextEditor.Companion|null[0]
+        final fun system(): com.fenakhay.kwikibot.bot.run/TextEditor? // com.fenakhay.kwikibot.bot.run/TextEditor.Companion.system|system(){}[0]
+    }
+}
+
 abstract fun interface com.fenakhay.kwikibot.bot.source/PageSource { // com.fenakhay.kwikibot.bot.source/PageSource|null[0]
     abstract fun pages(com.fenakhay.kwikibot.client/Wiki): kotlinx.coroutines.flow/Flow<com.fenakhay.kwikibot.model.page/PageRef> // com.fenakhay.kwikibot.bot.source/PageSource.pages|pages(com.fenakhay.kwikibot.client.Wiki){}[0]
 
@@ -101,6 +97,37 @@ abstract interface com.fenakhay.kwikibot.bot/Prompt { // com.fenakhay.kwikibot.b
     abstract suspend fun choose(kotlin/String, kotlin.collections/List<com.fenakhay.kwikibot.bot/Choice<kotlin/String>>): kotlin/String // com.fenakhay.kwikibot.bot/Prompt.choose|choose(kotlin.String;kotlin.collections.List<com.fenakhay.kwikibot.bot.Choice<kotlin.String>>){}[0]
     abstract suspend fun confirm(kotlin/String, kotlin/Boolean = ...): kotlin/Boolean // com.fenakhay.kwikibot.bot/Prompt.confirm|confirm(kotlin.String;kotlin.Boolean){}[0]
     abstract suspend fun text(kotlin/String, kotlin/String = ...): kotlin/String // com.fenakhay.kwikibot.bot/Prompt.text|text(kotlin.String;kotlin.String){}[0]
+}
+
+sealed interface com.fenakhay.kwikibot.bot.run/EditDecision { // com.fenakhay.kwikibot.bot.run/EditDecision|null[0]
+    final class Changed : com.fenakhay.kwikibot.bot.run/EditDecision { // com.fenakhay.kwikibot.bot.run/EditDecision.Changed|null[0]
+        constructor <init>(com.fenakhay.kwikibot.bot.run/Edit) // com.fenakhay.kwikibot.bot.run/EditDecision.Changed.<init>|<init>(com.fenakhay.kwikibot.bot.run.Edit){}[0]
+
+        final val edit // com.fenakhay.kwikibot.bot.run/EditDecision.Changed.edit|{}edit[0]
+            final fun <get-edit>(): com.fenakhay.kwikibot.bot.run/Edit // com.fenakhay.kwikibot.bot.run/EditDecision.Changed.edit.<get-edit>|<get-edit>(){}[0]
+
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.fenakhay.kwikibot.bot.run/EditDecision.Changed.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.fenakhay.kwikibot.bot.run/EditDecision.Changed.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.fenakhay.kwikibot.bot.run/EditDecision.Changed.toString|toString(){}[0]
+    }
+
+    final object Save : com.fenakhay.kwikibot.bot.run/EditDecision { // com.fenakhay.kwikibot.bot.run/EditDecision.Save|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.fenakhay.kwikibot.bot.run/EditDecision.Save.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.fenakhay.kwikibot.bot.run/EditDecision.Save.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.fenakhay.kwikibot.bot.run/EditDecision.Save.toString|toString(){}[0]
+    }
+
+    final object Skip : com.fenakhay.kwikibot.bot.run/EditDecision { // com.fenakhay.kwikibot.bot.run/EditDecision.Skip|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.fenakhay.kwikibot.bot.run/EditDecision.Skip.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.fenakhay.kwikibot.bot.run/EditDecision.Skip.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.fenakhay.kwikibot.bot.run/EditDecision.Skip.toString|toString(){}[0]
+    }
+
+    final object Stop : com.fenakhay.kwikibot.bot.run/EditDecision { // com.fenakhay.kwikibot.bot.run/EditDecision.Stop|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.fenakhay.kwikibot.bot.run/EditDecision.Stop.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.fenakhay.kwikibot.bot.run/EditDecision.Stop.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.fenakhay.kwikibot.bot.run/EditDecision.Stop.toString|toString(){}[0]
+    }
 }
 
 sealed interface com.fenakhay.kwikibot.bot.run/PageOutcome { // com.fenakhay.kwikibot.bot.run/PageOutcome|null[0]
@@ -416,7 +443,7 @@ final class com.fenakhay.kwikibot.bot.render/RenderDifference { // com.fenakhay.
 }
 
 final class com.fenakhay.kwikibot.bot.run/AskEachEdit { // com.fenakhay.kwikibot.bot.run/AskEachEdit|null[0]
-    constructor <init>(com.fenakhay.kwikibot.bot/Prompt = ..., com.fenakhay.kwikibot.model.title/NamespaceMap = ...) // com.fenakhay.kwikibot.bot.run/AskEachEdit.<init>|<init>(com.fenakhay.kwikibot.bot.Prompt;com.fenakhay.kwikibot.model.title.NamespaceMap){}[0]
+    constructor <init>(com.fenakhay.kwikibot.bot/Prompt = ..., com.fenakhay.kwikibot.model.title/NamespaceMap = ..., com.fenakhay.kwikibot.bot.run/TextEditor? = ...) // com.fenakhay.kwikibot.bot.run/AskEachEdit.<init>|<init>(com.fenakhay.kwikibot.bot.Prompt;com.fenakhay.kwikibot.model.title.NamespaceMap;com.fenakhay.kwikibot.bot.run.TextEditor?){}[0]
 
     final suspend fun review(com.fenakhay.kwikibot.model.page/PageContent, com.fenakhay.kwikibot.bot.run/Edit): com.fenakhay.kwikibot.bot.run/EditDecision // com.fenakhay.kwikibot.bot.run/AskEachEdit.review|review(com.fenakhay.kwikibot.model.page.PageContent;com.fenakhay.kwikibot.bot.run.Edit){}[0]
 }

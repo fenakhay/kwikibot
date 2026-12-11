@@ -28,11 +28,18 @@ class BotRunReviewTest {
         }
     }
 
-    private suspend fun run(prompt: Prompt, vararg titles: String, dryRun: Boolean = false) =
+    private suspend fun run(
+        prompt: Prompt,
+        vararg titles: String,
+        dryRun: Boolean = false,
+        editor: TextEditor? = null,
+        guarded: Boolean = false,
+    ) =
         botRun(pages, StopPolicy.NONE, null) {
             source(titles.map { pages.ref(it) }.asFlow())
             transform { Edit(it.text + " more", "adding more") }
-            review = AskEachEdit(prompt)::review
+            review = AskEachEdit(prompt, editor = editor)::review
+            if (guarded) guards = EditGuards.ALL
             this.dryRun = dryRun
             readConcurrency = 1
         }
@@ -80,5 +87,58 @@ class BotRunReviewTest {
     fun `ask is a common flag that needs save`() {
         CommonOptions.parse(listOf("--ask", "--save")).first.ask shouldBe true
         assertFailsWith<IllegalArgumentException> { CommonOptions.parse(listOf("--ask")) }
+    }
+
+    @Test
+    fun `edit opens the text in the editor and asks again about the edit as changed`() = runTest {
+        val prompt = Answering(listOf("e", "y"))
+        val editor = TextEditor { "$it, changed" }
+
+        run(prompt, "a", editor = editor).saved shouldBe 1
+
+        pages.text("a") shouldBe "one more, changed"
+        prompt.questions.size shouldBe 2
+        prompt.questions.last() shouldContain "+one more, changed"
+    }
+
+    @Test
+    fun `an editor that fails leaves the edit as it was and no editor offers no edit`() = runTest {
+        run(Answering(listOf("e", "y")), "b", editor = { null }).saved shouldBe 1
+        pages.text("b") shouldBe "two more"
+
+        val offered = mutableListOf<Char>()
+        val keys =
+            object : Prompt by ScriptedPrompt(listOf("n")) {
+                override suspend fun choose(question: String, choices: List<Choice<String>>): String {
+                    offered += choices.map { it.key }
+                    return "skip"
+                }
+            }
+        run(keys, "c").skipped shouldBe 1
+        offered shouldBe listOf('q', 'y', 'n', 'a')
+    }
+
+    @Test
+    fun `an edit changed on review passes the guards again`() = runTest {
+        val report = run(Answering(listOf("e", "y")), "d", editor = { "" }, guarded = true)
+
+        report.failed shouldBe 1
+        pages.text("d") shouldBe "four"
+        EditDecision.Changed(Edit("x", "y")) shouldBe EditDecision.Changed(Edit("x", "y"))
+        EditDecision.Changed(Edit("x", "y")).toString() shouldContain "Changed("
+    }
+
+    @Test
+    fun `a section edit is shown as the section it becomes`() = runTest {
+        val prompt = Answering(listOf("n"))
+
+        botRun(pages, StopPolicy.NONE, null) {
+            source(listOf(pages.ref("a")).asFlow())
+            transform { Edit("new text", "section edit", section = "2") }
+            review = AskEachEdit(prompt, editor = null)::review
+            dryRun = false
+        }
+
+        prompt.questions.single() shouldContain "section 2 of a becomes:\nnew text"
     }
 }
