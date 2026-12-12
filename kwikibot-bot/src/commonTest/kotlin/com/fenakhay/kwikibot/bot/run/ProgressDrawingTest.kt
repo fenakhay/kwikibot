@@ -205,4 +205,39 @@ class ProgressDrawingTest {
         snapshot.counts shouldBe listOf("saved" to 1, "skipped" to 1)
         snapshot.paceText() shouldBe "2/4  1.0/s  2s left"
     }
+
+    @Test
+    fun `the time left counts on the slower of the page pace and the pace of throttled edits`() {
+        val progress = Progress(total = 1_336, sink = Buffer(), width = 200, timeSource = clock)
+        var page = 0
+        repeat(30) {
+            clock += 1.seconds
+            progress.record(PageOutcome.Saved(ref("p${page++}"), RevisionId(1)))
+        }
+        repeat(60) { second ->
+            clock += 1.seconds
+            repeat(5) { progress.record(PageOutcome.Unchanged(ref("p${page++}"))) }
+            if (second % 10 == 9) progress.record(PageOutcome.Saved(ref("p${page++}"), RevisionId(1)))
+        }
+
+        val left = progress.snapshot().timeLeft!!
+        (left > 900.seconds) shouldBe true
+        (left < 1_200.seconds) shouldBe true
+    }
+
+    @Test
+    fun `after a long pause the rate is the whole run's and a known total is not replaced`() {
+        val progress = Progress(total = 50, sink = Buffer(), width = 200, timeSource = clock)
+        repeat(10) {
+            clock += 0.5.seconds
+            progress.record(PageOutcome.Unchanged(ref("p$it")))
+        }
+        clock += 100.seconds
+        progress.record(PageOutcome.Unchanged(ref("late")))
+
+        progress.snapshot().perSecond shouldBe 11 / 105.0
+        progress.sourceEnded()
+        progress.total shouldBe 50
+        progress.snapshot().found shouldBe null
+    }
 }

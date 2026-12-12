@@ -28,7 +28,10 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.asFlow
+import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.onCompletion
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.launch
@@ -297,6 +300,11 @@ public fun interface StopPolicy {
 
 private val log = KotlinLogging.logger("com.fenakhay.kwikibot.bot.run.BotRun")
 
+/**
+ * How many pages a run with a progress but no total lists ahead of its work, so the total comes out early.
+ */
+private const val LIST_AHEAD = 5_000
+
 /** Configures a run. */
 @KwikibotDsl
 public class BotRunBuilder internal constructor() {
@@ -433,7 +441,9 @@ public class BotRunBuilder internal constructor() {
     /**
      * Shows how the run is going, as the common flags set it to unless `--no-progress` says not to: told of
      * each page as it finishes, of the pages a resumed run leaves out, and of the end, before [onOutcome] and
-     * [onFinished] are. The run gives it [maxEdits] and, from [expectedPages] and [limit], its total.
+     * [onFinished] are. The run gives it [maxEdits] and, from [expectedPages] and [limit], its total. With no
+     * total, the run lists up to 5,000 pages of its source ahead of its work, shows how many it has found,
+     * `421/900+`, and takes their count for the total once the source ends.
      */
     public var progress: Progress? = null
 
@@ -740,7 +750,9 @@ private class Runner(
 
     /**
      * Works through [source] and reports on it. A stopped run asks the source for no more pages, so it does
-     * not go on listing a category it will never edit.
+     * not go on listing a category it will never edit. A run that shows [BotRunBuilder.progress] with no
+     * total lists up to [LIST_AHEAD] pages ahead of its work, so that the total is known once the source
+     * ends.
      */
     @OptIn(ExperimentalAtomicApi::class)
     suspend fun run(source: Flow<PageRef>): BotReport {
@@ -759,9 +771,19 @@ private class Runner(
                 }
             }
         val limited = config.limit?.let { remaining.take(it) } ?: remaining
+        val progress = config.progress
+        val listed =
+            if (progress == null || progress.total != null) {
+                limited
+            } else {
+                limited
+                    .onEach { progress.foundOne() }
+                    .onCompletion { if (it == null) progress.sourceEnded() }
+                    .buffer(LIST_AHEAD)
+            }
 
         coroutineScope {
-            limited
+            listed
                 .takeWhile { !stopped }
                 .chunked(config.readBatch)
                 .collect { batch ->

@@ -17,6 +17,20 @@ class TerminalJvmTest {
     }
 
     @Test
+    fun `on Windows the columns are the second figure mode con gives in any language`() {
+        val english =
+            "\nStatus for device CON:\n----------------------\n    Lines:          9001\n" +
+                "    Columns:        120\n    Keyboard rate:  31\n"
+        val french =
+            "\nÉtat du périphérique CON:\n----------\n    Lignes :        30\n    Colonnes :      80\n"
+
+        columnsFromModeCon(english) shouldBe 120
+        columnsFromModeCon(french) shouldBe 80
+        columnsFromModeCon("Lines: 30").shouldBeNull()
+        columnsFromModeCon("").shouldBeNull()
+    }
+
+    @Test
     fun `a test run has no terminal and its width is a real one or none`() {
         standardErrorIsTerminal() shouldBe false
         val columns = terminalColumns()

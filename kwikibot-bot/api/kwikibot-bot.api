@@ -1137,10 +1137,12 @@ public final class com/fenakhay/kwikibot/bot/run/ProgressDisplay$DefaultImpls {
 }
 
 public final class com/fenakhay/kwikibot/bot/run/ProgressSnapshot {
+	public synthetic fun <init> (IILjava/lang/Integer;IIIIIIJDLkotlin/time/Duration;ZLjava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getCounts ()Ljava/util/List;
 	public final fun getDone ()Z
 	public final fun getElapsed-UwyO8pc ()J
 	public final fun getFailed ()I
+	public final fun getFound ()Ljava/lang/Integer;
 	public final fun getFraction ()Ljava/lang/Double;
 	public final fun getHandled ()I
 	public final fun getNotAttempted ()I

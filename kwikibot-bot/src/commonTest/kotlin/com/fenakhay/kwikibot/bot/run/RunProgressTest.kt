@@ -57,4 +57,49 @@ class RunProgressTest {
         own.lastLine() shouldContain "4/4"
         flags.lastLine() shouldContain "1/4"
     }
+
+    @Test
+    fun `a run with no total lists its source ahead and takes the count for the total once it ends`() =
+        runTest {
+            val progress = Progress(total = null, sink = Buffer(), width = 200)
+            val seen = mutableListOf<String>()
+
+            botRun(fake, StopPolicy.NONE, null) {
+                source(all.asFlow())
+                transform {
+                    seen += progress.snapshot().paceText()
+                    null
+                }
+                readConcurrency = 1
+                readBatch = 1
+                this.progress = progress
+            }
+
+            progress.total shouldBe 4
+            seen.first() shouldBe "0/4"
+        }
+
+    @Test
+    fun `a page count still growing shows with a plus`() {
+        val snapshot =
+            ProgressSnapshot(
+                2,
+                0,
+                null,
+                0,
+                0,
+                2,
+                0,
+                0,
+                0,
+                kotlin.time.Duration.ZERO,
+                0.0,
+                null,
+                false,
+                found = 7,
+            )
+
+        snapshot.paceText() shouldBe "2/7+"
+        snapshot.fraction shouldBe null
+    }
 }

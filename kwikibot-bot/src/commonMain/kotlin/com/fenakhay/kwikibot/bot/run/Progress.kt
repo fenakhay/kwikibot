@@ -37,6 +37,8 @@ import kotlinx.io.writeString
  * @property timeLeft how long it will take at the pace it has kept, or `null` while there is nothing to go
  *   on.
  * @property done whether the run has ended.
+ * @property found how many pages the source has given so far, while it is still listing them and no [total]
+ *   is known, or `null`.
  */
 public class ProgressSnapshot
 internal constructor(
@@ -53,6 +55,7 @@ internal constructor(
     public val perSecond: Double,
     public val timeLeft: Duration?,
     public val done: Boolean,
+    public val found: Int? = null,
 ) {
     /** The pages the run has got through, its own and those an earlier run did. */
     public val handled: Int
@@ -214,9 +217,10 @@ public class Progress(
     private var failed = 0
     private var notAttempted = 0
     private var resumed = 0
+    private var found = 0
 
     /** How far the run had come at recent moments, oldest first, for the rate and the time left. */
-    private val samples = ArrayDeque<Pair<Duration, Int>>()
+    private val samples = ArrayDeque<Sample>()
 
     /** Counts [outcome], and redraws if it has not been drawn for a moment. */
     @OptIn(ExperimentalAtomicApi::class)
@@ -241,6 +245,12 @@ public class Progress(
         resumed++
         redrawIfDue()
     }
+
+    /** Counts a page the source gave, which the run has not necessarily got to yet. */
+    internal fun foundOne(): Unit = lock.withLock { found++ }
+
+    /** Makes the pages the source gave, with those resumed, the total, now that the source has no more. */
+    internal fun sourceEnded(): Unit = lock.withLock { if (total == null) total = found + resumed }
 
     /** Writes the final line and moves to the next, so later output starts cleanly. */
     public fun finish(): Unit = lock.withLock {
@@ -297,13 +307,11 @@ public class Progress(
     private fun snapshot(done: Boolean): ProgressSnapshot {
         val elapsed = started.elapsedNow()
         val handled = processed + resumed
-        samples.addLast(elapsed to handled)
-        while (samples.size > 2 && elapsed - samples[1].first > ESTIMATE_WINDOW) samples.removeFirst()
+        samples.addLast(Sample(elapsed, handled, wouldChange + saved))
+        while (samples.size > 2 && elapsed - samples[1].at > ESTIMATE_WINDOW) samples.removeFirst()
 
-        val pace = rateOver(elapsed, RATE_WINDOW)
-        val estimate = rateOver(elapsed, ESTIMATE_WINDOW).takeIf { it > 0.0 } ?: pace
-        val left = pagesLeft(handled)?.takeIf { it > 0 && estimate > 0.0 }
-        val timeLeft = if (done) null else left?.let { (it / estimate).seconds }
+        val pace = rateOver(elapsed, RATE_WINDOW, Sample::pages)
+        val timeLeft = if (done) null else timeLeft(elapsed, handled, pace)
         return ProgressSnapshot(
             processed = processed,
             resumed = resumed,
@@ -318,7 +326,29 @@ public class Progress(
             perSecond = pace,
             timeLeft = timeLeft,
             done = done,
+            found = (found + resumed).takeIf { total == null && found > processed },
         )
+    }
+
+    /**
+     * How long the run has left: the longer of how long its pages take at the pace it has kept, and how long
+     * the edits among them take at the pace edits have been saved, which throttling holds steady while reads
+     * come in bursts. Edits to come are judged by the share of pages that needed one, up to [maxEdits].
+     */
+    private fun timeLeft(elapsed: Duration, handled: Int, pace: Double): Duration? {
+        val pageRate = rateOver(elapsed, ESTIMATE_WINDOW, Sample::pages).takeIf { it > 0.0 } ?: pace
+        val left = pagesLeft(handled)?.takeIf { it > 0 && pageRate > 0.0 } ?: return null
+        val edits = wouldChange + saved
+        val editRate = rateOver(elapsed, ESTIMATE_WINDOW, Sample::edits)
+        val editsLeft =
+            if (edits > 0) {
+                val share = left * edits / processed
+                maxEdits?.let { minOf(share, (it - edits).coerceAtLeast(0).toDouble()) } ?: share
+            } else {
+                0.0
+            }
+        val byEdits = if (editRate > 0.0) editsLeft / editRate else 0.0
+        return maxOf(left / pageRate, byEdits).seconds
     }
 
     /**
@@ -335,17 +365,23 @@ public class Progress(
         return listOfNotNull(toTotal, toCap).minOrNull()
     }
 
-    /** Pages a second over the last [window], or over the whole run while it is younger than a second. */
-    private fun rateOver(elapsed: Duration, window: Duration): Double {
-        val handled = processed + resumed
-        val since = samples.firstOrNull { elapsed - it.first <= window } ?: samples.first()
-        val span = elapsed - since.first
+    /**
+     * What [count] reads a second over the last [window], or since the start while the run is younger than
+     * that; nothing in its first second.
+     */
+    private fun rateOver(elapsed: Duration, window: Duration, count: (Sample) -> Int): Double {
+        val now = count(samples.last())
+        val since = samples.first { elapsed - it.at <= window }
+        val span = elapsed - since.at
         return when {
-            span >= MIN_WINDOW -> (handled - since.second) / span.toDouble(DurationUnit.SECONDS)
-            elapsed >= MIN_WINDOW -> handled / elapsed.toDouble(DurationUnit.SECONDS)
-            else -> 0.0
+            elapsed < MIN_WINDOW -> 0.0
+            elapsed <= window || span < MIN_WINDOW -> now / elapsed.toDouble(DurationUnit.SECONDS)
+            else -> (now - count(since)) / span.toDouble(DurationUnit.SECONDS)
         }
     }
+
+    /** How far the run had come at [at]: [pages] handled and [edits] made or that would be. */
+    private class Sample(val at: Duration, val pages: Int, val edits: Int)
 
     private companion object {
         val REDRAW = 200.milliseconds
@@ -456,6 +492,7 @@ private fun pace(snapshot: ProgressSnapshot): List<String> {
     val left = snapshot.timeLeft
     return listOfNotNull(
         total?.let { "${grouped(snapshot.handled)}/${grouped(it)}" }
+            ?: snapshot.found?.let { "${grouped(snapshot.handled)}/${grouped(it)}+" }
             ?: "${grouped(snapshot.processed)} pages",
         rate(snapshot.perSecond),
         left?.let { "${duration(it)} left" },

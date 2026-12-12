@@ -669,6 +669,8 @@ final class com.fenakhay.kwikibot.bot.run/ProgressSnapshot { // com.fenakhay.kwi
         final fun <get-elapsed>(): kotlin.time/Duration // com.fenakhay.kwikibot.bot.run/ProgressSnapshot.elapsed.<get-elapsed>|<get-elapsed>(){}[0]
     final val failed // com.fenakhay.kwikibot.bot.run/ProgressSnapshot.failed|{}failed[0]
         final fun <get-failed>(): kotlin/Int // com.fenakhay.kwikibot.bot.run/ProgressSnapshot.failed.<get-failed>|<get-failed>(){}[0]
+    final val found // com.fenakhay.kwikibot.bot.run/ProgressSnapshot.found|{}found[0]
+        final fun <get-found>(): kotlin/Int? // com.fenakhay.kwikibot.bot.run/ProgressSnapshot.found.<get-found>|<get-found>(){}[0]
     final val fraction // com.fenakhay.kwikibot.bot.run/ProgressSnapshot.fraction|{}fraction[0]
         final fun <get-fraction>(): kotlin/Double? // com.fenakhay.kwikibot.bot.run/ProgressSnapshot.fraction.<get-fraction>|<get-fraction>(){}[0]
     final val handled // com.fenakhay.kwikibot.bot.run/ProgressSnapshot.handled|{}handled[0]
