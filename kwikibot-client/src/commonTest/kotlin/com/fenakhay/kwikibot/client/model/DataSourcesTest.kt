@@ -23,12 +23,18 @@ import io.ktor.http.Url
 import io.ktor.http.headersOf
 import io.ktor.utils.io.ByteChannel
 import io.ktor.utils.io.cancel
+import io.ktor.utils.io.writeStringUtf8
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.IOException
@@ -335,6 +341,33 @@ class EventStreamsTest {
                 MockEngine {
                     if (++asked <= 10) {
                         respond(cutBy(SocketTimeoutException("silent", null)), HttpStatusCode.OK)
+                    } else {
+                        respond(stream, HttpStatusCode.OK)
+                    }
+                }
+            )
+
+        val events =
+            EventStreams(client, userAgent, RetryPolicy(maxRetries = 1)).recentChanges().take(1).toList()
+
+        events.single().title shouldBe "volcano"
+        asked shouldBe 11
+    }
+
+    @Test
+    fun `a stream the network cuts off after its keep-alives costs no retries`() = runTest {
+        var asked = 0
+        val client =
+            HttpClient(
+                MockEngine {
+                    if (++asked <= 10) {
+                        val body = ByteChannel(autoFlush = true)
+                        CoroutineScope(Dispatchers.Default).launch {
+                            body.writeStringUtf8(":ok$BLANK_LINE")
+                            delay(100.milliseconds)
+                            body.cancel(IOException("connection reset by peer"))
+                        }
+                        respond(body, HttpStatusCode.OK)
                     } else {
                         respond(stream, HttpStatusCode.OK)
                     }
