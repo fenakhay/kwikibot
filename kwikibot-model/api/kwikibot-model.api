@@ -1398,6 +1398,11 @@ public final class com/fenakhay/kwikibot/model/user/Contributors {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class com/fenakhay/kwikibot/model/user/IpAddressesKt {
+	public static final fun isIpAddress (Ljava/lang/String;)Z
+	public static final fun isIpRange (Ljava/lang/String;)Z
+}
+
 public final class com/fenakhay/kwikibot/model/user/TempAccountConfig {
 	public static final field Companion Lcom/fenakhay/kwikibot/model/user/TempAccountConfig$Companion;
 	public fun <init> ()V

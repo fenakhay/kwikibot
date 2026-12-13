@@ -1773,3 +1773,5 @@ final val com.fenakhay.kwikibot.model.edit/didChange // com.fenakhay.kwikibot.mo
 
 final fun (com.fenakhay.kwikibot.model.title/Title.Local).com.fenakhay.kwikibot.model.page/render(com.fenakhay.kwikibot.model.title/NamespaceMap, kotlin/String? = ..., kotlin/Boolean = ...): kotlin/String // com.fenakhay.kwikibot.model.page/render|render@com.fenakhay.kwikibot.model.title.Title.Local(com.fenakhay.kwikibot.model.title.NamespaceMap;kotlin.String?;kotlin.Boolean){}[0]
 final fun (com.fenakhay.kwikibot.model.title/Title.Local).com.fenakhay.kwikibot.model.page/renderPiped(com.fenakhay.kwikibot.model.title/NamespaceMap): kotlin/String // com.fenakhay.kwikibot.model.page/renderPiped|renderPiped@com.fenakhay.kwikibot.model.title.Title.Local(com.fenakhay.kwikibot.model.title.NamespaceMap){}[0]
+final fun com.fenakhay.kwikibot.model.user/isIpAddress(kotlin/String): kotlin/Boolean // com.fenakhay.kwikibot.model.user/isIpAddress|isIpAddress(kotlin.String){}[0]
+final fun com.fenakhay.kwikibot.model.user/isIpRange(kotlin/String): kotlin/Boolean // com.fenakhay.kwikibot.model.user/isIpRange|isIpRange(kotlin.String){}[0]

@@ -88,6 +88,11 @@ public final class com/fenakhay/kwikibot/client/MediaWikiVersion$Companion {
 	public final fun parse (Ljava/lang/String;)Lcom/fenakhay/kwikibot/client/MediaWikiVersion;
 }
 
+public final class com/fenakhay/kwikibot/client/PageUrlsKt {
+	public static final fun urlOf (Lcom/fenakhay/kwikibot/client/Wiki;Lcom/fenakhay/kwikibot/model/page/PageRef;Ljava/lang/String;)Ljava/lang/String;
+	public static synthetic fun urlOf$default (Lcom/fenakhay/kwikibot/client/Wiki;Lcom/fenakhay/kwikibot/model/page/PageRef;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;
+}
+
 public final class com/fenakhay/kwikibot/client/TemplatesKt {
 	public static final fun templateNames (Lcom/fenakhay/kwikibot/client/Wiki;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
