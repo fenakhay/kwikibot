@@ -16,6 +16,7 @@ public actual fun botMain(
     wikiConfig: (WikiConfig) -> WikiConfig,
     block: suspend BotStart.() -> Int,
 ) {
+    quietLoggingStart()
     MainScope().launch {
         val status = exitStatus(args.toList(), anonymous, BotEnvironment.SYSTEM, wikiConfig, block)
         val process: dynamic = js("typeof process === 'undefined' ? null : process")

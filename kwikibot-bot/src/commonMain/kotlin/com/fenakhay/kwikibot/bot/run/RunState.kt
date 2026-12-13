@@ -120,8 +120,8 @@ public class RunState(
     }
 
     /**
-     * Binds the state to [wiki] if it is not bound yet, and answers whether a run should work on [ref]: not
-     * when [resume] is set and an earlier run finished it.
+     * Binds the state to the wiki of [ref] if it is not bound yet, and answers whether a run should work on
+     * [ref]: not when [resume] is set and an earlier run finished it.
      *
      * @throws IllegalArgumentException if [ref] is on another wiki than the one this directory belongs to.
      */

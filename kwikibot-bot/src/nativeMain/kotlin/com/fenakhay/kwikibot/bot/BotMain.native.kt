@@ -16,6 +16,7 @@ public actual fun botMain(
     wikiConfig: (WikiConfig) -> WikiConfig,
     block: suspend BotStart.() -> Int,
 ) {
+    quietLoggingStart()
     exitProcess(
         runBlocking { exitStatus(args.toList(), anonymous, BotEnvironment.SYSTEM, wikiConfig, block) }
     )

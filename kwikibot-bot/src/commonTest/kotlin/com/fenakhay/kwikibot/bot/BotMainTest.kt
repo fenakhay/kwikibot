@@ -6,6 +6,7 @@ import com.fenakhay.kwikibot.net.auth.Credentials
 import com.fenakhay.kwikibot.net.auth.Identity
 import com.fenakhay.kwikibot.testkit.FakePageService
 import com.fenakhay.kwikibot.testkit.FakeWiki
+import io.github.oshai.kotlinlogging.KotlinLoggingConfiguration
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import kotlin.test.Test
@@ -250,6 +251,21 @@ class BotMainTest {
         status shouldBe 1
         errors.text() shouldContain checkNotNull(failure.message)
         exitStatus(emptyList(), anonymous = false, environment()) { 4 } shouldBe 4
+    }
+
+    @Test
+    fun `botMain turns off kotlin-logging's startup line unless the environment says what to do`() {
+        val before = KotlinLoggingConfiguration.logStartupMessage
+        try {
+            KotlinLoggingConfiguration.logStartupMessage = true
+            quietLoggingStart(variable = "true")
+            KotlinLoggingConfiguration.logStartupMessage shouldBe true
+
+            quietLoggingStart(variable = null)
+            KotlinLoggingConfiguration.logStartupMessage shouldBe false
+        } finally {
+            KotlinLoggingConfiguration.logStartupMessage = before
+        }
     }
 
     /** What the bot wrote as errors so far, leaving it there. */

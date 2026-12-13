@@ -391,5 +391,6 @@ fun quietLogging() {
 
 kotlin-logging prints a line of its own when it starts.
 `KotlinLoggingConfiguration.logStartupMessage = false` turns it off, as does
-`KOTLIN_LOGGING_STARTUP_MESSAGE=false` in the environment. The npm package and the `kwikibot` tool
-turn it off themselves.
+`KOTLIN_LOGGING_STARTUP_MESSAGE=false` in the environment. The npm package, the `kwikibot` tool and
+`botMain` turn it off themselves, unless that variable is set; a bot that logs before calling `botMain`
+still sees it.
