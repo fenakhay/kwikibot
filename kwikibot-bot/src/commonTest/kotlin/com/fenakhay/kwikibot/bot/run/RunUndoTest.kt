@@ -1,14 +1,23 @@
 package com.fenakhay.kwikibot.bot.run
 
 import com.fenakhay.kwikibot.bot.temporaryDirectory
+import com.fenakhay.kwikibot.client.service.PageService
+import com.fenakhay.kwikibot.model.RevisionId
+import com.fenakhay.kwikibot.model.edit.EditOutcome
+import com.fenakhay.kwikibot.model.page.PageRef
 import com.fenakhay.kwikibot.testkit.FakePageService
 import com.fenakhay.kwikibot.testkit.FakeWiki
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.test.runTest
+import kotlinx.io.buffered
+import kotlinx.io.files.Path
+import kotlinx.io.files.SystemFileSystem
+import kotlinx.io.writeString
 
 /** Putting back what a run recorded saving. */
 class RunUndoTest {
@@ -66,5 +75,71 @@ class RunUndoTest {
         report.stopped shouldBe true
         report.undone shouldBe emptyList()
         pages.text("a") shouldBe "one more"
+    }
+
+    /** Adds [lines] to the run's `saves.jsonl`, as an older version or a damaged file would have them. */
+    private fun appendSaves(vararg lines: String) {
+        val file = Path(directory, "saves.jsonl")
+        SystemFileSystem.sink(file, append = true).buffered().use { sink ->
+            lines.forEach { sink.writeString(it + "\n") }
+        }
+    }
+
+    @Test
+    fun `pages the run created or that are gone are named and lines that are not saves are left out`() =
+        runTest {
+            runOnce()
+            appendSaves(
+                "",
+                """{"title":"New page","namespace":0,"text":"New page","revision":999}""",
+                """{"title":"Gone","revision":5,"previous":4}""",
+                """{"title":"[[bad]]","revision":6,"previous":5}""",
+                "[]",
+                """{"revision":1}""",
+                """{"title":"No revision"}""",
+            )
+
+            val report = wiki.undoRun(directory)
+
+            report.created shouldBe listOf(pages.ref("New page"))
+            report.gone shouldBe listOf(pages.ref("Gone"))
+            report.pending.shouldContainExactlyInAnyOrder(pages.ref("a"), pages.ref("b"))
+            report.clean shouldBe false
+        }
+
+    @Test
+    fun `merging undoes a page edited since and a refused undo is reported with its reason`() = runTest {
+        runOnce()
+        pages.edit(pages.ref("b")) {
+            text = "two more, and a human edit"
+            summary = "human"
+        }
+        wiki
+            .undoRun(directory, merge = true)
+            .pending
+            .shouldContainExactlyInAnyOrder(pages.ref("a"), pages.ref("b"))
+
+        val refusing =
+            object : PageService by pages {
+                override suspend fun undo(
+                    ref: PageRef,
+                    revision: RevisionId,
+                    summary: String,
+                    through: RevisionId?,
+                ): EditOutcome = EditOutcome.Protected(ref, "page is protected")
+            }
+        val report = FakeWiki(refusing).undoRun(directory, save = true)
+
+        report.refused.map { it.first }.shouldContainExactlyInAnyOrder(pages.ref("a"))
+        report.editedSince shouldBe listOf(pages.ref("b"))
+    }
+
+    @Test
+    fun `a line that is not JSON is refused with the file named`() = runTest {
+        runOnce()
+        appendSaves("{not json")
+
+        assertFailsWith<IllegalStateException> { wiki.undoRun(directory) }.message!! shouldContain
+            "saves.jsonl"
     }
 }

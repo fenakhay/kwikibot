@@ -202,6 +202,40 @@ class BotConfigTest {
         )
 
     @Test
+    fun `every OAuth 1 setting is read from the file and each one tells two settings apart`() {
+        val read =
+            BotConfig.parse(
+                    """
+                    $minimal
+
+                    [oauth1]
+                    consumerKeyEnv = "K"
+                    consumerSecretEnv = "S"
+                    accessTokenEnv = "T"
+                    accessSecretEnv = "A"
+                    username = "FenaBot"
+                    optional = true
+                    """
+                        .trimIndent()
+                )
+                .oauth1
+        val written = BotConfig.OAuth1Settings("K", "S", "T", "A", "FenaBot", optional = true)
+
+        read shouldBe written
+        read.hashCode() shouldBe written.hashCode()
+        listOf(
+                written.copy(consumerKeyEnv = "x"),
+                written.copy(consumerSecretEnv = "x"),
+                written.copy(accessTokenEnv = "x"),
+                written.copy(accessSecretEnv = "x"),
+                written.copy(username = null),
+                written.copy(optional = false),
+            )
+            .forEach { (it == written) shouldBe false }
+        BotConfig.OAuth1Settings().toString() shouldContain "KWIKIBOT_OAUTH_CONSUMER_KEY"
+    }
+
+    @Test
     fun `an OAuth 1 consumer is read from the variables the file names and wins over a bot password`() {
         val config =
             BotConfig.parse(
