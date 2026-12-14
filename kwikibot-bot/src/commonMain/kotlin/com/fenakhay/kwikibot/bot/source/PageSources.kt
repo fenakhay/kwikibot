@@ -41,6 +41,17 @@ public fun interface PageSource {
 
         /** A source that yields nothing, for the case where nothing was asked for. */
         public val EMPTY: PageSource = PageSource { emptyList<PageRef>().asFlow() }
+
+        /**
+         * The pages of the XML dump at [path], in the dump's order, with the text it holds for each, so that
+         * a bot can be run over a whole dump to see what it would do without reading the wiki; see
+         * [ContentPageSource]. The dump is read as `XmlDump.flow` reads it, on every processor.
+         *
+         * @param path the dump: plain XML, `.gz` or `.bz2`.
+         * @param namespaces the namespaces whose pages are wanted, or every one when it is empty.
+         */
+        public fun dump(path: Path, namespaces: Set<Int> = emptySet()): ContentPageSource =
+            DumpPageSource(path, namespaces)
     }
 }
 
@@ -70,7 +81,9 @@ private fun counted(count: suspend (Wiki) -> Int?, pages: (Wiki) -> Flow<PageRef
 /**
  * Reads the page sources a command line names.
  *
- * The syntax is `kind:argument`: `cat:English lemmas`, `page:volcano`, `transcludes:Template:col`.
+ * The syntax is `kind:argument`: `cat:English lemmas`, `page:volcano`, `transcludes:Template:col`,
+ * `dump:enwiktionary-latest-pages-articles.xml.bz2`. A dump's namespaces follow its path after an `@`:
+ * `dump:pages.xml.bz2@0,14` reads the main and category namespaces alone.
  *
  * ```
  * val source = PageSourceSpec.parse("cat:English lemmas")
@@ -110,7 +123,8 @@ public object PageSourceSpec {
      * One map holds both, so every listed kind has a builder.
      *
      * A `file` is a file of titles, one per line, which is how a bot run is resumed or a list from somewhere
-     * else is fed in. Blank lines and `#` comments are ignored.
+     * else is fed in. Blank lines and `#` comments are ignored. A `dump` is an XML dump, whose pages come
+     * with their text; see [PageSource.dump].
      */
     private val SOURCES: Map<String, (String) -> PageSource> =
         linkedMapOf(
@@ -167,6 +181,7 @@ public object PageSourceSpec {
                         titlesIn(argument).asFlow().map { wiki.ref(it) }
                     }
                 },
+            "dump" to { argument -> dumpSource(argument) },
         )
 
     /** The source kinds [parse] understands. */
@@ -184,6 +199,23 @@ public object PageSourceSpec {
     private suspend fun Wiki.categorySize(name: String): CategoryInfo? {
         val category = category(name)
         return pages.categoryInfo(listOf(category))[category]
+    }
+
+    /**
+     * The dump [argument] names: a path, with the namespaces wanted after an `@` as numbers separated by
+     * commas. An `@` followed by anything else is part of the path.
+     */
+    private fun dumpSource(argument: String): ContentPageSource {
+        val namespaces =
+            argument
+                .substringAfterLast('@', missingDelimiterValue = "")
+                .split(',')
+                .map { it.trim().toIntOrNull() }
+                .takeIf { '@' in argument && it.none { namespace -> namespace == null } }
+                ?.filterNotNull()
+        val path = if (namespaces == null) argument else argument.substringBeforeLast('@')
+        require(path.isNotEmpty()) { "the 'dump' page source needs the path of a dump" }
+        return PageSource.dump(Path(path), namespaces.orEmpty().toSet())
     }
 
     /** The titles in the file at [path], one a line, leaving out blank lines and `#` comments. */

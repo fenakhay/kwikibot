@@ -881,7 +881,9 @@ public final class com/fenakhay/kwikibot/bot/run/BotRunBuilder {
 	public final fun setStopPolicy (Lcom/fenakhay/kwikibot/bot/run/StopPolicy;)V
 	public final fun setWriteConcurrency (I)V
 	public final fun skip (Ljava/lang/String;)Ljava/lang/Void;
+	public final fun source (Lcom/fenakhay/kwikibot/bot/source/PageSource;Lcom/fenakhay/kwikibot/client/Wiki;)V
 	public final fun source (Lkotlinx/coroutines/flow/Flow;)V
+	public final fun sourceWithText (Lkotlinx/coroutines/flow/Flow;)V
 	public final fun transform (Lkotlin/jvm/functions/Function2;)V
 }
 
@@ -1283,6 +1285,10 @@ public final class com/fenakhay/kwikibot/bot/run/UndoReportKt {
 	public static synthetic fun undoRun$default (Lcom/fenakhay/kwikibot/client/Wiki;Lkotlinx/io/files/Path;ZZLjava/lang/String;Lcom/fenakhay/kwikibot/bot/run/StopPolicy;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 }
 
+public abstract interface class com/fenakhay/kwikibot/bot/source/ContentPageSource : com/fenakhay/kwikibot/bot/source/PageSource {
+	public abstract fun contents (Lcom/fenakhay/kwikibot/client/Wiki;)Lkotlinx/coroutines/flow/Flow;
+}
+
 public abstract interface class com/fenakhay/kwikibot/bot/source/CountedPageSource : com/fenakhay/kwikibot/bot/source/PageSource {
 	public abstract fun count (Lcom/fenakhay/kwikibot/client/Wiki;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
@@ -1320,6 +1326,8 @@ public abstract interface class com/fenakhay/kwikibot/bot/source/PageSource {
 
 public final class com/fenakhay/kwikibot/bot/source/PageSource$Companion {
 	public final fun concat (Ljava/util/List;)Lcom/fenakhay/kwikibot/bot/source/PageSource;
+	public final fun dump (Lkotlinx/io/files/Path;Ljava/util/Set;)Lcom/fenakhay/kwikibot/bot/source/ContentPageSource;
+	public static synthetic fun dump$default (Lcom/fenakhay/kwikibot/bot/source/PageSource$Companion;Lkotlinx/io/files/Path;Ljava/util/Set;ILjava/lang/Object;)Lcom/fenakhay/kwikibot/bot/source/ContentPageSource;
 	public final fun getEMPTY ()Lcom/fenakhay/kwikibot/bot/source/PageSource;
 	public final fun titles (Ljava/util/List;)Lcom/fenakhay/kwikibot/bot/source/PageSource;
 }

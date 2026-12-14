@@ -2,6 +2,8 @@ package com.fenakhay.kwikibot.bot.run
 
 import com.fenakhay.kwikibot.bot.BotPolicy
 import com.fenakhay.kwikibot.bot.EditPermission
+import com.fenakhay.kwikibot.bot.source.ContentPageSource
+import com.fenakhay.kwikibot.bot.source.PageSource
 import com.fenakhay.kwikibot.bot.source.chunked
 import com.fenakhay.kwikibot.client.Wiki
 import com.fenakhay.kwikibot.client.service.EditBuilder
@@ -30,6 +32,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.take
@@ -310,6 +313,7 @@ private const val LIST_AHEAD = 5_000
 public class BotRunBuilder internal constructor() {
 
     internal var source: Flow<PageRef>? = null
+    internal var sourceText: Flow<PageContent>? = null
     internal var transform: (suspend (PageContent) -> Edit?)? = null
     internal var create: (suspend (PageRef) -> Edit?)? = null
 
@@ -498,6 +502,27 @@ public class BotRunBuilder internal constructor() {
     /** The pages to work through. */
     public fun source(pages: Flow<PageRef>) {
         source = pages
+        sourceText = null
+    }
+
+    /**
+     * The pages to work through, each with the text it already holds, as a dump gives them.
+     *
+     * A dry run works on that text and reads nothing from the wiki, which is how a bot previews what it would
+     * do over a whole dump without touching the wiki. A run that saves reads each page fresh all the same,
+     * since an edit has to be computed from the text the wiki has now and a dump is days old.
+     */
+    public fun sourceWithText(pages: Flow<PageContent>) {
+        source = pages.map { it.ref }
+        sourceText = pages
+    }
+
+    /**
+     * The pages [pages] gives on [wiki] to work through, with their text where it holds it, as a
+     * [ContentPageSource] such as [PageSource.dump] does; see [sourceWithText].
+     */
+    public fun source(pages: PageSource, wiki: Wiki) {
+        if (pages is ContentPageSource) sourceWithText(pages.contents(wiki)) else source(pages.pages(wiki))
     }
 
     /**
@@ -626,7 +651,13 @@ private suspend fun run(pages: PageService, wiki: WikiId?, block: BotRunBuilder.
         }
     }
 
-    val pagesToRun = source ?: checkNotNull(state).failedPages().asFlow()
+    val sourceText = config.sourceText?.takeIf { config.dryRun && source != null }
+    val pagesToRun =
+        when {
+            source == null -> checkNotNull(state).failedPages().asFlow().map { Work(it) }
+            sourceText != null -> sourceText.map { Work(it.ref, it) }
+            else -> source.map { Work(it) }
+        }
     config.progress?.let { progress ->
         if (progress.maxEdits == null) progress.maxEdits = config.maxEdits
         val expected = config.expectedPages ?: progress.total
@@ -635,6 +666,9 @@ private suspend fun run(pages: PageService, wiki: WikiId?, block: BotRunBuilder.
     val runner = Runner(pages, config, transform)
     return config.finished(runner.run(pagesToRun))
 }
+
+/** A page for a run to work on, with its text when the source gave it and the run may use it. */
+private data class Work(val ref: PageRef, val content: PageContent? = null)
 
 /** Hands [report] to whatever is told of the end of the run, and returns it. */
 private fun BotRunBuilder.finished(report: BotReport): BotReport {
@@ -755,13 +789,13 @@ private class Runner(
      * ends.
      */
     @OptIn(ExperimentalAtomicApi::class)
-    suspend fun run(source: Flow<PageRef>): BotReport {
+    suspend fun run(source: Flow<Work>): BotReport {
         val state = config.state
         val remaining =
             if (state == null) {
                 source
             } else {
-                source.filter { ref ->
+                source.filter { (ref) ->
                     state.admit(ref, config.resume).also { admitted ->
                         if (!admitted) {
                             resumed++
@@ -819,12 +853,13 @@ private class Runner(
      * A batch of one is read as a single page, so a run that has not asked for batching asks the wiki for one
      * page at a time. The batch is one request, so a failure to fetch is a failure for all of it.
      */
-    private suspend fun work(batch: List<PageRef>, send: suspend (PageOutcome) -> Unit) {
+    private suspend fun work(work: List<Work>, send: suspend (PageOutcome) -> Unit) {
+        val batch = work.map { it.ref }
         if (stopped) return batch.forEach { send(notAttempted(it)) }
 
         val contents =
             try {
-                read(batch)
+                contentsOf(work)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: WikiError) {
@@ -835,6 +870,14 @@ private class Runner(
         if (batch.size == 1) return send(recorded(batch.single(), contents[batch.single()]))
 
         coroutineScope { batch.forEach { ref -> launch { send(recorded(ref, contents[ref])) } } }
+    }
+
+    /** The batch's pages: the text the source gave with a page, and the wiki's for the rest. */
+    private suspend fun contentsOf(work: List<Work>): Map<PageRef, PageContent> {
+        val given = work.mapNotNull { (ref, content) -> content?.let { ref to it } }.toMap()
+        if (given.size == work.size) return given
+        val unread = work.filter { it.content == null }.map { it.ref }
+        return if (given.isEmpty()) read(unread) else read(unread) + given
     }
 
     /** One page, written to the run's [RunState] before it is reported, with the revision it was read at. */

@@ -1,5 +1,7 @@
 package com.fenakhay.kwikibot.client.model
 
+import com.fenakhay.kwikibot.client.model.dump.BLOCK_OUTPUT
+import com.fenakhay.kwikibot.client.model.dump.BlockBuffers
 import com.fenakhay.kwikibot.client.model.dump.BlockRanges
 import com.fenakhay.kwikibot.client.model.dump.BlockScanner
 import com.fenakhay.kwikibot.client.model.dump.Bzip2BlockDecoder
@@ -7,6 +9,7 @@ import com.fenakhay.kwikibot.client.model.dump.DumpFormatException
 import com.fenakhay.kwikibot.client.model.dump.GzipSource
 import com.fenakhay.kwikibot.client.model.dump.MarkerKind
 import com.fenakhay.kwikibot.client.model.dump.decodeRange
+import com.fenakhay.kwikibot.client.model.dump.decodeRangeInto
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
@@ -83,6 +86,22 @@ class XmlDumpEdgesTest {
         refused("<title>&#xFFFF;</title>") shouldBe DumpFormatException.Code.BAD_DATA
         refused("<title>&#x+41;</title>") shouldBe DumpFormatException.Code.BAD_DATA
         refused("<title>&#+65;</title>") shouldBe DumpFormatException.Code.BAD_DATA
+    }
+
+    @Test
+    fun `a page's text reads the same whether its entities are resolved in place or not`() {
+        fun text(raw: String) =
+            pageOf("<title>A</title><revision><id>2</id><text>$raw</text></revision>").text
+
+        text("&lt;b&gt;lava&lt;/b&gt; caf\u00e9 &amp;amp; &quot;ash&quot; &apos;") shouldBe
+            "<b>lava</b> caf\u00e9 &amp; \"ash\" '"
+        text("&amp;lt;&amp;") shouldBe "&lt;&"
+        text("&lt;&#x1F30B;&gt;") shouldBe "<\uD83C\uDF0B>"
+        text("a&amp;\r\nb\rc") shouldBe "a&\nb\nc"
+        text("&lt;<![CDATA[&amp;]]>") shouldBe "<&amp;"
+        text("plain") shouldBe "plain"
+        refused("<revision><id>2</id><text>&lt;&nope;</text></revision>") shouldBe
+            DumpFormatException.Code.BAD_DATA
     }
 
     @Test
@@ -223,5 +242,35 @@ class XmlDumpEdgesTest {
         val decoded = decoder.decodeRange(ranges.bytes, start, end)
         decoded?.output?.decodeToString() shouldBe DumpFixtures.xml
         decoded?.endBit shouldBe end
+    }
+
+    @Test
+    fun `a block decodes into the array it is lent and the array is lent again once given back`() {
+        val bytes = DumpFixtures.bzip2
+        val ranges = BlockScanner().feed(bytes, bytes.size, last = true)
+        val block = ranges.kinds.indexOf(MarkerKind.BLOCK)
+        val buffers = BlockBuffers(1)
+        val into = buffers.take()
+
+        val decoded =
+            Bzip2BlockDecoder()
+                .decodeRangeInto(ranges.bytes, ranges.starts[block], ranges.ends[block], 1 shl 20, into)
+
+        (decoded?.output === into) shouldBe true
+        decoded?.output?.decodeToString(0, decoded.length) shouldBe DumpFixtures.xml
+        into.size shouldBe BLOCK_OUTPUT
+        buffers.giveBack(into)
+        (buffers.take() === into) shouldBe true
+        (buffers.take() === into) shouldBe false
+    }
+
+    @Test
+    fun `arrays come back to be kept only from decoders that take them`() {
+        val buffers = BlockBuffers(1)
+        val own = ByteArray(BLOCK_OUTPUT)
+
+        buffers.giveBack(own)
+
+        (buffers.take() === own) shouldBe false
     }
 }

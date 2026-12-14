@@ -1250,6 +1250,7 @@ async function sourcesNameTheirPages(): Promise<void> {
       "usercontribs",
       "recentchanges",
       "file",
+      "dump",
     ]);
     assert.throws(() => parsePageSource("nope:x"), /available/);
 

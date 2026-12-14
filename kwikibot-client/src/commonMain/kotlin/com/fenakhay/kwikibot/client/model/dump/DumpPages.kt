@@ -516,7 +516,7 @@ internal fun parsePage(bytes: ByteArray, namespaces: Set<Int>): DumpPage? {
             continue
         }
         if (matches(bytes, nameStart, nameEnd, "contributor")) {
-            if (attribute(bytes, nameEnd, close, "deleted") != null) isContributorDeleted = true
+            if (hasAttribute(bytes, nameEnd, close, DELETED)) isContributorDeleted = true
             if (!selfClosed) inContributor = true
             continue
         }
@@ -543,7 +543,7 @@ internal fun parsePage(bytes: ByteArray, namespaces: Set<Int>): DumpPage? {
 
         val valueStart = close + 1
         val valueEnd = if (selfClosed) valueStart else elementEnd(bytes, valueStart, end, nameStart, nameEnd)
-        val deleted = attribute(bytes, nameEnd, close, "deleted") != null
+        val deleted = hasAttribute(bytes, nameEnd, close, DELETED)
         when {
             matches(bytes, nameStart, nameEnd, "title") -> title = textOf(bytes, valueStart, valueEnd)
             matches(bytes, nameStart, nameEnd, "ns") -> {
@@ -567,7 +567,7 @@ internal fun parsePage(bytes: ByteArray, namespaces: Set<Int>): DumpPage? {
                 if (deleted) isCommentDeleted = true
             }
             matches(bytes, nameStart, nameEnd, "text") -> {
-                text = textOf(bytes, valueStart, valueEnd)
+                text = textResolvedInPlace(bytes, valueStart, valueEnd)
                 if (deleted) isTextDeleted = true
             }
             matches(bytes, nameStart, nameEnd, "model") -> model = textOf(bytes, valueStart, valueEnd)
@@ -604,6 +604,11 @@ internal fun parsePage(bytes: ByteArray, namespaces: Set<Int>): DumpPage? {
 }
 
 private const val CDATA_OPEN = "<![CDATA["
+
+private val DELETED = "deleted=".encodeToByteArray()
+
+private val NAMED_ENTITIES =
+    arrayOf("&quot;", "&amp;", "&lt;", "&gt;", "&apos;").map { it.encodeToByteArray() }.toTypedArray()
 
 private val TEXT_FIELDS =
     listOf(
@@ -712,6 +717,12 @@ private fun elementEnd(bytes: ByteArray, from: Int, to: Int, nameStart: Int, nam
     }
 }
 
+/** Whether the tag between [from] and [to] has the attribute [wanted] names, written as `name=`. */
+private fun hasAttribute(bytes: ByteArray, from: Int, to: Int, wanted: ByteArray): Boolean {
+    val found = indexOf(bytes, wanted, from, to)
+    return found >= 0 && found + wanted.size < to
+}
+
 internal fun attribute(bytes: ByteArray, from: Int, to: Int, name: String): String? {
     val wanted = "$name=".encodeToByteArray()
     val found = indexOf(bytes, wanted, from, to)
@@ -739,6 +750,71 @@ internal fun textOf(bytes: ByteArray, start: Int, end: Int): String {
     if (plain) return decodeUtf8(bytes, start, end)
     return decodeEntities(normaliseLineEnds(decodeUtf8(bytes, start, end)))
 }
+
+/**
+ * The text in a range, as [textOf] gives it, with XML's five named entities resolved in [bytes] itself where
+ * they are all there is to resolve, as in almost every page, so that the text is decoded once and not copied
+ * again. [bytes] has to belong to one page alone, and the range is not to be read again.
+ */
+private fun textResolvedInPlace(bytes: ByteArray, start: Int, end: Int): String {
+    var index = start
+    while (index < end) {
+        val byte = bytes[index]
+        if (byte == AMPERSAND || byte == LESS || byte == CARRIAGE_RETURN) break
+        index++
+    }
+    if (index == end) return decodeUtf8(bytes, start, end)
+    if (!onlyNamedEntities(bytes, index, end)) return textOf(bytes, start, end)
+    var read = index
+    var written = index
+    while (read < end) {
+        val byte = bytes[read]
+        if (byte == AMPERSAND) {
+            val length = namedEntityLength(bytes, read, end)
+            bytes[written++] = namedEntityByte(bytes[read + 1], bytes[read + 2])
+            read += length
+        } else {
+            bytes[written++] = byte
+            read++
+        }
+    }
+    return decodeUtf8(bytes, start, written)
+}
+
+/** Whether all there is to resolve from [from] to [end] is named entities, with no line end to normalise. */
+private fun onlyNamedEntities(bytes: ByteArray, from: Int, end: Int): Boolean {
+    var index = from
+    while (index < end) {
+        when (bytes[index]) {
+            LESS,
+            CARRIAGE_RETURN -> return false
+            AMPERSAND -> {
+                val length = namedEntityLength(bytes, index, end)
+                if (length == 0) return false
+                index += length
+            }
+            else -> index++
+        }
+    }
+    return true
+}
+
+/** How long the named entity at [at] is, from its `&` to its `;`, or 0 if it is not one of XML's five. */
+private fun namedEntityLength(bytes: ByteArray, at: Int, end: Int): Int {
+    for (entity in NAMED_ENTITIES) {
+        if (at + entity.size <= end && matches(bytes, at, at + entity.size, entity)) return entity.size
+    }
+    return 0
+}
+
+/** The byte a named entity stands for, told apart by the two letters after its `&`. */
+private fun namedEntityByte(first: Byte, second: Byte): Byte =
+    when (first) {
+        'l'.code.toByte() -> LESS
+        'g'.code.toByte() -> GREATER
+        'q'.code.toByte() -> '"'.code.toByte()
+        else -> if (second == 'm'.code.toByte()) AMPERSAND else '\''.code.toByte()
+    }
 
 /**
  * The value of an attribute: as [textOf], with the white space written out in it read as spaces, as XML says.

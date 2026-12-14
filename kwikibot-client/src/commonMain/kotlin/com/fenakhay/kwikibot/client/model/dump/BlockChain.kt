@@ -45,9 +45,13 @@ internal class BlockStretch(
  * failure [Bzip2Source] would. Each stream's header and CRC are checked. What comes out is what [Bzip2Source]
  * gives, or nothing.
  *
+ * @param release takes back the array a block decoded ahead was written into, once its bytes are handed on.
  * @param nextStretch the next stretch of the file, or `null` at its end.
  */
-internal class BlockChain(private val nextStretch: suspend () -> BlockStretch?) {
+internal class BlockChain(
+    private val release: (ByteArray) -> Unit = {},
+    private val nextStretch: suspend () -> BlockStretch?,
+) {
     private val held = ArrayDeque<BlockStretch>()
     private val decoder by lazy { Bzip2BlockDecoder() }
     private var ended = false
@@ -122,7 +126,8 @@ internal class BlockChain(private val nextStretch: suspend () -> BlockStretch?) 
         val ahead = marker.decoded?.await()
         if (ahead != null) {
             accept(ahead.crc, marker.position + (ahead.endBit - marker.start))
-            piece(ahead.output, ahead.output.size)
+            piece(ahead.output, ahead.length)
+            release(ahead.output)
             return
         }
 

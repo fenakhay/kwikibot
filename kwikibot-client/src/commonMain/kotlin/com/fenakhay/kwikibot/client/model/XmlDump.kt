@@ -171,6 +171,13 @@ public enum class Compression {
  * **History dumps.** A page's latest revision is read unless [DumpRevisions] asks for its first or for every
  * one. However many revisions a page has, no more than one of them is held at a time.
  *
+ * **Memory** is bounded by the workers, not the dump: [scan] and [flow] hold a bzip2 decoder for each thread
+ * decoding, a few megabytes each, two decoded blocks of about a megabyte for each such thread, and a few
+ * pages for each worker. The decoded blocks' arrays are used again from one block to the next. On the JVM, a
+ * fast read still lets the collector grow the heap towards its maximum, a quarter of the machine's memory by
+ * default, because it can; `-Xmx256m` keeps a read of a large dump on eight workers under 400 MB with no loss
+ * of speed.
+ *
  * **Untrusted input.** A DTD is refused and nothing but XML's own five entities and character references is
  * expanded, so a dump can neither read other files nor blow up in size. A dump that says it is in anything
  * but UTF-8 is refused, and so is a page past 256 MiB before the end of its first revision. That limit is per

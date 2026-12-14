@@ -66,6 +66,7 @@ abstract fun interface com.fenakhay.kwikibot.bot.source/PageSource { // com.fena
             final fun <get-EMPTY>(): com.fenakhay.kwikibot.bot.source/PageSource // com.fenakhay.kwikibot.bot.source/PageSource.Companion.EMPTY.<get-EMPTY>|<get-EMPTY>(){}[0]
 
         final fun concat(kotlin.collections/List<com.fenakhay.kwikibot.bot.source/PageSource>): com.fenakhay.kwikibot.bot.source/PageSource // com.fenakhay.kwikibot.bot.source/PageSource.Companion.concat|concat(kotlin.collections.List<com.fenakhay.kwikibot.bot.source.PageSource>){}[0]
+        final fun dump(kotlinx.io.files/Path, kotlin.collections/Set<kotlin/Int> = ...): com.fenakhay.kwikibot.bot.source/ContentPageSource // com.fenakhay.kwikibot.bot.source/PageSource.Companion.dump|dump(kotlinx.io.files.Path;kotlin.collections.Set<kotlin.Int>){}[0]
         final fun titles(kotlin.collections/List<kotlin/String>): com.fenakhay.kwikibot.bot.source/PageSource // com.fenakhay.kwikibot.bot.source/PageSource.Companion.titles|titles(kotlin.collections.List<kotlin.String>){}[0]
     }
 }
@@ -84,6 +85,10 @@ abstract interface com.fenakhay.kwikibot.bot.run/ProgressDisplay { // com.fenakh
 
         final fun line(kotlinx.io/Sink = ..., kotlin/Int = ..., kotlin/Boolean = ...): com.fenakhay.kwikibot.bot.run/ProgressDisplay // com.fenakhay.kwikibot.bot.run/ProgressDisplay.Companion.line|line(kotlinx.io.Sink;kotlin.Int;kotlin.Boolean){}[0]
     }
+}
+
+abstract interface com.fenakhay.kwikibot.bot.source/ContentPageSource : com.fenakhay.kwikibot.bot.source/PageSource { // com.fenakhay.kwikibot.bot.source/ContentPageSource|null[0]
+    abstract fun contents(com.fenakhay.kwikibot.client/Wiki): kotlinx.coroutines.flow/Flow<com.fenakhay.kwikibot.model.page/PageContent> // com.fenakhay.kwikibot.bot.source/ContentPageSource.contents|contents(com.fenakhay.kwikibot.client.Wiki){}[0]
 }
 
 abstract interface com.fenakhay.kwikibot.bot.source/CountedPageSource : com.fenakhay.kwikibot.bot.source/PageSource { // com.fenakhay.kwikibot.bot.source/CountedPageSource|null[0]
@@ -563,7 +568,9 @@ final class com.fenakhay.kwikibot.bot.run/BotRunBuilder { // com.fenakhay.kwikib
 
     final fun createMissing(kotlin.coroutines/SuspendFunction1<com.fenakhay.kwikibot.model.page/PageRef, com.fenakhay.kwikibot.bot.run/Edit?>) // com.fenakhay.kwikibot.bot.run/BotRunBuilder.createMissing|createMissing(kotlin.coroutines.SuspendFunction1<com.fenakhay.kwikibot.model.page.PageRef,com.fenakhay.kwikibot.bot.run.Edit?>){}[0]
     final fun skip(kotlin/String): kotlin/Nothing // com.fenakhay.kwikibot.bot.run/BotRunBuilder.skip|skip(kotlin.String){}[0]
+    final fun source(com.fenakhay.kwikibot.bot.source/PageSource, com.fenakhay.kwikibot.client/Wiki) // com.fenakhay.kwikibot.bot.run/BotRunBuilder.source|source(com.fenakhay.kwikibot.bot.source.PageSource;com.fenakhay.kwikibot.client.Wiki){}[0]
     final fun source(kotlinx.coroutines.flow/Flow<com.fenakhay.kwikibot.model.page/PageRef>) // com.fenakhay.kwikibot.bot.run/BotRunBuilder.source|source(kotlinx.coroutines.flow.Flow<com.fenakhay.kwikibot.model.page.PageRef>){}[0]
+    final fun sourceWithText(kotlinx.coroutines.flow/Flow<com.fenakhay.kwikibot.model.page/PageContent>) // com.fenakhay.kwikibot.bot.run/BotRunBuilder.sourceWithText|sourceWithText(kotlinx.coroutines.flow.Flow<com.fenakhay.kwikibot.model.page.PageContent>){}[0]
     final fun transform(kotlin.coroutines/SuspendFunction1<com.fenakhay.kwikibot.model.page/PageContent, com.fenakhay.kwikibot.bot.run/Edit?>) // com.fenakhay.kwikibot.bot.run/BotRunBuilder.transform|transform(kotlin.coroutines.SuspendFunction1<com.fenakhay.kwikibot.model.page.PageContent,com.fenakhay.kwikibot.bot.run.Edit?>){}[0]
 }
 

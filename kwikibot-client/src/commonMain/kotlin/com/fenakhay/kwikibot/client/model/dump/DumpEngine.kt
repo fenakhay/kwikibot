@@ -7,6 +7,7 @@ import com.fenakhay.kwikibot.client.model.Compression
 import com.fenakhay.kwikibot.client.model.DumpPage
 import com.fenakhay.kwikibot.client.model.DumpRevisions
 import com.fenakhay.kwikibot.client.model.availableWorkers
+import kotlin.concurrent.Volatile
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlinx.coroutines.CoroutineScope
@@ -28,6 +29,7 @@ import kotlinx.io.files.Path
 
 private const val PIECE = 1 shl 20
 internal const val QUEUED_PER_WORKER = 4
+private const val BLOCKS_AHEAD_PER_THREAD = 2
 
 internal fun compressionOf(path: Path): Compression {
     val name = path.name.lowercase()
@@ -111,9 +113,7 @@ internal fun sequentialPages(
         while (true) {
             val count = reader.read(piece)
             if (count == 0) break
-            val pages = ArrayList<ByteArray>()
-            splitter.feed(piece, count) { pages += it }
-            for (page in pages) parsePage(page, namespaces)?.let { yield(it) }
+            splitter.feed(piece, count) { page -> parsePage(page, namespaces)?.let { yield(it) } }
         }
         splitter.finish()
     }
@@ -166,6 +166,13 @@ internal interface BlockDecoders {
     /** The block the range starts with, or `null` if it does not hold a whole valid one. */
     suspend fun decode(bytes: ByteArray, start: Long, end: Long): DecodedRange?
 
+    /**
+     * The block the range starts with, as [decode] gives it, decoded into an array from [buffers] where the
+     * decoder can write into one, and into one of its own where it cannot.
+     */
+    suspend fun decode(bytes: ByteArray, start: Long, end: Long, buffers: BlockBuffers): DecodedRange? =
+        decode(bytes, start, end)
+
     fun close()
 }
 
@@ -182,10 +189,26 @@ internal class PooledBlockDecoders(workers: Int) : BlockDecoders {
         }
     }
 
-    override suspend fun decode(bytes: ByteArray, start: Long, end: Long): DecodedRange? {
+    override suspend fun decode(bytes: ByteArray, start: Long, end: Long): DecodedRange? = withDecoder {
+        it.decodeRange(bytes, start, end, MAX_AHEAD_OUTPUT)
+    }
+
+    override suspend fun decode(
+        bytes: ByteArray,
+        start: Long,
+        end: Long,
+        buffers: BlockBuffers,
+    ): DecodedRange? = withDecoder { decoder ->
+        val into = buffers.take()
+        decoder.decodeRangeInto(bytes, start, end, MAX_AHEAD_OUTPUT, into).also {
+            if (it == null) buffers.giveBack(into)
+        }
+    }
+
+    private suspend fun withDecoder(work: (Bzip2BlockDecoder) -> DecodedRange?): DecodedRange? {
         val decoder = decoders.receive()
         return try {
-            withContext(Dispatchers.Default) { decoder.decodeRange(bytes, start, end, MAX_AHEAD_OUTPUT) }
+            withContext(Dispatchers.Default) { work(decoder) }
         } finally {
             val _ = decoders.trySend(decoder)
         }
@@ -195,9 +218,40 @@ internal class PooledBlockDecoders(workers: Int) : BlockDecoders {
 }
 
 /**
+ * The arrays blocks decoded ahead are written into, so that a long dump allocates a few rather than one a
+ * block. Each block's array comes back as soon as its pages are cut out of it, and at most [count] are kept
+ * for the next blocks; one that does not come back, from a block passed over, is simply left to the
+ * collector. How many blocks are decoded ahead is bounded by [parallelBzip2], not here, so nothing waits on
+ * an array. Arrays from decoders that never take one, as on worker threads that send back their own, are not
+ * kept.
+ */
+internal class BlockBuffers(private val count: Int) {
+    private val free = Channel<ByteArray>(count)
+
+    @Volatile private var used = false
+
+    /** An array for the next block. */
+    fun take(): ByteArray {
+        used = true
+        return free.tryReceive().getOrNull() ?: ByteArray(BLOCK_OUTPUT)
+    }
+
+    /** Takes back an array whose bytes have been handed on. */
+    fun giveBack(bytes: ByteArray) {
+        if (used && bytes.size >= BLOCK_OUTPUT) {
+            val _ = free.trySend(bytes)
+        }
+    }
+}
+
+/**
  * Passes the pieces of the bzip2 data [input] opens to [piece], in order, with its blocks decoded by
  * [decoders], which are closed at the end, and [threads] of them held ahead. [BlockChain] puts the blocks
  * back in order and checks them as one thread would.
+ *
+ * At most twice [threads] blocks are decoded or waiting to be read, each into an array that is used again
+ * once its pages are cut out, so the memory a read holds is bounded by the threads it was given, not by the
+ * dump.
  */
 internal suspend fun parallelBzip2(
     input: () -> DumpInput,
@@ -205,7 +259,8 @@ internal suspend fun parallelBzip2(
     threads: Int,
     piece: suspend (ByteArray, Int) -> Unit,
 ) = coroutineScope {
-    val stretches = Channel<BlockStretch>(threads * 2)
+    val stretches = Channel<BlockStretch>(threads * BLOCKS_AHEAD_PER_THREAD)
+    val buffers = BlockBuffers(threads * BLOCKS_AHEAD_PER_THREAD + 1)
 
     launch(ioDispatcher) {
         try {
@@ -217,7 +272,7 @@ internal suspend fun parallelBzip2(
                     val last = count < bytes.size
                     val ranges = scanner.feed(bytes, count, last)
                     for (index in ranges.starts.indices) {
-                        stretches.send(stretchOf(ranges, index, decoders))
+                        stretches.send(stretchOf(ranges, index, decoders, buffers))
                     }
                     if (last || ranges.gaveUp) break
                     yield()
@@ -229,19 +284,25 @@ internal suspend fun parallelBzip2(
     }
 
     try {
-        BlockChain { stretches.receiveCatching().getOrNull() }.follow(piece)
+        BlockChain(buffers::giveBack) { stretches.receiveCatching().getOrNull() }.follow(piece)
     } finally {
         decoders.close()
     }
 }
 
-private fun CoroutineScope.stretchOf(ranges: BlockRanges, index: Int, decoders: BlockDecoders): BlockStretch {
+private fun CoroutineScope.stretchOf(
+    ranges: BlockRanges,
+    index: Int,
+    decoders: BlockDecoders,
+    buffers: BlockBuffers,
+): BlockStretch {
     val start = ranges.starts[index]
     val end = ranges.ends[index]
     val kind = ranges.kinds[index]
     val gaveUp = ranges.gaveUp && index == ranges.starts.lastIndex
     val decoded =
-        if (kind == MarkerKind.BLOCK && !gaveUp) async { decoders.decode(ranges.bytes, start, end) } else null
+        if (kind == MarkerKind.BLOCK && !gaveUp) async { decoders.decode(ranges.bytes, start, end, buffers) }
+        else null
     return BlockStretch(ranges.bytes, start, end, ranges.base + start, kind, decoded, gaveUp)
 }
 
@@ -253,11 +314,7 @@ private suspend fun pagesOf(
     page: suspend (ByteArray) -> Unit,
 ) {
     val splitter = PageSplitter(revisions = revisions, namespaces = namespaces)
-    pieces { bytes, count ->
-        val pages = ArrayList<ByteArray>()
-        splitter.feed(bytes, count) { pages += it }
-        for (slice in pages) page(slice)
-    }
+    pieces { bytes, count -> splitter.feed(bytes, count) { page(it) } }
     splitter.finish()
 }
 

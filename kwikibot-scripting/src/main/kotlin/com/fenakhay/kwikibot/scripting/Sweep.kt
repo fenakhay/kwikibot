@@ -19,7 +19,8 @@ import io.github.oshai.kotlinlogging.KotlinLogging
  *
  * Unless `--no-progress` says not to, it shows its progress: drawn by Mordant when standard output is a
  * terminal, as [terminalProgress] draws it, or as a plain line on standard error when only that is one. A
- * source that knows its size, as a category or a file of titles does, gives it a total from the start.
+ * source that knows its size, as a category or a file of titles does, gives it a total from the start. A dry
+ * run over a dump, `dump:pages.xml.bz2`, works on the dump's text and reads nothing from the wiki.
  *
  * ```
  * bot {
@@ -39,7 +40,7 @@ public suspend fun BotStart.sweep(pages: PageSource, block: BotRunBuilder.() -> 
         wiki.botRun(options.stopPolicy(wiki)) {
             options.applyTo(this, wiki)
             config.applyTo(this)
-            source(pages.pages(wiki))
+            source(pages, wiki)
             expectedPages = expected
             display?.let { progress = Progress(total = null, display = it) }
             block()

@@ -32,6 +32,11 @@ internal const val MAX_SEGMENT = INPUT_CHUNK * 3
  */
 internal const val MAX_AHEAD_OUTPUT = 8 shl 20
 
+/** How large a block's decoded bytes usually are at most, which is what an array to hold them starts at. */
+internal const val BLOCK_OUTPUT = MAX_BLOCK + MAX_BLOCK / 8
+
+private val NO_OUTPUT = ByteArray(0)
+
 /** The CRC bzip2 stores: most significant bit first, unlike the one gzip stores. */
 private val CRC_TABLE =
     IntArray(256) { index ->
@@ -130,7 +135,7 @@ internal class Bzip2BlockDecoder {
     private var selectorCount = 0
 
     /** The decoded bytes of the last block; only the first [outputLength] mean anything. */
-    var output = ByteArray(MAX_BLOCK + MAX_BLOCK / 8)
+    var output = NO_OUTPUT
         private set
 
     var outputLength = 0
@@ -139,6 +144,18 @@ internal class Bzip2BlockDecoder {
     /** The CRC the last block stored, which [decode] has already checked. */
     var blockCrc = 0
         private set
+
+    /** Has the next block decoded into [bytes], or into a larger copy where it does not fit. */
+    fun lendOutput(bytes: ByteArray) {
+        output = bytes
+    }
+
+    /** The array the last block was decoded into, which this lets go of so that it can be handed on. */
+    fun takeOutput(): ByteArray {
+        val taken = output
+        output = NO_OUTPUT
+        return taken
+    }
 
     /**
      * Decodes the block [bits] stands at, just past its magic number, into [output].
@@ -365,7 +382,7 @@ internal class Bzip2BlockDecoder {
 
     /** Follows the inverted transform, undoes the run-length coding, and checks the CRC on the way. */
     private fun writeOutput(count: Int, origin: Int, limit: Int) {
-        var out = output
+        var out = if (output.size < BLOCK_OUTPUT) ByteArray(minOf(BLOCK_OUTPUT, limit)) else output
         var written = 0
         var crc = -1
         if (count > 0) {
@@ -650,11 +667,17 @@ internal class BlockScanner {
 /**
  * A block decoded from a range of bits.
  *
- * @param output the decoded bytes.
+ * @param output the decoded bytes, of which the first [length] mean anything.
  * @param endBit where in the array the block ended.
  * @param crc the CRC the block stored, which was checked against [output].
+ * @param length how many bytes of [output] the block decoded to.
  */
-internal class DecodedRange(val output: ByteArray, val endBit: Long, val crc: Int)
+internal class DecodedRange(
+    val output: ByteArray,
+    val endBit: Long,
+    val crc: Int,
+    val length: Int = output.size,
+)
 
 /**
  * Decodes the block a range starts with.
@@ -680,3 +703,27 @@ internal fun Bzip2BlockDecoder.decodeRange(
     } catch (_: DumpFormatException) {
         null
     }
+
+/**
+ * Decodes the block a range starts with, as [decodeRange] does, into [into] where it fits, so that a caller
+ * that keeps a few arrays for blocks need not allocate one a block.
+ */
+internal fun Bzip2BlockDecoder.decodeRangeInto(
+    bytes: ByteArray,
+    start: Long,
+    end: Long,
+    limit: Int,
+    into: ByteArray,
+): DecodedRange? {
+    lendOutput(into)
+    return try {
+        val bits = MsbBits(bytes, start, ((end + 7) ushr 3).toInt())
+        val _ = bits.long48()
+        decode(bits, limit)
+        DecodedRange(output, bits.bitPosition, blockCrc, outputLength)
+    } catch (_: DumpFormatException) {
+        null
+    } finally {
+        val _ = takeOutput()
+    }
+}
