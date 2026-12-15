@@ -174,18 +174,43 @@ workers share the decompression of any `.bz2` file, multistream or not; eight wo
 as one here, the rest of the time going to cutting the XML into pages, which one thread does.
 
 A smaller dump made from simple Wiktionary's current pages repeated four times, 233,384 pages and 246 MB of
-XML, also gives plain and gzip, in seconds:
+XML, also gives plain and gzip, in seconds. kwikibot's rows were taken on 8 November 2026 with 1.6.0, on a
+file built from simple Wiktionary's dump of 1 November 2026, `simplewiktionary-20261101-pages-articles.xml.bz2`;
+each is the first read in a fresh process, with other work running on the machine. The other readers' rows
+come from the run of 7 November, on a file built the same way from an earlier download, with the same pages
+and size.
 
 | | Plain | gzip | bzip2 | bzip2, 8 workers |
 |---|---|---|---|---|
-| kwikibot, JVM, `pages` | 1.3 | 1.4 | 5.1 | – |
-| kwikibot, JVM, `scan` | 1.1 | 1.3 | 5.3 | 2.1 |
+| kwikibot, JVM, `pages` | 0.97 | 1.1 | 4.4 | – |
+| kwikibot, JVM, `scan`, 8 workers | 0.68 | 0.62 | – | 2.0 |
+| kwikibot, native, `pages` | 0.96 | 0.89 | 4.3 | – |
+| kwikibot, native, `scan`, 8 workers | 0.24 | 0.24 | – | 1.3 |
+| kwikibot, Node, `pages` | 1.6 | 6.5 | 9.5 | – |
+| kwikibot, Node, `scan`, 8 workers | 2.3 | 7.4 | – | 4.0 |
 | parse-mediawiki-dump-reboot 1.0.2 (Rust) | 0.63 | 0.92 | 4.8 | – |
 | pywikibot 11.10 `xmlreader` | 5.6 | 5.0 | 11.6 | – |
 | go-wikiparse | 4.1 | 4.8 | 12.4 | – |
 | mwxml 0.3.8 | 13.3 | 15.2 | 24.0 | – |
 
-gzip has no boundaries to split on, so more workers only help its parsing.
+gzip has no boundaries to split on, so more workers only help its parsing, though with several its inflating
+also runs alongside the cutting into pages. Node runs one thread, so its workers add coordination and no
+speed, except for bzip2, which it decodes on worker threads.
+
+The 35 MB dump `kwikibot-benchmarks` makes from its corpus, 9,200 pages and 12 MB as gzip, shows what 1.6.0
+changed on each platform, in milliseconds. Taken on 8 November 2026 on the same Apple M3 Pro, with other work
+running, as the median of two interleaved rounds of three two-second iterations:
+
+| | Plain, `pages` | Plain, `scan`, 4 workers | gzip, `pages` | gzip, `scan`, 4 workers |
+|---|---|---|---|---|
+| kwikibot, JVM, before | 88 | 31 | 190 | 131 |
+| kwikibot, JVM, 1.6.0 | 83 | 19 | 176 | 100 |
+| kwikibot, native, before | 431 | 235 | 707 | 473 |
+| kwikibot, native, 1.6.0 | 124 | 31 | 156 | 44 |
+| kwikibot, Node, before | 180 | 1,262 | 1,357 | 2,279 |
+| kwikibot, Node, 1.6.0 | 148 | 178 | 1,324 | 1,347 |
+
+Natively, gzip is now inflated by the system's zlib; Node still inflates it in JavaScript.
 
 On the multistream file itself, 10 MB of bzip2 in 584 streams, kwikibot took 1.4 s on one thread and
 0.6 s on eight, needing no index; go-wikiparse took 2.7 s on one thread and 0.53 s on eight through the
@@ -222,8 +247,11 @@ JetBrains' `annotations`, and the native executable holds the parser, Kotlin's r
 reading this test needed. How much code the JVM and Python load was not measured.
 
 A dump is timed by `DumpSpeedTest`, and the old reader by `DumpAgreementTest`, each on the file `KWIKI_DUMP`
-names. `DumpBenchmark` in `kwikibot-benchmarks` times the reader under JMH on a dump made from the corpus,
-with `./gradlew :kwikibot-benchmarks:jvmDumpsBenchmark`:
+names. `DumpBenchmark` and `CompressedDumpBenchmark` in `kwikibot-benchmarks` time the reader on dumps made
+from the corpus, under JMH with `./gradlew :kwikibot-benchmarks:jvmDumpsBenchmark`, and with kotlinx-benchmark's
+own harness through `macosArm64DumpsBenchmark` and `jsDumpsBenchmark`. The before and after table above ran
+each build's benchmark binaries in turn, alternating them, since one run after the other measured the
+machine's load more than the reader. A real dump is timed with:
 
 ```bash
 KWIKI_DUMP=big.xml.bz2 ./gradlew :kwikibot-client:jvmTest --tests '*DumpSpeedTest*' --tests '*DumpAgreementTest*'
