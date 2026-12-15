@@ -1,9 +1,13 @@
 import java.util.zip.GZIPInputStream
+import kotlinx.benchmark.gradle.JsBenchmarkTarget
+import kotlinx.benchmark.gradle.JsBenchmarksExecutor
 import kotlinx.benchmark.gradle.JvmBenchmarkTarget
+import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.dsl.ExplicitApiMode
 
 plugins {
     id("kwikibot.kotlin-multiplatform-base")
+    id("kwikibot.nodejs")
     alias(libs.plugins.benchmark)
     alias(libs.plugins.kotlin.allopen)
 }
@@ -65,6 +69,22 @@ val generateCorpusSource =
 
 kotlin {
     explicitApi = ExplicitApiMode.Disabled
+
+    js {
+        nodejs { testTask { useMocha { timeout = "120s" } } }
+        useCommonJs()
+        compilerOptions { target.set("es2015") }
+    }
+
+    @OptIn(ExperimentalKotlinGradlePluginApi::class)
+    applyDefaultHierarchyTemplate {
+        common {
+            group("blocking") {
+                withJvm()
+                group("native")
+            }
+        }
+    }
 
     sourceSets {
         commonMain {
@@ -132,6 +152,10 @@ benchmark {
             jmhVersion = "1.37"
         }
         register("macosArm64")
+        register("js") {
+            this as JsBenchmarkTarget
+            jsBenchmarksExecutor = JsBenchmarksExecutor.BenchmarkJs
+        }
     }
 }
 
@@ -142,6 +166,18 @@ val jvmRuntime =
         kotlin.jvm().compilations.named("main").map { it.output.allOutputs },
         kotlin.jvm().compilations.named("main").map { it.runtimeDependencyFiles },
     )
+
+val writeDumps =
+    tasks.register<JavaExec>("writeDumps") {
+        group = "benchmark"
+        description = "Writes the dumps the dump benchmarks read, compressed ones included, on the JVM."
+
+        dependsOn(prepareCorpus)
+        classpath = jvmRuntime
+        mainClass.set("com.fenakhay.kwikibot.benchmarks.CompressedDumpsKt")
+    }
+
+tasks.named { it.endsWith("Benchmark") && !it.startsWith("jvm") }.configureEach { dependsOn(writeDumps) }
 
 val baselinePath = layout.projectDirectory.file("baseline.json").asFile.absolutePath
 val reportsDir = layout.buildDirectory.dir("reports/benchmarks/main")

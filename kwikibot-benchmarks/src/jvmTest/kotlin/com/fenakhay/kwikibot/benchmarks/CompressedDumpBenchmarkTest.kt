@@ -6,6 +6,7 @@ import io.kotest.matchers.shouldBe
 import java.io.File
 import java.util.zip.GZIPOutputStream
 import kotlin.test.Test
+import kotlin.test.assertFailsWith
 
 class CompressedDumpBenchmarkTest {
 
@@ -13,25 +14,48 @@ class CompressedDumpBenchmarkTest {
 
     @Test
     fun `the dump reads the same compressed either way and on any number of workers`() {
-        val pages = Corpus.pages.size * DumpBenchmark.COPIES
+        val pages = Corpus.pages.size * DumpFiles.COPIES
         benchmark.gzipPages() shouldBe pages
         benchmark.bzip2Pages() shouldBe pages
+        benchmark.gzipFourWorkers() shouldBe pages
+        benchmark.gzipFlowFourWorkers() shouldBe pages
         benchmark.bzip2FourWorkers() shouldBe pages
     }
 
     @Test
     fun `a dump written afresh reads as every page it was written with, plain and compressed`() {
         val name = "dump-benchmark-fresh-${System.nanoTime()}"
-        val plain = DumpBenchmark.written("$name.xml", revisions = 2)
-        val gzip = benchmark.compressed(File(plain.toString()), "$name.xml.gz") { GZIPOutputStream(it) }
+        val plain = DumpFiles.written("$name.xml", revisions = 2)
+        val gzip = compressed(File(plain.toString()), "$name.xml.gz") { GZIPOutputStream(it) }
         try {
-            val pages = Corpus.pages.size * DumpBenchmark.COPIES
+            val pages = Corpus.pages.size * DumpFiles.COPIES
             XmlDump.pages(plain, revisions = DumpRevisions.ALL).count() shouldBe pages * 2
             XmlDump.pages(gzip).count() shouldBe pages
-            DumpBenchmark.written("$name.xml", revisions = 2) shouldBe plain
+            DumpFiles.written("$name.xml", revisions = 2) shouldBe plain
         } finally {
             File(plain.toString()).delete()
             File(gzip.toString()).delete()
         }
+    }
+
+    @Test
+    fun `a full dump written afresh reads as every page with every field`() {
+        val full = DumpFiles.full("dump-benchmark-full-fresh-${System.nanoTime()}.xml")
+        try {
+            val pages = XmlDump.pages(full).toList()
+            pages.size shouldBe Corpus.pages.size * DumpFiles.COPIES
+            pages.all { it.timestamp != null && it.model == "wikitext" } shouldBe true
+        } finally {
+            File(full.toString()).delete()
+        }
+    }
+
+    @Test
+    fun `the dumps other platforms read are written by the JVM, and no others`() {
+        main()
+        for (name in listOf(DumpFiles.HISTORY, DumpFiles.FULL, DumpFiles.GZIP, DumpFiles.BZIP2)) {
+            File(CORPUS_DIRECTORY, name).exists() shouldBe true
+        }
+        assertFailsWith<IllegalStateException> { compressedDump("dump-benchmark.xml.zst") }
     }
 }

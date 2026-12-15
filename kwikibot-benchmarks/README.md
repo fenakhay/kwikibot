@@ -2,7 +2,8 @@
 
 Benchmarks for the wikitext parser, run over real page text rather than over examples chosen to
 flatter it, on the JVM through JMH and natively on macOS through kotlinx-benchmark's own harness.
-The same suites run on both, so the two can be set side by side. This module is not published, and
+The same suites run on both, so the two can be set side by side. The dump suites also run on Node,
+through benchmark.js, which is the harness there that waits on a promise. This module is not published, and
 it does not run as part of `build`.
 
 ```bash
@@ -70,8 +71,8 @@ that the parser is correct is the other corpus's job.
 | `ParserBenchmark` | Parsing, serializing, and the two together, split so a regression can be attributed to one of them. Short and long pages are timed separately, since a category walk feels the per-page cost and an article feels the per-character one |
 | `QueryBenchmark` | Questions asked of a page that is already parsed: templates, links, headings, the section tree, visible text. Parsing happens in setup, so what these time is the query |
 | `PathologicalBenchmark` | Input that invites backtracking, including the shape that once took the parser from linear to exponential on a real page. If these ever stop returning rather than merely getting slower, that bug is back |
-| `DumpBenchmark` | Reading an XML dump made from the corpus, about nine thousand pages: on the calling thread, as the latest or the first revision, on one worker and on four, and a history dump of five revisions a page read as its latest or as every revision. Run on its own with `./gradlew :kwikibot-benchmarks:jvmDumpsBenchmark` |
-| `CompressedDumpBenchmark` | The same dump as gzip and as bzip2, on one thread and bzip2 on four. JVM only, since it uses the JDK's and commons-compress's compressors to make them |
+| `DumpBenchmark` | Reading an XML dump made from the corpus, about nine thousand pages: on the calling thread, as the latest or the first revision, on one worker and on four, a history dump of five revisions a page read as its latest or as every revision, and a full dump with every field a real one has (timestamps, contributors, comments, hashes, escaped quotes, and on one page in a hundred numeric references or deleted text). Run on its own with `./gradlew :kwikibot-benchmarks:jvmDumpsBenchmark`, `macosArm64DumpsBenchmark` or `jsDumpsBenchmark` |
+| `CompressedDumpBenchmark` | The same dump as gzip and as bzip2, on one thread and on four, and gzip in order on four. The JVM compresses the dump, having the compressors, so the other platforms' runs first run `writeDumps` on it |
 
 They are kept apart because they fail in different ways, and one number covering all of them would
 hide which of them moved.
