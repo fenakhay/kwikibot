@@ -502,80 +502,70 @@ internal fun parsePage(bytes: ByteArray, namespaces: Set<Int>): DumpPage? {
         var nameEnd = nameStart
         while (nameEnd < close && !isNameEnd(bytes[nameEnd])) nameEnd++
         position = close + 1
+        val tag = tagOf(bytes, nameStart, nameEnd)
 
         if (closing) {
-            when {
-                matches(bytes, nameStart, nameEnd, "revision") -> break
-                matches(bytes, nameStart, nameEnd, "contributor") -> inContributor = false
-            }
+            if (tag == TAG_REVISION) break
+            if (tag == TAG_CONTRIBUTOR) inContributor = false
             continue
         }
 
-        if (matches(bytes, nameStart, nameEnd, "revision")) {
-            inRevision = true
-            continue
-        }
-        if (matches(bytes, nameStart, nameEnd, "contributor")) {
-            if (hasAttribute(bytes, nameEnd, close, DELETED)) isContributorDeleted = true
-            if (!selfClosed) inContributor = true
-            continue
-        }
-        if (matches(bytes, nameStart, nameEnd, "minor")) {
-            isMinor = true
-            if (!selfClosed) position = skipElement(bytes, close + 1, end, nameStart, nameEnd)
-            continue
-        }
-        if (matches(bytes, nameStart, nameEnd, "redirect")) {
-            isRedirect = true
-            redirectTarget = attribute(bytes, nameEnd, close, "title")
-            continue
-        }
-        if (
-            matches(bytes, nameStart, nameEnd, "page") ||
-                selfClosed && !isTextField(bytes, nameStart, nameEnd)
-        ) {
-            continue
-        }
-        if (!isTextField(bytes, nameStart, nameEnd)) {
-            position = skipElement(bytes, close + 1, end, nameStart, nameEnd)
-            continue
+        when (tag) {
+            TAG_REVISION -> {
+                inRevision = true
+                continue
+            }
+            TAG_CONTRIBUTOR -> {
+                if (hasAttribute(bytes, nameEnd, close, DELETED)) isContributorDeleted = true
+                if (!selfClosed) inContributor = true
+                continue
+            }
+            TAG_MINOR -> {
+                isMinor = true
+                if (!selfClosed) position = skipElement(bytes, close + 1, end, nameStart, nameEnd)
+                continue
+            }
+            TAG_REDIRECT -> {
+                isRedirect = true
+                redirectTarget = attribute(bytes, nameEnd, close, TITLE_ATTRIBUTE)
+                continue
+            }
+            TAG_PAGE -> continue
+            TAG_OTHER -> {
+                if (!selfClosed) position = skipElement(bytes, close + 1, end, nameStart, nameEnd)
+                continue
+            }
         }
 
         val valueStart = close + 1
         val valueEnd = if (selfClosed) valueStart else elementEnd(bytes, valueStart, end, nameStart, nameEnd)
-        val deleted = hasAttribute(bytes, nameEnd, close, DELETED)
-        when {
-            matches(bytes, nameStart, nameEnd, "title") -> title = textOf(bytes, valueStart, valueEnd)
-            matches(bytes, nameStart, nameEnd, "ns") -> {
-                namespace = textOf(bytes, valueStart, valueEnd).trim().toIntOrNull() ?: 0
+        when (tag) {
+            TAG_TITLE -> title = textOf(bytes, valueStart, valueEnd)
+            TAG_NS -> {
+                namespace = intOf(bytes, valueStart, valueEnd) ?: 0
                 if (namespaces.isNotEmpty() && namespace !in namespaces) return null
             }
-            matches(bytes, nameStart, nameEnd, "id") -> {
-                val id = textOf(bytes, valueStart, valueEnd).trim().toLongOrNull() ?: 0L
+            TAG_ID ->
                 when {
-                    inContributor -> contributorId = textOf(bytes, valueStart, valueEnd).trim().toLongOrNull()
-                    inRevision -> revisionId = id
-                    else -> pageId = id
+                    inContributor -> contributorId = longOf(bytes, valueStart, valueEnd)
+                    inRevision -> revisionId = longOf(bytes, valueStart, valueEnd) ?: 0L
+                    else -> pageId = longOf(bytes, valueStart, valueEnd) ?: 0L
                 }
-            }
-            matches(bytes, nameStart, nameEnd, "timestamp") ->
-                timestamp = MwTimestamp.parseOrNull(textOf(bytes, valueStart, valueEnd))
-            matches(bytes, nameStart, nameEnd, "username") || matches(bytes, nameStart, nameEnd, "ip") ->
-                contributor = textOf(bytes, valueStart, valueEnd)
-            matches(bytes, nameStart, nameEnd, "comment") -> {
+            TAG_TIMESTAMP -> timestamp = MwTimestamp.parseOrNull(textOf(bytes, valueStart, valueEnd))
+            TAG_USERNAME,
+            TAG_IP -> contributor = textOf(bytes, valueStart, valueEnd)
+            TAG_COMMENT -> {
                 comment = textOf(bytes, valueStart, valueEnd)
-                if (deleted) isCommentDeleted = true
+                if (hasAttribute(bytes, nameEnd, close, DELETED)) isCommentDeleted = true
             }
-            matches(bytes, nameStart, nameEnd, "text") -> {
+            TAG_TEXT -> {
                 text = textResolvedInPlace(bytes, valueStart, valueEnd)
-                if (deleted) isTextDeleted = true
+                if (hasAttribute(bytes, nameEnd, close, DELETED)) isTextDeleted = true
             }
-            matches(bytes, nameStart, nameEnd, "model") -> model = textOf(bytes, valueStart, valueEnd)
-            matches(bytes, nameStart, nameEnd, "format") -> format = textOf(bytes, valueStart, valueEnd)
-            matches(bytes, nameStart, nameEnd, "sha1") ->
-                sha1 = textOf(bytes, valueStart, valueEnd).ifEmpty { null }
-            matches(bytes, nameStart, nameEnd, "parentid") ->
-                parentId = textOf(bytes, valueStart, valueEnd).trim().toLongOrNull()
+            TAG_MODEL -> model = textOf(bytes, valueStart, valueEnd)
+            TAG_FORMAT -> format = textOf(bytes, valueStart, valueEnd)
+            TAG_SHA1 -> sha1 = textOf(bytes, valueStart, valueEnd).ifEmpty { null }
+            TAG_PARENTID -> parentId = longOf(bytes, valueStart, valueEnd)
         }
         position = if (selfClosed) valueStart else indexOfGreater(bytes, valueEnd, end) + 1
     }
@@ -607,11 +597,45 @@ private const val CDATA_OPEN = "<![CDATA["
 
 private val DELETED = "deleted=".encodeToByteArray()
 
-private val NAMED_ENTITIES =
-    arrayOf("&quot;", "&amp;", "&lt;", "&gt;", "&apos;").map { it.encodeToByteArray() }.toTypedArray()
+private val QUOT = "&quot;".encodeToByteArray()
+private val AMP = "&amp;".encodeToByteArray()
+private val LT = "&lt;".encodeToByteArray()
+private val GT = "&gt;".encodeToByteArray()
+private val APOS = "&apos;".encodeToByteArray()
 
-private val TEXT_FIELDS =
-    listOf(
+private val TITLE_ATTRIBUTE = attributeKey("title")
+
+/** What [attribute] looks for to find the attribute [name]: its name and the `=` after it. */
+internal fun attributeKey(name: String): ByteArray = "$name=".encodeToByteArray()
+
+private const val TAG_OTHER = 0
+private const val TAG_PAGE = 1
+private const val TAG_REVISION = 2
+private const val TAG_CONTRIBUTOR = 3
+private const val TAG_MINOR = 4
+private const val TAG_REDIRECT = 5
+private const val TAG_TITLE = 6
+private const val TAG_NS = 7
+private const val TAG_ID = 8
+private const val TAG_TIMESTAMP = 9
+private const val TAG_USERNAME = 10
+private const val TAG_IP = 11
+private const val TAG_COMMENT = 12
+private const val TAG_TEXT = 13
+private const val TAG_MODEL = 14
+private const val TAG_FORMAT = 15
+private const val TAG_SHA1 = 16
+private const val TAG_PARENTID = 17
+
+/** The names of the tags [parsePage] reads, by their number. */
+private val TAG_NAMES =
+    arrayOf(
+            "",
+            "page",
+            "revision",
+            "contributor",
+            "minor",
+            "redirect",
             "title",
             "ns",
             "id",
@@ -625,23 +649,94 @@ private val TEXT_FIELDS =
             "sha1",
             "parentid",
         )
-        .map {
-            it.encodeToByteArray()
-        }
+        .map { it.encodeToByteArray() }
+        .toTypedArray()
 
-private fun isTextField(bytes: ByteArray, start: Int, end: Int): Boolean = TEXT_FIELDS.any { field ->
-    matches(bytes, start, end, field)
+/**
+ * The number of the tag named between [start] and [end], or [TAG_OTHER] for one [parsePage] does not read.
+ * Its length and a letter of it narrow it to one name, which is then compared whole.
+ */
+private fun tagOf(bytes: ByteArray, start: Int, end: Int): Int {
+    val tag =
+        when (end - start) {
+            2 ->
+                when (bytes[start + 1].toInt()) {
+                    's'.code -> TAG_NS
+                    'd'.code -> TAG_ID
+                    'p'.code -> TAG_IP
+                    else -> TAG_OTHER
+                }
+            4 ->
+                when (bytes[start].toInt()) {
+                    't'.code -> TAG_TEXT
+                    'p'.code -> TAG_PAGE
+                    's'.code -> TAG_SHA1
+                    else -> TAG_OTHER
+                }
+            5 ->
+                when (bytes[start].toInt()) {
+                    't'.code -> TAG_TITLE
+                    'm'.code -> if (bytes[start + 2].toInt() == 'n'.code) TAG_MINOR else TAG_MODEL
+                    else -> TAG_OTHER
+                }
+            6 -> TAG_FORMAT
+            7 -> TAG_COMMENT
+            8 ->
+                when (bytes[start].toInt()) {
+                    'r'.code -> if (bytes[start + 2].toInt() == 'v'.code) TAG_REVISION else TAG_REDIRECT
+                    'u'.code -> TAG_USERNAME
+                    'p'.code -> TAG_PARENTID
+                    else -> TAG_OTHER
+                }
+            9 -> TAG_TIMESTAMP
+            11 -> TAG_CONTRIBUTOR
+            else -> TAG_OTHER
+        }
+    return if (tag != TAG_OTHER && matches(bytes, start, end, TAG_NAMES[tag])) tag else TAG_OTHER
 }
+
+/**
+ * The whole number between [start] and [end], as `textOf(…).trim().toLongOrNull()` reads it. Plain ASCII
+ * digits with ASCII spaces around them, which is every number a dump writes, are read straight from the
+ * bytes; anything else is left to that.
+ */
+private fun longOf(bytes: ByteArray, start: Int, end: Int): Long? {
+    var index = start
+    while (index < end && isBlank(bytes[index])) index++
+    val first = index
+    var value = 0L
+    while (index < end) {
+        val digit = bytes[index] - ZERO
+        if (digit !in 0..9) break
+        value = value * 10 + digit
+        index++
+    }
+    val digits = index - first
+    while (index < end && isBlank(bytes[index])) index++
+    if (index < end || digits == 0 || digits > MAX_LONG_DIGITS) {
+        return textOf(bytes, start, end).trim().toLongOrNull()
+    }
+    return value
+}
+
+/** The whole number between [start] and [end], as `textOf(…).trim().toIntOrNull()` reads it. */
+private fun intOf(bytes: ByteArray, start: Int, end: Int): Int? {
+    val value = longOf(bytes, start, end) ?: return null
+    return if (value in Int.MIN_VALUE..Int.MAX_VALUE) value.toInt() else null
+}
+
+private const val ZERO = '0'.code.toByte()
+
+/** The most digits a [Long] always holds. */
+private const val MAX_LONG_DIGITS = 18
+
+/** Whether [byte] is a space, a tab or a line feed, which `trim` takes off a number. */
+private fun isBlank(byte: Byte): Boolean =
+    byte == ' '.code.toByte() || byte == '\n'.code.toByte() || byte == '\t'.code.toByte()
 
 private fun matches(bytes: ByteArray, start: Int, end: Int, name: ByteArray): Boolean {
     if (end - start != name.size) return false
     for (index in name.indices) if (bytes[start + index] != name[index]) return false
-    return true
-}
-
-private fun matches(bytes: ByteArray, start: Int, end: Int, name: String): Boolean {
-    if (end - start != name.length) return false
-    for (index in name.indices) if (bytes[start + index].toInt() != name[index].code) return false
     return true
 }
 
@@ -723,8 +818,9 @@ private fun hasAttribute(bytes: ByteArray, from: Int, to: Int, wanted: ByteArray
     return found >= 0 && found + wanted.size < to
 }
 
-internal fun attribute(bytes: ByteArray, from: Int, to: Int, name: String): String? {
-    val wanted = "$name=".encodeToByteArray()
+/** The value of the attribute [key] names, made by [attributeKey], in the tag between [from] and [to]. */
+internal fun attribute(bytes: ByteArray, from: Int, to: Int, key: ByteArray): String? {
+    val wanted = key
     val found = indexOf(bytes, wanted, from, to)
     if (found < 0) return null
     val quoteAt = found + wanted.size
@@ -755,6 +851,9 @@ internal fun textOf(bytes: ByteArray, start: Int, end: Int): String {
  * The text in a range, as [textOf] gives it, with XML's five named entities resolved in [bytes] itself where
  * they are all there is to resolve, as in almost every page, so that the text is decoded once and not copied
  * again. [bytes] has to belong to one page alone, and the range is not to be read again.
+ *
+ * Its loops count with `+= 1` where a branch would otherwise end in `read++`: Kotlin/Native boxes the value
+ * of an increment left as the value of an `if` or `when`, which cost a third of a dump's reading there.
  */
 private fun textResolvedInPlace(bytes: ByteArray, start: Int, end: Int): String {
     var index = start
@@ -770,18 +869,22 @@ private fun textResolvedInPlace(bytes: ByteArray, start: Int, end: Int): String 
     while (read < end) {
         val byte = bytes[read]
         if (byte == AMPERSAND) {
-            val length = namedEntityLength(bytes, read, end)
-            bytes[written++] = namedEntityByte(bytes[read + 1], bytes[read + 2])
-            read += length
+            val first = bytes[read + 1]
+            val second = bytes[read + 2]
+            bytes[written++] = namedEntityByte(first, second)
+            read += namedEntityLength(first, second)
         } else {
             bytes[written++] = byte
-            read++
+            read += 1
         }
     }
     return decodeUtf8(bytes, start, written)
 }
 
-/** Whether all there is to resolve from [from] to [end] is named entities, with no line end to normalise. */
+/**
+ * Whether all there is to resolve from [from] to [end] is named entities, with no line end to normalise.
+ * Counts with `+= 1`, for the reason [textResolvedInPlace] gives.
+ */
 private fun onlyNamedEntities(bytes: ByteArray, from: Int, end: Int): Boolean {
     var index = from
     while (index < end) {
@@ -793,7 +896,7 @@ private fun onlyNamedEntities(bytes: ByteArray, from: Int, end: Int): Boolean {
                 if (length == 0) return false
                 index += length
             }
-            else -> index++
+            else -> index += 1
         }
     }
     return true
@@ -801,11 +904,26 @@ private fun onlyNamedEntities(bytes: ByteArray, from: Int, end: Int): Boolean {
 
 /** How long the named entity at [at] is, from its `&` to its `;`, or 0 if it is not one of XML's five. */
 private fun namedEntityLength(bytes: ByteArray, at: Int, end: Int): Int {
-    for (entity in NAMED_ENTITIES) {
-        if (at + entity.size <= end && matches(bytes, at, at + entity.size, entity)) return entity.size
-    }
-    return 0
+    if (at + 3 >= end) return 0
+    val entity =
+        when (bytes[at + 1].toInt()) {
+            'l'.code -> LT
+            'g'.code -> GT
+            'q'.code -> QUOT
+            'a'.code -> if (bytes[at + 2].toInt() == 'm'.code) AMP else APOS
+            else -> return 0
+        }
+    return if (at + entity.size <= end && matches(bytes, at, at + entity.size, entity)) entity.size else 0
 }
+
+/** How long a named entity already found whole is, told apart by the two letters after its `&`. */
+private fun namedEntityLength(first: Byte, second: Byte): Int =
+    when (first.toInt()) {
+        'l'.code,
+        'g'.code -> 4
+        'q'.code -> 6
+        else -> if (second.toInt() == 'm'.code) 5 else 6
+    }
 
 /** The byte a named entity stands for, told apart by the two letters after its `&`. */
 private fun namedEntityByte(first: Byte, second: Byte): Byte =

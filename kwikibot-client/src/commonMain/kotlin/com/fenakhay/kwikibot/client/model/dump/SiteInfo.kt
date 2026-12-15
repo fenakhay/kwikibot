@@ -17,6 +17,10 @@ private val DUMP_OPEN = "<mediawiki".encodeToByteArray()
 private val DUMP_CLOSE = "</mediawiki>".encodeToByteArray()
 private val NAMESPACE_OPEN = "<namespace ".encodeToByteArray()
 private val NAMESPACE_CLOSE = "</namespace>".encodeToByteArray()
+private val VERSION = attributeKey("version")
+private val LANGUAGE = attributeKey("xml:lang")
+private val KEY = attributeKey("key")
+private val CASE = attributeKey("case")
 
 /**
  * The siteinfo of the dump in [source], compressed as [compression] says, or `null` if the dump has none
@@ -93,8 +97,8 @@ private fun parseSiteInfo(bytes: ByteArray, length: Int): DumpSiteInfo? {
         generator = element("generator"),
         case = element("case")?.let(::titleCase),
         namespaces = namespaces(bytes, open, close),
-        schemaVersion = if (dumpTagEnd < 0) null else attribute(bytes, dumpTag, dumpTagEnd, "version"),
-        language = if (dumpTagEnd < 0) null else attribute(bytes, dumpTag, dumpTagEnd, "xml:lang"),
+        schemaVersion = if (dumpTagEnd < 0) null else attribute(bytes, dumpTag, dumpTagEnd, VERSION),
+        language = if (dumpTagEnd < 0) null else attribute(bytes, dumpTag, dumpTagEnd, LANGUAGE),
     )
 }
 
@@ -104,9 +108,9 @@ private fun namespaces(bytes: ByteArray, from: Int, to: Int): List<DumpNamespace
         val tagEnd = indexOf(bytes, byteArrayOf('>'.code.toByte()), at, to)
         if (tagEnd < 0) corrupt("a namespace in the siteinfo is not closed")
         val key =
-            attribute(bytes, at, tagEnd, "key")?.trim()?.toIntOrNull()
+            attribute(bytes, at, tagEnd, KEY)?.trim()?.toIntOrNull()
                 ?: corrupt("a namespace in the siteinfo has no number")
-        val case = attribute(bytes, at, tagEnd, "case")?.let(::titleCase)
+        val case = attribute(bytes, at, tagEnd, CASE)?.let(::titleCase)
         val name =
             if (bytes[tagEnd - 1] == '/'.code.toByte()) {
                 ""
