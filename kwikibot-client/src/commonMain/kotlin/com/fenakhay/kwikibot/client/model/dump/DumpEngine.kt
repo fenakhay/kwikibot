@@ -391,12 +391,57 @@ private fun fileSplitting(path: Path, workers: Int): Splitting {
         val pieces: Pieces = { piece -> decompressedPieces(path, compression, workers, piece) }
         return pieces.splitting()
     }
+    if (compression == Compression.GZIP && workers > 1) return inflatingAhead(path)
     return { splitter, page ->
         dumpBytes(path, compression).use { input ->
             while (splitter.read(input) { bytes, from, to -> page(bytes, from, to) }) yield()
         }
     }
 }
+
+/** How many inflated pieces of a gzip dump wait for the splitter, beside the one it is splitting. */
+private const val INFLATED_AHEAD = 2
+
+/**
+ * The XML of the gzip dump at [path], inflated on a coroutine of its own a piece ahead of the splitter. A
+ * gzip stream cannot be split, but inflating one piece and splitting the one before can overlap.
+ *
+ * Damage is thrown once every piece inflated before it has been split, as reading in turn throws it.
+ */
+private fun inflatingAhead(path: Path): Splitting = { splitter, page ->
+    coroutineScope {
+        val inflated = Channel<InflatedPiece>(INFLATED_AHEAD)
+        val empty = Channel<ByteArray>(INFLATED_AHEAD + 2)
+        repeat(INFLATED_AHEAD + 2) {
+            val _ = empty.trySend(ByteArray(PIECE))
+        }
+        var failure: DumpFormatException? = null
+        launch(ioDispatcher) {
+            try {
+                dumpBytes(path, Compression.GZIP).use { input ->
+                    while (true) {
+                        val bytes = empty.receive()
+                        val count = input.read(bytes, 0, bytes.size)
+                        if (count == 0) break
+                        inflated.send(InflatedPiece(bytes, count))
+                    }
+                }
+            } catch (e: DumpFormatException) {
+                failure = e
+            } finally {
+                inflated.close()
+            }
+        }
+        for (piece in inflated) {
+            splitter.feedRanges(piece.bytes, piece.count) { bytes, from, to -> page(bytes, from, to) }
+            val _ = empty.trySend(piece.bytes)
+        }
+        failure?.let { throw it }
+    }
+}
+
+/** A piece of inflated XML: the first [count] bytes of [bytes]. */
+private class InflatedPiece(val bytes: ByteArray, val count: Int)
 
 /**
  * Every page of the dump at [path] handed to [block] by [workers] coroutines, in no particular order.
