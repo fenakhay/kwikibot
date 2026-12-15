@@ -40,7 +40,13 @@ internal actual fun openDumpFile(path: Path): RawSource {
 
 private const val FILE_CHUNK = 1 shl 20
 
-private class NodeFileSource(private val fs: dynamic, private val path: String) : RawSource {
+/** The file at [path], read with Node's `readSync` straight into the array its bytes are wanted in. */
+internal actual fun openDumpBytes(path: Path): ByteInput {
+    val fs = nodeModule("fs") ?: return SourceBytes(SystemFileSystem.source(path))
+    return NodeFileSource(fs, path.toString())
+}
+
+private class NodeFileSource(private val fs: dynamic, private val path: String) : RawSource, ByteInput {
     private val chunk = ByteArray(FILE_CHUNK)
     private var closed = false
     private val descriptor: dynamic =
@@ -64,6 +70,22 @@ private class NodeFileSource(private val fs: dynamic, private val path: String) 
         if (read == 0) return -1
         sink.write(chunk, 0, read)
         return read.toLong()
+    }
+
+    override fun read(into: ByteArray, offset: Int, length: Int): Int {
+        check(!closed) { "the source is closed" }
+        var filled = 0
+        while (filled < length) {
+            val read =
+                try {
+                    fs.readSync(descriptor, into, offset + filled, length - filled, null) as Int
+                } catch (e: Throwable) {
+                    throw IOException("failed to read $path", e)
+                }
+            if (read == 0) break
+            filled += read
+        }
+        return filled
     }
 
     override fun close() {

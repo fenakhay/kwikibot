@@ -23,7 +23,7 @@ public actual object XmlDump {
     /** See the common declaration. */
     public actual fun pages(path: Path, namespaces: Set<Int>, revisions: DumpRevisions): Sequence<DumpPage> =
         sequence {
-            yieldAll(sequentialPages(openDumpFile(path), compressionOf(path), namespaces, revisions))
+            yieldAll(sequentialPages(path, namespaces, revisions))
         }
 
     /** See the common declaration. */

@@ -18,6 +18,8 @@ private const val BUFFER = 1 shl 16
 /** The JDK's zlib reads gzip about three times as fast as code on the JVM can, and every member of a file. */
 internal actual fun gunzipping(source: RawSource): RawSource = JdkGunzip(source)
 
+internal actual fun gunzippedBytes(source: RawSource): ByteInput = JdkGunzip(source)
+
 /**
  * A source as a stream that says truthfully whether more is to come.
  *
@@ -29,10 +31,11 @@ private class TruthfulStream(private val source: Source) : FilterInputStream(sou
     override fun available(): Int = if (source.request(1)) 1 else 0
 }
 
-private class JdkGunzip(source: RawSource) : RawSource {
+private class JdkGunzip(source: RawSource) : RawSource, ByteInput {
     private val buffered = source.buffered()
     private var delegate: RawSource? = null
     private var stream: InputStream? = null
+    private var failure: DumpFormatException? = null
 
     private fun open(): RawSource =
         delegate
@@ -47,9 +50,36 @@ private class JdkGunzip(source: RawSource) : RawSource {
                 truncated("a gzip header")
             }
 
-    override fun readAtMostTo(sink: Buffer, byteCount: Long): Long =
+    override fun readAtMostTo(sink: Buffer, byteCount: Long): Long = gunzipped {
+        open().readAtMostTo(sink, byteCount)
+    }
+
+    /**
+     * Inflates straight into [into], as [PieceReader] reads a source: a failure part way through waits for
+     * the next read, so that what came before it is still handed on.
+     */
+    override fun read(into: ByteArray, offset: Int, length: Int): Int {
+        failure?.let { throw it }
+        var filled = 0
         try {
-            open().readAtMostTo(sink, byteCount)
+            gunzipped { open() }
+            val inflating = checkNotNull(stream)
+            while (filled < length) {
+                val count = gunzipped { inflating.read(into, offset + filled, length - filled) }
+                if (count < 0) break
+                filled += count
+            }
+        } catch (e: DumpFormatException) {
+            if (filled == 0) throw e
+            failure = e
+        }
+        return filled
+    }
+
+    /** What [read] gives, with what the JDK throws for damaged gzip turned into a [DumpFormatException]. */
+    private inline fun <T> gunzipped(read: () -> T): T =
+        try {
+            read()
         } catch (_: EOFException) {
             truncated("a gzip stream")
         } catch (e: IOException) {

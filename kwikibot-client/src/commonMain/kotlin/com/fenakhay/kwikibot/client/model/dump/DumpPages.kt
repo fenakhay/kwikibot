@@ -110,11 +110,74 @@ internal class PageSplitter(
         SKIPPING_PAGE,
     }
 
-    /** Takes the next [count] bytes of the XML, and hands on each page that is now whole. */
+    /** Where the page [next] last gave starts in the array it gave. */
+    @PublishedApi internal var pageFrom: Int = 0
+
+    /** Where the page [next] last gave ends in the array it gave. */
+    @PublishedApi internal var pageTo: Int = 0
+
+    /**
+     * Takes the next [count] bytes of the XML, and hands on each page that is now whole, in an array of its
+     * own.
+     */
     inline fun feed(bytes: ByteArray, count: Int, page: (ByteArray) -> Unit) {
+        feedRanges(bytes, count) { array, from, to ->
+            page(if (keeps(array)) array.copyOfRange(from, to) else array)
+        }
+    }
+
+    /**
+     * Takes the next [count] bytes of the XML, and hands on each page that is now whole as a range of an
+     * array, which may be the one the splitter keeps its bytes in. Such a range is only good until [page]
+     * returns, and [parsePage] may rewrite it, but nothing else in the array.
+     */
+    inline fun feedRanges(bytes: ByteArray, count: Int, page: (ByteArray, Int, Int) -> Unit) {
         append(bytes, count)
-        while (true) page(next() ?: break)
+        handOn(page)
+    }
+
+    /**
+     * Reads up to [PIECE] bytes from [input] straight into the array the splitter keeps its bytes in, and
+     * hands on each page that is now whole, as [feedRanges] does. Says whether any bytes came.
+     */
+    inline fun read(input: ByteInput, page: (ByteArray, Int, Int) -> Unit): Boolean {
+        if (readFrom(input) == 0) return false
+        handOn(page)
+        return true
+    }
+
+    @PublishedApi
+    internal inline fun handOn(page: (ByteArray, Int, Int) -> Unit) {
+        while (true) {
+            val array = next() ?: break
+            page(array, pageFrom, pageTo)
+        }
         compact()
+    }
+
+    /** Whether [array] is the one the splitter keeps its bytes in, which it writes over as more arrives. */
+    @PublishedApi internal fun keeps(array: ByteArray): Boolean = array === carry
+
+    @PublishedApi
+    internal fun readFrom(input: ByteInput): Int {
+        if (length + PIECE > carry.size) carry = carry.copyOf(maxOf(carry.size * 2, length + PIECE))
+        val count = input.read(carry, length, PIECE)
+        length += count
+        return count
+    }
+
+    /** Gives the range from [from] to [to] of the array the bytes are kept in as the next page. */
+    private fun range(from: Int, to: Int): ByteArray {
+        pageFrom = from
+        pageTo = to
+        return carry
+    }
+
+    /** Gives [bytes] whole as the next page. */
+    private fun whole(bytes: ByteArray): ByteArray {
+        pageFrom = 0
+        pageTo = bytes.size
+        return bytes
     }
 
     /**
@@ -182,7 +245,7 @@ internal class PageSplitter(
         }
         seenPrologue = true
         searched = open
-        if (carry[open - 2] == SLASH) return carry.copyOfRange(at, open)
+        if (carry[open - 2] == SLASH) return range(at, open)
         pageStart = at
         header = null
         revisionsSeen = 0
@@ -196,7 +259,7 @@ internal class PageSplitter(
         if (close != NO_MATCH) {
             state = State.OUTSIDE
             searched = close
-            return carry.copyOfRange(pageStart, close)
+            return range(pageStart, close)
         }
         if (revisions != DumpRevisions.FIRST) return firstRevisionOpens(at)
         val revision = tagEnd(at, REVISION, closing = true)
@@ -256,9 +319,9 @@ internal class PageSplitter(
             return null
         }
         val held = header
-        if (held != null) return held + carry.copyOfRange(revisionStart, close)
+        if (held != null) return whole(held + carry.copyOfRange(revisionStart, close))
         header = carry.copyOfRange(pageStart, revisionStart)
-        return carry.copyOfRange(pageStart, close)
+        return range(pageStart, close)
     }
 
     private fun betweenRevisions(at: Int): ByteArray? {
@@ -268,8 +331,8 @@ internal class PageSplitter(
             state = State.OUTSIDE
             searched = close
             if (revisions == DumpRevisions.ALL) return null
-            val held = header ?: return carry.copyOfRange(pageStart, latestEnd)
-            return held + carry.copyOfRange(latestStart, latestEnd)
+            val held = header ?: return range(pageStart, latestEnd)
+            return whole(held + carry.copyOfRange(latestStart, latestEnd))
         }
         val open = tagEnd(at, REVISION, closing = false)
         if (open == INCOMPLETE) return WAIT
@@ -317,11 +380,11 @@ internal class PageSplitter(
             searched = at + 1
             return null
         }
-        val page = firstRevision
+        val page = checkNotNull(firstRevision)
         firstRevision = null
         state = State.OUTSIDE
         searched = close
-        return page
+        return whole(page)
     }
 
     /**
@@ -459,7 +522,14 @@ private fun isSpace(byte: Byte): Boolean =
  * A dump puts a page's namespace before its text, so a page not asked for is left before its text is looked
  * at, and nothing after the first revision is looked at at all.
  */
-internal fun parsePage(bytes: ByteArray, namespaces: Set<Int>): DumpPage? {
+internal fun parsePage(bytes: ByteArray, namespaces: Set<Int>): DumpPage? =
+    parsePage(bytes, 0, bytes.size, namespaces)
+
+/**
+ * The page in [bytes] from [start] to [end], as [parsePage] reads a whole array. Only that range is read, and
+ * it may be rewritten as its text is resolved.
+ */
+internal fun parsePage(bytes: ByteArray, start: Int, end: Int, namespaces: Set<Int>): DumpPage? {
     var title = ""
     var namespace = 0
     var pageId = 0L
@@ -482,8 +552,7 @@ internal fun parsePage(bytes: ByteArray, namespaces: Set<Int>): DumpPage? {
     var inRevision = false
     var inContributor = false
 
-    var position = 0
-    val end = bytes.size
+    var position = start
     while (position < end) {
         val open = nextLess(bytes, position, end)
         if (open < 0) break
@@ -850,7 +919,7 @@ internal fun textOf(bytes: ByteArray, start: Int, end: Int): String {
 /**
  * The text in a range, as [textOf] gives it, with XML's five named entities resolved in [bytes] itself where
  * they are all there is to resolve, as in almost every page, so that the text is decoded once and not copied
- * again. [bytes] has to belong to one page alone, and the range is not to be read again.
+ * again. The range has to belong to one page alone, and is not to be read again.
  *
  * Its loops count with `+= 1` where a branch would otherwise end in `read++`: Kotlin/Native boxes the value
  * of an increment left as the value of an `if` or `when`, which cost a third of a dump's reading there.

@@ -27,7 +27,7 @@ import kotlinx.io.Buffer
 import kotlinx.io.RawSource
 import kotlinx.io.files.Path
 
-private const val PIECE = 1 shl 20
+internal const val PIECE = 1 shl 20
 internal const val QUEUED_PER_WORKER = 4
 private const val BLOCKS_AHEAD_PER_THREAD = 2
 
@@ -61,14 +61,18 @@ internal class PieceReader(private val source: RawSource) {
     private var failure: DumpFormatException? = null
 
     /** Says how many bytes came into [into], which is none only at the end of the source. */
-    fun read(into: ByteArray): Int {
+    fun read(into: ByteArray): Int = read(into, 0, into.size)
+
+    /**
+     * Says how many bytes came into [into] from [offset], up to [length], none only at the end of the source.
+     */
+    fun read(into: ByteArray, offset: Int, length: Int): Int {
         failure?.let { throw it }
         var filled = 0
         try {
-            while (filled < into.size) {
-                if (holding.exhausted() && source.readAtMostTo(holding, (into.size - filled).toLong()) < 0)
-                    break
-                filled += holding.readAtMostTo(into, filled, into.size)
+            while (filled < length) {
+                if (holding.exhausted() && source.readAtMostTo(holding, (length - filled).toLong()) < 0) break
+                filled += holding.readAtMostTo(into, offset + filled, offset + length)
             }
         } catch (e: DumpFormatException) {
             if (filled == 0) throw e
@@ -77,6 +81,38 @@ internal class PieceReader(private val source: RawSource) {
         return filled
     }
 }
+
+/** Where a dump's bytes come from, read straight into the array they are wanted in. */
+internal interface ByteInput : AutoCloseable {
+    /**
+     * Reads into [into] from [offset], filling [length] bytes unless the input ends first, and says how many
+     * came, which is none only at its end.
+     */
+    fun read(into: ByteArray, offset: Int, length: Int): Int
+}
+
+/** A [RawSource]'s bytes, which pass through a buffer on their way, closed with it. */
+internal class SourceBytes(private val source: RawSource) : ByteInput {
+    private val reader = PieceReader(source)
+
+    override fun read(into: ByteArray, offset: Int, length: Int): Int = reader.read(into, offset, length)
+
+    override fun close() = source.close()
+}
+
+/** The file at [path], read without holding it in memory, as directly as the platform allows. */
+internal expect fun openDumpBytes(path: Path): ByteInput
+
+/** The decompressed bytes of the dump at [path], compressed as [compression] says. */
+internal fun dumpBytes(path: Path, compression: Compression): ByteInput =
+    when (compression) {
+        Compression.NONE -> openDumpBytes(path)
+        Compression.GZIP -> gunzippedBytes(openDumpFile(path))
+        Compression.BZIP2 -> SourceBytes(Bzip2Source(openDumpFile(path)))
+    }
+
+/** The bytes of gzip data in [source], decompressed as [gunzipping] does, and closing [source] with them. */
+internal expect fun gunzippedBytes(source: RawSource): ByteInput
 
 /** Where a dump's bytes come from, a piece at a time. */
 internal interface DumpInput : AutoCloseable {
@@ -105,15 +141,30 @@ internal fun sequentialPages(
     compression: Compression,
     namespaces: Set<Int>,
     revisions: DumpRevisions,
+): Sequence<DumpPage> =
+    sequentialPages({ SourceBytes(decompressing(source, compression)) }, namespaces, revisions)
+
+/** The pages of the dump file at [path], on the calling thread and in the order of the dump. */
+internal fun sequentialPages(path: Path, namespaces: Set<Int>, revisions: DumpRevisions): Sequence<DumpPage> =
+    sequentialPages({ dumpBytes(path, compressionOf(path)) }, namespaces, revisions)
+
+/**
+ * The pages of the bytes [open] gives, on the calling thread and in the order of the dump, each parsed where
+ * the splitter keeps it, since nothing else reads it before the next is cut out. Closes them when they end.
+ */
+private fun sequentialPages(
+    open: () -> ByteInput,
+    namespaces: Set<Int>,
+    revisions: DumpRevisions,
 ): Sequence<DumpPage> = sequence {
-    decompressing(source, compression).use { input ->
+    open().use { input ->
         val splitter = PageSplitter(revisions = revisions, namespaces = namespaces)
-        val piece = ByteArray(PIECE)
-        val reader = PieceReader(input)
-        while (true) {
-            val count = reader.read(piece)
-            if (count == 0) break
-            splitter.feed(piece, count) { page -> parsePage(page, namespaces)?.let { yield(it) } }
+        var more = true
+        while (more) {
+            more =
+                splitter.read(input) { bytes, from, to ->
+                    parsePage(bytes, from, to, namespaces)?.let { yield(it) }
+                }
         }
         splitter.finish()
     }
@@ -306,21 +357,45 @@ private fun CoroutineScope.stretchOf(
     return BlockStretch(ranges.bytes, start, end, ranges.base + start, kind, decoded, gaveUp)
 }
 
-/** Cuts the XML [pieces] gives into pages, handing each page's bytes to [page]. */
+/**
+ * Feeds a dump's XML to the splitter it is given, which hands each page it cuts out to the function given
+ * with it, as a range of an array that is only good until that function returns.
+ */
+internal typealias Splitting =
+    suspend (splitter: PageSplitter, page: suspend (ByteArray, Int, Int) -> Unit) -> Unit
+
+/** The XML [this] gives, copied into the splitter a piece at a time. */
+internal fun Pieces.splitting(): Splitting = { splitter, page ->
+    this { bytes, count -> splitter.feedRanges(bytes, count) { array, from, to -> page(array, from, to) } }
+}
+
+/** Cuts the XML [splitting] gives into pages, handing each page's range to [page]. */
 private suspend fun pagesOf(
-    pieces: Pieces,
+    splitting: Splitting,
     revisions: DumpRevisions,
     namespaces: Set<Int>,
-    page: suspend (ByteArray) -> Unit,
+    page: suspend (ByteArray, Int, Int) -> Unit,
 ) {
     val splitter = PageSplitter(revisions = revisions, namespaces = namespaces)
-    pieces { bytes, count -> splitter.feed(bytes, count) { page(it) } }
+    splitting(splitter, page)
     splitter.finish()
 }
 
-/** The XML of the dump file at [path], decompressed on [workers] threads where its compression allows. */
-private fun filePieces(path: Path, workers: Int): Pieces = { piece ->
-    decompressedPieces(path, compressionOf(path), workers, piece)
+/**
+ * The XML of the dump file at [path]: bzip2 decoded on [workers] threads where there are several, and
+ * anything else read straight into the splitter.
+ */
+private fun fileSplitting(path: Path, workers: Int): Splitting {
+    val compression = compressionOf(path)
+    if (compression == Compression.BZIP2 && decodersFor(workers) > 1) {
+        val pieces: Pieces = { piece -> decompressedPieces(path, compression, workers, piece) }
+        return pieces.splitting()
+    }
+    return { splitter, page ->
+        dumpBytes(path, compression).use { input ->
+            while (splitter.read(input) { bytes, from, to -> page(bytes, from, to) }) yield()
+        }
+    }
 }
 
 /**
@@ -335,15 +410,24 @@ internal suspend fun scanDump(
     namespaces: Set<Int>,
     revisions: DumpRevisions,
     block: suspend (DumpPage) -> Unit,
-) = scanPieces(filePieces(path, workers), workers, namespaces, revisions, block)
+) = scanSplitting(fileSplitting(path, workers), workers, namespaces, revisions, block)
 
 /**
  * Every page of the XML [pieces] gives, handed to [block] by [workers] coroutines, in no particular order.
  * One worker reads, parses and runs [block] in turn, with no queue between them.
  */
-@OptIn(ExperimentalAtomicApi::class)
 internal suspend fun scanPieces(
     pieces: Pieces,
+    workers: Int,
+    namespaces: Set<Int>,
+    revisions: DumpRevisions,
+    block: suspend (DumpPage) -> Unit,
+) = scanSplitting(pieces.splitting(), workers, namespaces, revisions, block)
+
+/** Every page of the XML [splitting] gives, as [scanPieces] hands them on. */
+@OptIn(ExperimentalAtomicApi::class)
+private suspend fun scanSplitting(
+    splitting: Splitting,
     workers: Int,
     namespaces: Set<Int>,
     revisions: DumpRevisions,
@@ -351,8 +435,8 @@ internal suspend fun scanPieces(
 ) {
     if (workers == 1) {
         withContext(ioDispatcher) {
-            pagesOf(pieces, revisions, namespaces) { slice ->
-                parsePage(slice, namespaces)?.let { block(it) }
+            pagesOf(splitting, revisions, namespaces) { bytes, from, to ->
+                parsePage(bytes, from, to, namespaces)?.let { block(it) }
             }
         }
         return
@@ -362,7 +446,9 @@ internal suspend fun scanPieces(
         val slices = Channel<ByteArray>(workers * QUEUED_PER_WORKER)
         launch(ioDispatcher) {
             try {
-                pagesOf(pieces, revisions, namespaces) { slices.send(it) }
+                pagesOf(splitting, revisions, namespaces) { bytes, from, to ->
+                    slices.send(bytes.copyOfRange(from, to))
+                }
             } catch (e: DumpFormatException) {
                 val _ = failure.compareAndSet(null, e)
             } finally {
@@ -399,7 +485,7 @@ internal fun dumpFlow(
     workers: Int,
     namespaces: Set<Int>,
     revisions: DumpRevisions,
-): Flow<DumpPage> = piecesFlow(filePieces(path, workers), workers, namespaces, revisions)
+): Flow<DumpPage> = splittingFlow(fileSplitting(path, workers), workers, namespaces, revisions)
 
 /**
  * Every page of the XML [pieces] gives, decoded by [workers] coroutines and delivered in the dump's order.
@@ -410,14 +496,22 @@ internal fun piecesFlow(
     workers: Int,
     namespaces: Set<Int>,
     revisions: DumpRevisions,
+): Flow<DumpPage> = splittingFlow(pieces.splitting(), workers, namespaces, revisions)
+
+/** Every page of the XML [splitting] gives, as [piecesFlow] delivers them. */
+private fun splittingFlow(
+    splitting: Splitting,
+    workers: Int,
+    namespaces: Set<Int>,
+    revisions: DumpRevisions,
 ): Flow<DumpPage> {
     if (workers == 1) {
         return flow {
             var failure: DumpFormatException? = null
             val pages = flow {
                 try {
-                    pagesOf(pieces, revisions, namespaces) { slice ->
-                        parsePage(slice, namespaces)?.let { emit(it) }
+                    pagesOf(splitting, revisions, namespaces) { bytes, from, to ->
+                        parsePage(bytes, from, to, namespaces)?.let { emit(it) }
                     }
                 } catch (e: DumpFormatException) {
                     failure = e
@@ -428,11 +522,11 @@ internal fun piecesFlow(
             failure?.let { throw it }
         }
     }
-    return parallelFlow(pieces, workers, namespaces, revisions)
+    return parallelFlow(splitting, workers, namespaces, revisions)
 }
 
 private fun parallelFlow(
-    pieces: Pieces,
+    splitting: Splitting,
     workers: Int,
     namespaces: Set<Int>,
     revisions: DumpRevisions,
@@ -442,7 +536,8 @@ private fun parallelFlow(
         var failure: DumpFormatException? = null
         launch(ioDispatcher) {
             try {
-                pagesOf(pieces, revisions, namespaces) { slice ->
+                pagesOf(splitting, revisions, namespaces) { bytes, from, to ->
+                    val slice = bytes.copyOfRange(from, to)
                     parsed.send(async(Dispatchers.Default) { parsedOrFailure(slice, namespaces) })
                 }
             } catch (e: DumpFormatException) {

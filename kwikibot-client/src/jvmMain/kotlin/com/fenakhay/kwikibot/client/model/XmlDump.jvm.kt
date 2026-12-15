@@ -65,7 +65,7 @@ public actual object XmlDump {
         namespaces: Set<Int>,
         revisions: DumpRevisions,
     ): Sequence<DumpPage> = sequence {
-        yieldAll(sequentialPages(SystemFileSystem.source(path), compressionOf(path), namespaces, revisions))
+        yieldAll(sequentialPages(path, namespaces, revisions))
     }
 
     /** See the common declaration. */
