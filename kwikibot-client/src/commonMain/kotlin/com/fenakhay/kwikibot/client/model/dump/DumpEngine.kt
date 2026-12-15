@@ -443,30 +443,34 @@ private suspend fun scanSplitting(
     }
     val failure = AtomicReference<DumpFormatException?>(null)
     coroutineScope {
-        val slices = Channel<ByteArray>(workers * QUEUED_PER_WORKER)
+        val batches = Channel<PageBatch>(workers * QUEUED_PER_WORKER)
         launch(ioDispatcher) {
             try {
-                pagesOf(splitting, revisions, namespaces) { bytes, from, to ->
-                    slices.send(bytes.copyOfRange(from, to))
-                }
+                batchesOf(splitting, revisions, namespaces, pooled = workers + 2) { batches.send(it) }
             } catch (e: DumpFormatException) {
                 val _ = failure.compareAndSet(null, e)
             } finally {
-                slices.close()
+                batches.close()
             }
         }
         repeat(workers) {
             launch(Dispatchers.Default) {
-                for (slice in slices) {
-                    val page =
-                        try {
-                            parsePage(slice, namespaces)
-                        } catch (e: DumpFormatException) {
-                            val _ = failure.compareAndSet(null, e)
-                            slices.cancel()
-                            break
+                batches@ for (batch in batches) {
+                    try {
+                        for (index in 0 until batch.size) {
+                            val page =
+                                try {
+                                    batch.parse(index, namespaces)
+                                } catch (e: DumpFormatException) {
+                                    val _ = failure.compareAndSet(null, e)
+                                    batches.cancel()
+                                    break@batches
+                                }
+                            page?.let { block(it) }
                         }
-                    page?.let { block(it) }
+                    } finally {
+                        batch.done()
+                    }
                     yield()
                 }
             }
@@ -532,13 +536,12 @@ private fun parallelFlow(
     revisions: DumpRevisions,
 ): Flow<DumpPage> = flow {
     coroutineScope {
-        val parsed = Channel<Deferred<Result<DumpPage?>>>(workers * QUEUED_PER_WORKER)
+        val parsed = Channel<Deferred<ParsedBatch>>(workers * QUEUED_PER_WORKER)
         var failure: DumpFormatException? = null
         launch(ioDispatcher) {
             try {
-                pagesOf(splitting, revisions, namespaces) { bytes, from, to ->
-                    val slice = bytes.copyOfRange(from, to)
-                    parsed.send(async(Dispatchers.Default) { parsedOrFailure(slice, namespaces) })
+                batchesOf(splitting, revisions, namespaces, pooled = workers + 2) { batch ->
+                    parsed.send(async(Dispatchers.Default) { parsedBatch(batch, namespaces) })
                 }
             } catch (e: DumpFormatException) {
                 failure = e
@@ -546,14 +549,11 @@ private fun parallelFlow(
                 parsed.close()
             }
         }
-        for (page in parsed) page.await().getOrThrow()?.let { emit(it) }
+        for (batch in parsed) {
+            val done = batch.await()
+            for (page in done.pages) emit(page)
+            done.failure?.let { throw it }
+        }
         failure?.let { throw it }
     }
 }
-
-private fun parsedOrFailure(slice: ByteArray, namespaces: Set<Int>): Result<DumpPage?> =
-    try {
-        Result.success(parsePage(slice, namespaces))
-    } catch (e: DumpFormatException) {
-        Result.failure(e)
-    }

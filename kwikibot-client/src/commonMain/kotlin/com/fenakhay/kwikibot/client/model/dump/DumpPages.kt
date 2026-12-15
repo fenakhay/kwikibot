@@ -79,14 +79,19 @@ internal fun indexOf(bytes: ByteArray, pattern: ByteArray, from: Int, to: Int): 
  *   of a page not wanted; [parsePage] filters the rest.
  * @param fragment whether the XML is a run of pages cut from a dump, as one stream of a multistream dump is,
  *   which may end without the dump's closing tag.
+ * @param carries where the splitter takes a new array for what it keeps, when the pages it handed on as
+ *   ranges of its array are still to be read elsewhere; without it, it moves what it keeps to the start of
+ *   the same array, which suits a reader that is done with each page before the next is cut out.
  */
 internal class PageSplitter(
     private val maxPage: Int = MAX_PAGE,
     private val revisions: DumpRevisions = DumpRevisions.FIRST,
     private val namespaces: Set<Int> = emptySet(),
     private val fragment: Boolean = false,
+    private val carries: Carries? = null,
 ) {
     private var carry = ByteArray(1 shl 16)
+    private var rangesHandedOn = false
     private var length = 0
     private var searched = 0
     private var state = State.OUTSIDE
@@ -168,6 +173,7 @@ internal class PageSplitter(
 
     /** Gives the range from [from] to [to] of the array the bytes are kept in as the next page. */
     private fun range(from: Int, to: Int): ByteArray {
+        rangesHandedOn = true
         pageFrom = from
         pageTo = to
         return carry
@@ -477,9 +483,18 @@ internal class PageSplitter(
     @PublishedApi
     internal fun compact() {
         val keepFrom = minOf(keepFrom(), length)
-        if (keepFrom == 0) return
+        val elsewhere = carries
+        if (elsewhere != null && rangesHandedOn) {
+            val kept = length - keepFrom
+            val next = elsewhere.replace(carry, kept + PIECE)
+            carry.copyInto(next, 0, keepFrom, length)
+            carry = next
+            rangesHandedOn = false
+        } else {
+            if (keepFrom == 0) return
+            carry.copyInto(carry, 0, keepFrom, length)
+        }
         val kept = length - keepFrom
-        carry.copyInto(carry, 0, keepFrom, length)
         length = kept
         searched -= keepFrom
         pageStart -= keepFrom
@@ -498,6 +513,15 @@ internal class PageSplitter(
         /** What says more input is needed, compared only by identity. */
         val WAIT = ByteArray(0)
     }
+}
+
+/** Where a [PageSplitter] takes the arrays it keeps its bytes in, when it cannot write over the last one. */
+internal fun interface Carries {
+    /**
+     * An array of [size] bytes or more to keep bytes in from now on, in place of [old], which the splitter
+     * reads no more but whose ranges it handed on may still be read.
+     */
+    fun replace(old: ByteArray, size: Int): ByteArray
 }
 
 /** Whether [prefix] is at [at], or `null` if what has arrived before [to] does not say yet. */
