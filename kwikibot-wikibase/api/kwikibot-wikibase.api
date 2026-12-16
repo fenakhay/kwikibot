@@ -80,6 +80,7 @@ public final class com/fenakhay/kwikibot/wikibase/EntityDecoder {
 
 public final class com/fenakhay/kwikibot/wikibase/EntityEdit {
 	public fun <init> ()V
+	public final fun getAddAliases ()Ljava/util/Map;
 	public final fun getAliases ()Ljava/util/Map;
 	public final fun getBaseRevision ()Ljava/lang/Long;
 	public final fun getBot ()Z
@@ -89,9 +90,16 @@ public final class com/fenakhay/kwikibot/wikibase/EntityEdit {
 	public final fun getLemmas ()Ljava/util/Map;
 	public final fun getLexemeLanguage-btrJMg4 ()Ljava/lang/String;
 	public final fun getLexicalCategory-btrJMg4 ()Ljava/lang/String;
+	public final fun getRemoveAliases ()Ljava/util/Map;
+	public final fun getRemoveDescriptions ()Ljava/util/Set;
+	public final fun getRemoveLabels ()Ljava/util/Set;
+	public final fun getRemoveLemmas ()Ljava/util/Set;
+	public final fun getRemoveSiteLinks ()Ljava/util/Set;
+	public final fun getRemoveStatements ()Ljava/util/Set;
 	public final fun getSiteLinks ()Ljava/util/Map;
 	public final fun getStatements ()Ljava/util/Map;
 	public final fun getSummary ()Ljava/lang/String;
+	public final fun setAddAliases (Ljava/util/Map;)V
 	public final fun setAliases (Ljava/util/Map;)V
 	public final fun setBaseRevision (Ljava/lang/Long;)V
 	public final fun setBot (Z)V
@@ -101,6 +109,12 @@ public final class com/fenakhay/kwikibot/wikibase/EntityEdit {
 	public final fun setLemmas (Ljava/util/Map;)V
 	public final fun setLexemeLanguage-gKbcXgw (Ljava/lang/String;)V
 	public final fun setLexicalCategory-gKbcXgw (Ljava/lang/String;)V
+	public final fun setRemoveAliases (Ljava/util/Map;)V
+	public final fun setRemoveDescriptions (Ljava/util/Set;)V
+	public final fun setRemoveLabels (Ljava/util/Set;)V
+	public final fun setRemoveLemmas (Ljava/util/Set;)V
+	public final fun setRemoveSiteLinks (Ljava/util/Set;)V
+	public final fun setRemoveStatements (Ljava/util/Set;)V
 	public final fun setSiteLinks (Ljava/util/Map;)V
 	public final fun setStatements (Ljava/util/Map;)V
 	public final fun setSummary (Ljava/lang/String;)V
