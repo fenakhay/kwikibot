@@ -96,6 +96,20 @@ internal class ApiUserService(
         return activity.decodeCurrentUser(info)
     }
 
+    /**
+     * Reads `messages`, which the current format gives as a boolean and the legacy one as an empty string
+     * present only when there are messages.
+     */
+    override suspend fun hasNewMessages(): Boolean {
+        val request =
+            ApiRequest.of("query", "meta" to "userinfo", "uiprop" to Registry.NEW_MESSAGES.joined)
+                .copy(cacheable = false)
+        val response = transport.call(request).throwOnError()
+        val messages =
+            response.obj("query")?.obj("userinfo")?.get("messages") as? JsonPrimitive ?: return false
+        return messages.booleanOrNull ?: true
+    }
+
     override fun allUsers(
         from: String?,
         to: String?,

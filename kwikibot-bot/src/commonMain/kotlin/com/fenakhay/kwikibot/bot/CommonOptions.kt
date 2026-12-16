@@ -67,6 +67,8 @@ private val log = KotlinLogging.logger("com.fenakhay.kwikibot.bot.CommonOptions"
  *   shrink=0.2,categories`; see [EditGuards]. `null`, the default, leaves the run's own.
  * @param progress whether to show the run's progress on standard error while it is a terminal;
  *   `--no-progress` turns it off. A bot that sets its own [BotRunBuilder.progress] keeps it.
+ * @param stopOnMessage whether to stop when the bot's talk page has a message it has not seen,
+ *   `--stop-on-message`; see [StopPolicy.newMessages]. It joins [stopPage] rather than replacing it.
  */
 public data class CommonOptions(
     val save: Boolean = false,
@@ -88,6 +90,7 @@ public data class CommonOptions(
     @IntroducedAt("1.6.0") val ask: Boolean = false,
     @IntroducedAt("1.6.0") val guards: EditGuards? = null,
     @IntroducedAt("1.6.0") val progress: Boolean = true,
+    @IntroducedAt("1.6.0") val stopOnMessage: Boolean = false,
 ) {
     init {
         require(!resume || state != null) { "--resume needs --state, the directory to resume from" }
@@ -132,9 +135,9 @@ public data class CommonOptions(
 
     /**
      * Applies these flags to a run on [wiki]: whether it saves, how far it goes, its stop page, its state,
-     * its report, and whether each edit is asked about on the terminal first. A stop page joins whatever stop
-     * policy the run was already given, such as a fleet's shared one, rather than replacing it: the run stops
-     * when either says so.
+     * its report, and whether each edit is asked about on the terminal first. A stop page, and the stop on a
+     * talk-page message, join whatever stop policy the run was already given, such as a fleet's shared one,
+     * rather than replacing it: the run stops when any says so.
      *
      * The state is opened here and flushed as it is written, so it needs no closing for a bot that runs once
      * and exits. The report is told of every outcome and written when the run finishes, beside whatever
@@ -148,11 +151,7 @@ public data class CommonOptions(
         guards?.let { builder.guards = it }
         if (progress && builder.progress == null)
             builder.progress = Progress(total = null).also { it.automatic = true }
-        stopPage?.let {
-            val page = StopPolicy.page(wiki.pages, wiki.ref(it))
-            builder.stopPolicy =
-                if (builder.stopPolicyChosen) StopPolicy.allOf(builder.stopPolicy, page) else page
-        }
+        applyStopsTo(builder, wiki)
         state?.let {
             builder.state = RunState(it, stateVersion)
             builder.resume = resume
@@ -168,13 +167,33 @@ public data class CommonOptions(
     /**
      * The stop policy these flags ask for, for starting a run with.
      *
-     * The page `--stop-page` names, or none. A run told to save with none logs a warning, since it cannot be
-     * stopped from the wiki.
+     * The page `--stop-page` names, joined by a stop on a talk-page message under `--stop-on-message`, or
+     * none. A run told to save with none logs a warning, since it cannot be stopped from the wiki.
      */
     public fun stopPolicy(wiki: Wiki): StopPolicy {
-        if (stopPage != null) return StopPolicy.page(wiki.pages, wiki.ref(stopPage))
+        stops(wiki)?.let {
+            return it
+        }
         if (save) log.warn { "--save with no --stop-page: this run cannot be stopped from the wiki" }
         return StopPolicy.NONE
+    }
+
+    /** Joins the stops these flags ask for to [builder]'s own. */
+    private fun applyStopsTo(builder: BotRunBuilder, wiki: Wiki) {
+        stops(wiki)?.let { stops ->
+            builder.stopPolicy =
+                if (builder.stopPolicyChosen) StopPolicy.allOf(builder.stopPolicy, stops) else stops
+        }
+    }
+
+    /** The stop page and the stop on a talk-page message these flags ask for, as one policy, or `null`. */
+    private fun stops(wiki: Wiki): StopPolicy? {
+        val stops =
+            listOfNotNull(
+                stopPage?.let { StopPolicy.page(wiki.pages, wiki.ref(it)) },
+                if (stopOnMessage) StopPolicy.newMessages(wiki.users) else null,
+            )
+        return if (stops.size > 1) StopPolicy.allOf(*stops.toTypedArray()) else stops.singleOrNull()
     }
 
     /**
@@ -197,6 +216,7 @@ public data class CommonOptions(
             --diff-log FILE         write the diff of each edit to FILE
             --skip-log FILE         write each page left alone, and why, to FILE
             --stop-page TITLE       stop when TITLE says anything but "false"
+            --stop-on-message       stop when the bot's talk page has a new message
             --read-delay DURATION   wait at least this long between reads: 100ms
             --write-delay DURATION  wait at least this long between writes: 10s
             --http-connections N    let N requests be in flight at once
@@ -229,7 +249,11 @@ public data class CommonOptions(
 
         /** The flags that take nothing after them. */
         private val SWITCHES: Map<String, (CommonOptions) -> CommonOptions> =
-            mapOf("--save" to { it.copy(save = true) }, "--no-progress" to { it.copy(progress = false) })
+            mapOf(
+                "--save" to { it.copy(save = true) },
+                "--no-progress" to { it.copy(progress = false) },
+                "--stop-on-message" to { it.copy(stopOnMessage = true) },
+            )
 
         /** The flags that take a value, and how each reads it. */
         private val VALUES: Map<String, (CommonOptions, String) -> CommonOptions> =

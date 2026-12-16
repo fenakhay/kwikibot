@@ -1772,6 +1772,7 @@ public abstract interface class com/fenakhay/kwikibot/client/service/UserService
 	public abstract fun current (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun email (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun email$default (Lcom/fenakhay/kwikibot/client/service/UserService;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public fun hasNewMessages (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun info (Ljava/util/Collection;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun preferences (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun resetPreferences (Ljava/util/Set;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -1789,6 +1790,7 @@ public final class com/fenakhay/kwikibot/client/service/UserService$DefaultImpls
 	public static synthetic fun contributions$default (Lcom/fenakhay/kwikibot/client/service/UserService;Ljava/lang/String;Ljava/util/Set;Lkotlin/time/Instant;Lkotlin/time/Instant;Lcom/fenakhay/kwikibot/protocol/decode/OptionSet;Ljava/lang/String;Ljava/lang/Integer;ILjava/lang/Object;)Lkotlinx/coroutines/flow/Flow;
 	public static fun email (Lcom/fenakhay/kwikibot/client/service/UserService;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun email$default (Lcom/fenakhay/kwikibot/client/service/UserService;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static fun hasNewMessages (Lcom/fenakhay/kwikibot/client/service/UserService;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun preferences (Lcom/fenakhay/kwikibot/client/service/UserService;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun resetPreferences (Lcom/fenakhay/kwikibot/client/service/UserService;Ljava/util/Set;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun resetPreferences$default (Lcom/fenakhay/kwikibot/client/service/UserService;Ljava/util/Set;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;

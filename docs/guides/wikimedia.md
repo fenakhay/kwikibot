@@ -101,6 +101,7 @@ A command-line bot gets the same from its flags: `--save` and `--stop-page User:
 | Concurrency of a run | 4 pages read and 1 written at a time | `readConcurrency`, `writeConcurrency` | `readConcurrency`, `writeConcurrency` | `[run]` |
 | `{{nobots}}` | Honoured as the logged-in account by `botRun` on a wiki | `exclusionPolicy` | `exclusionPolicy` | |
 | Stop page | None, and a saving run without one logs a warning | `stopPolicy`, the argument of `wiki.botRun` | `stopPolicy` | `--stop-page` |
+| Talk-page messages | Not checked | `StopPolicy.newMessages`, `wiki.stopOnMessages()` | `stopOnMessage` in the common options | `--stop-on-message` |
 | Edit conflicts | Read again and transformed again, up to 2 times | `conflictRetries` | `conflictRetries` | |
 
 `WikiConfig` settings belong to the client, and the TypeScript ones go in the options of

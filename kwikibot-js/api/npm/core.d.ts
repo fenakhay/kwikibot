@@ -3188,6 +3188,10 @@ export declare interface CommonOptionsInit {
      * Whether to show each edit's diff and ask on the terminal before saving it. Needs [save]. Node only.
      */
     readonly ask?: Nullable<boolean>;
+    /**
+     * Whether to stop when the bot's talk page has a message it has not seen.
+     */
+    readonly stopOnMessage?: Nullable<boolean>;
 }
 /**
  * The flags most bots take: whether to save, how far to go, where to log and which page stops the bot. Give
@@ -3202,8 +3206,9 @@ export declare class CommonOptions {
      */
     connectOptions(base?: Nullable<ConnectOptions>): ConnectOptions;
     /**
-     * The stop policy these flags ask for: the page `--stop-page` names, or none. One told to save with none
-     * logs a warning, since it cannot be stopped from the wiki.
+     * The stop policy these flags ask for: the page `--stop-page` names, joined by a stop on a talk-page
+     * message under `--stop-on-message`, or none. One told to save with none logs a warning, since it cannot
+     * be stopped from the wiki.
      */
     stopPolicy(wiki: Wiki): StopPolicy;
     /**
@@ -3279,6 +3284,10 @@ export declare class CommonOptions {
      * Whether each edit's diff is shown and asked about before it is saved, `--ask`.
      */
     get ask(): boolean;
+    /**
+     * Whether the run stops when the bot's talk page has a new message, `--stop-on-message`.
+     */
+    get stopOnMessage(): boolean;
 }
 export declare namespace CommonOptions {
     /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */

@@ -69,6 +69,9 @@ public external interface CommonOptionsInit {
 
     /** Whether to show each edit's diff and ask on the terminal before saving it. Needs [save]. Node only. */
     public val ask: Boolean?
+
+    /** Whether to stop when the bot's talk page has a message it has not seen. */
+    public val stopOnMessage: Boolean?
 }
 
 /**
@@ -149,6 +152,10 @@ public class CommonOptions internal constructor(internal val options: ClientComm
     public val ask: Boolean
         get() = options.ask
 
+    /** Whether the run stops when the bot's talk page has a new message, `--stop-on-message`. */
+    public val stopOnMessage: Boolean
+        get() = options.stopOnMessage
+
     /**
      * [base] with what these flags change about a client: its pace, its connections and its contact. A
      * contact is applied to [base]'s `userAgent`; with none there, give [contact] to `connectWith`.
@@ -176,8 +183,9 @@ public class CommonOptions internal constructor(internal val options: ClientComm
     }
 
     /**
-     * The stop policy these flags ask for: the page `--stop-page` names, or none. One told to save with none
-     * logs a warning, since it cannot be stopped from the wiki.
+     * The stop policy these flags ask for: the page `--stop-page` names, joined by a stop on a talk-page
+     * message under `--stop-on-message`, or none. One told to save with none logs a warning, since it cannot
+     * be stopped from the wiki.
      */
     public fun stopPolicy(wiki: Wiki): StopPolicy = StopPolicy(options.stopPolicy(wiki.wiki))
 
@@ -221,6 +229,7 @@ public fun createCommonOptions(init: CommonOptionsInit? = null): CommonOptions =
                 enumArgument<ClientReportFormat>("reportFormat", it.unsafeCast<String>())
             },
             init?.ask,
+            init?.stopOnMessage,
         )
     )
 

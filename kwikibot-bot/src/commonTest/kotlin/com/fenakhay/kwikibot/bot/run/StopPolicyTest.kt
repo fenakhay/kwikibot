@@ -3,6 +3,8 @@ package com.fenakhay.kwikibot.bot.run
 import com.fenakhay.kwikibot.model.RevisionId
 import com.fenakhay.kwikibot.model.page.PageContent
 import com.fenakhay.kwikibot.testkit.FakePageService
+import com.fenakhay.kwikibot.testkit.FakeUserService
+import com.fenakhay.kwikibot.testkit.FakeWiki
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 import kotlinx.coroutines.test.runTest
@@ -32,6 +34,21 @@ class StopPolicyTest {
 
         val halted = FakePageService("Stop" to "")
         StopPolicy.page(halted, halted.ref("Stop")).mayContinue() shouldBe false
+    }
+
+    @Test
+    fun `a talk page message halts the run and reading it lets the run go on`() = runTest {
+        val users = FakeUserService()
+        val policy = StopPolicy.newMessages(users)
+
+        policy.mayContinue() shouldBe true
+        users.newMessages = true
+        policy.mayContinue() shouldBe false
+        users.newMessages = false
+        policy.mayContinue() shouldBe true
+        FakeWiki(FakePageService(), users = FakeUserService(newMessages = true))
+            .stopOnMessages()
+            .mayContinue() shouldBe false
     }
 
     @Test

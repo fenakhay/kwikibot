@@ -9,6 +9,7 @@ import com.fenakhay.kwikibot.client.Wiki
 import com.fenakhay.kwikibot.client.service.EditBuilder
 import com.fenakhay.kwikibot.client.service.KwikibotDsl
 import com.fenakhay.kwikibot.client.service.PageService
+import com.fenakhay.kwikibot.client.service.UserService
 import com.fenakhay.kwikibot.model.RevisionId
 import com.fenakhay.kwikibot.model.WikiError
 import com.fenakhay.kwikibot.model.edit.EditOutcome
@@ -297,6 +298,22 @@ public fun interface StopPolicy {
          */
         public fun page(pages: PageService, ref: PageRef): StopPolicy = StopPolicy {
             pages.freshContents(listOf(ref))[ref]?.text?.trim().equals("false", ignoreCase = true)
+        }
+
+        /**
+         * Stops when the bot's account has a talk-page message it has not seen, as many wikis' bot policies
+         * ask: a message is how most people tell an operator something is wrong, and a bot that keeps editing
+         * past one is a bot that gets blocked.
+         *
+         * Any new message counts, a newsletter's delivery as much as a complaint. Reading the talk page as
+         * the bot's account, or `action=clearhasmsg`, clears it so the bot can run again; reading it as the
+         * operator's own account does not. Asked fresh before every save, like [page], which costs one read
+         * per edit.
+         */
+        public fun newMessages(users: UserService): StopPolicy = StopPolicy {
+            val waiting = users.hasNewMessages()
+            if (waiting) log.warn { "the bot's talk page has a new message, so the run stops" }
+            !waiting
         }
     }
 }

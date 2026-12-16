@@ -37,6 +37,19 @@ public interface UserService {
     public suspend fun current(): UserInfo
 
     /**
+     * Whether this session's account has a message on its talk page it has not seen, the orange bar a person
+     * would get.
+     *
+     * Asked of the wiki each time, never from a cache. A bot that stops for a message, as bot operators are
+     * asked to make theirs, reads it with this; see `StopPolicy.newMessages` in `kwikibot-bot`. Viewing the
+     * talk page as the account clears it, and so does `action=clearhasmsg`.
+     *
+     * @throws UnsupportedOperationException from an implementation that cannot tell.
+     */
+    public suspend fun hasNewMessages(): Boolean =
+        throw UnsupportedOperationException("this UserService cannot tell whether there are new messages")
+
+    /**
      * The edits a user has made, newest first.
      *
      * @param user the account or address to read.

@@ -86,6 +86,9 @@ internal object Registry {
     val CURRENT_USER =
         Values("query+userinfo", "uiprop", "groups", "rights", "editcount", "registrationdate", "blockinfo")
 
+    /** What asking whether the account has new talk-page messages asks for, and nothing else. */
+    val NEW_MESSAGES = Values("query+userinfo", "uiprop", "hasmsg")
+
     /** What reading an account's preferences asks for, and nothing else. */
     val PREFERENCES = Values("query+userinfo", "uiprop", "options")
 

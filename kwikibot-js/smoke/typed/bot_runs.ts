@@ -951,6 +951,7 @@ function theCommonFlagsAreReadAndHandedBack(): void {
     "dir",
     "--resume",
     "--trial",
+    "--stop-on-message",
     "mine",
   ]);
   assert.ok(parsed instanceof ParsedCommandLine);
@@ -961,6 +962,7 @@ function theCommonFlagsAreReadAndHandedBack(): void {
   assert.equal(options.limit, 3);
   assert.deepEqual([options.diffLog, options.skipLog, options.state], ["d.txt", "s.txt", "dir"]);
   assert.equal(options.stopPage, "Stop");
+  assert.equal(options.stopOnMessage, true);
   assert.deepEqual([options.readDelay, options.writeDelay], [100, 2000]);
   assert.equal(options.httpConnections, 5);
   assert.equal(options.contact, "me");
@@ -972,6 +974,7 @@ function theCommonFlagsAreReadAndHandedBack(): void {
   assertNone(bare.options.diffLog);
   assertNone(bare.options.skipLog);
   assertNone(bare.options.stopPage);
+  assert.equal(bare.options.stopOnMessage, false);
   assertNone(bare.options.readDelay);
   assertNone(bare.options.writeDelay);
   assertNone(bare.options.httpConnections);
@@ -994,8 +997,10 @@ function theCommonFlagsAreReadAndHandedBack(): void {
     state: "dir",
     resume: true,
     trial: true,
+    stopOnMessage: true,
   };
   const made = createCommonOptions(init);
+  assert.equal(made.stopOnMessage, true);
   assert.deepEqual(
     [made.save, made.limit, made.diffLog, made.skipLog, made.stopPage, made.readDelay, made.writeDelay, made.httpConnections, made.contact, made.state, made.resume, made.trial],
     [true, 2, "d", "s", "Stop", 50, 70, 7, "elsewhere", "dir", true, true],

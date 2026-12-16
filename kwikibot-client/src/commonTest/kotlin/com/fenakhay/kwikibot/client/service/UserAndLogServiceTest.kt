@@ -94,6 +94,33 @@ class UserAndLogServiceTest {
     }
 
     @Test
+    fun `new talk page messages are asked of the wiki each time in either format`() = runTest {
+        val answers =
+            ArrayDeque(
+                listOf(
+                    """{"query":{"userinfo":{"id":7,"name":"FenaBot","messages":true}}}""",
+                    """{"query":{"userinfo":{"id":7,"name":"FenaBot","messages":false}}}""",
+                    """{"query":{"userinfo":{"id":7,"name":"FenaBot","messages":""}}}""",
+                    """{"query":{"userinfo":{"id":7,"name":"FenaBot"}}}""",
+                )
+            )
+        val asked = mutableListOf<String?>()
+        val transport = transport { request ->
+            asked += request.url.parameters["uiprop"]
+            respondJson(answers.removeFirst())
+        }
+        val users = users(transport)
+
+        listOf(
+            users.hasNewMessages(),
+            users.hasNewMessages(),
+            users.hasNewMessages(),
+            users.hasNewMessages(),
+        ) shouldBe listOf(true, false, true, false)
+        asked shouldBe List(4) { "hasmsg" }
+    }
+
+    @Test
     fun `a session the wiki says nothing about is read as logged out`() = runTest {
         val transport = transport { respondJson("""{"query":{}}""") }
 

@@ -11,6 +11,7 @@ import com.fenakhay.kwikibot.bot.run.botRun
 import com.fenakhay.kwikibot.client.WikiConfig
 import com.fenakhay.kwikibot.net.UserAgent
 import com.fenakhay.kwikibot.testkit.FakePageService
+import com.fenakhay.kwikibot.testkit.FakeUserService
 import com.fenakhay.kwikibot.testkit.FakeWiki
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -146,6 +147,24 @@ class CommonOptionsTest {
 
         stopped.stopPolicy.mayContinue() shouldBe false
         going.stopPolicy.mayContinue() shouldBe true
+    }
+
+    @Test
+    fun `a talk page message stops a run beside its stop page and the stop it already has`() = runTest {
+        val users = FakeUserService()
+        val wiki = FakeWiki(FakePageService("User:Bot/Stop" to "false"), users = users)
+        val [options, _] = CommonOptions.parse(listOf("--stop-on-message", "--stop-page", "User:Bot/Stop"))
+        val builder = BotRunBuilder()
+
+        options.applyTo(builder, wiki)
+
+        options.stopOnMessage shouldBe true
+        builder.stopPolicy.mayContinue() shouldBe true
+        options.stopPolicy(wiki).mayContinue() shouldBe true
+        users.newMessages = true
+        builder.stopPolicy.mayContinue() shouldBe false
+        options.stopPolicy(wiki).mayContinue() shouldBe false
+        CommonOptions.parse(listOf("--stop-on-message")).first.stopPolicy(wiki).mayContinue() shouldBe false
     }
 
     @Test
@@ -322,6 +341,7 @@ class CommonOptionsTest {
                 "--state-version",
                 "--report",
                 "--report-format",
+                "--stop-on-message",
             )
             .forEach {
                 CommonOptions.usage shouldContain it

@@ -7,7 +7,8 @@ import kotlinx.io.files.Path
 
 /**
  * The flags every bot takes, as a binding builds them: a dry run that does not resume, is not a trial, does
- * not retry only failures and does not ask, unless told; everything else unset unless given.
+ * not retry only failures, does not ask and does not stop for talk-page messages, unless told; everything
+ * else unset unless given.
  */
 @Suppress("LongParameterList")
 public fun commonOptionsOf(
@@ -28,6 +29,7 @@ public fun commonOptionsOf(
     report: Path? = null,
     reportFormat: ReportFormat? = null,
     ask: Boolean? = null,
+    stopOnMessage: Boolean? = null,
 ): CommonOptions =
     CommonOptions(
         save ?: false,
@@ -47,4 +49,5 @@ public fun commonOptionsOf(
         report,
         reportFormat,
         ask ?: false,
+        stopOnMessage = stopOnMessage ?: false,
     )

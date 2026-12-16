@@ -75,6 +75,28 @@ public final class com/fenakhay/kwikibot/testkit/FakePageService : com/fenakhay/
 public final class com/fenakhay/kwikibot/testkit/FakePageService$Companion {
 }
 
+public final class com/fenakhay/kwikibot/testkit/FakeUserService : com/fenakhay/kwikibot/client/service/UserService {
+	public fun <init> ()V
+	public fun <init> (Lcom/fenakhay/kwikibot/model/user/UserInfo;Z)V
+	public synthetic fun <init> (Lcom/fenakhay/kwikibot/model/user/UserInfo;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun allUsers (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Set;ZZLjava/lang/Integer;)Lkotlinx/coroutines/flow/Flow;
+	public fun block (Ljava/lang/String;Ljava/lang/String;Lcom/fenakhay/kwikibot/model/edit/Expiry;ZZZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun blocks (Ljava/util/Collection;Lcom/fenakhay/kwikibot/protocol/decode/OptionSet;Lkotlin/time/Instant;Lkotlin/time/Instant;Ljava/lang/Integer;)Lkotlinx/coroutines/flow/Flow;
+	public fun changeRights (Ljava/lang/String;Ljava/util/Set;Ljava/util/Set;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun contributions (Ljava/lang/String;Ljava/util/Set;Lkotlin/time/Instant;Lkotlin/time/Instant;Lcom/fenakhay/kwikibot/protocol/decode/OptionSet;Ljava/lang/String;Ljava/lang/Integer;)Lkotlinx/coroutines/flow/Flow;
+	public fun current (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun email (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun getAccount ()Lcom/fenakhay/kwikibot/model/user/UserInfo;
+	public final fun getNewMessages ()Z
+	public fun hasNewMessages (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun info (Ljava/util/Collection;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun preferences (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun resetPreferences (Ljava/util/Set;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun setNewMessages (Z)V
+	public fun setPreferences (Ljava/util/Map;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun unblock (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
 public final class com/fenakhay/kwikibot/testkit/FakeWiki : com/fenakhay/kwikibot/client/Wiki {
 	public synthetic fun <init> (Lcom/fenakhay/kwikibot/client/service/PageService;Ljava/lang/String;Lcom/fenakhay/kwikibot/model/title/NamespaceMap;Lcom/fenakhay/kwikibot/net/auth/Identity;Lcom/fenakhay/kwikibot/client/service/ListService;Lcom/fenakhay/kwikibot/client/service/RevisionService;Lcom/fenakhay/kwikibot/client/service/UserService;Lcom/fenakhay/kwikibot/client/service/LogService;Lcom/fenakhay/kwikibot/client/service/RenderService;Lcom/fenakhay/kwikibot/client/service/MetaService;Lcom/fenakhay/kwikibot/net/transport/MediaWikiTransport;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public synthetic fun <init> (Lcom/fenakhay/kwikibot/client/service/PageService;Ljava/lang/String;Lcom/fenakhay/kwikibot/model/title/NamespaceMap;Lcom/fenakhay/kwikibot/net/auth/Identity;Lcom/fenakhay/kwikibot/client/service/ListService;Lcom/fenakhay/kwikibot/client/service/RevisionService;Lcom/fenakhay/kwikibot/client/service/UserService;Lcom/fenakhay/kwikibot/client/service/LogService;Lcom/fenakhay/kwikibot/client/service/RenderService;Lcom/fenakhay/kwikibot/client/service/MetaService;Lcom/fenakhay/kwikibot/net/transport/MediaWikiTransport;Lkotlin/jvm/internal/DefaultConstructorMarker;)V

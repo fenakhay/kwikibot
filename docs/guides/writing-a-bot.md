@@ -110,6 +110,11 @@ A saving run checks the stop policy before it starts and before every save, and 
 create the page with that text before the first saving run: a missing or empty page stops the bot. A dry run
 does not read it.
 
+`StopPolicy.newMessages`, or `wiki.stopOnMessages()`, stops the run when the bot's talk page has a message
+it has not seen, as many wikis ask of a bot. Join it with the stop page, `StopPolicy.allOf(wiki.stopPage(),
+wiki.stopOnMessages())`, or pass `--stop-on-message`. Any message counts, a newsletter as much as a complaint,
+and the bot runs again once its talk page has been read as the bot's own account.
+
 With an exclusion policy, a page whose `{{bots}}` or `{{nobots}}` excludes the bot is skipped before the
 transform runs. `wiki.botRun` honours them as the logged-in account in both languages, which the example
 above spells out: set `exclusionPolicy` to another bot's name to check as that bot, or to `null` to opt out.
