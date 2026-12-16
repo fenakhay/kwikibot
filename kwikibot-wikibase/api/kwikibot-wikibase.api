@@ -83,6 +83,12 @@ public final class com/fenakhay/kwikibot/wikibase/EditGroup$Companion {
 	public final fun random ()Lcom/fenakhay/kwikibot/wikibase/EditGroup;
 }
 
+public abstract class com/fenakhay/kwikibot/wikibase/EntityConflict : com/fenakhay/kwikibot/model/WikiError$Api {
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getMessageKey ()Ljava/lang/String;
+	public final fun getOther-btrJMg4 ()Ljava/lang/String;
+}
+
 public final class com/fenakhay/kwikibot/wikibase/EntityDecoder {
 	public static final field INSTANCE Lcom/fenakhay/kwikibot/wikibase/EntityDecoder;
 	public final fun decode (Lkotlinx/serialization/json/JsonObject;)Lcom/fenakhay/kwikibot/wikibase/entity/Entity;
@@ -237,6 +243,10 @@ public final class com/fenakhay/kwikibot/wikibase/EntityServiceKt {
 	public static final fun wikibase (Lcom/fenakhay/kwikibot/client/Wiki;)Lcom/fenakhay/kwikibot/wikibase/EntityService;
 }
 
+public final class com/fenakhay/kwikibot/wikibase/LabelConflict : com/fenakhay/kwikibot/wikibase/EntityConflict {
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+}
+
 public final class com/fenakhay/kwikibot/wikibase/SavedForm {
 	public fun <init> (Lcom/fenakhay/kwikibot/wikibase/entity/Entity$Form;J)V
 	public final fun component1 ()Lcom/fenakhay/kwikibot/wikibase/entity/Entity$Form;
@@ -274,6 +284,10 @@ public final class com/fenakhay/kwikibot/wikibase/SavedStatement {
 	public final fun getStatement ()Lcom/fenakhay/kwikibot/wikibase/value/Statement;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/fenakhay/kwikibot/wikibase/SiteLinkConflict : com/fenakhay/kwikibot/wikibase/EntityConflict {
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 }
 
 public abstract interface class com/fenakhay/kwikibot/wikibase/entity/Entity {

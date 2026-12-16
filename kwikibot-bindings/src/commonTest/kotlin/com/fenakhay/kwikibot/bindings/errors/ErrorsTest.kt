@@ -7,6 +7,8 @@ import com.fenakhay.kwikibot.model.page.ContentModel
 import com.fenakhay.kwikibot.model.page.WikiId
 import com.fenakhay.kwikibot.model.title.Namespace
 import com.fenakhay.kwikibot.model.title.Title
+import com.fenakhay.kwikibot.wikibase.SiteLinkConflict
+import com.fenakhay.kwikibot.wikibase.value.EntityId
 import com.fenakhay.kwikibot.wikitext.WikitextRoundTripException
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
@@ -36,6 +38,15 @@ class ErrorsTest {
             WikiError.Api("badvalue", "Bad value.", "query") to
                 {
                     it.copy(code = "badvalue", info = "Bad value.", module = "query")
+                },
+            SiteLinkConflict("failed-save", "Could not save.", "wbeditentity", "k", EntityId("Q7")) to
+                {
+                    it.copy(
+                        code = "failed-save",
+                        info = "Could not save.",
+                        module = "wbeditentity",
+                        conflictsWith = "Q7",
+                    )
                 },
             WikiError.Auth.NotLoggedIn("edit") to { it.copy(action = "edit") },
             WikiError.Auth.LoginFailed("Incorrect password.") to { it.copy(detail = "Incorrect password.") },
@@ -92,6 +103,7 @@ class ErrorsTest {
             "rate-limited",
             "rate-limited",
             "maxlag",
+            "api",
             "api",
             "not-logged-in",
             "login-failed",

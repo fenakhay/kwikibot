@@ -1064,7 +1064,8 @@ internal class ApiEntityService(
     /**
      * Runs one write, refreshing the token if the repository rejects it. The transport hands error blocks
      * back rather than throwing, so a stale token is raised here for [TokenStore.withFreshToken] to see it
-     * and retry.
+     * and retry. A write that would clash with another entity is raised as the [EntityConflict] it is, and
+     * any other refusal as [error] makes it.
      */
     private suspend fun write(
         action: String,
@@ -1086,7 +1087,7 @@ internal class ApiEntityService(
 
         ApiFailure.from(response)?.let { failure ->
             if (failure.code == BAD_TOKEN) throw WikiError.Auth.BadToken(TokenStore.CSRF)
-            throw error(failure)
+            throw EntityConflicts.from(response, failure) ?: error(failure)
         }
         response
     }

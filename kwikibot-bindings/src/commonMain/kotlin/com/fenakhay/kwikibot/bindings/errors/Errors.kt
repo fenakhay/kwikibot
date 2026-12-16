@@ -5,6 +5,7 @@ package com.fenakhay.kwikibot.bindings.errors
 import com.fenakhay.kwikibot.client.model.dump.DumpFormatException
 import com.fenakhay.kwikibot.model.WikiError
 import com.fenakhay.kwikibot.model.title.Title
+import com.fenakhay.kwikibot.wikibase.EntityConflict
 import com.fenakhay.kwikibot.wikitext.WikitextRoundTripException
 import kotlin.time.Duration
 
@@ -46,6 +47,8 @@ import kotlin.time.Duration
  * @property alternatives what the library would have sent, most preferred first, on an `"unsupported"`.
  * @property dumpProblem what is wrong with the dump, on a `"dump-format"`.
  * @property offset the first offset where the text written back would differ, on a `"round-trip"`.
+ * @property conflictsWith the entity a Wikibase write would have clashed with, on an `"api"` that is a
+ *   sitelink or label conflict, when Wikibase named it: `Q42`.
  */
 @Suppress("LongParameterList")
 public data class ErrorDescription(
@@ -77,6 +80,7 @@ public data class ErrorDescription(
     val alternatives: List<String>? = null,
     val dumpProblem: DumpFormatException.Code? = null,
     val offset: Int? = null,
+    val conflictsWith: String? = null,
 )
 
 /**
@@ -88,7 +92,13 @@ public fun describe(error: Throwable): ErrorDescription? {
     val base = ErrorDescription(kind, error.message.orEmpty(), (error as? WikiError)?.isTransient == true)
     return when (error) {
         is WikiError.Transport -> base.transport(error)
-        is WikiError.Api -> base.copy(code = error.code, info = error.info, module = error.module)
+        is WikiError.Api ->
+            base.copy(
+                code = error.code,
+                info = error.info,
+                module = error.module,
+                conflictsWith = (error as? EntityConflict)?.other?.value,
+            )
         is WikiError.Auth -> base.auth(error)
         is WikiError.Page -> base.page(error)
         is WikiError.ReadOnly -> base.copy(detail = error.reason)

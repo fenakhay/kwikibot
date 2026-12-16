@@ -1515,7 +1515,16 @@ sealed class com.fenakhay.kwikibot.model/WikiError : kotlin/Exception { // com.f
     open val isTransient // com.fenakhay.kwikibot.model/WikiError.isTransient|{}isTransient[0]
         open fun <get-isTransient>(): kotlin/Boolean // com.fenakhay.kwikibot.model/WikiError.isTransient.<get-isTransient>|<get-isTransient>(){}[0]
 
-    final class Api : com.fenakhay.kwikibot.model/WikiError { // com.fenakhay.kwikibot.model/WikiError.Api|null[0]
+    final class ReadOnly : com.fenakhay.kwikibot.model/WikiError { // com.fenakhay.kwikibot.model/WikiError.ReadOnly|null[0]
+        constructor <init>(kotlin/String) // com.fenakhay.kwikibot.model/WikiError.ReadOnly.<init>|<init>(kotlin.String){}[0]
+
+        final val isTransient // com.fenakhay.kwikibot.model/WikiError.ReadOnly.isTransient|{}isTransient[0]
+            final fun <get-isTransient>(): kotlin/Boolean // com.fenakhay.kwikibot.model/WikiError.ReadOnly.isTransient.<get-isTransient>|<get-isTransient>(){}[0]
+        final val reason // com.fenakhay.kwikibot.model/WikiError.ReadOnly.reason|{}reason[0]
+            final fun <get-reason>(): kotlin/String // com.fenakhay.kwikibot.model/WikiError.ReadOnly.reason.<get-reason>|<get-reason>(){}[0]
+    }
+
+    open class Api : com.fenakhay.kwikibot.model/WikiError { // com.fenakhay.kwikibot.model/WikiError.Api|null[0]
         constructor <init>(kotlin/String, kotlin/String, kotlin/String? = ...) // com.fenakhay.kwikibot.model/WikiError.Api.<init>|<init>(kotlin.String;kotlin.String;kotlin.String?){}[0]
 
         final val code // com.fenakhay.kwikibot.model/WikiError.Api.code|{}code[0]
@@ -1524,15 +1533,6 @@ sealed class com.fenakhay.kwikibot.model/WikiError : kotlin/Exception { // com.f
             final fun <get-info>(): kotlin/String // com.fenakhay.kwikibot.model/WikiError.Api.info.<get-info>|<get-info>(){}[0]
         final val module // com.fenakhay.kwikibot.model/WikiError.Api.module|{}module[0]
             final fun <get-module>(): kotlin/String? // com.fenakhay.kwikibot.model/WikiError.Api.module.<get-module>|<get-module>(){}[0]
-    }
-
-    final class ReadOnly : com.fenakhay.kwikibot.model/WikiError { // com.fenakhay.kwikibot.model/WikiError.ReadOnly|null[0]
-        constructor <init>(kotlin/String) // com.fenakhay.kwikibot.model/WikiError.ReadOnly.<init>|<init>(kotlin.String){}[0]
-
-        final val isTransient // com.fenakhay.kwikibot.model/WikiError.ReadOnly.isTransient|{}isTransient[0]
-            final fun <get-isTransient>(): kotlin/Boolean // com.fenakhay.kwikibot.model/WikiError.ReadOnly.isTransient.<get-isTransient>|<get-isTransient>(){}[0]
-        final val reason // com.fenakhay.kwikibot.model/WikiError.ReadOnly.reason|{}reason[0]
-            final fun <get-reason>(): kotlin/String // com.fenakhay.kwikibot.model/WikiError.ReadOnly.reason.<get-reason>|<get-reason>(){}[0]
     }
 
     sealed class Auth : com.fenakhay.kwikibot.model/WikiError { // com.fenakhay.kwikibot.model/WikiError.Auth|null[0]

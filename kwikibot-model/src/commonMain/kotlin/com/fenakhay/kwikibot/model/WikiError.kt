@@ -101,13 +101,16 @@ public sealed class WikiError(
     }
 
     /**
-     * The API answered with an `error` block that has no more specific mapping.
+     * The API answered with an `error` block that has no more specific mapping here.
+     *
+     * Open so that a module reading an extension's errors can say more about one while keeping its [code]:
+     * the Wikibase module's conflicts are API errors too, and a catch of this class still sees them.
      *
      * @param code the machine-readable code, such as `badvalue`.
      * @param info the human-readable text MediaWiki supplied.
      * @param module the API module that raised it, when known.
      */
-    public class Api(
+    public open class Api(
         /** The machine-readable code, which is the part worth branching on. */
         public val code: String,
         /** MediaWiki's own text for it, meant for a person. */

@@ -40,6 +40,38 @@ An entity that does not exist is `null`. Items, properties, lexemes and MediaInf
 value survives a round trip even when its type is one this library has never heard of, so an edit
 preserves what it did not touch.
 
+### Editing an entity
+
+`edit` sends one `wbeditentity` that changes only what it names. Besides what it sets, it can take out one
+label, description, sitelink, statement or lemma, and add or remove a single alias, without `clear`, which
+would wipe everything else on the entity:
+
+```kotlin
+val group = EditGroup.random()
+wikidata.wikibase().edit(EntityId("Q42")) {
+    removeLabels = setOf("xx")
+    addAliases = mapOf("en" to listOf("DNA"))
+    removeStatements = setOf("Q42\$F078E5B3-F9A8-480E-B7AC-D97778CBBEF9")
+    summary = group.tag("tidying Douglas Adams")
+}
+```
+
+`EditGroup` ends each summary with the link [EditGroups](https://editgroups.toolforge.org) looks for, so
+every edit of a run is listed, reviewed and undone as one batch. Give each run its own group.
+
+A write that would clash with another entity, a sitelink already on another item or a label and
+description another item has, throws `SiteLinkConflict` or `LabelConflict`. Both are still the
+`WikiError.Api` they arrived as, with Wikibase's own code, and `other` names the entity in the way, usually
+the one to merge with:
+
+```kotlin
+try {
+    wikidata.wikibase().edit(item) { siteLinks = mapOf("enwiki" to SiteLink("enwiki", title)) }
+} catch (conflict: SiteLinkConflict) {
+    println("$title is already on ${conflict.other}")
+}
+```
+
 ### Lexemes
 
 Lexemes are written as well as read. A new lexeme needs its lemmas, its language and its lexical

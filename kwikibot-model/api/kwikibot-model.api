@@ -135,7 +135,7 @@ public abstract class com/fenakhay/kwikibot/model/WikiError : java/lang/Exceptio
 	public fun isTransient ()Z
 }
 
-public final class com/fenakhay/kwikibot/model/WikiError$Api : com/fenakhay/kwikibot/model/WikiError {
+public class com/fenakhay/kwikibot/model/WikiError$Api : com/fenakhay/kwikibot/model/WikiError {
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getCode ()Ljava/lang/String;

@@ -655,6 +655,7 @@ function whatTheWikiSays(): void {
   assertNone(api.alternatives);
   assertNone(api.dumpProblem);
   assertNone(api.offset);
+  assertNone(api.conflictsWith);
   assertNone(api.wiki);
   assertNone(api.language);
   assertNone(api.family);

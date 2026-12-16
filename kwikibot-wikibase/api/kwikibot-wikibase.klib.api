@@ -480,6 +480,15 @@ sealed interface com.fenakhay.kwikibot.wikibase.value/Snak { // com.fenakhay.kwi
     }
 }
 
+abstract class com.fenakhay.kwikibot.wikibase/EntityConflict : com.fenakhay.kwikibot.model/WikiError.Api { // com.fenakhay.kwikibot.wikibase/EntityConflict|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String?, kotlin/String, com.fenakhay.kwikibot.wikibase.value/EntityId?) // com.fenakhay.kwikibot.wikibase/EntityConflict.<init>|<init>(kotlin.String;kotlin.String;kotlin.String?;kotlin.String;com.fenakhay.kwikibot.wikibase.value.EntityId?){}[0]
+
+    final val messageKey // com.fenakhay.kwikibot.wikibase/EntityConflict.messageKey|{}messageKey[0]
+        final fun <get-messageKey>(): kotlin/String // com.fenakhay.kwikibot.wikibase/EntityConflict.messageKey.<get-messageKey>|<get-messageKey>(){}[0]
+    final val other // com.fenakhay.kwikibot.wikibase/EntityConflict.other|{}other[0]
+        final fun <get-other>(): com.fenakhay.kwikibot.wikibase.value/EntityId? // com.fenakhay.kwikibot.wikibase/EntityConflict.other.<get-other>|<get-other>(){}[0]
+}
+
 final class com.fenakhay.kwikibot.wikibase.entity/LanguageValue { // com.fenakhay.kwikibot.wikibase.entity/LanguageValue|null[0]
     constructor <init>(kotlin/String, kotlin/String) // com.fenakhay.kwikibot.wikibase.entity/LanguageValue.<init>|<init>(kotlin.String;kotlin.String){}[0]
 
@@ -711,6 +720,10 @@ final class com.fenakhay.kwikibot.wikibase/EntityMatch { // com.fenakhay.kwikibo
     final fun toString(): kotlin/String // com.fenakhay.kwikibot.wikibase/EntityMatch.toString|toString(){}[0]
 }
 
+final class com.fenakhay.kwikibot.wikibase/LabelConflict : com.fenakhay.kwikibot.wikibase/EntityConflict { // com.fenakhay.kwikibot.wikibase/LabelConflict|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String?, kotlin/String, com.fenakhay.kwikibot.wikibase.value/EntityId?) // com.fenakhay.kwikibot.wikibase/LabelConflict.<init>|<init>(kotlin.String;kotlin.String;kotlin.String?;kotlin.String;com.fenakhay.kwikibot.wikibase.value.EntityId?){}[0]
+}
+
 final class com.fenakhay.kwikibot.wikibase/SavedForm { // com.fenakhay.kwikibot.wikibase/SavedForm|null[0]
     constructor <init>(com.fenakhay.kwikibot.wikibase.entity/Entity.Form, kotlin/Long) // com.fenakhay.kwikibot.wikibase/SavedForm.<init>|<init>(com.fenakhay.kwikibot.wikibase.entity.Entity.Form;kotlin.Long){}[0]
 
@@ -757,6 +770,10 @@ final class com.fenakhay.kwikibot.wikibase/SavedStatement { // com.fenakhay.kwik
     final fun equals(kotlin/Any?): kotlin/Boolean // com.fenakhay.kwikibot.wikibase/SavedStatement.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // com.fenakhay.kwikibot.wikibase/SavedStatement.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // com.fenakhay.kwikibot.wikibase/SavedStatement.toString|toString(){}[0]
+}
+
+final class com.fenakhay.kwikibot.wikibase/SiteLinkConflict : com.fenakhay.kwikibot.wikibase/EntityConflict { // com.fenakhay.kwikibot.wikibase/SiteLinkConflict|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String?, kotlin/String, com.fenakhay.kwikibot.wikibase.value/EntityId?) // com.fenakhay.kwikibot.wikibase/SiteLinkConflict.<init>|<init>(kotlin.String;kotlin.String;kotlin.String?;kotlin.String;com.fenakhay.kwikibot.wikibase.value.EntityId?){}[0]
 }
 
 final value class com.fenakhay.kwikibot.wikibase.value/EntityId { // com.fenakhay.kwikibot.wikibase.value/EntityId|null[0]

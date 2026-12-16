@@ -7498,6 +7498,11 @@ export declare class ErrorInfo {
      */
     get module(): Nullable<string>;
     /**
+     * The entity a Wikibase write would have clashed with, `Q42`, on an `"api"` that is a sitelink or label
+     * conflict, when Wikibase named it.
+     */
+    get conflictsWith(): Nullable<string>;
+    /**
      * The action that needed an account, on a `"not-logged-in"`.
      */
     get action(): Nullable<string>;
