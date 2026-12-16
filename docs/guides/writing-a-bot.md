@@ -115,6 +115,11 @@ it has not seen, as many wikis ask of a bot. Join it with the stop page, `StopPo
 wiki.stopOnMessages())`, or pass `--stop-on-message`. Any message counts, a newsletter as much as a complaint,
 and the bot runs again once its talk page has been read as the bot's own account.
 
+`skipEditedWithin` leaves alone a page whose last edit is more recent than it, so the bot does not step into
+an edit war or undo someone still writing, and `skipLastEditedBy` one last edited by an account it names,
+such as the bot itself. Both read the revision the run reads anyway, and their flags are
+`--skip-edited-within 1h` and `--skip-last-editor NAME`.
+
 With an exclusion policy, a page whose `{{bots}}` or `{{nobots}}` excludes the bot is skipped before the
 transform runs. `wiki.botRun` honours them as the logged-in account in both languages, which the example
 above spells out: set `exclusionPolicy` to another bot's name to check as that bot, or to `null` to opt out.

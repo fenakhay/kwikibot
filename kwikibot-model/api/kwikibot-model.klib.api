@@ -831,6 +831,7 @@ final class com.fenakhay.kwikibot.model.page/LanguageLink { // com.fenakhay.kwik
 
 final class com.fenakhay.kwikibot.model.page/PageContent { // com.fenakhay.kwikibot.model.page/PageContent|null[0]
     constructor <init>(com.fenakhay.kwikibot.model.page/PageRef, com.fenakhay.kwikibot.model/RevisionId, kotlin/String, com.fenakhay.kwikibot.model.page/ContentModel = ..., kotlin.time/Instant? = ..., com.fenakhay.kwikibot.model.title/Title? = ...) // com.fenakhay.kwikibot.model.page/PageContent.<init>|<init>(com.fenakhay.kwikibot.model.page.PageRef;com.fenakhay.kwikibot.model.RevisionId;kotlin.String;com.fenakhay.kwikibot.model.page.ContentModel;kotlin.time.Instant?;com.fenakhay.kwikibot.model.title.Title?){}[0]
+    constructor <init>(com.fenakhay.kwikibot.model.page/PageRef, com.fenakhay.kwikibot.model/RevisionId, kotlin/String, com.fenakhay.kwikibot.model.page/ContentModel = ..., kotlin.time/Instant? = ..., com.fenakhay.kwikibot.model.title/Title? = ..., kotlin/String? = ...) // com.fenakhay.kwikibot.model.page/PageContent.<init>|<init>(com.fenakhay.kwikibot.model.page.PageRef;com.fenakhay.kwikibot.model.RevisionId;kotlin.String;com.fenakhay.kwikibot.model.page.ContentModel;kotlin.time.Instant?;com.fenakhay.kwikibot.model.title.Title?;kotlin.String?){}[0]
 
     final val contentModel // com.fenakhay.kwikibot.model.page/PageContent.contentModel|{}contentModel[0]
         final fun <get-contentModel>(): com.fenakhay.kwikibot.model.page/ContentModel // com.fenakhay.kwikibot.model.page/PageContent.contentModel.<get-contentModel>|<get-contentModel>(){}[0]
@@ -848,6 +849,8 @@ final class com.fenakhay.kwikibot.model.page/PageContent { // com.fenakhay.kwiki
         final fun <get-timestamp>(): kotlin.time/Instant? // com.fenakhay.kwikibot.model.page/PageContent.timestamp.<get-timestamp>|<get-timestamp>(){}[0]
     final val title // com.fenakhay.kwikibot.model.page/PageContent.title|{}title[0]
         final fun <get-title>(): com.fenakhay.kwikibot.model.title/Title.Local // com.fenakhay.kwikibot.model.page/PageContent.title.<get-title>|<get-title>(){}[0]
+    final val user // com.fenakhay.kwikibot.model.page/PageContent.user|{}user[0]
+        final fun <get-user>(): kotlin/String? // com.fenakhay.kwikibot.model.page/PageContent.user.<get-user>|<get-user>(){}[0]
 
     final fun component1(): com.fenakhay.kwikibot.model.page/PageRef // com.fenakhay.kwikibot.model.page/PageContent.component1|component1(){}[0]
     final fun component2(): com.fenakhay.kwikibot.model/RevisionId // com.fenakhay.kwikibot.model.page/PageContent.component2|component2(){}[0]
@@ -855,7 +858,9 @@ final class com.fenakhay.kwikibot.model.page/PageContent { // com.fenakhay.kwiki
     final fun component4(): com.fenakhay.kwikibot.model.page/ContentModel // com.fenakhay.kwikibot.model.page/PageContent.component4|component4(){}[0]
     final fun component5(): kotlin.time/Instant? // com.fenakhay.kwikibot.model.page/PageContent.component5|component5(){}[0]
     final fun component6(): com.fenakhay.kwikibot.model.title/Title? // com.fenakhay.kwikibot.model.page/PageContent.component6|component6(){}[0]
+    final fun component7(): kotlin/String? // com.fenakhay.kwikibot.model.page/PageContent.component7|component7(){}[0]
     final fun copy(com.fenakhay.kwikibot.model.page/PageRef = ..., com.fenakhay.kwikibot.model/RevisionId = ..., kotlin/String = ..., com.fenakhay.kwikibot.model.page/ContentModel = ..., kotlin.time/Instant? = ..., com.fenakhay.kwikibot.model.title/Title? = ...): com.fenakhay.kwikibot.model.page/PageContent // com.fenakhay.kwikibot.model.page/PageContent.copy|copy(com.fenakhay.kwikibot.model.page.PageRef;com.fenakhay.kwikibot.model.RevisionId;kotlin.String;com.fenakhay.kwikibot.model.page.ContentModel;kotlin.time.Instant?;com.fenakhay.kwikibot.model.title.Title?){}[0]
+    final fun copy(com.fenakhay.kwikibot.model.page/PageRef = ..., com.fenakhay.kwikibot.model/RevisionId = ..., kotlin/String = ..., com.fenakhay.kwikibot.model.page/ContentModel = ..., kotlin.time/Instant? = ..., com.fenakhay.kwikibot.model.title/Title? = ..., kotlin/String? = ...): com.fenakhay.kwikibot.model.page/PageContent // com.fenakhay.kwikibot.model.page/PageContent.copy|copy(com.fenakhay.kwikibot.model.page.PageRef;com.fenakhay.kwikibot.model.RevisionId;kotlin.String;com.fenakhay.kwikibot.model.page.ContentModel;kotlin.time.Instant?;com.fenakhay.kwikibot.model.title.Title?;kotlin.String?){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // com.fenakhay.kwikibot.model.page/PageContent.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // com.fenakhay.kwikibot.model.page/PageContent.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // com.fenakhay.kwikibot.model.page/PageContent.toString|toString(){}[0]

@@ -1716,6 +1716,10 @@ export declare class Page {
      */
     get timestamp(): Nullable<Date>;
     /**
+     * Who saved the revision, or `null` when the wiki did not say or revision deletion hid it.
+     */
+    get user(): Nullable<string>;
+    /**
      * Whether the page is a redirect.
      */
     get isRedirect(): boolean;
@@ -3192,6 +3196,14 @@ export declare interface CommonOptionsInit {
      * Whether to stop when the bot's talk page has a message it has not seen.
      */
     readonly stopOnMessage?: Nullable<boolean>;
+    /**
+     * Leave alone a page edited less than this many milliseconds ago.
+     */
+    readonly skipEditedWithin?: Nullable<number>;
+    /**
+     * Leave alone a page whose last edit is by one of these accounts.
+     */
+    readonly skipLastEditors?: Nullable<Array<string>>;
 }
 /**
  * The flags most bots take: whether to save, how far to go, where to log and which page stops the bot. Give
@@ -3288,6 +3300,14 @@ export declare class CommonOptions {
      * Whether the run stops when the bot's talk page has a new message, `--stop-on-message`.
      */
     get stopOnMessage(): boolean;
+    /**
+     * How recent an edit leaves a page alone, in milliseconds, `--skip-edited-within`.
+     */
+    get skipEditedWithin(): Nullable<number>;
+    /**
+     * The accounts whose last edit leaves a page alone, `--skip-last-editor`.
+     */
+    get skipLastEditors(): Array<string>;
 }
 export declare namespace CommonOptions {
     /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */

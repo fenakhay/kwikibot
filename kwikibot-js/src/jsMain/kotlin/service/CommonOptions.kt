@@ -72,6 +72,12 @@ public external interface CommonOptionsInit {
 
     /** Whether to stop when the bot's talk page has a message it has not seen. */
     public val stopOnMessage: Boolean?
+
+    /** Leave alone a page edited less than this many milliseconds ago. */
+    public val skipEditedWithin: Double?
+
+    /** Leave alone a page whose last edit is by one of these accounts. */
+    public val skipLastEditors: Array<String>?
 }
 
 /**
@@ -156,6 +162,14 @@ public class CommonOptions internal constructor(internal val options: ClientComm
     public val stopOnMessage: Boolean
         get() = options.stopOnMessage
 
+    /** How recent an edit leaves a page alone, in milliseconds, `--skip-edited-within`. */
+    public val skipEditedWithin: Double?
+        get() = options.skipEditedWithin?.inWholeMilliseconds?.toDouble()
+
+    /** The accounts whose last edit leaves a page alone, `--skip-last-editor`. */
+    public val skipLastEditors: Array<String>
+        get() = options.skipLastEditors.toTypedArray()
+
     /**
      * [base] with what these flags change about a client: its pace, its connections and its contact. A
      * contact is applied to [base]'s `userAgent`; with none there, give [contact] to `connectWith`.
@@ -230,6 +244,8 @@ public fun createCommonOptions(init: CommonOptionsInit? = null): CommonOptions =
             },
             init?.ask,
             init?.stopOnMessage,
+            init?.skipEditedWithin?.milliseconds,
+            init?.skipLastEditors?.toList(),
         )
     )
 

@@ -952,6 +952,12 @@ function theCommonFlagsAreReadAndHandedBack(): void {
     "--resume",
     "--trial",
     "--stop-on-message",
+    "--skip-edited-within",
+    "1h",
+    "--skip-last-editor",
+    "Alice",
+    "--skip-last-editor",
+    "Bob",
     "mine",
   ]);
   assert.ok(parsed instanceof ParsedCommandLine);
@@ -963,6 +969,8 @@ function theCommonFlagsAreReadAndHandedBack(): void {
   assert.deepEqual([options.diffLog, options.skipLog, options.state], ["d.txt", "s.txt", "dir"]);
   assert.equal(options.stopPage, "Stop");
   assert.equal(options.stopOnMessage, true);
+  assert.equal(options.skipEditedWithin, 3_600_000);
+  assert.deepEqual(assertArray(options.skipLastEditors), ["Alice", "Bob"]);
   assert.deepEqual([options.readDelay, options.writeDelay], [100, 2000]);
   assert.equal(options.httpConnections, 5);
   assert.equal(options.contact, "me");
@@ -975,6 +983,8 @@ function theCommonFlagsAreReadAndHandedBack(): void {
   assertNone(bare.options.skipLog);
   assertNone(bare.options.stopPage);
   assert.equal(bare.options.stopOnMessage, false);
+  assertNone(bare.options.skipEditedWithin);
+  assert.deepEqual(bare.options.skipLastEditors, []);
   assertNone(bare.options.readDelay);
   assertNone(bare.options.writeDelay);
   assertNone(bare.options.httpConnections);
@@ -998,9 +1008,12 @@ function theCommonFlagsAreReadAndHandedBack(): void {
     resume: true,
     trial: true,
     stopOnMessage: true,
+    skipEditedWithin: 60_000,
+    skipLastEditors: ["Carol"],
   };
   const made = createCommonOptions(init);
   assert.equal(made.stopOnMessage, true);
+  assert.deepEqual([made.skipEditedWithin, made.skipLastEditors], [60_000, ["Carol"]]);
   assert.deepEqual(
     [made.save, made.limit, made.diffLog, made.skipLog, made.stopPage, made.readDelay, made.writeDelay, made.httpConnections, made.contact, made.state, made.resume, made.trial],
     [true, 2, "d", "s", "Stop", 50, 70, 7, "elsewhere", "dir", true, true],

@@ -69,6 +69,10 @@ private val log = KotlinLogging.logger("com.fenakhay.kwikibot.bot.CommonOptions"
  *   `--no-progress` turns it off. A bot that sets its own [BotRunBuilder.progress] keeps it.
  * @param stopOnMessage whether to stop when the bot's talk page has a message it has not seen,
  *   `--stop-on-message`; see [StopPolicy.newMessages]. It joins [stopPage] rather than replacing it.
+ * @param skipEditedWithin leave alone a page edited less than this long ago, `--skip-edited-within 1h`, so
+ *   the bot does not step into a discussion or an edit war under way; see [BotRunBuilder.skipEditedWithin].
+ * @param skipLastEditors leave alone a page whose last edit is by one of these accounts, `--skip-last-editor
+ *   NAME`, once for each; see [BotRunBuilder.skipLastEditedBy].
  */
 public data class CommonOptions(
     val save: Boolean = false,
@@ -91,6 +95,8 @@ public data class CommonOptions(
     @IntroducedAt("1.6.0") val guards: EditGuards? = null,
     @IntroducedAt("1.6.0") val progress: Boolean = true,
     @IntroducedAt("1.6.0") val stopOnMessage: Boolean = false,
+    @IntroducedAt("1.6.0") val skipEditedWithin: Duration? = null,
+    @IntroducedAt("1.6.0") val skipLastEditors: Set<String> = emptySet(),
 ) {
     init {
         require(!resume || state != null) { "--resume needs --state, the directory to resume from" }
@@ -104,6 +110,9 @@ public data class CommonOptions(
             "--trial needs --save and --limit, how many pages to try"
         }
         require(!ask || save) { "--ask needs --save; a dry run saves nothing to ask about" }
+        require(skipEditedWithin == null || skipEditedWithin.isPositive()) {
+            "--skip-edited-within needs a time longer than zero"
+        }
         require(reportFormat == null || report != null) {
             "--report-format needs --report, the file to write"
         }
@@ -135,9 +144,9 @@ public data class CommonOptions(
 
     /**
      * Applies these flags to a run on [wiki]: whether it saves, how far it goes, its stop page, its state,
-     * its report, and whether each edit is asked about on the terminal first. A stop page, and the stop on a
-     * talk-page message, join whatever stop policy the run was already given, such as a fleet's shared one,
-     * rather than replacing it: the run stops when any says so.
+     * its report, the pages it leaves alone for their last edit, and whether each edit is asked about on the
+     * terminal first. A stop page, and the stop on a talk-page message, join whatever stop policy the run was
+     * already given, such as a fleet's shared one, rather than replacing it: the run stops when any says so.
      *
      * The state is opened here and flushed as it is written, so it needs no closing for a bot that runs once
      * and exits. The report is told of every outcome and written when the run finishes, beside whatever
@@ -178,12 +187,17 @@ public data class CommonOptions(
         return StopPolicy.NONE
     }
 
-    /** Joins the stops these flags ask for to [builder]'s own. */
+    /**
+     * Joins the stops these flags ask for to [builder]'s own, and has it leave pages alone for their last
+     * edit as they say.
+     */
     private fun applyStopsTo(builder: BotRunBuilder, wiki: Wiki) {
         stops(wiki)?.let { stops ->
             builder.stopPolicy =
                 if (builder.stopPolicyChosen) StopPolicy.allOf(builder.stopPolicy, stops) else stops
         }
+        skipEditedWithin?.let { builder.skipEditedWithin = it }
+        if (skipLastEditors.isNotEmpty()) builder.skipLastEditedBy += skipLastEditors
     }
 
     /** The stop page and the stop on a talk-page message these flags ask for, as one policy, or `null`. */
@@ -217,6 +231,8 @@ public data class CommonOptions(
             --skip-log FILE         write each page left alone, and why, to FILE
             --stop-page TITLE       stop when TITLE says anything but "false"
             --stop-on-message       stop when the bot's talk page has a new message
+            --skip-edited-within D  leave alone pages edited less than D ago: 1h
+            --skip-last-editor NAME leave alone pages NAME edited last; may be given again
             --read-delay DURATION   wait at least this long between reads: 100ms
             --write-delay DURATION  wait at least this long between writes: 10s
             --http-connections N    let N requests be in flight at once
@@ -277,6 +293,14 @@ public data class CommonOptions(
                 "--contact" to { options, value -> options.copy(contact = value) },
                 "--state" to { options, value -> options.copy(state = Path(value)) },
                 "--guard" to { options, value -> options.copy(guards = EditGuards.parse(value)) },
+                "--skip-edited-within" to
+                    { options, value ->
+                        options.copy(skipEditedWithin = duration("--skip-edited-within", value))
+                    },
+                "--skip-last-editor" to
+                    { options, value ->
+                        options.copy(skipLastEditors = options.skipLastEditors + value)
+                    },
             )
 
         /**

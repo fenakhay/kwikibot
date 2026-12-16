@@ -41,4 +41,5 @@ private fun DumpPage.on(wiki: Wiki): PageContent =
         contentModel = model?.let { ContentModel(it) } ?: ContentModel.WIKITEXT,
         timestamp = timestamp,
         redirectTarget = redirectTarget?.let { wiki.parse(it) }?.takeUnless { it is Title.Invalid },
+        user = contributor,
     )

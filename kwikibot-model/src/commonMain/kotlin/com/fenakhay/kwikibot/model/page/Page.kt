@@ -114,6 +114,10 @@ public data class PageContent(
      * A [Title] rather than a [Title.Local]: a redirect may point at another wiki.
      */
     val redirectTarget: Title? = null,
+    /**
+     * Who made the revision, absent when the query did not ask or revision deletion has hidden the author.
+     */
+    @IntroducedAt("1.6.0") val user: String? = null,
 ) {
     /** Whether this page is a redirect. */
     val isRedirect: Boolean

@@ -24,6 +24,9 @@ import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
@@ -426,6 +429,30 @@ public class BotRunBuilder internal constructor() {
      * so a run on bare pages has to be told.
      */
     public var exclusionPolicy: BotPolicy? = null
+
+    /**
+     * Leaves alone a page whose last edit is more recent than this, so the bot does not step into a dispute
+     * or an edit war under way, nor undo what someone is still writing. `null`, the default, works on every
+     * page.
+     *
+     * Read from the revision the run reads anyway, so it costs no request. A page read again after an edit
+     * conflict is judged again, and someone has just edited it.
+     */
+    public var skipEditedWithin: Duration? = null
+        set(value) {
+            require(value == null || value.isPositive()) { "skipEditedWithin has to be longer than zero" }
+            field = value
+        }
+
+    /**
+     * Leaves alone a page whose last edit is by one of these accounts: the bot's own, so it does not pile a
+     * second edit on its first, or another bot it should not follow. Names are matched as MediaWiki matches
+     * them, whatever the case of the first letter and with `_` for a space.
+     */
+    public var skipLastEditedBy: Set<String> = emptySet()
+
+    /** What [skipEditedWithin] measures from, which a test sets. */
+    internal var clock: Clock = Clock.System
 
     /**
      * Asked about each edit before it is saved, to save it as it is or changed, leave the page, or stop the
@@ -948,6 +975,25 @@ private class Runner(
     /** Why a policy refused a page, carried back out of the dispatched block. */
     private class Refusal(val reason: String)
 
+    /** The accounts [BotRunBuilder.skipLastEditedBy] names, spelled as MediaWiki stores a name. */
+    private val skippedEditors: Set<String> = config.skipLastEditedBy.map(::userName).toSet()
+
+    /**
+     * Why [content]'s last edit leaves the page alone, or `null` when it does not. A revision that does not
+     * say when it was made, or by whom, does not leave the page alone for that.
+     */
+    private fun lastEditSkip(content: PageContent): String? {
+        val editor = content.user?.let(::userName)
+        if (editor != null && editor in skippedEditors) return "last edited by $editor"
+        val within = config.skipEditedWithin ?: return null
+        val age = config.clock.now() - (content.timestamp ?: return null)
+        return if (age < within) "last edited ${age.inWholeSeconds.seconds} ago, within $within" else null
+    }
+
+    /** [name] as MediaWiki stores it: spaces for underscores, the first letter in upper case. */
+    private fun userName(name: String): String =
+        name.replace('_', ' ').trim().replaceFirstChar { it.uppercase() }
+
     /**
      * What to do with a page whose content has been read, with [retries] tries left after an edit conflict
      * and the edit already [claimed] from the cap by an earlier try.
@@ -962,7 +1008,8 @@ private class Runner(
      * readConcurrency mean pages in parallel rather than only requests in flight.
      *
      * The exclusion policy is checked before the transform runs, not before the save: computing an edit for
-     * an excluded page wastes the work and leaves a computed edit that could still be saved.
+     * an excluded page wastes the work and leaves a computed edit that could still be saved. So is the page's
+     * last edit, for [BotRunBuilder.skipEditedWithin] and [BotRunBuilder.skipLastEditedBy].
      */
     private suspend fun decide(
         ref: PageRef,
@@ -970,7 +1017,10 @@ private class Runner(
         retries: Int = config.conflictRetries,
         claimed: Boolean = false,
     ): PageOutcome {
-        if (config.resume && config.state?.pin(ref) == content.revisionId) return PageOutcome.Unchanged(ref)
+        val settled =
+            if (config.resume && config.state?.pin(ref) == content.revisionId) PageOutcome.Unchanged(ref)
+            else lastEditSkip(content)?.let { PageOutcome.Skipped(ref, it) }
+        if (settled != null) return settled
 
         val edit =
             withContext(Dispatchers.Default) {

@@ -153,7 +153,7 @@ function pagesSite(texts: Record<string, string>, more: Record<string, Answer> =
             ns,
             title,
             contentmodel: "wikitext",
-            revisions: [{ revid: revision, timestamp: "2026-08-31T21:43:26Z", slots: { main: { content: text } } }],
+            revisions: [{ revid: revision, timestamp: "2026-08-31T21:43:26Z", user: "Alice", slots: { main: { content: text } } }],
           };
         }),
       ),
@@ -342,6 +342,7 @@ async function readingPages(): Promise<void> {
     assert.equal(page.text, "==English==\n{{en-noun}}");
     assert.equal(page.revision, 9001);
     assert.equal(assertDate(page.timestamp).toISOString(), "2026-08-31T21:43:26.000Z");
+    assert.equal(page.user, "Alice");
     assert.equal(page.isRedirect, false);
     assertNone(page.redirectTarget);
     assert.equal(page.contentModel, "wikitext");

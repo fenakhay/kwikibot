@@ -30,6 +30,8 @@ public fun commonOptionsOf(
     reportFormat: ReportFormat? = null,
     ask: Boolean? = null,
     stopOnMessage: Boolean? = null,
+    skipEditedWithin: Duration? = null,
+    skipLastEditors: Collection<String>? = null,
 ): CommonOptions =
     CommonOptions(
         save ?: false,
@@ -50,4 +52,6 @@ public fun commonOptionsOf(
         reportFormat,
         ask ?: false,
         stopOnMessage = stopOnMessage ?: false,
+        skipEditedWithin = skipEditedWithin,
+        skipLastEditors = skipLastEditors?.toSet().orEmpty(),
     )

@@ -547,6 +547,10 @@ internal constructor(private val content: PageContent, private val namespaces: N
     public val timestamp: Date?
         get() = content.timestamp?.let { Date(it.toEpochMilliseconds().toDouble()) }
 
+    /** Who saved the revision, or `null` when the wiki did not say or revision deletion hid it. */
+    public val user: String?
+        get() = content.user
+
     /** Whether the page is a redirect. */
     public val isRedirect: Boolean
         get() = content.isRedirect

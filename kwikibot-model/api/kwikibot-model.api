@@ -948,6 +948,8 @@ public final class com/fenakhay/kwikibot/model/page/LanguageLink {
 
 public final class com/fenakhay/kwikibot/model/page/PageContent {
 	public synthetic fun <init> (Lcom/fenakhay/kwikibot/model/page/PageRef;JLjava/lang/String;Ljava/lang/String;Lkotlin/time/Instant;Lcom/fenakhay/kwikibot/model/title/Title;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lcom/fenakhay/kwikibot/model/page/PageRef;JLjava/lang/String;Ljava/lang/String;Lkotlin/time/Instant;Lcom/fenakhay/kwikibot/model/title/Title;Ljava/lang/String;)V
+	public synthetic fun <init> (Lcom/fenakhay/kwikibot/model/page/PageRef;JLjava/lang/String;Ljava/lang/String;Lkotlin/time/Instant;Lcom/fenakhay/kwikibot/model/title/Title;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public synthetic fun <init> (Lcom/fenakhay/kwikibot/model/page/PageRef;JLjava/lang/String;Ljava/lang/String;Lkotlin/time/Instant;Lcom/fenakhay/kwikibot/model/title/Title;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lcom/fenakhay/kwikibot/model/page/PageRef;
 	public final fun component2-C1T4Xbs ()J
@@ -955,6 +957,9 @@ public final class com/fenakhay/kwikibot/model/page/PageContent {
 	public final fun component4-dbA6Nkc ()Ljava/lang/String;
 	public final fun component5 ()Lkotlin/time/Instant;
 	public final fun component6 ()Lcom/fenakhay/kwikibot/model/title/Title;
+	public final fun component7 ()Ljava/lang/String;
+	public final fun copy-h7z-qjY (Lcom/fenakhay/kwikibot/model/page/PageRef;JLjava/lang/String;Ljava/lang/String;Lkotlin/time/Instant;Lcom/fenakhay/kwikibot/model/title/Title;Ljava/lang/String;)Lcom/fenakhay/kwikibot/model/page/PageContent;
+	public static synthetic fun copy-h7z-qjY$default (Lcom/fenakhay/kwikibot/model/page/PageContent;Lcom/fenakhay/kwikibot/model/page/PageRef;JLjava/lang/String;Ljava/lang/String;Lkotlin/time/Instant;Lcom/fenakhay/kwikibot/model/title/Title;Ljava/lang/String;ILjava/lang/Object;)Lcom/fenakhay/kwikibot/model/page/PageContent;
 	public final fun copy-n75j6es (Lcom/fenakhay/kwikibot/model/page/PageRef;JLjava/lang/String;Ljava/lang/String;Lkotlin/time/Instant;Lcom/fenakhay/kwikibot/model/title/Title;)Lcom/fenakhay/kwikibot/model/page/PageContent;
 	public static synthetic fun copy-n75j6es$default (Lcom/fenakhay/kwikibot/model/page/PageContent;Lcom/fenakhay/kwikibot/model/page/PageRef;JLjava/lang/String;Ljava/lang/String;Lkotlin/time/Instant;Lcom/fenakhay/kwikibot/model/title/Title;ILjava/lang/Object;)Lcom/fenakhay/kwikibot/model/page/PageContent;
 	public fun equals (Ljava/lang/Object;)Z
@@ -965,6 +970,7 @@ public final class com/fenakhay/kwikibot/model/page/PageContent {
 	public final fun getText ()Ljava/lang/String;
 	public final fun getTimestamp ()Lkotlin/time/Instant;
 	public final fun getTitle ()Lcom/fenakhay/kwikibot/model/title/Title$Local;
+	public final fun getUser ()Ljava/lang/String;
 	public fun hashCode ()I
 	public final fun isRedirect ()Z
 	public fun toString ()Ljava/lang/String;

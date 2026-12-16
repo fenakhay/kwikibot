@@ -18,6 +18,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.flowOf
@@ -165,6 +166,35 @@ class CommonOptionsTest {
         builder.stopPolicy.mayContinue() shouldBe false
         options.stopPolicy(wiki).mayContinue() shouldBe false
         CommonOptions.parse(listOf("--stop-on-message")).first.stopPolicy(wiki).mayContinue() shouldBe false
+    }
+
+    @Test
+    fun `pages are left alone for their last edit as the flags say and the editors add up`() {
+        val [options, rest] =
+            CommonOptions.parse(
+                listOf(
+                    "--skip-edited-within",
+                    "2h",
+                    "--skip-last-editor=OtherBot",
+                    "--skip-last-editor",
+                    "Me",
+                    "x",
+                )
+            )
+        val builder = BotRunBuilder().apply { skipLastEditedBy = setOf("Mine") }
+
+        options.applyTo(builder, FakeWiki())
+
+        rest shouldBe listOf("x")
+        options.skipEditedWithin shouldBe 2.hours
+        options.skipLastEditors shouldBe setOf("OtherBot", "Me")
+        builder.skipEditedWithin shouldBe 2.hours
+        builder.skipLastEditedBy shouldBe setOf("Mine", "OtherBot", "Me")
+        assertFailsWith<IllegalArgumentException> {
+                CommonOptions.parse(listOf("--skip-edited-within", "0s"))
+            }
+            .message
+            .shouldNotBeNull() shouldContain "--skip-edited-within"
     }
 
     @Test
@@ -342,6 +372,8 @@ class CommonOptionsTest {
                 "--report",
                 "--report-format",
                 "--stop-on-message",
+                "--skip-edited-within",
+                "--skip-last-editor",
             )
             .forEach {
                 CommonOptions.usage shouldContain it

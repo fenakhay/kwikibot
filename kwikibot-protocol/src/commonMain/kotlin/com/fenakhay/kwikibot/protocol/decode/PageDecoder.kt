@@ -186,6 +186,7 @@ public class PageDecoder(
             contentModel = contentModel,
             timestamp = revision.time("timestamp"),
             redirectTarget = if (isRedirect) redirectTarget(text) else null,
+            user = revision.string("user"),
         )
     }
 
