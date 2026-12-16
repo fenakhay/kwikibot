@@ -68,6 +68,21 @@ public final class com/fenakhay/kwikibot/wikibase/ConstraintStatus$Companion {
 	public final fun getDEFAULT ()Ljava/util/Set;
 }
 
+public final class com/fenakhay/kwikibot/wikibase/EditGroup {
+	public static final field Companion Lcom/fenakhay/kwikibot/wikibase/EditGroup$Companion;
+	public fun <init> (Ljava/lang/String;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getId ()Ljava/lang/String;
+	public final fun getUrl ()Ljava/lang/String;
+	public fun hashCode ()I
+	public final fun tag (Ljava/lang/String;)Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/fenakhay/kwikibot/wikibase/EditGroup$Companion {
+	public final fun random ()Lcom/fenakhay/kwikibot/wikibase/EditGroup;
+}
+
 public final class com/fenakhay/kwikibot/wikibase/EntityDecoder {
 	public static final field INSTANCE Lcom/fenakhay/kwikibot/wikibase/EntityDecoder;
 	public final fun decode (Lkotlinx/serialization/json/JsonObject;)Lcom/fenakhay/kwikibot/wikibase/entity/Entity;

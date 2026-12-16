@@ -612,6 +612,24 @@ final class com.fenakhay.kwikibot.wikibase/ConstraintResult { // com.fenakhay.kw
     final fun toString(): kotlin/String // com.fenakhay.kwikibot.wikibase/ConstraintResult.toString|toString(){}[0]
 }
 
+final class com.fenakhay.kwikibot.wikibase/EditGroup { // com.fenakhay.kwikibot.wikibase/EditGroup|null[0]
+    constructor <init>(kotlin/String) // com.fenakhay.kwikibot.wikibase/EditGroup.<init>|<init>(kotlin.String){}[0]
+
+    final val id // com.fenakhay.kwikibot.wikibase/EditGroup.id|{}id[0]
+        final fun <get-id>(): kotlin/String // com.fenakhay.kwikibot.wikibase/EditGroup.id.<get-id>|<get-id>(){}[0]
+    final val url // com.fenakhay.kwikibot.wikibase/EditGroup.url|{}url[0]
+        final fun <get-url>(): kotlin/String // com.fenakhay.kwikibot.wikibase/EditGroup.url.<get-url>|<get-url>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.fenakhay.kwikibot.wikibase/EditGroup.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.fenakhay.kwikibot.wikibase/EditGroup.hashCode|hashCode(){}[0]
+    final fun tag(kotlin/String): kotlin/String // com.fenakhay.kwikibot.wikibase/EditGroup.tag|tag(kotlin.String){}[0]
+    final fun toString(): kotlin/String // com.fenakhay.kwikibot.wikibase/EditGroup.toString|toString(){}[0]
+
+    final object Companion { // com.fenakhay.kwikibot.wikibase/EditGroup.Companion|null[0]
+        final fun random(): com.fenakhay.kwikibot.wikibase/EditGroup // com.fenakhay.kwikibot.wikibase/EditGroup.Companion.random|random(){}[0]
+    }
+}
+
 final class com.fenakhay.kwikibot.wikibase/EntityEdit { // com.fenakhay.kwikibot.wikibase/EntityEdit|null[0]
     constructor <init>() // com.fenakhay.kwikibot.wikibase/EntityEdit.<init>|<init>(){}[0]
 
