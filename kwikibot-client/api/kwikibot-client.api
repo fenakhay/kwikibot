@@ -1002,6 +1002,55 @@ public final class com/fenakhay/kwikibot/client/model/XmlDump_jvmKt {
 	public static final fun availableWorkers ()I
 }
 
+public final class com/fenakhay/kwikibot/client/model/dump/CachedDump {
+	public final fun flow (Ljava/util/Set;ILcom/fenakhay/kwikibot/client/model/DumpRevisions;)Lkotlinx/coroutines/flow/Flow;
+	public static synthetic fun flow$default (Lcom/fenakhay/kwikibot/client/model/dump/CachedDump;Ljava/util/Set;ILcom/fenakhay/kwikibot/client/model/DumpRevisions;ILjava/lang/Object;)Lkotlinx/coroutines/flow/Flow;
+	public final fun getDate ()Lkotlinx/datetime/LocalDate;
+	public final fun getDirectory ()Lkotlinx/io/files/Path;
+	public final fun getFiles ()Ljava/util/List;
+	public final fun getIndex ()Lkotlinx/io/files/Path;
+	public final fun getMissing ()Ljava/util/List;
+	public final fun getSet ()Lcom/fenakhay/kwikibot/client/model/dump/DumpSet;
+	public final fun getSize ()J
+	public final fun getWiki ()Ljava/lang/String;
+	public final fun isComplete ()Z
+	public final fun isReadOnly ()Z
+	public final fun lookup (Ljava/util/Collection;Ljava/util/Collection;)Lkotlinx/coroutines/flow/Flow;
+	public static synthetic fun lookup$default (Lcom/fenakhay/kwikibot/client/model/dump/CachedDump;Ljava/util/Collection;Ljava/util/Collection;ILjava/lang/Object;)Lkotlinx/coroutines/flow/Flow;
+	public final fun scan (Ljava/util/Set;ILcom/fenakhay/kwikibot/client/model/DumpRevisions;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun scan$default (Lcom/fenakhay/kwikibot/client/model/dump/CachedDump;Ljava/util/Set;ILcom/fenakhay/kwikibot/client/model/DumpRevisions;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun siteInfo ()Lcom/fenakhay/kwikibot/client/model/DumpSiteInfo;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/fenakhay/kwikibot/client/model/dump/DumpCache {
+	public static final field CACHE_VARIABLE Ljava/lang/String;
+	public static final field Companion Lcom/fenakhay/kwikibot/client/model/dump/DumpCache$Companion;
+	public fun <init> (Lkotlinx/io/files/Path;Ljava/util/List;)V
+	public synthetic fun <init> (Lkotlinx/io/files/Path;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun fetch (Lcom/fenakhay/kwikibot/client/model/dump/DumpRelease;Lcom/fenakhay/kwikibot/client/model/dump/WikimediaDumps;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun fetch$default (Lcom/fenakhay/kwikibot/client/model/dump/DumpCache;Lcom/fenakhay/kwikibot/client/model/dump/DumpRelease;Lcom/fenakhay/kwikibot/client/model/dump/WikimediaDumps;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun fetchLatest (Ljava/lang/String;Lcom/fenakhay/kwikibot/client/model/dump/WikimediaDumps;Lcom/fenakhay/kwikibot/client/model/dump/DumpSet;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun fetchLatest$default (Lcom/fenakhay/kwikibot/client/model/dump/DumpCache;Ljava/lang/String;Lcom/fenakhay/kwikibot/client/model/dump/WikimediaDumps;Lcom/fenakhay/kwikibot/client/model/dump/DumpSet;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun find (Ljava/lang/String;Lcom/fenakhay/kwikibot/client/model/dump/DumpSet;Lkotlinx/datetime/LocalDate;)Lcom/fenakhay/kwikibot/client/model/dump/CachedDump;
+	public static synthetic fun find$default (Lcom/fenakhay/kwikibot/client/model/dump/DumpCache;Ljava/lang/String;Lcom/fenakhay/kwikibot/client/model/dump/DumpSet;Lkotlinx/datetime/LocalDate;ILjava/lang/Object;)Lcom/fenakhay/kwikibot/client/model/dump/CachedDump;
+	public final fun getReadOnlyRoots ()Ljava/util/List;
+	public final fun getRoot ()Lkotlinx/io/files/Path;
+	public final fun list ()Ljava/util/List;
+	public final fun prune (ILjava/lang/Long;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun prune$default (Lcom/fenakhay/kwikibot/client/model/dump/DumpCache;ILjava/lang/Long;ZLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun remove (Lcom/fenakhay/kwikibot/client/model/dump/CachedDump;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun verify (Lcom/fenakhay/kwikibot/client/model/dump/CachedDump;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun verify$default (Lcom/fenakhay/kwikibot/client/model/dump/DumpCache;Lcom/fenakhay/kwikibot/client/model/dump/CachedDump;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public final class com/fenakhay/kwikibot/client/model/dump/DumpCache$Companion {
+	public final fun default ()Lcom/fenakhay/kwikibot/client/model/dump/DumpCache;
+	public final fun onToolforge ()Z
+	public final fun open (Lkotlinx/io/files/Path;)Lcom/fenakhay/kwikibot/client/model/dump/CachedDump;
+	public final fun toolforgeRoots ()Ljava/util/List;
+}
+
 public final class com/fenakhay/kwikibot/client/model/dump/DumpFile {
 	public fun <init> (Ljava/lang/String;Ljava/lang/Long;Ljava/lang/String;Ljava/lang/String;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Long;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -1032,6 +1081,25 @@ public final class com/fenakhay/kwikibot/client/model/dump/DumpFormatException$C
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lcom/fenakhay/kwikibot/client/model/dump/DumpFormatException$Code;
 	public static fun values ()[Lcom/fenakhay/kwikibot/client/model/dump/DumpFormatException$Code;
+}
+
+public final class com/fenakhay/kwikibot/client/model/dump/DumpProgress {
+	public fun <init> (Ljava/lang/String;JLjava/lang/Long;II)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()J
+	public final fun component3 ()Ljava/lang/Long;
+	public final fun component4 ()I
+	public final fun component5 ()I
+	public final fun copy (Ljava/lang/String;JLjava/lang/Long;II)Lcom/fenakhay/kwikibot/client/model/dump/DumpProgress;
+	public static synthetic fun copy$default (Lcom/fenakhay/kwikibot/client/model/dump/DumpProgress;Ljava/lang/String;JLjava/lang/Long;IIILjava/lang/Object;)Lcom/fenakhay/kwikibot/client/model/dump/DumpProgress;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBytes ()J
+	public final fun getFile ()Ljava/lang/String;
+	public final fun getFiles ()I
+	public final fun getFilesDone ()I
+	public final fun getTotalBytes ()Ljava/lang/Long;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class com/fenakhay/kwikibot/client/model/dump/DumpRelease {

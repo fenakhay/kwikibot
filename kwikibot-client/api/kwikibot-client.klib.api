@@ -859,6 +859,62 @@ sealed interface com.fenakhay.kwikibot.client/Family { // com.fenakhay.kwikibot.
     }
 }
 
+final class com.fenakhay.kwikibot.client.model.dump/CachedDump { // com.fenakhay.kwikibot.client.model.dump/CachedDump|null[0]
+    final val date // com.fenakhay.kwikibot.client.model.dump/CachedDump.date|{}date[0]
+        final fun <get-date>(): kotlinx.datetime/LocalDate // com.fenakhay.kwikibot.client.model.dump/CachedDump.date.<get-date>|<get-date>(){}[0]
+    final val directory // com.fenakhay.kwikibot.client.model.dump/CachedDump.directory|{}directory[0]
+        final fun <get-directory>(): kotlinx.io.files/Path // com.fenakhay.kwikibot.client.model.dump/CachedDump.directory.<get-directory>|<get-directory>(){}[0]
+    final val files // com.fenakhay.kwikibot.client.model.dump/CachedDump.files|{}files[0]
+        final fun <get-files>(): kotlin.collections/List<kotlinx.io.files/Path> // com.fenakhay.kwikibot.client.model.dump/CachedDump.files.<get-files>|<get-files>(){}[0]
+    final val index // com.fenakhay.kwikibot.client.model.dump/CachedDump.index|{}index[0]
+        final fun <get-index>(): kotlinx.io.files/Path? // com.fenakhay.kwikibot.client.model.dump/CachedDump.index.<get-index>|<get-index>(){}[0]
+    final val isComplete // com.fenakhay.kwikibot.client.model.dump/CachedDump.isComplete|{}isComplete[0]
+        final fun <get-isComplete>(): kotlin/Boolean // com.fenakhay.kwikibot.client.model.dump/CachedDump.isComplete.<get-isComplete>|<get-isComplete>(){}[0]
+    final val isReadOnly // com.fenakhay.kwikibot.client.model.dump/CachedDump.isReadOnly|{}isReadOnly[0]
+        final fun <get-isReadOnly>(): kotlin/Boolean // com.fenakhay.kwikibot.client.model.dump/CachedDump.isReadOnly.<get-isReadOnly>|<get-isReadOnly>(){}[0]
+    final val missing // com.fenakhay.kwikibot.client.model.dump/CachedDump.missing|{}missing[0]
+        final fun <get-missing>(): kotlin.collections/List<kotlin/String> // com.fenakhay.kwikibot.client.model.dump/CachedDump.missing.<get-missing>|<get-missing>(){}[0]
+    final val set // com.fenakhay.kwikibot.client.model.dump/CachedDump.set|{}set[0]
+        final fun <get-set>(): com.fenakhay.kwikibot.client.model.dump/DumpSet // com.fenakhay.kwikibot.client.model.dump/CachedDump.set.<get-set>|<get-set>(){}[0]
+    final val size // com.fenakhay.kwikibot.client.model.dump/CachedDump.size|{}size[0]
+        final fun <get-size>(): kotlin/Long // com.fenakhay.kwikibot.client.model.dump/CachedDump.size.<get-size>|<get-size>(){}[0]
+    final val wiki // com.fenakhay.kwikibot.client.model.dump/CachedDump.wiki|{}wiki[0]
+        final fun <get-wiki>(): kotlin/String // com.fenakhay.kwikibot.client.model.dump/CachedDump.wiki.<get-wiki>|<get-wiki>(){}[0]
+
+    final fun flow(kotlin.collections/Set<kotlin/Int> = ..., kotlin/Int = ..., com.fenakhay.kwikibot.client.model/DumpRevisions = ...): kotlinx.coroutines.flow/Flow<com.fenakhay.kwikibot.client.model/DumpPage> // com.fenakhay.kwikibot.client.model.dump/CachedDump.flow|flow(kotlin.collections.Set<kotlin.Int>;kotlin.Int;com.fenakhay.kwikibot.client.model.DumpRevisions){}[0]
+    final fun lookup(kotlin.collections/Collection<kotlin/String> = ..., kotlin.collections/Collection<kotlin/Long> = ...): kotlinx.coroutines.flow/Flow<com.fenakhay.kwikibot.client.model/DumpPage> // com.fenakhay.kwikibot.client.model.dump/CachedDump.lookup|lookup(kotlin.collections.Collection<kotlin.String>;kotlin.collections.Collection<kotlin.Long>){}[0]
+    final fun siteInfo(): com.fenakhay.kwikibot.client.model/DumpSiteInfo? // com.fenakhay.kwikibot.client.model.dump/CachedDump.siteInfo|siteInfo(){}[0]
+    final fun toString(): kotlin/String // com.fenakhay.kwikibot.client.model.dump/CachedDump.toString|toString(){}[0]
+    final suspend fun scan(kotlin.collections/Set<kotlin/Int> = ..., kotlin/Int = ..., com.fenakhay.kwikibot.client.model/DumpRevisions = ..., kotlin.coroutines/SuspendFunction1<com.fenakhay.kwikibot.client.model/DumpPage, kotlin/Unit>) // com.fenakhay.kwikibot.client.model.dump/CachedDump.scan|scan(kotlin.collections.Set<kotlin.Int>;kotlin.Int;com.fenakhay.kwikibot.client.model.DumpRevisions;kotlin.coroutines.SuspendFunction1<com.fenakhay.kwikibot.client.model.DumpPage,kotlin.Unit>){}[0]
+}
+
+final class com.fenakhay.kwikibot.client.model.dump/DumpCache { // com.fenakhay.kwikibot.client.model.dump/DumpCache|null[0]
+    constructor <init>(kotlinx.io.files/Path, kotlin.collections/List<kotlinx.io.files/Path> = ...) // com.fenakhay.kwikibot.client.model.dump/DumpCache.<init>|<init>(kotlinx.io.files.Path;kotlin.collections.List<kotlinx.io.files.Path>){}[0]
+
+    final val readOnlyRoots // com.fenakhay.kwikibot.client.model.dump/DumpCache.readOnlyRoots|{}readOnlyRoots[0]
+        final fun <get-readOnlyRoots>(): kotlin.collections/List<kotlinx.io.files/Path> // com.fenakhay.kwikibot.client.model.dump/DumpCache.readOnlyRoots.<get-readOnlyRoots>|<get-readOnlyRoots>(){}[0]
+    final val root // com.fenakhay.kwikibot.client.model.dump/DumpCache.root|{}root[0]
+        final fun <get-root>(): kotlinx.io.files/Path // com.fenakhay.kwikibot.client.model.dump/DumpCache.root.<get-root>|<get-root>(){}[0]
+
+    final fun find(kotlin/String, com.fenakhay.kwikibot.client.model.dump/DumpSet = ..., kotlinx.datetime/LocalDate? = ...): com.fenakhay.kwikibot.client.model.dump/CachedDump? // com.fenakhay.kwikibot.client.model.dump/DumpCache.find|find(kotlin.String;com.fenakhay.kwikibot.client.model.dump.DumpSet;kotlinx.datetime.LocalDate?){}[0]
+    final fun list(): kotlin.collections/List<com.fenakhay.kwikibot.client.model.dump/CachedDump> // com.fenakhay.kwikibot.client.model.dump/DumpCache.list|list(){}[0]
+    final suspend fun fetch(com.fenakhay.kwikibot.client.model.dump/DumpRelease, com.fenakhay.kwikibot.client.model.dump/WikimediaDumps, kotlin/Function1<com.fenakhay.kwikibot.client.model.dump/DumpProgress, kotlin/Unit> = ...): com.fenakhay.kwikibot.client.model.dump/CachedDump // com.fenakhay.kwikibot.client.model.dump/DumpCache.fetch|fetch(com.fenakhay.kwikibot.client.model.dump.DumpRelease;com.fenakhay.kwikibot.client.model.dump.WikimediaDumps;kotlin.Function1<com.fenakhay.kwikibot.client.model.dump.DumpProgress,kotlin.Unit>){}[0]
+    final suspend fun fetchLatest(kotlin/String, com.fenakhay.kwikibot.client.model.dump/WikimediaDumps, com.fenakhay.kwikibot.client.model.dump/DumpSet = ..., kotlin/Function1<com.fenakhay.kwikibot.client.model.dump/DumpProgress, kotlin/Unit> = ...): com.fenakhay.kwikibot.client.model.dump/CachedDump // com.fenakhay.kwikibot.client.model.dump/DumpCache.fetchLatest|fetchLatest(kotlin.String;com.fenakhay.kwikibot.client.model.dump.WikimediaDumps;com.fenakhay.kwikibot.client.model.dump.DumpSet;kotlin.Function1<com.fenakhay.kwikibot.client.model.dump.DumpProgress,kotlin.Unit>){}[0]
+    final suspend fun prune(kotlin/Int = ..., kotlin/Long? = ..., kotlin/Boolean = ...): kotlin.collections/List<com.fenakhay.kwikibot.client.model.dump/CachedDump> // com.fenakhay.kwikibot.client.model.dump/DumpCache.prune|prune(kotlin.Int;kotlin.Long?;kotlin.Boolean){}[0]
+    final suspend fun remove(com.fenakhay.kwikibot.client.model.dump/CachedDump) // com.fenakhay.kwikibot.client.model.dump/DumpCache.remove|remove(com.fenakhay.kwikibot.client.model.dump.CachedDump){}[0]
+    final suspend fun verify(com.fenakhay.kwikibot.client.model.dump/CachedDump, kotlin/Function1<com.fenakhay.kwikibot.client.model.dump/DumpProgress, kotlin/Unit> = ...): kotlin.collections/List<kotlin/String> // com.fenakhay.kwikibot.client.model.dump/DumpCache.verify|verify(com.fenakhay.kwikibot.client.model.dump.CachedDump;kotlin.Function1<com.fenakhay.kwikibot.client.model.dump.DumpProgress,kotlin.Unit>){}[0]
+
+    final object Companion { // com.fenakhay.kwikibot.client.model.dump/DumpCache.Companion|null[0]
+        final const val CACHE_VARIABLE // com.fenakhay.kwikibot.client.model.dump/DumpCache.Companion.CACHE_VARIABLE|{}CACHE_VARIABLE[0]
+            final fun <get-CACHE_VARIABLE>(): kotlin/String // com.fenakhay.kwikibot.client.model.dump/DumpCache.Companion.CACHE_VARIABLE.<get-CACHE_VARIABLE>|<get-CACHE_VARIABLE>(){}[0]
+
+        final fun default(): com.fenakhay.kwikibot.client.model.dump/DumpCache? // com.fenakhay.kwikibot.client.model.dump/DumpCache.Companion.default|default(){}[0]
+        final fun onToolforge(): kotlin/Boolean // com.fenakhay.kwikibot.client.model.dump/DumpCache.Companion.onToolforge|onToolforge(){}[0]
+        final fun open(kotlinx.io.files/Path): com.fenakhay.kwikibot.client.model.dump/CachedDump? // com.fenakhay.kwikibot.client.model.dump/DumpCache.Companion.open|open(kotlinx.io.files.Path){}[0]
+        final fun toolforgeRoots(): kotlin.collections/List<kotlinx.io.files/Path> // com.fenakhay.kwikibot.client.model.dump/DumpCache.Companion.toolforgeRoots|toolforgeRoots(){}[0]
+    }
+}
+
 final class com.fenakhay.kwikibot.client.model.dump/DumpFile { // com.fenakhay.kwikibot.client.model.dump/DumpFile|null[0]
     constructor <init>(kotlin/String, kotlin/Long?, kotlin/String? = ..., kotlin/String? = ...) // com.fenakhay.kwikibot.client.model.dump/DumpFile.<init>|<init>(kotlin.String;kotlin.Long?;kotlin.String?;kotlin.String?){}[0]
 
@@ -898,6 +954,31 @@ final class com.fenakhay.kwikibot.client.model.dump/DumpFormatException : kotlin
         final fun valueOf(kotlin/String): com.fenakhay.kwikibot.client.model.dump/DumpFormatException.Code // com.fenakhay.kwikibot.client.model.dump/DumpFormatException.Code.valueOf|valueOf#static(kotlin.String){}[0]
         final fun values(): kotlin/Array<com.fenakhay.kwikibot.client.model.dump/DumpFormatException.Code> // com.fenakhay.kwikibot.client.model.dump/DumpFormatException.Code.values|values#static(){}[0]
     }
+}
+
+final class com.fenakhay.kwikibot.client.model.dump/DumpProgress { // com.fenakhay.kwikibot.client.model.dump/DumpProgress|null[0]
+    constructor <init>(kotlin/String, kotlin/Long, kotlin/Long?, kotlin/Int, kotlin/Int) // com.fenakhay.kwikibot.client.model.dump/DumpProgress.<init>|<init>(kotlin.String;kotlin.Long;kotlin.Long?;kotlin.Int;kotlin.Int){}[0]
+
+    final val bytes // com.fenakhay.kwikibot.client.model.dump/DumpProgress.bytes|{}bytes[0]
+        final fun <get-bytes>(): kotlin/Long // com.fenakhay.kwikibot.client.model.dump/DumpProgress.bytes.<get-bytes>|<get-bytes>(){}[0]
+    final val file // com.fenakhay.kwikibot.client.model.dump/DumpProgress.file|{}file[0]
+        final fun <get-file>(): kotlin/String // com.fenakhay.kwikibot.client.model.dump/DumpProgress.file.<get-file>|<get-file>(){}[0]
+    final val files // com.fenakhay.kwikibot.client.model.dump/DumpProgress.files|{}files[0]
+        final fun <get-files>(): kotlin/Int // com.fenakhay.kwikibot.client.model.dump/DumpProgress.files.<get-files>|<get-files>(){}[0]
+    final val filesDone // com.fenakhay.kwikibot.client.model.dump/DumpProgress.filesDone|{}filesDone[0]
+        final fun <get-filesDone>(): kotlin/Int // com.fenakhay.kwikibot.client.model.dump/DumpProgress.filesDone.<get-filesDone>|<get-filesDone>(){}[0]
+    final val totalBytes // com.fenakhay.kwikibot.client.model.dump/DumpProgress.totalBytes|{}totalBytes[0]
+        final fun <get-totalBytes>(): kotlin/Long? // com.fenakhay.kwikibot.client.model.dump/DumpProgress.totalBytes.<get-totalBytes>|<get-totalBytes>(){}[0]
+
+    final fun component1(): kotlin/String // com.fenakhay.kwikibot.client.model.dump/DumpProgress.component1|component1(){}[0]
+    final fun component2(): kotlin/Long // com.fenakhay.kwikibot.client.model.dump/DumpProgress.component2|component2(){}[0]
+    final fun component3(): kotlin/Long? // com.fenakhay.kwikibot.client.model.dump/DumpProgress.component3|component3(){}[0]
+    final fun component4(): kotlin/Int // com.fenakhay.kwikibot.client.model.dump/DumpProgress.component4|component4(){}[0]
+    final fun component5(): kotlin/Int // com.fenakhay.kwikibot.client.model.dump/DumpProgress.component5|component5(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/Long = ..., kotlin/Long? = ..., kotlin/Int = ..., kotlin/Int = ...): com.fenakhay.kwikibot.client.model.dump/DumpProgress // com.fenakhay.kwikibot.client.model.dump/DumpProgress.copy|copy(kotlin.String;kotlin.Long;kotlin.Long?;kotlin.Int;kotlin.Int){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.fenakhay.kwikibot.client.model.dump/DumpProgress.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.fenakhay.kwikibot.client.model.dump/DumpProgress.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.fenakhay.kwikibot.client.model.dump/DumpProgress.toString|toString(){}[0]
 }
 
 final class com.fenakhay.kwikibot.client.model.dump/DumpRelease { // com.fenakhay.kwikibot.client.model.dump/DumpRelease|null[0]

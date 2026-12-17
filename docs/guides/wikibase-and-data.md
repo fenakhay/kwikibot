@@ -267,7 +267,37 @@ PetScan query or the id of a saved one.
 ## XML dumps
 
 A dump holds every page of a wiki, so a bot that looks at all of them reads the dump instead of asking the
-wiki. Plain, gzip and bzip2 dumps are read alike:
+wiki.
+
+### Getting a dump
+
+`WikimediaDumps` finds what Wikimedia publishes, and `DumpCache` downloads it once and keeps it:
+
+```kotlin
+val dumps = WikimediaDumps(WikiHttpClient.create(), userAgent)
+val dump = DumpCache.default()!!.fetchLatest("enwiktionary", dumps)
+
+dump.flow(namespaces = setOf(0)).collect { page -> println(page.title) }
+```
+
+`DumpSet` says which dump. The content exports are `DumpSet.Export.CURRENT`, every page's current revision
+(the default), and `HISTORY`, every revision. The legacy dumps that carry on after January 2027 are
+`DumpSet.Legacy.ARTICLES`, the content namespaces only, and `MULTISTREAM`, the same with an index that
+`CachedDump.lookup` finds pages by title in without reading the rest.
+
+A release counts only once Wikimedia has finished it: a content export appears about a week after the 1st of
+its month. Each file is checked against the sum the dump server gives, SHA-256 or SHA-1, before it is moved
+into place. A download cut short resumes where it stopped, at most three connections at a time as Wikimedia
+asks. `mirror` downloads the files from a mirror while their sums still come from Wikimedia.
+
+The cache keeps releases where the server does, under `KWIKIBOT_DUMP_CACHE`, or else `kwikibot/dumps` in
+`XDG_CACHE_HOME`, `LOCALAPPDATA` or `~/.cache`. `verify` re-hashes a release, `prune` keeps the newest of each
+and can cap the total size, and `remove` deletes one. On Toolforge the cache reads `/public/dumps` where it is
+and downloads nothing that is there.
+
+### Reading a dump
+
+Plain, gzip and bzip2 dumps are read alike:
 
 === "Kotlin"
 
