@@ -14,6 +14,7 @@ kotlin {
 
             implementation(libs.kotlin.logging)
             implementation(libs.kotlincrypto.sha1)
+            implementation(libs.kotlincrypto.sha2)
         }
 
         jvmMain.dependencies { implementation(libs.commons.compress) }
