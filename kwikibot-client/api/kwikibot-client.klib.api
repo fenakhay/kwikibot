@@ -688,6 +688,44 @@ sealed interface <#A: out kotlin/Any?> com.fenakhay.kwikibot.client.model/LiftWi
     }
 }
 
+sealed interface com.fenakhay.kwikibot.client.model.dump/DumpSet { // com.fenakhay.kwikibot.client.model.dump/DumpSet|null[0]
+    abstract val id // com.fenakhay.kwikibot.client.model.dump/DumpSet.id|{}id[0]
+        abstract fun <get-id>(): kotlin/String // com.fenakhay.kwikibot.client.model.dump/DumpSet.id.<get-id>|<get-id>(){}[0]
+
+    final enum class Export : com.fenakhay.kwikibot.client.model.dump/DumpSet, kotlin/Enum<com.fenakhay.kwikibot.client.model.dump/DumpSet.Export> { // com.fenakhay.kwikibot.client.model.dump/DumpSet.Export|null[0]
+        enum entry CURRENT // com.fenakhay.kwikibot.client.model.dump/DumpSet.Export.CURRENT|null[0]
+        enum entry HISTORY // com.fenakhay.kwikibot.client.model.dump/DumpSet.Export.HISTORY|null[0]
+
+        final val entries // com.fenakhay.kwikibot.client.model.dump/DumpSet.Export.entries|#static{}entries[0]
+            final fun <get-entries>(): kotlin.enums/EnumEntries<com.fenakhay.kwikibot.client.model.dump/DumpSet.Export> // com.fenakhay.kwikibot.client.model.dump/DumpSet.Export.entries.<get-entries>|<get-entries>#static(){}[0]
+        final val id // com.fenakhay.kwikibot.client.model.dump/DumpSet.Export.id|{}id[0]
+            final fun <get-id>(): kotlin/String // com.fenakhay.kwikibot.client.model.dump/DumpSet.Export.id.<get-id>|<get-id>(){}[0]
+
+        final fun valueOf(kotlin/String): com.fenakhay.kwikibot.client.model.dump/DumpSet.Export // com.fenakhay.kwikibot.client.model.dump/DumpSet.Export.valueOf|valueOf#static(kotlin.String){}[0]
+        final fun values(): kotlin/Array<com.fenakhay.kwikibot.client.model.dump/DumpSet.Export> // com.fenakhay.kwikibot.client.model.dump/DumpSet.Export.values|values#static(){}[0]
+    }
+
+    final enum class Legacy : com.fenakhay.kwikibot.client.model.dump/DumpSet, kotlin/Enum<com.fenakhay.kwikibot.client.model.dump/DumpSet.Legacy> { // com.fenakhay.kwikibot.client.model.dump/DumpSet.Legacy|null[0]
+        enum entry ARTICLES // com.fenakhay.kwikibot.client.model.dump/DumpSet.Legacy.ARTICLES|null[0]
+        enum entry MULTISTREAM // com.fenakhay.kwikibot.client.model.dump/DumpSet.Legacy.MULTISTREAM|null[0]
+
+        final val entries // com.fenakhay.kwikibot.client.model.dump/DumpSet.Legacy.entries|#static{}entries[0]
+            final fun <get-entries>(): kotlin.enums/EnumEntries<com.fenakhay.kwikibot.client.model.dump/DumpSet.Legacy> // com.fenakhay.kwikibot.client.model.dump/DumpSet.Legacy.entries.<get-entries>|<get-entries>#static(){}[0]
+        final val id // com.fenakhay.kwikibot.client.model.dump/DumpSet.Legacy.id|{}id[0]
+            final fun <get-id>(): kotlin/String // com.fenakhay.kwikibot.client.model.dump/DumpSet.Legacy.id.<get-id>|<get-id>(){}[0]
+
+        final fun valueOf(kotlin/String): com.fenakhay.kwikibot.client.model.dump/DumpSet.Legacy // com.fenakhay.kwikibot.client.model.dump/DumpSet.Legacy.valueOf|valueOf#static(kotlin.String){}[0]
+        final fun values(): kotlin/Array<com.fenakhay.kwikibot.client.model.dump/DumpSet.Legacy> // com.fenakhay.kwikibot.client.model.dump/DumpSet.Legacy.values|values#static(){}[0]
+    }
+
+    final object Companion { // com.fenakhay.kwikibot.client.model.dump/DumpSet.Companion|null[0]
+        final val entries // com.fenakhay.kwikibot.client.model.dump/DumpSet.Companion.entries|{}entries[0]
+            final fun <get-entries>(): kotlin.collections/List<com.fenakhay.kwikibot.client.model.dump/DumpSet> // com.fenakhay.kwikibot.client.model.dump/DumpSet.Companion.entries.<get-entries>|<get-entries>(){}[0]
+
+        final fun of(kotlin/String): com.fenakhay.kwikibot.client.model.dump/DumpSet? // com.fenakhay.kwikibot.client.model.dump/DumpSet.Companion.of|of(kotlin.String){}[0]
+    }
+}
+
 sealed interface com.fenakhay.kwikibot.client.model/SparqlAuth { // com.fenakhay.kwikibot.client.model/SparqlAuth|null[0]
     final class Cookie : com.fenakhay.kwikibot.client.model/SparqlAuth { // com.fenakhay.kwikibot.client.model/SparqlAuth.Cookie|null[0]
         constructor <init>(kotlin/String, kotlin/String) // com.fenakhay.kwikibot.client.model/SparqlAuth.Cookie.<init>|<init>(kotlin.String;kotlin.String){}[0]
@@ -821,6 +859,28 @@ sealed interface com.fenakhay.kwikibot.client/Family { // com.fenakhay.kwikibot.
     }
 }
 
+final class com.fenakhay.kwikibot.client.model.dump/DumpFile { // com.fenakhay.kwikibot.client.model.dump/DumpFile|null[0]
+    constructor <init>(kotlin/String, kotlin/Long?, kotlin/String? = ..., kotlin/String? = ...) // com.fenakhay.kwikibot.client.model.dump/DumpFile.<init>|<init>(kotlin.String;kotlin.Long?;kotlin.String?;kotlin.String?){}[0]
+
+    final val name // com.fenakhay.kwikibot.client.model.dump/DumpFile.name|{}name[0]
+        final fun <get-name>(): kotlin/String // com.fenakhay.kwikibot.client.model.dump/DumpFile.name.<get-name>|<get-name>(){}[0]
+    final val sha1 // com.fenakhay.kwikibot.client.model.dump/DumpFile.sha1|{}sha1[0]
+        final fun <get-sha1>(): kotlin/String? // com.fenakhay.kwikibot.client.model.dump/DumpFile.sha1.<get-sha1>|<get-sha1>(){}[0]
+    final val sha256 // com.fenakhay.kwikibot.client.model.dump/DumpFile.sha256|{}sha256[0]
+        final fun <get-sha256>(): kotlin/String? // com.fenakhay.kwikibot.client.model.dump/DumpFile.sha256.<get-sha256>|<get-sha256>(){}[0]
+    final val size // com.fenakhay.kwikibot.client.model.dump/DumpFile.size|{}size[0]
+        final fun <get-size>(): kotlin/Long? // com.fenakhay.kwikibot.client.model.dump/DumpFile.size.<get-size>|<get-size>(){}[0]
+
+    final fun component1(): kotlin/String // com.fenakhay.kwikibot.client.model.dump/DumpFile.component1|component1(){}[0]
+    final fun component2(): kotlin/Long? // com.fenakhay.kwikibot.client.model.dump/DumpFile.component2|component2(){}[0]
+    final fun component3(): kotlin/String? // com.fenakhay.kwikibot.client.model.dump/DumpFile.component3|component3(){}[0]
+    final fun component4(): kotlin/String? // com.fenakhay.kwikibot.client.model.dump/DumpFile.component4|component4(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/Long? = ..., kotlin/String? = ..., kotlin/String? = ...): com.fenakhay.kwikibot.client.model.dump/DumpFile // com.fenakhay.kwikibot.client.model.dump/DumpFile.copy|copy(kotlin.String;kotlin.Long?;kotlin.String?;kotlin.String?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.fenakhay.kwikibot.client.model.dump/DumpFile.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.fenakhay.kwikibot.client.model.dump/DumpFile.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.fenakhay.kwikibot.client.model.dump/DumpFile.toString|toString(){}[0]
+}
+
 final class com.fenakhay.kwikibot.client.model.dump/DumpFormatException : kotlin/Exception { // com.fenakhay.kwikibot.client.model.dump/DumpFormatException|null[0]
     constructor <init>(com.fenakhay.kwikibot.client.model.dump/DumpFormatException.Code, kotlin/String) // com.fenakhay.kwikibot.client.model.dump/DumpFormatException.<init>|<init>(com.fenakhay.kwikibot.client.model.dump.DumpFormatException.Code;kotlin.String){}[0]
 
@@ -837,6 +897,54 @@ final class com.fenakhay.kwikibot.client.model.dump/DumpFormatException : kotlin
 
         final fun valueOf(kotlin/String): com.fenakhay.kwikibot.client.model.dump/DumpFormatException.Code // com.fenakhay.kwikibot.client.model.dump/DumpFormatException.Code.valueOf|valueOf#static(kotlin.String){}[0]
         final fun values(): kotlin/Array<com.fenakhay.kwikibot.client.model.dump/DumpFormatException.Code> // com.fenakhay.kwikibot.client.model.dump/DumpFormatException.Code.values|values#static(){}[0]
+    }
+}
+
+final class com.fenakhay.kwikibot.client.model.dump/DumpRelease { // com.fenakhay.kwikibot.client.model.dump/DumpRelease|null[0]
+    constructor <init>(kotlin/String, com.fenakhay.kwikibot.client.model.dump/DumpSet, kotlinx.datetime/LocalDate, kotlin.collections/List<com.fenakhay.kwikibot.client.model.dump/DumpFile>) // com.fenakhay.kwikibot.client.model.dump/DumpRelease.<init>|<init>(kotlin.String;com.fenakhay.kwikibot.client.model.dump.DumpSet;kotlinx.datetime.LocalDate;kotlin.collections.List<com.fenakhay.kwikibot.client.model.dump.DumpFile>){}[0]
+
+    final val date // com.fenakhay.kwikibot.client.model.dump/DumpRelease.date|{}date[0]
+        final fun <get-date>(): kotlinx.datetime/LocalDate // com.fenakhay.kwikibot.client.model.dump/DumpRelease.date.<get-date>|<get-date>(){}[0]
+    final val files // com.fenakhay.kwikibot.client.model.dump/DumpRelease.files|{}files[0]
+        final fun <get-files>(): kotlin.collections/List<com.fenakhay.kwikibot.client.model.dump/DumpFile> // com.fenakhay.kwikibot.client.model.dump/DumpRelease.files.<get-files>|<get-files>(){}[0]
+    final val set // com.fenakhay.kwikibot.client.model.dump/DumpRelease.set|{}set[0]
+        final fun <get-set>(): com.fenakhay.kwikibot.client.model.dump/DumpSet // com.fenakhay.kwikibot.client.model.dump/DumpRelease.set.<get-set>|<get-set>(){}[0]
+    final val size // com.fenakhay.kwikibot.client.model.dump/DumpRelease.size|{}size[0]
+        final fun <get-size>(): kotlin/Long? // com.fenakhay.kwikibot.client.model.dump/DumpRelease.size.<get-size>|<get-size>(){}[0]
+    final val wiki // com.fenakhay.kwikibot.client.model.dump/DumpRelease.wiki|{}wiki[0]
+        final fun <get-wiki>(): kotlin/String // com.fenakhay.kwikibot.client.model.dump/DumpRelease.wiki.<get-wiki>|<get-wiki>(){}[0]
+
+    final fun component1(): kotlin/String // com.fenakhay.kwikibot.client.model.dump/DumpRelease.component1|component1(){}[0]
+    final fun component2(): com.fenakhay.kwikibot.client.model.dump/DumpSet // com.fenakhay.kwikibot.client.model.dump/DumpRelease.component2|component2(){}[0]
+    final fun component3(): kotlinx.datetime/LocalDate // com.fenakhay.kwikibot.client.model.dump/DumpRelease.component3|component3(){}[0]
+    final fun component4(): kotlin.collections/List<com.fenakhay.kwikibot.client.model.dump/DumpFile> // com.fenakhay.kwikibot.client.model.dump/DumpRelease.component4|component4(){}[0]
+    final fun copy(kotlin/String = ..., com.fenakhay.kwikibot.client.model.dump/DumpSet = ..., kotlinx.datetime/LocalDate = ..., kotlin.collections/List<com.fenakhay.kwikibot.client.model.dump/DumpFile> = ...): com.fenakhay.kwikibot.client.model.dump/DumpRelease // com.fenakhay.kwikibot.client.model.dump/DumpRelease.copy|copy(kotlin.String;com.fenakhay.kwikibot.client.model.dump.DumpSet;kotlinx.datetime.LocalDate;kotlin.collections.List<com.fenakhay.kwikibot.client.model.dump.DumpFile>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.fenakhay.kwikibot.client.model.dump/DumpRelease.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.fenakhay.kwikibot.client.model.dump/DumpRelease.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.fenakhay.kwikibot.client.model.dump/DumpRelease.toString|toString(){}[0]
+}
+
+final class com.fenakhay.kwikibot.client.model.dump/WikimediaDumps { // com.fenakhay.kwikibot.client.model.dump/WikimediaDumps|null[0]
+    constructor <init>(io.ktor.client/HttpClient, com.fenakhay.kwikibot.net/UserAgent, com.fenakhay.kwikibot.net/RetryPolicy = ..., kotlin/String = ..., kotlin/String? = ..., kotlin/Int = ...) // com.fenakhay.kwikibot.client.model.dump/WikimediaDumps.<init>|<init>(io.ktor.client.HttpClient;com.fenakhay.kwikibot.net.UserAgent;com.fenakhay.kwikibot.net.RetryPolicy;kotlin.String;kotlin.String?;kotlin.Int){}[0]
+
+    final val connections // com.fenakhay.kwikibot.client.model.dump/WikimediaDumps.connections|{}connections[0]
+        final fun <get-connections>(): kotlin/Int // com.fenakhay.kwikibot.client.model.dump/WikimediaDumps.connections.<get-connections>|<get-connections>(){}[0]
+    final val mirror // com.fenakhay.kwikibot.client.model.dump/WikimediaDumps.mirror|{}mirror[0]
+        final fun <get-mirror>(): kotlin/String? // com.fenakhay.kwikibot.client.model.dump/WikimediaDumps.mirror.<get-mirror>|<get-mirror>(){}[0]
+    final val server // com.fenakhay.kwikibot.client.model.dump/WikimediaDumps.server|{}server[0]
+        final fun <get-server>(): kotlin/String // com.fenakhay.kwikibot.client.model.dump/WikimediaDumps.server.<get-server>|<get-server>(){}[0]
+
+    final suspend fun dates(kotlin/String, com.fenakhay.kwikibot.client.model.dump/DumpSet = ...): kotlin.collections/List<kotlinx.datetime/LocalDate> // com.fenakhay.kwikibot.client.model.dump/WikimediaDumps.dates|dates(kotlin.String;com.fenakhay.kwikibot.client.model.dump.DumpSet){}[0]
+    final suspend fun latest(kotlin/String, com.fenakhay.kwikibot.client.model.dump/DumpSet = ...): com.fenakhay.kwikibot.client.model.dump/DumpRelease? // com.fenakhay.kwikibot.client.model.dump/WikimediaDumps.latest|latest(kotlin.String;com.fenakhay.kwikibot.client.model.dump.DumpSet){}[0]
+    final suspend fun release(kotlin/String, kotlinx.datetime/LocalDate, com.fenakhay.kwikibot.client.model.dump/DumpSet = ...): com.fenakhay.kwikibot.client.model.dump/DumpRelease? // com.fenakhay.kwikibot.client.model.dump/WikimediaDumps.release|release(kotlin.String;kotlinx.datetime.LocalDate;com.fenakhay.kwikibot.client.model.dump.DumpSet){}[0]
+
+    final object Companion { // com.fenakhay.kwikibot.client.model.dump/WikimediaDumps.Companion|null[0]
+        final const val DEFAULT_CONNECTIONS // com.fenakhay.kwikibot.client.model.dump/WikimediaDumps.Companion.DEFAULT_CONNECTIONS|{}DEFAULT_CONNECTIONS[0]
+            final fun <get-DEFAULT_CONNECTIONS>(): kotlin/Int // com.fenakhay.kwikibot.client.model.dump/WikimediaDumps.Companion.DEFAULT_CONNECTIONS.<get-DEFAULT_CONNECTIONS>|<get-DEFAULT_CONNECTIONS>(){}[0]
+        final const val MAX_CONNECTIONS // com.fenakhay.kwikibot.client.model.dump/WikimediaDumps.Companion.MAX_CONNECTIONS|{}MAX_CONNECTIONS[0]
+            final fun <get-MAX_CONNECTIONS>(): kotlin/Int // com.fenakhay.kwikibot.client.model.dump/WikimediaDumps.Companion.MAX_CONNECTIONS.<get-MAX_CONNECTIONS>|<get-MAX_CONNECTIONS>(){}[0]
+        final const val WIKIMEDIA // com.fenakhay.kwikibot.client.model.dump/WikimediaDumps.Companion.WIKIMEDIA|{}WIKIMEDIA[0]
+            final fun <get-WIKIMEDIA>(): kotlin/String // com.fenakhay.kwikibot.client.model.dump/WikimediaDumps.Companion.WIKIMEDIA.<get-WIKIMEDIA>|<get-WIKIMEDIA>(){}[0]
     }
 }
 

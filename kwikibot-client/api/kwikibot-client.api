@@ -1002,6 +1002,24 @@ public final class com/fenakhay/kwikibot/client/model/XmlDump_jvmKt {
 	public static final fun availableWorkers ()I
 }
 
+public final class com/fenakhay/kwikibot/client/model/dump/DumpFile {
+	public fun <init> (Ljava/lang/String;Ljava/lang/Long;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Long;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/Long;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/Long;Ljava/lang/String;Ljava/lang/String;)Lcom/fenakhay/kwikibot/client/model/dump/DumpFile;
+	public static synthetic fun copy$default (Lcom/fenakhay/kwikibot/client/model/dump/DumpFile;Ljava/lang/String;Ljava/lang/Long;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/fenakhay/kwikibot/client/model/dump/DumpFile;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getName ()Ljava/lang/String;
+	public final fun getSha1 ()Ljava/lang/String;
+	public final fun getSha256 ()Ljava/lang/String;
+	public final fun getSize ()Ljava/lang/Long;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class com/fenakhay/kwikibot/client/model/dump/DumpFormatException : java/lang/Exception {
 	public fun <init> (Lcom/fenakhay/kwikibot/client/model/dump/DumpFormatException$Code;Ljava/lang/String;)V
 	public final fun getCode ()Lcom/fenakhay/kwikibot/client/model/dump/DumpFormatException$Code;
@@ -1014,6 +1032,73 @@ public final class com/fenakhay/kwikibot/client/model/dump/DumpFormatException$C
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lcom/fenakhay/kwikibot/client/model/dump/DumpFormatException$Code;
 	public static fun values ()[Lcom/fenakhay/kwikibot/client/model/dump/DumpFormatException$Code;
+}
+
+public final class com/fenakhay/kwikibot/client/model/dump/DumpRelease {
+	public fun <init> (Ljava/lang/String;Lcom/fenakhay/kwikibot/client/model/dump/DumpSet;Lkotlinx/datetime/LocalDate;Ljava/util/List;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Lcom/fenakhay/kwikibot/client/model/dump/DumpSet;
+	public final fun component3 ()Lkotlinx/datetime/LocalDate;
+	public final fun component4 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Lcom/fenakhay/kwikibot/client/model/dump/DumpSet;Lkotlinx/datetime/LocalDate;Ljava/util/List;)Lcom/fenakhay/kwikibot/client/model/dump/DumpRelease;
+	public static synthetic fun copy$default (Lcom/fenakhay/kwikibot/client/model/dump/DumpRelease;Ljava/lang/String;Lcom/fenakhay/kwikibot/client/model/dump/DumpSet;Lkotlinx/datetime/LocalDate;Ljava/util/List;ILjava/lang/Object;)Lcom/fenakhay/kwikibot/client/model/dump/DumpRelease;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDate ()Lkotlinx/datetime/LocalDate;
+	public final fun getFiles ()Ljava/util/List;
+	public final fun getSet ()Lcom/fenakhay/kwikibot/client/model/dump/DumpSet;
+	public final fun getSize ()Ljava/lang/Long;
+	public final fun getWiki ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/fenakhay/kwikibot/client/model/dump/DumpSet {
+	public static final field Companion Lcom/fenakhay/kwikibot/client/model/dump/DumpSet$Companion;
+	public abstract fun getId ()Ljava/lang/String;
+}
+
+public final class com/fenakhay/kwikibot/client/model/dump/DumpSet$Companion {
+	public final fun getEntries ()Ljava/util/List;
+	public final fun of (Ljava/lang/String;)Lcom/fenakhay/kwikibot/client/model/dump/DumpSet;
+}
+
+public final class com/fenakhay/kwikibot/client/model/dump/DumpSet$Export : java/lang/Enum, com/fenakhay/kwikibot/client/model/dump/DumpSet {
+	public static final field CURRENT Lcom/fenakhay/kwikibot/client/model/dump/DumpSet$Export;
+	public static final field HISTORY Lcom/fenakhay/kwikibot/client/model/dump/DumpSet$Export;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public fun getId ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Lcom/fenakhay/kwikibot/client/model/dump/DumpSet$Export;
+	public static fun values ()[Lcom/fenakhay/kwikibot/client/model/dump/DumpSet$Export;
+}
+
+public final class com/fenakhay/kwikibot/client/model/dump/DumpSet$Legacy : java/lang/Enum, com/fenakhay/kwikibot/client/model/dump/DumpSet {
+	public static final field ARTICLES Lcom/fenakhay/kwikibot/client/model/dump/DumpSet$Legacy;
+	public static final field MULTISTREAM Lcom/fenakhay/kwikibot/client/model/dump/DumpSet$Legacy;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public fun getId ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Lcom/fenakhay/kwikibot/client/model/dump/DumpSet$Legacy;
+	public static fun values ()[Lcom/fenakhay/kwikibot/client/model/dump/DumpSet$Legacy;
+}
+
+public final class com/fenakhay/kwikibot/client/model/dump/WikimediaDumps {
+	public static final field Companion Lcom/fenakhay/kwikibot/client/model/dump/WikimediaDumps$Companion;
+	public static final field DEFAULT_CONNECTIONS I
+	public static final field MAX_CONNECTIONS I
+	public static final field WIKIMEDIA Ljava/lang/String;
+	public fun <init> (Lio/ktor/client/HttpClient;Lcom/fenakhay/kwikibot/net/UserAgent;Lcom/fenakhay/kwikibot/net/RetryPolicy;Ljava/lang/String;Ljava/lang/String;I)V
+	public synthetic fun <init> (Lio/ktor/client/HttpClient;Lcom/fenakhay/kwikibot/net/UserAgent;Lcom/fenakhay/kwikibot/net/RetryPolicy;Ljava/lang/String;Ljava/lang/String;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun dates (Ljava/lang/String;Lcom/fenakhay/kwikibot/client/model/dump/DumpSet;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun dates$default (Lcom/fenakhay/kwikibot/client/model/dump/WikimediaDumps;Ljava/lang/String;Lcom/fenakhay/kwikibot/client/model/dump/DumpSet;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun getConnections ()I
+	public final fun getMirror ()Ljava/lang/String;
+	public final fun getServer ()Ljava/lang/String;
+	public final fun latest (Ljava/lang/String;Lcom/fenakhay/kwikibot/client/model/dump/DumpSet;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun latest$default (Lcom/fenakhay/kwikibot/client/model/dump/WikimediaDumps;Ljava/lang/String;Lcom/fenakhay/kwikibot/client/model/dump/DumpSet;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun release (Ljava/lang/String;Lkotlinx/datetime/LocalDate;Lcom/fenakhay/kwikibot/client/model/dump/DumpSet;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun release$default (Lcom/fenakhay/kwikibot/client/model/dump/WikimediaDumps;Ljava/lang/String;Lkotlinx/datetime/LocalDate;Lcom/fenakhay/kwikibot/client/model/dump/DumpSet;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public final class com/fenakhay/kwikibot/client/model/dump/WikimediaDumps$Companion {
 }
 
 public final class com/fenakhay/kwikibot/client/service/AbuseFilterOrder : java/lang/Enum {
