@@ -104,6 +104,9 @@ internal class ApiFileService(
     private val continuation = Continuation(transport)
     private val json = Json { ignoreUnknownKeys = true }
 
+    /** Asks for the account's rate limits the first time the wiki refuses an upload for going too fast. */
+    private val limits = RateLimitLookup(transport)
+
     override suspend fun info(
         refs: Collection<PageRef>,
         versions: Int,
@@ -633,9 +636,10 @@ internal class ApiFileService(
     ): JsonObject {
         var attempt = 0
         while (true) {
-            throttle.acquire(step.kind)
+            throttle.acquire(step.kind, endpoint, UPLOAD)
             val answer = attempt(fields, part, token, patience)
             if (answer is UploadAnswer.Answered && !answer.retryable) return answered(fields, answer.body)
+            if (answer is UploadAnswer.Answered && answer.code == RATE_LIMITED) limits.askOnce()
 
             val mayRepeat = step.repeatsAfterLoss || answer is UploadAnswer.Answered
             if (attempt >= retry.maxRetries || !mayRepeat) return gaveUp(fields, answer)
@@ -862,6 +866,12 @@ internal class ApiFileService(
 
         /** Answers saying the moment is wrong, for which MediaWiki has applied nothing. */
         val RETRYABLE_CODES = setOf("maxlag", "ratelimited", "readonly")
+
+        /** What the wiki answers an upload that came too soon after the others. */
+        const val RATE_LIMITED = "ratelimited"
+
+        /** The action uploads count against, as the wiki names its limit. */
+        const val UPLOAD = "upload"
 
         val CLEARTEXT = Regex("^http://", RegexOption.IGNORE_CASE)
         const val DOWNLOAD_BUFFER = 64 * 1024

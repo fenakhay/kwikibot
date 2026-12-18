@@ -1,5 +1,6 @@
 package com.fenakhay.kwikibot.net
 
+import com.fenakhay.kwikibot.net.transport.ApiEndpoint
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 import kotlin.time.Duration
@@ -108,6 +109,42 @@ class ThrottleTest {
         throttle.peek(RequestKind.WRITE) shouldBe 10.seconds
         throttle.acquire(RequestKind.WRITE)
         currentTime shouldBe 10_000
+    }
+
+    @Test
+    fun `an action the wiki limits is kept to its limit and nothing else is held up`() = runTest {
+        val throttle = Throttle(Duration.ZERO, Duration.ZERO, testScheduler.timeSource)
+        val wiki = ApiEndpoint("w.example")
+        throttle.limit(wiki, mapOf("edit" to 2.seconds))
+        throttle.limit(wiki, mapOf("edit" to 6.seconds, "move" to 1.seconds))
+        throttle.limit(wiki, mapOf("edit" to 3.seconds))
+
+        throttle.acquire(RequestKind.WRITE, wiki, "edit")
+        throttle.acquire(RequestKind.WRITE, wiki, "edit")
+        val edited = currentTime
+        throttle.acquire(RequestKind.WRITE, wiki, "purge")
+        throttle.acquire(RequestKind.WRITE, ApiEndpoint("other.example"), "edit")
+        throttle.acquire(RequestKind.WRITE)
+
+        edited shouldBe 6_000
+        currentTime shouldBe 6_000
+        throttle.isLimited(wiki, "edit") shouldBe true
+        throttle.isLimited(wiki, "purge") shouldBe false
+    }
+
+    @Test
+    fun `a limited action cancelled while it waits gives its slot back`() = runTest {
+        val throttle = Throttle(Duration.ZERO, Duration.ZERO, testScheduler.timeSource)
+        val wiki = ApiEndpoint("w.example")
+        throttle.limit(wiki, mapOf("edit" to 5.seconds))
+        throttle.acquire(RequestKind.WRITE, wiki, "edit")
+
+        val abandoned = async { throttle.acquire(RequestKind.WRITE, wiki, "edit") }
+        testScheduler.runCurrent()
+        abandoned.cancelAndJoin()
+        throttle.acquire(RequestKind.WRITE, wiki, "edit")
+
+        currentTime shouldBe 5_000
     }
 
     @Test

@@ -649,7 +649,7 @@ class KtorTransportTest {
 
         transport.call(ApiRequest.of("query")).containsKey("ok") shouldBe true
 
-        calls shouldBe 2
+        calls shouldBe 3
         currentTime shouldBe 1_000
     }
 

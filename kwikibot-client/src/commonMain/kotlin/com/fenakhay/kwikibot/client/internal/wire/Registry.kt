@@ -95,6 +95,9 @@ internal object Registry {
     /** What an upload that was refused permission asks of the account: only its rights. */
     val CURRENT_RIGHTS = Values("query+userinfo", "uiprop", "rights")
 
+    /** What an upload that was refused for going too fast asks of the account: only its limits. */
+    val RATE_LIMITS = Values("query+userinfo", "uiprop", "ratelimits")
+
     val BLOCKS =
         Values("query+blocks", "bkprop", "id", "user", "by", "timestamp", "expiry", "reason", "flags")
 

@@ -1,5 +1,6 @@
 package com.fenakhay.kwikibot.net
 
+import com.fenakhay.kwikibot.net.transport.ApiEndpoint
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -31,6 +32,10 @@ public enum class RequestKind {
  * Each request takes the next free slot of its kind and waits for it on its own. A pool of coroutines sharing
  * a throttle produces one evenly spaced stream of each kind rather than bursts, and a write waiting for its
  * slot holds up no read. Sharing one instance per wiki is the intended use.
+ *
+ * A wiki may also limit how often the account does one thing, such as edit or move pages. Once the transport
+ * has learned those limits, after the wiki first refused a request for going too fast, the requests of each
+ * limited action on that wiki are spaced so as to stay under its limit, on top of the pacing above.
  *
  * @param read the least time between the starts of two reads.
  * @param write the least time between the starts of two writes, which Wikimedia asks to be far longer.
@@ -70,6 +75,12 @@ public class Throttle(
      */
     private val writes = ArrayDeque<Duration>()
 
+    /** The least time between two requests of one limited action on one wiki, by the key [limit] gave. */
+    private val limits = mutableMapOf<String, Duration>()
+
+    /** The earliest moment the next request of each limited action may start, by the same key. */
+    private val nextLimited = mutableMapOf<String, Duration>()
+
     /**
      * Suspends until the next request of this [kind] may go out, and records it as sent.
      *
@@ -78,7 +89,22 @@ public class Throttle(
      * caller cancelled while it waits gives its slot back, unless a later caller already holds the next one.
      */
     public suspend fun acquire(kind: RequestKind) {
-        val slot = mutex.withLock { reserve(kind) }
+        acquireLimited(kind, null)
+    }
+
+    /**
+     * [acquire] for a request of [action], such as `edit` or `upload`, to the wiki at [endpoint]: also kept
+     * as far apart from the others of that action on that wiki as [limit] says, once it has.
+     */
+    public suspend fun acquire(kind: RequestKind, endpoint: ApiEndpoint, action: String) {
+        acquireLimited(kind, keyOf(endpoint.apiUrl, action))
+    }
+
+    /**
+     * [acquire], keeping requests of the action [limited] names as far apart as [limit] said, when it did.
+     */
+    private suspend fun acquireLimited(kind: RequestKind, limited: String?) {
+        val slot = mutex.withLock { reserve(kind, limited) }
 
         try {
             if (slot.wait > Duration.ZERO) delay(slot.wait)
@@ -96,26 +122,23 @@ public class Throttle(
      * A write is also traffic, so a read should not follow it instantly. Only a read that would land just
      * after a write is moved; a read due before a pending write still goes first.
      */
-    private fun reserve(kind: RequestKind): Slot {
+    private fun reserve(kind: RequestKind, limited: String?): Slot {
         val now = origin.elapsedNow()
         val next =
             when (kind) {
                 RequestKind.READ -> nextRead
                 RequestKind.WRITE -> nextWrite
             }
-        var at = maxOf(now, next, penaltyUntil)
+        val previousLimited = limited?.let { nextLimited[it] }
+        val at = clearOfWrites(kind, maxOf(now, next, penaltyUntil, limitedFrom(limited)), now)
         val gap =
             when (kind) {
                 RequestKind.READ -> read
                 RequestKind.WRITE -> write
             } * slowdown
 
-        while (writes.isNotEmpty() && writes.first() + read <= now) writes.removeFirst()
-        if (kind == RequestKind.READ) {
-            for (start in writes) if (at >= start && at < start + read) at = start + read
-        }
-
-        val slot = Slot(kind, at, at - now, nextRead, nextWrite, gap)
+        val slot = Slot(kind, at, at - now, nextRead, nextWrite, gap, limited, previousLimited)
+        limited?.let { key -> limits[key]?.let { nextLimited[key] = at + it } }
         when (kind) {
             RequestKind.READ -> nextRead = at + gap
             RequestKind.WRITE -> {
@@ -126,8 +149,29 @@ public class Throttle(
         return slot
     }
 
+    /**
+     * [at], or for a read that would land just after a write, the end of that write's [read]. Writes too long
+     * ago to matter are forgotten first.
+     */
+    private fun clearOfWrites(kind: RequestKind, at: Duration, now: Duration): Duration {
+        while (writes.isNotEmpty() && writes.first() + read <= now) writes.removeFirst()
+        if (kind != RequestKind.READ) return at
+        var moved = at
+        for (start in writes) if (moved >= start && moved < start + read) moved = start + read
+        return moved
+    }
+
+    /** The earliest moment the action [limited] names may go again, or none when it is not limited. */
+    private fun limitedFrom(limited: String?): Duration =
+        limited?.takeIf { it in limits }?.let { nextLimited[it] } ?: Duration.ZERO
+
     /** Hands back a slot nobody has queued behind, so a cancelled caller costs the others nothing. */
     private fun release(slot: Slot) {
+        val limited = slot.limited
+        val spacing = limited?.let { limits[it] }
+        if (limited != null && spacing != null && nextLimited[limited] == slot.at + spacing) {
+            slot.previousLimited?.let { nextLimited[limited] = it } ?: nextLimited.remove(limited)
+        }
         when (slot.kind) {
             RequestKind.READ -> if (nextRead == slot.at + slot.gap) nextRead = slot.previousRead
             RequestKind.WRITE ->
@@ -148,6 +192,26 @@ public class Throttle(
     public suspend fun penalize(pause: Duration) {
         if (pause <= Duration.ZERO) return
         mutex.withLock { penaltyUntil = maxOf(penaltyUntil, origin.elapsedNow() + serverWait(pause)) }
+    }
+
+    /**
+     * Keeps requests of each action in [spacings], such as `edit`, on the wiki at [endpoint] at least that
+     * far apart from now on, the stricter when one was already set. A transport sets these from the limits
+     * the wiki sets on the account, once the wiki first refuses a request for going too fast; a bot may set
+     * its own, such as one page move every ten seconds.
+     */
+    public suspend fun limit(endpoint: ApiEndpoint, spacings: Map<String, Duration>) {
+        mutex.withLock {
+            for ([action, spacing] in spacings) {
+                val key = keyOf(endpoint.apiUrl, action)
+                limits[key] = maxOf(limits[key] ?: Duration.ZERO, spacing)
+            }
+        }
+    }
+
+    /** Whether requests of [action] on the wiki at [apiUrl] are kept apart for a limit the wiki sets. */
+    internal suspend fun isLimited(endpoint: ApiEndpoint, action: String): Boolean = mutex.withLock {
+        keyOf(endpoint.apiUrl, action) in limits
     }
 
     /** Doubles the spacing of reads and writes, up to eight times, because the server is strained. */
@@ -182,6 +246,8 @@ public class Throttle(
         val previousRead: Duration,
         val previousWrite: Duration,
         val gap: Duration,
+        val limited: String?,
+        val previousLimited: Duration?,
     )
 
     /** The pacing Wikimedia asks of bots, which is what this defaults to. */
@@ -199,6 +265,9 @@ public class Throttle(
          * for, so a single shared instance would let one caller slow down another.
          */
         public fun unpaced(): Throttle = Throttle(Duration.ZERO, Duration.ZERO)
+
+        /** The key [acquire] and [limit] know the limit of [action] on the wiki at [apiUrl] by. */
+        private fun keyOf(apiUrl: String, action: String): String = "$apiUrl $action"
 
         private const val MAX_SLOWDOWN = 8.0
         private const val RECOVERY = 0.9

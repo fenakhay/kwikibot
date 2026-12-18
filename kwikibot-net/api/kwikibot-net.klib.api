@@ -501,6 +501,8 @@ final class com.fenakhay.kwikibot.net/Throttle { // com.fenakhay.kwikibot.net/Th
 
     final fun peek(com.fenakhay.kwikibot.net/RequestKind): kotlin.time/Duration // com.fenakhay.kwikibot.net/Throttle.peek|peek(com.fenakhay.kwikibot.net.RequestKind){}[0]
     final suspend fun acquire(com.fenakhay.kwikibot.net/RequestKind) // com.fenakhay.kwikibot.net/Throttle.acquire|acquire(com.fenakhay.kwikibot.net.RequestKind){}[0]
+    final suspend fun acquire(com.fenakhay.kwikibot.net/RequestKind, com.fenakhay.kwikibot.net.transport/ApiEndpoint, kotlin/String) // com.fenakhay.kwikibot.net/Throttle.acquire|acquire(com.fenakhay.kwikibot.net.RequestKind;com.fenakhay.kwikibot.net.transport.ApiEndpoint;kotlin.String){}[0]
+    final suspend fun limit(com.fenakhay.kwikibot.net.transport/ApiEndpoint, kotlin.collections/Map<kotlin/String, kotlin.time/Duration>) // com.fenakhay.kwikibot.net/Throttle.limit|limit(com.fenakhay.kwikibot.net.transport.ApiEndpoint;kotlin.collections.Map<kotlin.String,kotlin.time.Duration>){}[0]
     final suspend fun penalize(kotlin.time/Duration) // com.fenakhay.kwikibot.net/Throttle.penalize|penalize(kotlin.time.Duration){}[0]
 
     final object Companion { // com.fenakhay.kwikibot.net/Throttle.Companion|null[0]

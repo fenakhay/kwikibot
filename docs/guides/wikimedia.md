@@ -155,5 +155,17 @@ Wikimedia also holds an account without a bot flag to a number of requests a min
 default read pacing can exceed. A request over the limit is answered `429`, and kwikibot waits as
 long as the answer asks.
 
+Each wiki further limits how often an account edits, moves, uploads, purges or rolls back, to so
+many times a minute, unless the account holds `noratelimit`, as bots usually do. The first time
+the wiki refuses a request for that, kwikibot asks it for the account's limits once, and from then
+on spaces that action on that wiki to stay under its limit, without slowing anything else. A
+faster `write` pace than the limit allows is cut down to it rather than refused again and again.
+
+A bot can hold one action to a pace of its own the same way, on top of the `write` pace:
+
+```kotlin
+config.throttle.limit(ApiEndpoint("en.wikipedia.org"), mapOf("move" to 30.seconds))
+```
+
 Every wiki opened on one `WikiClient` shares one throttle, so a pause Wikidata asks for holds back
 Wiktionary too.

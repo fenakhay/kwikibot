@@ -22,11 +22,13 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.Parameters
 import io.ktor.http.encodeURLParameter
+import kotlin.concurrent.Volatile
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
@@ -74,6 +76,12 @@ public class KtorTransport(
 
     private val crossSiteOrigin: String? = corsOrigin(pageOrigin(), endpoint)
 
+    /** Held while the account's rate limits are being asked for, so they are asked for once. */
+    private val learning = Mutex()
+
+    /** Whether the wiki listed rate limits for the account, once it has been asked; `null` until then. */
+    @Volatile private var limitsListed: Boolean? = null
+
     /**
      * Sends [request], or answers it from the cache. The cache is asked before the throttle, not after: a
      * cached answer costs the wiki nothing, so making the caller wait for a rate limit it is not going to use
@@ -118,12 +126,13 @@ public class KtorTransport(
         var attempt = 0
 
         while (true) {
-            throttle.acquire(request.kind)
+            throttle.acquire(request.kind, endpoint, RateLimits.actionOf(request))
             holdBackIfWithheld(request)
 
             val outcome = attemptOnce(request, params)
-            adjustPace(outcome)
+            adjustPace(outcome, request)
             if (outcome is Attempt.Done) {
+                if (RateLimits.asksFor(request)) throttle.limit(endpoint, RateLimits.spacingsOf(outcome.body))
                 listener.onResponse(request, outcome.body)
                 if (request.cacheable) cache.put(request, outcome.body)
                 return outcome.body
@@ -169,14 +178,42 @@ public class KtorTransport(
 
     /**
      * Spaces requests further apart after a rate limit or replication lag, and closer once one goes through.
+     * A limit the wiki sets on the account is learned instead, and from then on only [request]'s action is
+     * kept to it; when the wiki does not say what limits the action, every request slows down as for a `429`.
      */
-    private suspend fun adjustPace(outcome: Attempt) {
+    private suspend fun adjustPace(outcome: Attempt, request: ApiRequest) {
         when (outcome) {
-            is Attempt.Deferred.RateLimited,
+            is Attempt.Deferred.RateLimited ->
+                if (!outcome.byAccount || !learnLimits(request)) throttle.slowDown()
             is Attempt.Deferred.Lag -> throttle.slowDown()
             is Attempt.Done -> throttle.recover()
             else -> Unit
         }
+    }
+
+    /**
+     * Whether [request]'s action is now kept to a limit the wiki sets on the account, asking the wiki for its
+     * limits the first time. A request that comes while another is asking does not wait for the answer.
+     */
+    private suspend fun learnLimits(request: ApiRequest): Boolean {
+        if (limitsListed == null && learning.tryLock()) {
+            try {
+                if (limitsListed == null) {
+                    val spacings = runCatching {
+                        RateLimits.spacingsOf(call(RateLimits.REQUEST))
+                    }
+                        .getOrElse {
+                            if (it is CancellationException) throw it
+                            emptyMap()
+                        }
+                    limitsListed = spacings.isNotEmpty()
+                    log.info { "${endpoint.server} limits this account: ${RateLimits.describe(spacings)}" }
+                }
+            } finally {
+                learning.unlock()
+            }
+        }
+        return throttle.isLimited(endpoint, RateLimits.actionOf(request))
     }
 
     private suspend fun attemptOnce(request: ApiRequest, params: List<Pair<String, String>>): Attempt {
@@ -253,7 +290,7 @@ public class KtorTransport(
         return when {
             code == MAXLAG_CODE ->
                 Attempt.Deferred.Lag(error.lagSeconds(), error.lagHost(), response.retryAfter())
-            code == RATELIMIT_CODE -> Attempt.Deferred.RateLimited(response.retryAfter())
+            code == RATELIMIT_CODE -> Attempt.Deferred.RateLimited(response.retryAfter(), byAccount = true)
             code in TRANSIENT_CODES -> Attempt.Deferred.Transient(body, response.retryAfter(), code)
             else -> Attempt.Done(body)
         }
@@ -399,7 +436,8 @@ public class KtorTransport(
                 override fun toError(): WikiError.Transport = WikiError.Transport.ServerError(status, url)
             }
 
-            data class RateLimited(override val retryAfter: Duration?) : Unanswered {
+            data class RateLimited(override val retryAfter: Duration?, val byAccount: Boolean = false) :
+                Unanswered {
                 override val reason: String
                     get() = "rate limited"
 

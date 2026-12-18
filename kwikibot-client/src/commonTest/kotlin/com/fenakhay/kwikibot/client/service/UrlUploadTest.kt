@@ -42,6 +42,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.IOException
 import kotlinx.io.buffered
@@ -60,6 +61,7 @@ class UrlUploadTest {
     private val rightsAsked = mutableListOf<HttpRequestData>()
     private val uploadRequests = mutableListOf<HttpRequestData>()
     private val bodies = mutableListOf<String>()
+    private var limitsAsked = 0
 
     @Test
     fun `the URL goes with the title and nothing else of a file`() = runTest {
@@ -250,6 +252,30 @@ class UrlUploadTest {
     }
 
     @Test
+    fun `a wiki that limits the account's uploads is asked its limits once and uploads keep to them`() =
+        runTest {
+            var refused = 0
+            val service =
+                service(
+                    retry = RetryPolicy(maxRetries = 2, initialDelay = 1.seconds),
+                    limits =
+                        """{"query":{"userinfo":{"ratelimits":""" +
+                            """{"upload":{"user":{"hits":4,"seconds":60}}}}}}""",
+                ) {
+                    if (refused++ == 0) respondJson(refusal("ratelimited", "Slow down."))
+                    else respondJson(SUCCESS)
+                }
+
+            service.uploadFromUrl(source, file).shouldBeUploaded()
+            val first = currentTime
+            service.uploadFromUrl(source, file).shouldBeUploaded()
+
+            first shouldBe 1_000
+            currentTime - first shouldBe 16_500
+            limitsAsked shouldBe 1
+        }
+
+    @Test
     fun `a file service of anyone else's cannot upload from a URL unless it says how`() = runTest {
         val elsewhere =
             object : FileService {
@@ -345,12 +371,17 @@ class UrlUploadTest {
         rights: String? = """["upload","upload_by_url"]""",
         rightsAnswer: String? = null,
         rightsLost: Boolean = false,
+        limits: String = """{"query":{"userinfo":{"ratelimits":[]}}}""",
         answer: suspend MockRequestHandleScope.(Map<String, String>) -> HttpResponseData,
     ): FileService {
         val engine = MockEngine { request ->
             when {
                 request.url.parameters["meta"] == "tokens" ->
                     respondJson("""{"query":{"tokens":{"csrftoken":"T"}}}""")
+                request.url.parameters["uiprop"] == "ratelimits" -> {
+                    limitsAsked++
+                    respondJson(limits)
+                }
                 request.url.parameters["meta"] == "userinfo" -> {
                     rightsAsked += request
                     if (rightsLost) throw IOException("connection reset")
@@ -369,12 +400,13 @@ class UrlUploadTest {
         val client = if (timeout) HttpClient(engine) { install(HttpTimeout) } else HttpClient(engine)
         val endpoint = ApiEndpoint("commons.wikimedia.org")
         val userAgent = UserAgent("TestBot", "1.0", "https://example.org/TestBot")
+        val throttle = Throttle(Duration.ZERO, Duration.ZERO, testScheduler.timeSource)
         val transport =
             KtorTransport(
                 client = client,
                 endpoint = endpoint,
                 userAgent = userAgent,
-                throttle = Throttle(Duration.ZERO, Duration.ZERO, testScheduler.timeSource),
+                throttle = throttle,
                 retry = RetryPolicy.NONE,
             )
 
@@ -387,7 +419,7 @@ class UrlUploadTest {
             endpoint = endpoint,
             userAgent = userAgent,
             assertion = "user",
-            throttle = Throttle(Duration.ZERO, Duration.ZERO, testScheduler.timeSource),
+            throttle = throttle,
             retry = retry,
         )
     }
