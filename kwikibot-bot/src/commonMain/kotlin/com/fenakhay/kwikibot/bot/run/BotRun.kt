@@ -553,20 +553,53 @@ public class BotRunBuilder internal constructor() {
      * The pages to work through, each with the text it already holds, as a dump gives them.
      *
      * A dry run works on that text and reads nothing from the wiki, which is how a bot previews what it would
-     * do over a whole dump without touching the wiki. A run that saves reads each page fresh all the same,
-     * since an edit has to be computed from the text the wiki has now and a dump is days old.
+     * do over a whole dump without touching the wiki. A run that saves decides from that text first: a page
+     * the transform would leave alone is left alone without a request, and only a page it would change is
+     * read from the wiki, since an edit has to be computed from the text the wiki has now and a dump is days
+     * old. The transform then runs again on that text, and the edit is saved only if it still applies. Over a
+     * whole wiki's dump, that is the difference between reading every page and reading the few to edit; set
+     * [recheckEveryPage] for a bot that has to read every page all the same.
      */
     public fun sourceWithText(pages: Flow<PageContent>) {
         source = pages.map { it.ref }
         sourceText = pages
+        sourceVersion = null
     }
+
+    /**
+     * Whether a run that saves reads every page of a source with text from the wiki, rather than only those
+     * the source's text says it would change; see [sourceWithText]. For a bot whose decision depends on more
+     * than the page's own text, such as on other pages or on the time.
+     */
+    public var recheckEveryPage: Boolean = false
+
+    /** The release a source with text reads, which names the run's state when nothing else does. */
+    internal var sourceVersion: String? = null
+
+    /**
+     * Whether the run decides from the text a source gives: a dry run always, one that saves unless told not
+     * to.
+     */
+    internal val readsSourceText: Boolean
+        get() = dryRun || !recheckEveryPage
+
+    /**
+     * The version to keep [state] under: the run's own, or else its source's, unless the state was given one.
+     */
+    internal fun versionFor(state: RunState): String? =
+        stateVersion ?: sourceVersion?.takeIf { state.givenVersion == null }
 
     /**
      * The pages [pages] gives on [wiki] to work through, with their text where it holds it, as a
      * [ContentPageSource] such as [PageSource.dump] does; see [sourceWithText].
      */
     public fun source(pages: PageSource, wiki: Wiki) {
-        if (pages is ContentPageSource) sourceWithText(pages.contents(wiki)) else source(pages.pages(wiki))
+        if (pages is ContentPageSource) {
+            sourceWithText(pages.contents(wiki))
+            sourceVersion = pages.version(wiki)
+        } else {
+            source(pages.pages(wiki))
+        }
     }
 
     /**
@@ -682,7 +715,7 @@ private suspend fun run(pages: PageService, wiki: WikiId?, block: BotRunBuilder.
     val source =
         if (config.retryFailures) null else requireNotNull(config.source) { "a run needs a source of pages" }
     val transform = requireNotNull(config.transform) { "a run needs a transform" }
-    state?.prepare(wiki, config.stateVersion)
+    state?.prepare(wiki, config.versionFor(state))
 
     if (!config.dryRun) {
         if (!config.stopPolicyChosen) {
@@ -695,7 +728,7 @@ private suspend fun run(pages: PageService, wiki: WikiId?, block: BotRunBuilder.
         }
     }
 
-    val sourceText = config.sourceText?.takeIf { config.dryRun && source != null }
+    val sourceText = config.sourceText?.takeIf { config.readsSourceText && source != null }
     val pagesToRun =
         when {
             source == null -> checkNotNull(state).failedPages().asFlow().map { Work(it) }
@@ -897,9 +930,11 @@ private class Runner(
      * A batch of one is read as a single page, so a run that has not asked for batching asks the wiki for one
      * page at a time. The batch is one request, so a failure to fetch is a failure for all of it.
      */
-    private suspend fun work(work: List<Work>, send: suspend (PageOutcome) -> Unit) {
+    private suspend fun work(given: List<Work>, send: suspend (PageOutcome) -> Unit) {
+        if (stopped) return given.forEach { send(notAttempted(it.ref)) }
+        val work = if (config.dryRun) given else confirmed(given, send)
+        if (work.isEmpty()) return
         val batch = work.map { it.ref }
-        if (stopped) return batch.forEach { send(notAttempted(it)) }
 
         val contents =
             try {
@@ -915,6 +950,49 @@ private class Runner(
 
         coroutineScope { batch.forEach { ref -> launch { send(recorded(ref, contents[ref])) } } }
     }
+
+    /**
+     * The pages of a run that saves that are to be read from the wiki: those the source gave no text for, and
+     * those whose text the transform would change. The rest are reported left alone, without a request.
+     */
+    private suspend fun confirmed(work: List<Work>, send: suspend (PageOutcome) -> Unit): List<Work> =
+        work.mapNotNull { item ->
+            val content = item.content ?: return@mapNotNull item
+            when (val reason = withContext(Dispatchers.Default) { leaveAlone(content) }) {
+                null -> Work(item.ref)
+                else -> {
+                    send(
+                        PageOutcome.Skipped(item.ref, reason).also {
+                            config.state?.record(it, content.revisionId)
+                        }
+                    )
+                    null
+                }
+            }
+        }
+
+    /**
+     * Why the source's text says to leave a page alone, or `null` when the transform would change it, or
+     * cannot tell without the wiki's text: a transform that fails on the source's text is run again on the
+     * wiki's, which reports what goes wrong.
+     */
+    private suspend fun leaveAlone(content: PageContent): String? =
+        try {
+            val edit = transform(content)
+            when {
+                edit == null -> "no change needed"
+                edit.section == null && edit.text == content.text -> "no change needed"
+                else -> null
+            }
+        } catch (skip: SkipPage) {
+            skip.reason
+        } catch (_: IllegalArgumentException) {
+            null
+        } catch (_: IllegalStateException) {
+            null
+        } catch (_: WikiError) {
+            null
+        }
 
     /** The batch's pages: the text the source gave with a page, and the wiki's for the rest. */
     private suspend fun contentsOf(work: List<Work>): Map<PageRef, PageContent> {

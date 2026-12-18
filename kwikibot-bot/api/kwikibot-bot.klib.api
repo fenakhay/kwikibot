@@ -67,6 +67,7 @@ abstract fun interface com.fenakhay.kwikibot.bot.source/PageSource { // com.fena
             final fun <get-EMPTY>(): com.fenakhay.kwikibot.bot.source/PageSource // com.fenakhay.kwikibot.bot.source/PageSource.Companion.EMPTY.<get-EMPTY>|<get-EMPTY>(){}[0]
 
         final fun concat(kotlin.collections/List<com.fenakhay.kwikibot.bot.source/PageSource>): com.fenakhay.kwikibot.bot.source/PageSource // com.fenakhay.kwikibot.bot.source/PageSource.Companion.concat|concat(kotlin.collections.List<com.fenakhay.kwikibot.bot.source.PageSource>){}[0]
+        final fun dump(com.fenakhay.kwikibot.client.model.dump/CachedDump, kotlin.collections/Set<kotlin/Int> = ...): com.fenakhay.kwikibot.bot.source/ContentPageSource // com.fenakhay.kwikibot.bot.source/PageSource.Companion.dump|dump(com.fenakhay.kwikibot.client.model.dump.CachedDump;kotlin.collections.Set<kotlin.Int>){}[0]
         final fun dump(kotlinx.io.files/Path, kotlin.collections/Set<kotlin/Int> = ...): com.fenakhay.kwikibot.bot.source/ContentPageSource // com.fenakhay.kwikibot.bot.source/PageSource.Companion.dump|dump(kotlinx.io.files.Path;kotlin.collections.Set<kotlin.Int>){}[0]
         final fun titles(kotlin.collections/List<kotlin/String>): com.fenakhay.kwikibot.bot.source/PageSource // com.fenakhay.kwikibot.bot.source/PageSource.Companion.titles|titles(kotlin.collections.List<kotlin.String>){}[0]
     }
@@ -90,6 +91,7 @@ abstract interface com.fenakhay.kwikibot.bot.run/ProgressDisplay { // com.fenakh
 
 abstract interface com.fenakhay.kwikibot.bot.source/ContentPageSource : com.fenakhay.kwikibot.bot.source/PageSource { // com.fenakhay.kwikibot.bot.source/ContentPageSource|null[0]
     abstract fun contents(com.fenakhay.kwikibot.client/Wiki): kotlinx.coroutines.flow/Flow<com.fenakhay.kwikibot.model.page/PageContent> // com.fenakhay.kwikibot.bot.source/ContentPageSource.contents|contents(com.fenakhay.kwikibot.client.Wiki){}[0]
+    open fun version(com.fenakhay.kwikibot.client/Wiki): kotlin/String? // com.fenakhay.kwikibot.bot.source/ContentPageSource.version|version(com.fenakhay.kwikibot.client.Wiki){}[0]
 }
 
 abstract interface com.fenakhay.kwikibot.bot.source/CountedPageSource : com.fenakhay.kwikibot.bot.source/PageSource { // com.fenakhay.kwikibot.bot.source/CountedPageSource|null[0]
@@ -545,6 +547,9 @@ final class com.fenakhay.kwikibot.bot.run/BotRunBuilder { // com.fenakhay.kwikib
     final var readConcurrency // com.fenakhay.kwikibot.bot.run/BotRunBuilder.readConcurrency|{}readConcurrency[0]
         final fun <get-readConcurrency>(): kotlin/Int // com.fenakhay.kwikibot.bot.run/BotRunBuilder.readConcurrency.<get-readConcurrency>|<get-readConcurrency>(){}[0]
         final fun <set-readConcurrency>(kotlin/Int) // com.fenakhay.kwikibot.bot.run/BotRunBuilder.readConcurrency.<set-readConcurrency>|<set-readConcurrency>(kotlin.Int){}[0]
+    final var recheckEveryPage // com.fenakhay.kwikibot.bot.run/BotRunBuilder.recheckEveryPage|{}recheckEveryPage[0]
+        final fun <get-recheckEveryPage>(): kotlin/Boolean // com.fenakhay.kwikibot.bot.run/BotRunBuilder.recheckEveryPage.<get-recheckEveryPage>|<get-recheckEveryPage>(){}[0]
+        final fun <set-recheckEveryPage>(kotlin/Boolean) // com.fenakhay.kwikibot.bot.run/BotRunBuilder.recheckEveryPage.<set-recheckEveryPage>|<set-recheckEveryPage>(kotlin.Boolean){}[0]
     final var resume // com.fenakhay.kwikibot.bot.run/BotRunBuilder.resume|{}resume[0]
         final fun <get-resume>(): kotlin/Boolean // com.fenakhay.kwikibot.bot.run/BotRunBuilder.resume.<get-resume>|<get-resume>(){}[0]
         final fun <set-resume>(kotlin/Boolean) // com.fenakhay.kwikibot.bot.run/BotRunBuilder.resume.<set-resume>|<set-resume>(kotlin.Boolean){}[0]

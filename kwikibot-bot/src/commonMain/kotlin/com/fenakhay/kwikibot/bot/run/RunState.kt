@@ -56,6 +56,9 @@ public class RunState(
     /** A state for [directory], whatever version wrote it. */
     public constructor(directory: Path) : this(directory, null)
 
+    /** The version given when the state was made, which a run's own version cannot replace. */
+    internal val givenVersion: String? = version
+
     private val finished = HashSet<String>()
     private val pins = HashMap<String, Long>()
     private val failures = LinkedHashMap<String, Failure>()

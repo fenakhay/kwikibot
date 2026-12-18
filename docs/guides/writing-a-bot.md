@@ -126,6 +126,37 @@ above spells out: set `exclusionPolicy` to another bot's name to check as that b
 Only the deprecated Kotlin `botRun` without a stop policy, and the npm package's simpler `wiki.run`, ignore
 them.
 
+## Running over a dump
+
+A bot that looks at every page of a wiki reads a dump rather than asking the wiki for each page. Get one with
+`kwikibot dump get`, or `DumpCache.fetchLatest` in Kotlin (see
+[Wikibase, SPARQL, streams and dumps](wikibase-and-data.md#getting-a-dump)), then name it as the run's source:
+
+```kotlin
+val dump = DumpCache.default()!!.fetchLatest("enwiktionary", dumps)
+
+wiki.botRun(wiki.stopPage()) {
+    source(PageSource.dump(dump, namespaces = setOf(0)), wiki)
+    transform { page -> /* … */ }
+}
+```
+
+On the command line the same is the `wikidump:` source: `wikidump:@0` is the newest current dump of the wiki
+the bot runs on, `wikidump:enwiktionary/articles/2026-11-01@0,14` names the wiki, the set and the date. It
+reads what is on disk and never downloads. `dump:` takes a release's directory as well as a file, laid out as
+the dump server keeps it, such as a mirror's copy:
+`dump:/public/dumps/public/other/mediawiki_content_current/enwiktionary/2026-11-01/xml/bzip2@0`.
+
+A dry run works on the dump's text alone. A run that saves decides from the dump first: a page the transform
+would leave alone is left alone without a request, and only a page it would change is read from the wiki, has
+the transform run again on that text, and is saved if the edit still applies. Over a whole wiki that is the
+difference between reading every page and reading the few to edit. Set `recheckEveryPage = true` for a bot
+whose decision depends on more than the page's own text.
+
+A run with a state and no version of its own keeps its state under the dump's release, such as
+`enwiktionary-current-2026-11-01`: running it again on the same dump resumes, and next month's dump starts
+afresh.
+
 ## A simpler run in TypeScript
 
 The npm package also has `wiki.run`, for a bot that has a list of titles and only needs to change their

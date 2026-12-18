@@ -85,6 +85,7 @@ class PageSourceTest {
                 "recentchanges",
                 "file",
                 "dump",
+                "wikidump",
             )
         shouldThrow<IllegalArgumentException> { parsePageSource("nope:x") }.message shouldContain "available"
     }

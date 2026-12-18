@@ -860,6 +860,7 @@ public final class com/fenakhay/kwikibot/bot/run/BotRunBuilder {
 	public final fun getProgress ()Lcom/fenakhay/kwikibot/bot/run/Progress;
 	public final fun getReadBatch ()I
 	public final fun getReadConcurrency ()I
+	public final fun getRecheckEveryPage ()Z
 	public final fun getResume ()Z
 	public final fun getRetryFailures ()Z
 	public final fun getReview ()Lkotlin/jvm/functions/Function3;
@@ -881,6 +882,7 @@ public final class com/fenakhay/kwikibot/bot/run/BotRunBuilder {
 	public final fun setProgress (Lcom/fenakhay/kwikibot/bot/run/Progress;)V
 	public final fun setReadBatch (I)V
 	public final fun setReadConcurrency (I)V
+	public final fun setRecheckEveryPage (Z)V
 	public final fun setResume (Z)V
 	public final fun setRetryFailures (Z)V
 	public final fun setReview (Lkotlin/jvm/functions/Function3;)V
@@ -1302,6 +1304,11 @@ public final class com/fenakhay/kwikibot/bot/run/UndoReportKt {
 
 public abstract interface class com/fenakhay/kwikibot/bot/source/ContentPageSource : com/fenakhay/kwikibot/bot/source/PageSource {
 	public abstract fun contents (Lcom/fenakhay/kwikibot/client/Wiki;)Lkotlinx/coroutines/flow/Flow;
+	public fun version (Lcom/fenakhay/kwikibot/client/Wiki;)Ljava/lang/String;
+}
+
+public final class com/fenakhay/kwikibot/bot/source/ContentPageSource$DefaultImpls {
+	public static fun version (Lcom/fenakhay/kwikibot/bot/source/ContentPageSource;Lcom/fenakhay/kwikibot/client/Wiki;)Ljava/lang/String;
 }
 
 public abstract interface class com/fenakhay/kwikibot/bot/source/CountedPageSource : com/fenakhay/kwikibot/bot/source/PageSource {
@@ -1341,7 +1348,9 @@ public abstract interface class com/fenakhay/kwikibot/bot/source/PageSource {
 
 public final class com/fenakhay/kwikibot/bot/source/PageSource$Companion {
 	public final fun concat (Ljava/util/List;)Lcom/fenakhay/kwikibot/bot/source/PageSource;
+	public final fun dump (Lcom/fenakhay/kwikibot/client/model/dump/CachedDump;Ljava/util/Set;)Lcom/fenakhay/kwikibot/bot/source/ContentPageSource;
 	public final fun dump (Lkotlinx/io/files/Path;Ljava/util/Set;)Lcom/fenakhay/kwikibot/bot/source/ContentPageSource;
+	public static synthetic fun dump$default (Lcom/fenakhay/kwikibot/bot/source/PageSource$Companion;Lcom/fenakhay/kwikibot/client/model/dump/CachedDump;Ljava/util/Set;ILjava/lang/Object;)Lcom/fenakhay/kwikibot/bot/source/ContentPageSource;
 	public static synthetic fun dump$default (Lcom/fenakhay/kwikibot/bot/source/PageSource$Companion;Lkotlinx/io/files/Path;Ljava/util/Set;ILjava/lang/Object;)Lcom/fenakhay/kwikibot/bot/source/ContentPageSource;
 	public final fun getEMPTY ()Lcom/fenakhay/kwikibot/bot/source/PageSource;
 	public final fun titles (Ljava/util/List;)Lcom/fenakhay/kwikibot/bot/source/PageSource;

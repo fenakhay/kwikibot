@@ -1,10 +1,14 @@
 package com.fenakhay.kwikibot.bot.source
 
+import com.fenakhay.kwikibot.bot.readText
 import com.fenakhay.kwikibot.bot.run.Edit
 import com.fenakhay.kwikibot.bot.run.PageOutcome
+import com.fenakhay.kwikibot.bot.run.RunState
 import com.fenakhay.kwikibot.bot.run.StopPolicy
 import com.fenakhay.kwikibot.bot.run.botRun
 import com.fenakhay.kwikibot.bot.temporaryDirectory
+import com.fenakhay.kwikibot.client.Wiki
+import com.fenakhay.kwikibot.client.model.dump.DumpCache
 import com.fenakhay.kwikibot.client.service.PageService
 import com.fenakhay.kwikibot.model.RevisionId
 import com.fenakhay.kwikibot.model.page.PageContent
@@ -12,7 +16,9 @@ import com.fenakhay.kwikibot.model.page.PageRef
 import com.fenakhay.kwikibot.model.title.Namespace
 import com.fenakhay.kwikibot.testkit.FakePageService
 import com.fenakhay.kwikibot.testkit.FakeWiki
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
@@ -78,7 +84,7 @@ class DumpSourceTest {
     }
 
     @Test
-    fun `a run that saves over a dump reads each page fresh from the wiki`() = runTest {
+    fun `a run that saves over a dump decides on the dump and saves from the wiki's own text`() = runTest {
         val dump = dumpFile("save")
         try {
             val reads = AtomicInt(0)
@@ -97,9 +103,127 @@ class DumpSourceTest {
                 }
 
             report.saved shouldBe 1
-            read shouldBe listOf("wiki text")
+            read shouldBe listOf("lava & ash", "wiki text")
             fake.text("Volcano") shouldBe "wiki text and more"
             (reads.load() > 0) shouldBe true
+        } finally {
+            SystemFileSystem.delete(dump, mustExist = false)
+        }
+    }
+
+    @Test
+    fun `a saving run reads only the pages the dump would change unless told to read all`() = runTest {
+        val dump = dumpFile("filter")
+        try {
+            for (everyPage in listOf(false, true)) {
+                val reads = AtomicInt(0)
+                val fake =
+                    FakePageService(mapOf("Volcano" to "lava & ash", "Category:Volcanoes" to "geology"))
+                val pages = reading(fake, reads)
+                val seen = mutableListOf<PageOutcome>()
+
+                val report =
+                    botRun(pages, StopPolicy.NONE, null) {
+                        source(PageSource.dump(dump), FakeWiki(pages))
+                        transform {
+                            if ("ash" in it.text) Edit(it.text.replace("ash", "tephra"), "naming") else null
+                        }
+                        dryRun = false
+                        recheckEveryPage = everyPage
+                        onOutcome = { seen += it }
+                    }
+
+                report.saved shouldBe 1
+                reads.load() shouldBe if (everyPage) 2 else 1
+                fake.text("Volcano") shouldBe "lava & tephra"
+            }
+        } finally {
+            SystemFileSystem.delete(dump, mustExist = false)
+        }
+    }
+
+    @Test
+    fun `a wikidump source reads the newest dump on disk and names its release`() = runTest {
+        val shared = temporaryDirectory("kwikibot-public-dumps")
+        val release = Path(shared, "other/mediawiki_content_current/testwiki/2026-11-01/xml/bzip2")
+        SystemFileSystem.createDirectories(release)
+        SystemFileSystem.sink(Path(release, "testwiki-2026-11-01-p1p2.xml")).buffered().use {
+            it.writeString(DUMP)
+        }
+        SystemFileSystem.sink(Path(release, "SHA256SUMS")).buffered().use {
+            it.writeString("${"0".repeat(64)}  testwiki-2026-11-01-p1p2.xml\n")
+        }
+        val before = dumpCaches
+        dumpCaches = { DumpCache(temporaryDirectory("kwikibot-dumps"), listOf(shared)) }
+        try {
+            val wiki = FakeWiki()
+            val source = PageSourceSpec.parse("wikidump:@0").shouldBeInstanceOf<ContentPageSource>()
+
+            source.pages(wiki).toList().map { it.title.text } shouldBe listOf("Volcano")
+            source.version(wiki) shouldBe "testwiki-current-2026-11-01"
+            PageSourceSpec.parse("wikidump:testwiki/2026-11-01").pages(wiki).toList().size shouldBe 2
+            shouldThrow<IllegalStateException> {
+                    PageSourceSpec.parse("wikidump:otherwiki/articles").pages(wiki).toList()
+                }
+                .message
+                .orEmpty() shouldContain "kwikibot dump get otherwiki --set articles"
+        } finally {
+            dumpCaches = before
+        }
+    }
+
+    @Test
+    fun `a dump source given a release's directory reads the release and refuses any other directory`() =
+        runTest {
+            val shared = temporaryDirectory("kwikibot-public-dumps")
+            val release = Path(shared, "other/mediawiki_content_current/testwiki/2026-11-01/xml/bzip2")
+            SystemFileSystem.createDirectories(release)
+            SystemFileSystem.sink(Path(release, "testwiki-2026-11-01-p1p2.xml")).buffered().use {
+                it.writeString(DUMP)
+            }
+            SystemFileSystem.sink(Path(release, "SHA256SUMS")).buffered().use {
+                it.writeString("${"0".repeat(64)}  testwiki-2026-11-01-p1p2.xml\n")
+            }
+            val wiki = FakeWiki()
+
+            val source = PageSourceSpec.parse("dump:$release@0").shouldBeInstanceOf<ContentPageSource>()
+
+            source.pages(wiki).toList().map { it.title.text } shouldBe listOf("Volcano")
+            source.version(wiki) shouldBe "testwiki-current-2026-11-01"
+            shouldThrow<IllegalArgumentException> { PageSourceSpec.parse("dump:$shared") }
+                .message
+                .orEmpty() shouldContain "holds no release"
+        }
+
+    @Test
+    fun `a wikidump source that names something else or the whole history is refused when it is read`() {
+        for (spec in
+            listOf("wikidump:/history", "wikidump:EnWiki", "wikidump:w/sometime", "wikidump:w@zero")) {
+            shouldThrow<IllegalArgumentException> { PageSourceSpec.parse(spec) }
+        }
+        PageSourceSpec.parse("wikidump:enwiktionary/multistream/20261101@0,14")
+            .shouldBeInstanceOf<ContentPageSource>()
+    }
+
+    @Test
+    fun `a run over a dump keeps its state under the release when it was given no version`() = runTest {
+        val dump = dumpFile("state")
+        val directory = temporaryDirectory("kwikibot-dump-state")
+        try {
+            val pages = FakePageService(mapOf("Volcano" to "x"))
+            val source =
+                object : ContentPageSource by PageSource.dump(dump) {
+                    override fun version(wiki: Wiki): String = "testwiki-current-2026-11-01"
+                }
+            RunState(directory).use { state ->
+                botRun(pages, StopPolicy.NONE, null) {
+                    source(source, FakeWiki(pages))
+                    transform { null }
+                    this.state = state
+                }
+            }
+
+            Path(directory, "state.json").readText() shouldContain "testwiki-current-2026-11-01"
         } finally {
             SystemFileSystem.delete(dump, mustExist = false)
         }

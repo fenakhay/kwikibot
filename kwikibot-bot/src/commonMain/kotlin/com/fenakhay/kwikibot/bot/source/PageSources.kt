@@ -2,6 +2,8 @@ package com.fenakhay.kwikibot.bot.source
 
 import com.fenakhay.kwikibot.bot.readText
 import com.fenakhay.kwikibot.client.Wiki
+import com.fenakhay.kwikibot.client.model.dump.CachedDump
+import com.fenakhay.kwikibot.client.model.dump.DumpSet
 import com.fenakhay.kwikibot.client.service.CategoryMemberType
 import com.fenakhay.kwikibot.client.service.SearchScope
 import com.fenakhay.kwikibot.model.page.CategoryInfo
@@ -13,6 +15,7 @@ import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.datetime.LocalDate
 import kotlinx.io.files.Path
 
 /**
@@ -47,11 +50,26 @@ public fun interface PageSource {
          * a bot can be run over a whole dump to see what it would do without reading the wiki; see
          * [ContentPageSource]. The dump is read as `XmlDump.flow` reads it, on every processor.
          *
-         * @param path the dump: plain XML, `.gz` or `.bz2`.
+         * A directory is read as the release it holds, laid out as Wikimedia's dump server keeps one, as
+         * `DumpCache.open` reads it, file after file in the order its pages come in.
+         *
+         * @param path the dump: plain XML, `.gz` or `.bz2`, or a release's directory.
          * @param namespaces the namespaces whose pages are wanted, or every one when it is empty.
+         * @throws IllegalArgumentException for a directory that holds no release.
          */
         public fun dump(path: Path, namespaces: Set<Int> = emptySet()): ContentPageSource =
-            DumpPageSource(path, namespaces)
+            dumpPageSource(path, namespaces)
+
+        /**
+         * The pages of [dump], a release kept by a `DumpCache`, file after file in the order its pages come
+         * in, with the text it holds for each; see [ContentPageSource]. A run that records its state names it
+         * by the release, so the next release starts the state afresh.
+         *
+         * @param dump the release to read.
+         * @param namespaces the namespaces whose pages are wanted, or every one when it is empty.
+         */
+        public fun dump(dump: CachedDump, namespaces: Set<Int> = emptySet()): ContentPageSource =
+            cachedDumpSource(dump, namespaces)
     }
 }
 
@@ -182,12 +200,13 @@ public object PageSourceSpec {
                     }
                 },
             "dump" to { argument -> dumpSource(argument) },
+            "wikidump" to { argument -> wikiDumpSource(argument) },
         )
 
     /** The source kinds [parse] understands. */
     public val kinds: List<String> = SOURCES.keys.toList()
 
-    private val ARGUMENTLESS = setOf("allpages", "recentchanges")
+    private val ARGUMENTLESS = setOf("allpages", "recentchanges", "wikidump")
 
     /**
      * The category [name] names. `cat:Foo` and `cat:Category:Foo` name the same category; resolving against
@@ -217,6 +236,52 @@ public object PageSourceSpec {
         require(path.isNotEmpty()) { "the 'dump' page source needs the path of a dump" }
         return PageSource.dump(Path(path), namespaces.orEmpty().toSet())
     }
+
+    /**
+     * The cached dump [argument] names: `[wiki][/set][/date][@namespaces]`, as `enwiktionary/articles@0`. The
+     * wiki is the run's own when left out, the set `current`, and the date the newest on disk. A set of every
+     * revision is refused, since a page source gives one revision a page.
+     */
+    private fun wikiDumpSource(argument: String): ContentPageSource {
+        val namespaces =
+            argument
+                .substringAfterLast('@', missingDelimiterValue = "")
+                .takeIf { '@' in argument }
+                ?.let { list ->
+                    list.split(',').map {
+                        requireNotNull(it.trim().toIntOrNull()) { "'$it' is not a namespace number" }
+                    }
+                }
+        val parts = argument.substringBefore('@').split('/')
+        val wiki = parts.first().takeIf { it.isNotEmpty() }
+        require(wiki == null || WIKI.matches(wiki)) {
+            "'$wiki' is not a wiki's database name, such as enwiktionary"
+        }
+        var set: DumpSet = DumpSet.Export.CURRENT
+        var date: LocalDate? = null
+        for (part in parts.drop(1).filter { it.isNotEmpty() }) {
+            val named = DumpSet.of(part)
+            when {
+                named != null -> set = named
+                else -> date = requireNotNull(dateOf(part)) { "'$part' is neither a dump set nor a date" }
+            }
+        }
+        require(set != DumpSet.Export.HISTORY) {
+            "a page source reads one revision a page, so not the history"
+        }
+        return WikiDumpSource(wiki, set, date, namespaces.orEmpty().toSet())
+    }
+
+    /** A date written `2026-11-01` or `20261101`, or `null`. */
+    private fun dateOf(text: String): LocalDate? =
+        runCatching { LocalDate.parse(text) }.getOrNull()
+            ?: COMPACT_DATE.matchEntire(text)?.destructured?.let { [year, month, day] ->
+                runCatching { LocalDate(year.toInt(), month.toInt(), day.toInt()) }.getOrNull()
+            }
+
+    private val WIKI = Regex("""^[a-z0-9_]+$""")
+
+    private val COMPACT_DATE = Regex("""^(\d{4})(\d{2})(\d{2})$""")
 
     /** The titles in the file at [path], one a line, leaving out blank lines and `#` comments. */
     private fun titlesIn(path: String): List<String> =

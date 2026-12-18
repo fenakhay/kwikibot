@@ -1269,6 +1269,7 @@ async function sourcesNameTheirPages(): Promise<void> {
       "recentchanges",
       "file",
       "dump",
+      "wikidump",
     ]);
     assert.throws(() => parsePageSource("nope:x"), /available/);
 
