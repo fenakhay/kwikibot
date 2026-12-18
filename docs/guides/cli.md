@@ -86,6 +86,7 @@ Commands:
   detect          Find the api.php of the wiki at a URL.
   version         Show the library and runtime versions.
   toolforge       Run a bot on Wikimedia Toolforge.
+  dump            Download Wikimedia's dumps and keep them on disk.
   run             Run a bot script, a .bot.kts file.
   shell           Run Kotlin a line at a time against the wiki.
   undo-run        Undo the edits a run saved, from its --state directory.
@@ -101,7 +102,32 @@ Commands:
 - `run`, `init-script`, `scripts`, `shell`, `undo-run` and `compare-render`: [Writing a bot](writing-a-bot.md).
 - `toolforge init`, which writes the job that runs a bot on Toolforge: [Deploying to Toolforge](toolforge.md).
 - `wikt`: [Wiktionary entries](wiktionary.md#from-the-shell).
+- `dump`: [Dumps](#dumps), below.
 - `init-config`: [Configuration](configuration.md).
+
+## Dumps
+
+`kwikibot dump` downloads Wikimedia's dumps into a cache and keeps them there:
+
+```bash
+kwikibot dump dates enwiktionary --contact https://en.wiktionary.org/wiki/User:MyBot
+kwikibot dump get enwiktionary --contact https://en.wiktionary.org/wiki/User:MyBot
+kwikibot dump get enwiktionary --set multistream --date 2026-11-01
+kwikibot dump list
+kwikibot dump verify
+kwikibot dump prune --keep 1 --max-size 50G
+kwikibot dump rm enwiktionary 2026-10-01
+```
+
+`--set` is `current` (every page's current revision, the default), `history`, `articles` or `multistream`.
+`get` takes the newest finished release unless `--date` names one, checks each file against Wikimedia's sum,
+and prints the directory it is in. A download cut short resumes when the same command is run again; `--mirror`
+downloads from a mirror, and `--connections` sets how many files are downloaded at once, at most three, as
+Wikimedia allows. `dates` and `get` need a contact, from `--contact` or the configuration.
+
+The cache is in `KWIKIBOT_DUMP_CACHE`, or else `kwikibot/dumps` in `XDG_CACHE_HOME`, `LOCALAPPDATA` or
+`~/.cache`. Bot scripts read a cached dump with the `wikidump:` source: `wikidump:@0` for the newest current
+dump of the configured wiki, or `wikidump:enwiktionary/articles/2026-11-01@0,14`.
 
 ## Linux packages
 

@@ -272,8 +272,8 @@ TypeScript, apply the flags to the run: whether it saves, how far it goes, its s
 report. `config.applyTo(this)`, and `config`, apply the `[run]` section of `kwikibot.toml`.
 
 Page sources are the bot's to read: `PageSourceSpec.parseAll` (`parsePageSources` in TypeScript) takes
-`cat:English lemmas`, `transcludes:Template:old`, `page:volcano`, `search:…`, `file:titles.txt` and the
-rest, and `options.runLog(wiki)` writes the diff and skip logs the flags name.
+`cat:English lemmas`, `transcludes:Template:old`, `page:volcano`, `search:…`, `file:titles.txt`,
+`dump:path.xml.bz2@0`, `wikidump:@0` and the rest, and `options.runLog(wiki)` writes the diff and skip logs the flags name.
 
 ### Starting and exit status
 

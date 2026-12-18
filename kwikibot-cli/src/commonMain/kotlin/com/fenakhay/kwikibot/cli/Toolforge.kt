@@ -95,6 +95,15 @@ internal class ToolforgeInit(private val environment: CliEnvironment) :
         option("--emails", help = "When Toolforge emails the tool's maintainers. Its default is none.")
             .choice("none", "all", "onfinish", "onfailure")
 
+    private val mount: String? by
+        option(
+                "--mount",
+                help =
+                    "Whether the job sees Toolforge's shared disk, /public/dumps among it. " +
+                        "The JDK image does.",
+            )
+            .choice("all", "none")
+
     private val state: String? by
         option("--state", metavar = "DIR", help = "Run state directory. Adds --state DIR --resume.").check(
             "must not be empty"
@@ -120,7 +129,7 @@ internal class ToolforgeInit(private val environment: CliEnvironment) :
         }
         val config = (configPath ?: environment.configFile())?.let(::readConfiguration)
 
-        val job = ToolforgeJob(name, command(), kind, mem = mem, cpu = cpu, emails = emails)
+        val job = ToolforgeJob(name, command(), kind, mem = mem, cpu = cpu, emails = emails, mount = mount)
         writeReplacing(out, job.yaml())
         echo("wrote $out")
 

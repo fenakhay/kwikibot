@@ -86,6 +86,8 @@ class ToolforgeInitTest {
                 "0.5",
                 "--emails",
                 "onfailure",
+                "--mount",
+                "all",
             )
 
         result.statusCode shouldBe 0
@@ -98,6 +100,7 @@ class ToolforgeInitTest {
               mem: "1Gi"
               cpu: "0.5"
               emails: "onfailure"
+              mount: "all"
 
             """
                 .trimIndent()

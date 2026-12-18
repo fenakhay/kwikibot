@@ -32,6 +32,9 @@ internal sealed interface JobKind {
  * @param mem its memory limit, or `null` for the Toolforge default.
  * @param cpu its CPU limit, or `null` for the Toolforge default.
  * @param emails when Toolforge emails the tool's maintainers about it, or `null` for the Toolforge default.
+ * @param mount whether the job sees Toolforge's shared disk, `/public/dumps` and the tool's home among it:
+ *   `all` or `none`, or `null` for the image's default, which for a pre-built image such as the JDK's is
+ *   `all`.
  */
 internal data class ToolforgeJob(
     val name: String,
@@ -41,6 +44,7 @@ internal data class ToolforgeJob(
     val mem: String? = null,
     val cpu: String? = null,
     val emails: String? = null,
+    val mount: String? = null,
 ) {
     /** [command] as one line for `/bin/sh`, each word that is not plainly safe in single quotes. */
     val commandLine: String
@@ -63,6 +67,7 @@ internal data class ToolforgeJob(
             mem?.let { add("mem" to yamlString(it)) }
             cpu?.let { add("cpu" to yamlString(it)) }
             emails?.let { add("emails" to yamlString(it)) }
+            mount?.let { add("mount" to yamlString(it)) }
         }
         return fields.joinToString("") { "  ${it.first}: ${it.second}\n" }.replaceFirst("  ", "- ")
     }

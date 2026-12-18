@@ -93,6 +93,37 @@ What the job may use:
   `--java-option -XX:MaxRAMPercentage=75` says otherwise.
 - `--emails` is `none`, `all`, `onfinish` or `onfailure`: when Toolforge emails the tool's
   maintainers.
+- `--mount` is `all` or `none`: whether the job sees Toolforge's shared disk, `/public/dumps` among it.
+  The JDK image sees it without being told.
+
+## Reading dumps on Toolforge
+
+Toolforge has Wikimedia's dumps in `/public/dumps/public`, the content exports under
+`other/mediawiki_content_current/<wiki>/<date>/xml/bzip2/` and the articles dumps under `<wiki>/<date>/`.
+kwikibot reads them there: `wikidump:`, `DumpCache.find` and `fetchLatest`, and `kwikibot dump get`, use a
+release found complete in `/public/dumps` without downloading or copying anything.
+
+Download nothing that is there. Every tool shares Toolforge's addresses, and with them Wikimedia's limit of
+three connections, and the shared disk is not for large files. When a dump has to be downloaded on Toolforge,
+it goes to the job's own scratch directory unless `KWIKIBOT_DUMP_CACHE` says otherwise, and `kwikibot dump get`
+refuses one over 1 GB without `--allow-large`.
+
+A content export appears a week or more after the 1st of its month, so a monthly job runs after that; a run
+before it finds the previous month's:
+
+```yaml
+- name: "monthly"
+  command: "java -jar bots/monthly.jar --save --state data/monthly --resume wikidump:@0"
+  image: "jdk21"
+  schedule: "0 4 12 * *"
+  mem: "1Gi"
+  cpu: "2"
+```
+
+`kwikibot toolforge init --name monthly --jar bots/monthly.jar --schedule "0 4 12 * *" --mem 1Gi --cpu 2
+--state data/monthly --args --save --args wikidump:@0` writes it. A run whose state has no version of its own
+keeps it under the dump's release, so running again on the same month's dump resumes and the next month's
+starts afresh. Reading a dump takes about 64 MB of heap on one processor and 128 MB on eight.
 
 ## Credentials
 

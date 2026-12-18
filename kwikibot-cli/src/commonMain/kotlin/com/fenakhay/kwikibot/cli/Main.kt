@@ -6,6 +6,7 @@ import com.fenakhay.kwikibot.client.Family
 import com.fenakhay.kwikibot.client.Wiki
 import com.fenakhay.kwikibot.client.WikiClient
 import com.fenakhay.kwikibot.client.WikiConfig
+import com.fenakhay.kwikibot.client.model.dump.DumpCache
 import com.fenakhay.kwikibot.model.LangCode
 import com.fenakhay.kwikibot.model.WikiError
 import com.fenakhay.kwikibot.net.Kwikibot
@@ -58,12 +59,16 @@ internal class Kwikibot : SuspendingCliktCommand(name = "kwikibot") {
  * @param engine the HTTP engine wikis are reached through, or `null` for the one on the classpath.
  * @param workingDirectoryFile the entry of [searchPath] nobody chose by naming it: the working directory's.
  * @param processes how another program is run and waited for, giving its exit status.
+ * @param dumpCache where `kwikibot dump` keeps dumps, or `null` when there is nowhere.
+ * @param onToolforge whether this runs on Toolforge, where `kwikibot dump get` refuses a large dump.
  */
 internal class CliEnvironment(
     val searchPath: () -> List<Path>,
     val engine: HttpClientEngine? = null,
     val workingDirectoryFile: Path = Path(BotConfig.FILE_NAME),
     val processes: (List<String>) -> Int = ::runProcess,
+    val dumpCache: () -> DumpCache? = { DumpCache.default() },
+    val onToolforge: () -> Boolean = DumpCache::onToolforge,
 ) {
     /** The first configuration on [searchPath] that exists, or `null` if none does. */
     fun configFile(): Path? = searchPath().firstOrNull { SystemFileSystem.exists(it) }
@@ -430,6 +435,15 @@ internal fun kwikibot(environment: CliEnvironment): SuspendingCliktCommand =
             Detect(environment),
             Version(),
             Toolforge().subcommands(ToolforgeInit(environment)),
+            Dump()
+                .subcommands(
+                    DumpDates(environment),
+                    DumpGet(environment),
+                    DumpList(environment),
+                    DumpVerify(environment),
+                    DumpPrune(environment),
+                    DumpRemove(environment),
+                ),
             RunScript(environment),
             RunShell(environment),
             UndoRun(environment),
@@ -449,7 +463,7 @@ internal fun kwikibot(environment: CliEnvironment): SuspendingCliktCommand =
         )
 
 /** How this tool identifies itself to a wiki, for the operator [contact] reaches. */
-private fun userAgent(contact: String): UserAgent = UserAgent(Kwikibot.NAME, Kwikibot.version, contact)
+internal fun userAgent(contact: String): UserAgent = UserAgent(Kwikibot.NAME, Kwikibot.version, contact)
 
 /**
  * The configuration at [path]. A missing, invalid or unreadable file stops the command with a message saying

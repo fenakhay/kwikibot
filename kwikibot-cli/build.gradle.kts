@@ -118,6 +118,8 @@ kotlin {
 
         commonTest.dependencies {
             implementation(libs.ktor.client.mock)
+            implementation(libs.kotlincrypto.sha1)
+            implementation(libs.kotlincrypto.sha2)
         }
 
         jvmTest.dependencies {
