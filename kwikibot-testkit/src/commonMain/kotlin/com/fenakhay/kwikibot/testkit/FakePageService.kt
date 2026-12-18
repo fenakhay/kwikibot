@@ -102,11 +102,15 @@ public class FakePageService(
 
     override suspend fun exists(ref: PageRef): Boolean = key(ref) in state.load().texts
 
-    /** What [ref] says in these pages, at the revision it is at, or `null` if it does not exist. */
+    /**
+     * What [ref] says in these pages, at the revision it is at, or `null` if it does not exist. A page whose
+     * text is a redirect names its target, section and all, as the wiki would.
+     */
     private fun Pages.contentOf(ref: PageRef): PageContent? {
         val key = key(ref)
         val text = texts[key] ?: return null
-        return PageContent(ref, RevisionId(revisions.getValue(key)), text)
+        val target = REDIRECT_TARGET.find(text)?.groupValues?.get(1)?.trim()?.let(Title::parse)
+        return PageContent(ref, RevisionId(revisions.getValue(key)), text, redirectTarget = target)
     }
 
     override suspend fun edit(ref: PageRef, block: EditBuilder.() -> Unit): EditOutcome {
@@ -178,7 +182,7 @@ public class FakePageService(
             builder.section == NEW_SECTION -> {
                 val title = builder.sectionTitle ?: builder.summary
                 val heading = if (title.isEmpty()) "" else "== $title ==\n"
-                val body = heading + (text ?: builder.prependText.orEmpty() + builder.appendText.orEmpty())
+                val body = heading + (text ?: (builder.prependText.orEmpty() + builder.appendText.orEmpty()))
                 if (current.isNullOrEmpty()) body else "$current\n\n$body"
             }
 
@@ -448,5 +452,8 @@ public class FakePageService(
 
         /** A redirect in any language: `#` and a magic word, then the target. */
         private val REDIRECT = Regex("""^\s*#[^\s\[]+\s*:?\s*\[\[([^\]|#\n]+)""")
+
+        /** The same, with the section the target names. */
+        private val REDIRECT_TARGET = Regex("""^\s*#[^\s\[]+\s*:?\s*\[\[([^\]|\n]+)""")
     }
 }

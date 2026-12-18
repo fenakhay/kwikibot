@@ -362,7 +362,7 @@ kwikibot run category --move "Old name" --to "New name" --contact https://en.wik
 | `replace --from TEXT --to TEXT [--regex]`, `--fix NAME` | Replaces text in prose, leaving comments, templates and links alone; `--fix` makes a [fix set](configuration.md#fix-sets) |
 | `category --add NAME`, `--remove NAME`, `--move FROM --to TO` | Adds, removes or moves a category |
 | `template --rename NAME --to NAME`, `--remove NAME` | Renames or removes a template's calls |
-| `redirects` | Fixes double redirects, from Special:DoubleRedirects by default |
+| `redirects` | Fixes double redirects, and broken ones with `--broken`: retargeted after a move, else tagged with `--tag-broken` or deleted with `--delete` |
 | `addtext --text TEXT [--top] [--unless REGEX]` | Adds text to the end or the start of pages |
 | `wiktionary-layout [--rules …]` | Lays Wiktionary entries out as WT:ELE says |
 | `touch` | Purges pages and updates their links |

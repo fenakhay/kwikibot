@@ -724,6 +724,62 @@ public final class com/fenakhay/kwikibot/bot/fix/Messages$Companion {
 	public final fun of (Ljava/util/Map;)Lcom/fenakhay/kwikibot/bot/fix/Messages;
 }
 
+public abstract interface class com/fenakhay/kwikibot/bot/fix/RedirectFix {
+}
+
+public final class com/fenakhay/kwikibot/bot/fix/RedirectFix$Broken : com/fenakhay/kwikibot/bot/fix/RedirectFix {
+	public fun <init> (Lcom/fenakhay/kwikibot/model/title/Title$Local;)V
+	public final fun component1 ()Lcom/fenakhay/kwikibot/model/title/Title$Local;
+	public final fun copy (Lcom/fenakhay/kwikibot/model/title/Title$Local;)Lcom/fenakhay/kwikibot/bot/fix/RedirectFix$Broken;
+	public static synthetic fun copy$default (Lcom/fenakhay/kwikibot/bot/fix/RedirectFix$Broken;Lcom/fenakhay/kwikibot/model/title/Title$Local;ILjava/lang/Object;)Lcom/fenakhay/kwikibot/bot/fix/RedirectFix$Broken;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMissing ()Lcom/fenakhay/kwikibot/model/title/Title$Local;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/fenakhay/kwikibot/bot/fix/RedirectFix$Leave : com/fenakhay/kwikibot/bot/fix/RedirectFix {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lcom/fenakhay/kwikibot/bot/fix/RedirectFix$Leave;
+	public static synthetic fun copy$default (Lcom/fenakhay/kwikibot/bot/fix/RedirectFix$Leave;Ljava/lang/String;ILjava/lang/Object;)Lcom/fenakhay/kwikibot/bot/fix/RedirectFix$Leave;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/fenakhay/kwikibot/bot/fix/RedirectFix$Retarget : com/fenakhay/kwikibot/bot/fix/RedirectFix {
+	public fun <init> (Lcom/fenakhay/kwikibot/model/title/Title$Local;Ljava/lang/String;Lcom/fenakhay/kwikibot/model/title/Title$Local;Lcom/fenakhay/kwikibot/model/title/Title$Local;)V
+	public final fun component1 ()Lcom/fenakhay/kwikibot/model/title/Title$Local;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Lcom/fenakhay/kwikibot/model/title/Title$Local;
+	public final fun component4 ()Lcom/fenakhay/kwikibot/model/title/Title$Local;
+	public final fun copy (Lcom/fenakhay/kwikibot/model/title/Title$Local;Ljava/lang/String;Lcom/fenakhay/kwikibot/model/title/Title$Local;Lcom/fenakhay/kwikibot/model/title/Title$Local;)Lcom/fenakhay/kwikibot/bot/fix/RedirectFix$Retarget;
+	public static synthetic fun copy$default (Lcom/fenakhay/kwikibot/bot/fix/RedirectFix$Retarget;Lcom/fenakhay/kwikibot/model/title/Title$Local;Ljava/lang/String;Lcom/fenakhay/kwikibot/model/title/Title$Local;Lcom/fenakhay/kwikibot/model/title/Title$Local;ILjava/lang/Object;)Lcom/fenakhay/kwikibot/bot/fix/RedirectFix$Retarget;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBypassed ()Lcom/fenakhay/kwikibot/model/title/Title$Local;
+	public final fun getMovedFrom ()Lcom/fenakhay/kwikibot/model/title/Title$Local;
+	public final fun getTarget ()Lcom/fenakhay/kwikibot/model/title/Title$Local;
+	public final fun getText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/fenakhay/kwikibot/bot/fix/RedirectFixer {
+	public static final field Companion Lcom/fenakhay/kwikibot/bot/fix/RedirectFixer$Companion;
+	public static final field DEFAULT_HOPS I
+	public fun <init> (Lcom/fenakhay/kwikibot/client/Wiki;I)V
+	public synthetic fun <init> (Lcom/fenakhay/kwikibot/client/Wiki;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun examine (Lcom/fenakhay/kwikibot/model/page/PageContent;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun holdsMoreThanRedirect (Lcom/fenakhay/kwikibot/model/page/PageContent;)Z
+	public final fun wasLeftByMove (Lcom/fenakhay/kwikibot/model/title/Title$Local;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun wouldUndoLastEdit (Lcom/fenakhay/kwikibot/model/page/PageContent;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/fenakhay/kwikibot/bot/fix/RedirectFixer$Companion {
+}
+
 public final class com/fenakhay/kwikibot/bot/fix/Replacement {
 	public fun <init> (Lkotlin/text/Regex;Ljava/lang/String;)V
 	public final fun component1 ()Lkotlin/text/Regex;

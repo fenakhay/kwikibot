@@ -107,6 +107,56 @@ abstract interface com.fenakhay.kwikibot.bot/Prompt { // com.fenakhay.kwikibot.b
     abstract suspend fun text(kotlin/String, kotlin/String = ...): kotlin/String // com.fenakhay.kwikibot.bot/Prompt.text|text(kotlin.String;kotlin.String){}[0]
 }
 
+sealed interface com.fenakhay.kwikibot.bot.fix/RedirectFix { // com.fenakhay.kwikibot.bot.fix/RedirectFix|null[0]
+    final class Broken : com.fenakhay.kwikibot.bot.fix/RedirectFix { // com.fenakhay.kwikibot.bot.fix/RedirectFix.Broken|null[0]
+        constructor <init>(com.fenakhay.kwikibot.model.title/Title.Local) // com.fenakhay.kwikibot.bot.fix/RedirectFix.Broken.<init>|<init>(com.fenakhay.kwikibot.model.title.Title.Local){}[0]
+
+        final val missing // com.fenakhay.kwikibot.bot.fix/RedirectFix.Broken.missing|{}missing[0]
+            final fun <get-missing>(): com.fenakhay.kwikibot.model.title/Title.Local // com.fenakhay.kwikibot.bot.fix/RedirectFix.Broken.missing.<get-missing>|<get-missing>(){}[0]
+
+        final fun component1(): com.fenakhay.kwikibot.model.title/Title.Local // com.fenakhay.kwikibot.bot.fix/RedirectFix.Broken.component1|component1(){}[0]
+        final fun copy(com.fenakhay.kwikibot.model.title/Title.Local = ...): com.fenakhay.kwikibot.bot.fix/RedirectFix.Broken // com.fenakhay.kwikibot.bot.fix/RedirectFix.Broken.copy|copy(com.fenakhay.kwikibot.model.title.Title.Local){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.fenakhay.kwikibot.bot.fix/RedirectFix.Broken.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.fenakhay.kwikibot.bot.fix/RedirectFix.Broken.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.fenakhay.kwikibot.bot.fix/RedirectFix.Broken.toString|toString(){}[0]
+    }
+
+    final class Leave : com.fenakhay.kwikibot.bot.fix/RedirectFix { // com.fenakhay.kwikibot.bot.fix/RedirectFix.Leave|null[0]
+        constructor <init>(kotlin/String) // com.fenakhay.kwikibot.bot.fix/RedirectFix.Leave.<init>|<init>(kotlin.String){}[0]
+
+        final val reason // com.fenakhay.kwikibot.bot.fix/RedirectFix.Leave.reason|{}reason[0]
+            final fun <get-reason>(): kotlin/String // com.fenakhay.kwikibot.bot.fix/RedirectFix.Leave.reason.<get-reason>|<get-reason>(){}[0]
+
+        final fun component1(): kotlin/String // com.fenakhay.kwikibot.bot.fix/RedirectFix.Leave.component1|component1(){}[0]
+        final fun copy(kotlin/String = ...): com.fenakhay.kwikibot.bot.fix/RedirectFix.Leave // com.fenakhay.kwikibot.bot.fix/RedirectFix.Leave.copy|copy(kotlin.String){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.fenakhay.kwikibot.bot.fix/RedirectFix.Leave.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.fenakhay.kwikibot.bot.fix/RedirectFix.Leave.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.fenakhay.kwikibot.bot.fix/RedirectFix.Leave.toString|toString(){}[0]
+    }
+
+    final class Retarget : com.fenakhay.kwikibot.bot.fix/RedirectFix { // com.fenakhay.kwikibot.bot.fix/RedirectFix.Retarget|null[0]
+        constructor <init>(com.fenakhay.kwikibot.model.title/Title.Local, kotlin/String, com.fenakhay.kwikibot.model.title/Title.Local?, com.fenakhay.kwikibot.model.title/Title.Local?) // com.fenakhay.kwikibot.bot.fix/RedirectFix.Retarget.<init>|<init>(com.fenakhay.kwikibot.model.title.Title.Local;kotlin.String;com.fenakhay.kwikibot.model.title.Title.Local?;com.fenakhay.kwikibot.model.title.Title.Local?){}[0]
+
+        final val bypassed // com.fenakhay.kwikibot.bot.fix/RedirectFix.Retarget.bypassed|{}bypassed[0]
+            final fun <get-bypassed>(): com.fenakhay.kwikibot.model.title/Title.Local? // com.fenakhay.kwikibot.bot.fix/RedirectFix.Retarget.bypassed.<get-bypassed>|<get-bypassed>(){}[0]
+        final val movedFrom // com.fenakhay.kwikibot.bot.fix/RedirectFix.Retarget.movedFrom|{}movedFrom[0]
+            final fun <get-movedFrom>(): com.fenakhay.kwikibot.model.title/Title.Local? // com.fenakhay.kwikibot.bot.fix/RedirectFix.Retarget.movedFrom.<get-movedFrom>|<get-movedFrom>(){}[0]
+        final val target // com.fenakhay.kwikibot.bot.fix/RedirectFix.Retarget.target|{}target[0]
+            final fun <get-target>(): com.fenakhay.kwikibot.model.title/Title.Local // com.fenakhay.kwikibot.bot.fix/RedirectFix.Retarget.target.<get-target>|<get-target>(){}[0]
+        final val text // com.fenakhay.kwikibot.bot.fix/RedirectFix.Retarget.text|{}text[0]
+            final fun <get-text>(): kotlin/String // com.fenakhay.kwikibot.bot.fix/RedirectFix.Retarget.text.<get-text>|<get-text>(){}[0]
+
+        final fun component1(): com.fenakhay.kwikibot.model.title/Title.Local // com.fenakhay.kwikibot.bot.fix/RedirectFix.Retarget.component1|component1(){}[0]
+        final fun component2(): kotlin/String // com.fenakhay.kwikibot.bot.fix/RedirectFix.Retarget.component2|component2(){}[0]
+        final fun component3(): com.fenakhay.kwikibot.model.title/Title.Local? // com.fenakhay.kwikibot.bot.fix/RedirectFix.Retarget.component3|component3(){}[0]
+        final fun component4(): com.fenakhay.kwikibot.model.title/Title.Local? // com.fenakhay.kwikibot.bot.fix/RedirectFix.Retarget.component4|component4(){}[0]
+        final fun copy(com.fenakhay.kwikibot.model.title/Title.Local = ..., kotlin/String = ..., com.fenakhay.kwikibot.model.title/Title.Local? = ..., com.fenakhay.kwikibot.model.title/Title.Local? = ...): com.fenakhay.kwikibot.bot.fix/RedirectFix.Retarget // com.fenakhay.kwikibot.bot.fix/RedirectFix.Retarget.copy|copy(com.fenakhay.kwikibot.model.title.Title.Local;kotlin.String;com.fenakhay.kwikibot.model.title.Title.Local?;com.fenakhay.kwikibot.model.title.Title.Local?){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.fenakhay.kwikibot.bot.fix/RedirectFix.Retarget.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.fenakhay.kwikibot.bot.fix/RedirectFix.Retarget.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.fenakhay.kwikibot.bot.fix/RedirectFix.Retarget.toString|toString(){}[0]
+    }
+}
+
 sealed interface com.fenakhay.kwikibot.bot.run/EditDecision { // com.fenakhay.kwikibot.bot.run/EditDecision|null[0]
     final class Changed : com.fenakhay.kwikibot.bot.run/EditDecision { // com.fenakhay.kwikibot.bot.run/EditDecision.Changed|null[0]
         constructor <init>(com.fenakhay.kwikibot.bot.run/Edit) // com.fenakhay.kwikibot.bot.run/EditDecision.Changed.<init>|<init>(com.fenakhay.kwikibot.bot.run.Edit){}[0]
@@ -369,6 +419,20 @@ final class com.fenakhay.kwikibot.bot.fix/Messages { // com.fenakhay.kwikibot.bo
 
         final fun fromJson(kotlin.collections/Map<kotlin/String, kotlin/String>): com.fenakhay.kwikibot.bot.fix/Messages // com.fenakhay.kwikibot.bot.fix/Messages.Companion.fromJson|fromJson(kotlin.collections.Map<kotlin.String,kotlin.String>){}[0]
         final fun of(kotlin.collections/Map<kotlin/String, kotlin.collections/Map<kotlin/String, kotlin/String>>): com.fenakhay.kwikibot.bot.fix/Messages // com.fenakhay.kwikibot.bot.fix/Messages.Companion.of|of(kotlin.collections.Map<kotlin.String,kotlin.collections.Map<kotlin.String,kotlin.String>>){}[0]
+    }
+}
+
+final class com.fenakhay.kwikibot.bot.fix/RedirectFixer { // com.fenakhay.kwikibot.bot.fix/RedirectFixer|null[0]
+    constructor <init>(com.fenakhay.kwikibot.client/Wiki, kotlin/Int = ...) // com.fenakhay.kwikibot.bot.fix/RedirectFixer.<init>|<init>(com.fenakhay.kwikibot.client.Wiki;kotlin.Int){}[0]
+
+    final fun holdsMoreThanRedirect(com.fenakhay.kwikibot.model.page/PageContent): kotlin/Boolean // com.fenakhay.kwikibot.bot.fix/RedirectFixer.holdsMoreThanRedirect|holdsMoreThanRedirect(com.fenakhay.kwikibot.model.page.PageContent){}[0]
+    final suspend fun examine(com.fenakhay.kwikibot.model.page/PageContent): com.fenakhay.kwikibot.bot.fix/RedirectFix // com.fenakhay.kwikibot.bot.fix/RedirectFixer.examine|examine(com.fenakhay.kwikibot.model.page.PageContent){}[0]
+    final suspend fun wasLeftByMove(com.fenakhay.kwikibot.model.title/Title.Local): kotlin/Boolean // com.fenakhay.kwikibot.bot.fix/RedirectFixer.wasLeftByMove|wasLeftByMove(com.fenakhay.kwikibot.model.title.Title.Local){}[0]
+    final suspend fun wouldUndoLastEdit(com.fenakhay.kwikibot.model.page/PageContent, kotlin/String): kotlin/Boolean // com.fenakhay.kwikibot.bot.fix/RedirectFixer.wouldUndoLastEdit|wouldUndoLastEdit(com.fenakhay.kwikibot.model.page.PageContent;kotlin.String){}[0]
+
+    final object Companion { // com.fenakhay.kwikibot.bot.fix/RedirectFixer.Companion|null[0]
+        final const val DEFAULT_HOPS // com.fenakhay.kwikibot.bot.fix/RedirectFixer.Companion.DEFAULT_HOPS|{}DEFAULT_HOPS[0]
+            final fun <get-DEFAULT_HOPS>(): kotlin/Int // com.fenakhay.kwikibot.bot.fix/RedirectFixer.Companion.DEFAULT_HOPS.<get-DEFAULT_HOPS>|<get-DEFAULT_HOPS>(){}[0]
     }
 }
 
