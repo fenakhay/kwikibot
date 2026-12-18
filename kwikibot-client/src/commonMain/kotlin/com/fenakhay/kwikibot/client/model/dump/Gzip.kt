@@ -177,7 +177,9 @@ private class HuffmanTable(size: Int) {
 /**
  * The gzip data of [input], with every member of it read one after another, as `GZIPInputStream` does.
  *
- * Bits arrive through a 64-bit accumulator, output goes to a fixed window, and neither is copied per chunk.
+ * Bits arrive through a 32-bit accumulator, output goes to a fixed window, and neither is copied per chunk.
+ * Deflate never needs more than 22 bits held at once, and JavaScript, which has no 64-bit integer, would
+ * otherwise emulate one for every bit read.
  */
 internal class GzipSource(private val input: RawSource) : RawSource {
     private val incoming = ByteArray(INPUT_CHUNK)
@@ -186,12 +188,18 @@ internal class GzipSource(private val input: RawSource) : RawSource {
     private var sourceEnded = false
     private val chunk = Buffer()
 
-    private var accumulator = 0L
+    private var accumulator = 0
     private var available = 0
 
     private val window = ByteArray(WINDOW_SIZE)
     private var windowEnd = 0
     private var total = 0L
+
+    /**
+     * How far back before the unflushed bytes a distance may reach: all this member has flushed, up to a
+     * window, which is as far as any distance goes. It stands in for [total] where it is checked per match.
+     */
+    private var reach = 0
     private var unflushed = 0
     private var crc = -1
 
@@ -257,7 +265,7 @@ internal class GzipSource(private val input: RawSource) : RawSource {
                 if (available == 0) truncated("a gzip stream")
                 return
             }
-            accumulator = accumulator or ((incoming[position++].toLong() and 0xFF) shl available)
+            accumulator = accumulator or ((incoming[position++].toInt() and 0xFF) shl available)
             available += 8
         }
     }
@@ -266,7 +274,7 @@ internal class GzipSource(private val input: RawSource) : RawSource {
         if (count == 0) return 0
         need(count)
         if (available < count) truncated("a gzip stream")
-        val value = (accumulator and ((1L shl count) - 1)).toInt()
+        val value = accumulator and ((1 shl count) - 1)
         accumulator = accumulator ushr count
         available -= count
         return value
@@ -281,7 +289,7 @@ internal class GzipSource(private val input: RawSource) : RawSource {
     /** The next byte, taking what the accumulator read ahead first. */
     private fun alignedByte(): Int {
         if (available >= 8) {
-            val value = (accumulator and 0xFF).toInt()
+            val value = accumulator and 0xFF
             accumulator = accumulator ushr 8
             available -= 8
             return value
@@ -326,6 +334,7 @@ internal class GzipSource(private val input: RawSource) : RawSource {
 
         crc = -1
         total = 0
+        reach = 0
         state = State.BLOCK_START
     }
 
@@ -399,7 +408,7 @@ internal class GzipSource(private val input: RawSource) : RawSource {
 
     private fun decodeSymbol(table: HuffmanTable): Int {
         need(MAX_BITS)
-        val entry = table.quick[(accumulator and ((1L shl FAST_BITS) - 1)).toInt()].toInt()
+        val entry = table.quick[accumulator and ((1 shl FAST_BITS) - 1)].toInt()
         if (entry != 0) {
             val length = entry ushr 11
             if (available < length) truncated("a gzip stream")
@@ -413,7 +422,7 @@ internal class GzipSource(private val input: RawSource) : RawSource {
         var index = 0
         var bits = accumulator
         for (length in 1..MAX_BITS) {
-            code = code or (bits and 1).toInt()
+            code = code or (bits and 1)
             bits = bits ushr 1
             val count = table.counts[length].toInt()
             if (code - count < first) {
@@ -460,7 +469,7 @@ internal class GzipSource(private val input: RawSource) : RawSource {
                     val distanceCode = decodeSymbol(distances)
                     if (distanceCode >= DISTANCE_BASE.size) corrupt("a gzip distance code is out of range")
                     val distance = DISTANCE_BASE[distanceCode] + bits(DISTANCE_EXTRA[distanceCode])
-                    if (distance > total + unflushed) corrupt("a gzip distance reaches before the data")
+                    if (distance > reach + unflushed) corrupt("a gzip distance reaches before the data")
 
                     var from = (end - distance) and WINDOW_MASK
                     for (ignored in 0 until length) {
@@ -502,6 +511,7 @@ internal class GzipSource(private val input: RawSource) : RawSource {
         update(start, firstRun)
         if (firstRun < unflushed) update(0, unflushed - firstRun)
         total += unflushed
+        reach = minOf(reach + unflushed, WINDOW_SIZE)
         unflushed = 0
     }
 
