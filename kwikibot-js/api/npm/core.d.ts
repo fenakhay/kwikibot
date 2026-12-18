@@ -1,6 +1,293 @@
 type Nullable<T> = T | null | undefined
 declare function KtSingleton<T>(): T & (abstract new() => any);
 /**
+ * The dates Wikimedia has a release of [set] of [wiki] for, newest first, finished or not, as `2026-11-01`.
+ * 
+ * @param wiki - the wiki's database name, such as `enwiktionary`.
+ * @param contact - a URL or email address Wikimedia's operators can reach you at.
+ * @param set - which dump: `"current"` unless given.
+ */
+export declare function dumpDates(wiki: string, contact: string, set?: Nullable<DumpSet>): Promise<Array<string>>;
+/**
+ * The newest finished release of [set] of [wiki] on Wikimedia's server, or `null` when it has none. Nothing
+ * is downloaded but the list of its files.
+ * 
+ * @param wiki - the wiki's database name, such as `enwiktionary`.
+ * @param contact - a URL or email address Wikimedia's operators can reach you at.
+ * @param set - which dump: `"current"` unless given.
+ */
+export declare function latestDump(wiki: string, contact: string, set?: Nullable<DumpSet>): Promise<Nullable<DumpRelease>>;
+/**
+ * Resolves to a finished release of a dump of [wiki] on disk, downloading what of it is missing. Files cut
+ * short resume, and each is checked against Wikimedia's sum before it is kept. A release already in the
+ * cache, or in Toolforge's `/public/dumps`, is read where it is and nothing is downloaded. Node only.
+ * 
+ * @param wiki - the wiki's database name, such as `enwiktionary`.
+ * @param options - which release, and how to download it.
+ */
+export declare function fetchDump(wiki: string, options: FetchDumpOptions): Promise<CachedDump>;
+/**
+ * The releases in the cache of dumps, finished or not, and not those of directories it only reads. Node only.
+ * 
+ * @param cache - the directory dumps are kept in; `KWIKIBOT_DUMP_CACHE` or the user's cache directory unless
+ * given.
+ */
+export declare function cachedDumps(cache?: Nullable<string>): Array<CachedDump>;
+/**
+ * The newest finished release of [set] of [wiki] on disk, or the one made on [date]: in the cache, then in
+ * Toolforge's `/public/dumps`. `null` when there is none. Nothing is downloaded. Node only.
+ * 
+ * @param wiki - the wiki's database name, such as `enwiktionary`.
+ * @param set - which dump: `"current"` unless given.
+ * @param date - the day of the release, `2026-11-01`.
+ * @param cache - the directory dumps are kept in; `KWIKIBOT_DUMP_CACHE` or the user's cache directory unless
+ * given.
+ */
+export declare function findDump(wiki: string, set?: Nullable<DumpSet>, date?: Nullable<string>, cache?: Nullable<string>): Nullable<CachedDump>;
+/**
+ * Removes all but the newest releases of each wiki and set from the cache, then the oldest of the rest while
+ * they take more than `maxBytes`, and resolves to what was removed. A release being fetched is left alone.
+ * Node only.
+ * 
+ * @param options - how many to keep, and where.
+ */
+export declare function pruneDumps(options?: Nullable<PruneDumpsOptions>): Promise<Array<CachedDump>>;
+/**
+ * One file of a release, as the dump server lists it.
+ */
+export declare class DumpFile {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The file's name, such as `enwiktionary-2026-11-01-p1p9000000.xml.bz2`.
+     */
+    get name(): string;
+    /**
+     * Its size in bytes, or `null` when the server did not say.
+     */
+    get size(): Nullable<number>;
+    /**
+     * Its SHA-256 sum in hex, which a content export gives.
+     */
+    get sha256(): Nullable<string>;
+    /**
+     * Its SHA-1 sum in hex, which a legacy dump gives.
+     */
+    get sha1(): Nullable<string>;
+}
+export declare namespace DumpFile {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => DumpFile;
+    }
+}
+/**
+ * One finished release of a dump, as the dump server has it.
+ */
+export declare class DumpRelease {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The wiki's database name, such as `enwiktionary`.
+     */
+    get wiki(): string;
+    /**
+     * Which dump it is.
+     */
+    get set(): DumpSet;
+    /**
+     * The day it was made, `2026-11-01`.
+     */
+    get date(): string;
+    /**
+     * Its files, in the order their pages come.
+     */
+    get files(): Array<DumpFile>;
+    /**
+     * How many bytes its files hold together, or `null` when the server did not say for every one.
+     */
+    get size(): Nullable<number>;
+}
+export declare namespace DumpRelease {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => DumpRelease;
+    }
+}
+/**
+ * How far a fetch or a check of a release has come.
+ */
+export declare class DumpProgress {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The file that last moved on.
+     */
+    get file(): string;
+    /**
+     * How many bytes of the release are done, in every file together.
+     */
+    get bytes(): number;
+    /**
+     * How many bytes the release holds, or `null` when the server did not say for every file.
+     */
+    get totalBytes(): Nullable<number>;
+    /**
+     * How many of its files are done.
+     */
+    get filesDone(): number;
+    /**
+     * How many files it has.
+     */
+    get files(): number;
+}
+export declare namespace DumpProgress {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => DumpProgress;
+    }
+}
+/**
+ * A release of a dump on disk, which may still miss files. Its pages can be read once it is complete.
+ */
+export declare class CachedDump {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The pages of the release, file after file in page order, as an async iterable, as [dumpPages] reads one
+     * file. Throws for a release that misses files.
+     * 
+     * @param namespaces - the namespaces wanted, or every one when `null`.
+     * @param workers - how many threads to work on, of which decoding takes at most one per processor.
+     * @param revisions - `"latest"`, `"first"` or `"all"`: which revisions of each page to read.
+     */
+    pages(namespaces?: Nullable<Array<number>>, workers?: Nullable<number>, revisions?: Nullable<DumpRevisions>): AsyncIterable<DumpPage>;
+    /**
+     * The pages whose title is in [titles], found through the index of a multistream dump, as
+     * [dumpPagesByTitle] finds them. Throws for any other dump.
+     */
+    pagesByTitle(titles: Array<string>): AsyncIterable<DumpPage>;
+    /**
+     * The pages whose id is in [pageIds], as [pagesByTitle] finds them by title.
+     */
+    pagesById(pageIds: Array<number>): AsyncIterable<DumpPage>;
+    /**
+     * What the release says about its wiki, from its first file.
+     */
+    siteInfo(): Nullable<DumpSiteInfo>;
+    /**
+     * Hashes every file there is and resolves to the names of those that do not hash to their sums. Those are
+     * removed, for the next fetch to download again, unless the release is read-only.
+     * 
+     * @param onProgress - called as the files are read.
+     */
+    verify(onProgress?: Nullable<(progress: DumpProgress) => void>): Promise<Array<string>>;
+    /**
+     * Removes the release's files from the cache, leaving any other file in its directory.
+     */
+    remove(): Promise<void>;
+    /**
+     * The wiki's database name, such as `enwiktionary`.
+     */
+    get wiki(): string;
+    /**
+     * Which dump it is.
+     */
+    get set(): DumpSet;
+    /**
+     * The day it was made, `2026-11-01`.
+     */
+    get date(): string;
+    /**
+     * The directory its files are in.
+     */
+    get directory(): string;
+    /**
+     * Its page files, in the order their pages come.
+     */
+    get files(): Array<string>;
+    /**
+     * The index of a multistream dump, or `null` for any other.
+     */
+    get index(): Nullable<string>;
+    /**
+     * The names of the files not yet on disk at their full size.
+     */
+    get missing(): Array<string>;
+    /**
+     * Whether every file is on disk, so that its pages can be read.
+     */
+    get isComplete(): boolean;
+    /**
+     * Whether it is in a directory the cache only reads, such as Toolforge's `/public/dumps`.
+     */
+    get isReadOnly(): boolean;
+    /**
+     * How many bytes its files on disk take.
+     */
+    get size(): number;
+}
+export declare namespace CachedDump {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => CachedDump;
+    }
+}
+/**
+ * What [fetchDump] fetches and how. Every field but [contact] may be left out.
+ */
+export declare interface FetchDumpOptions {
+    /**
+     * A URL or email address Wikimedia's operators can reach you at, which their policy asks for.
+     */
+    readonly contact: string;
+    /**
+     * Which dump: `"current"` unless given.
+     */
+    readonly set?: Nullable<DumpSet>;
+    /**
+     * The day of the release, `2026-11-01`; the newest finished one unless given.
+     */
+    readonly date?: Nullable<string>;
+    /**
+     * A mirror to download the files from, such as `https://dumps.wikimedia.your.org`.
+     */
+    readonly mirror?: Nullable<string>;
+    /**
+     * How many files to download at once, from 1 to 3; 2 unless given.
+     */
+    readonly connections?: Nullable<number>;
+    /**
+     * The directory to keep dumps in; `KWIKIBOT_DUMP_CACHE` or the user's cache directory unless given.
+     */
+    readonly cache?: Nullable<string>;
+    /**
+     * Called as the download moves on.
+     */
+    readonly onProgress?: Nullable<(progress: DumpProgress) => void>;
+}
+/**
+ * What [pruneDumps] removes. Every field may be left out.
+ */
+export declare interface PruneDumpsOptions {
+    /**
+     * How many of the newest releases of each wiki and set to keep; 1 unless given.
+     */
+    readonly keep?: Nullable<number>;
+    /**
+     * How many bytes the releases kept may take together, removing the oldest first.
+     */
+    readonly maxBytes?: Nullable<number>;
+    /**
+     * Whether to only say what would be removed.
+     */
+    readonly dryRun?: Nullable<boolean>;
+    /**
+     * The directory dumps are kept in; `KWIKIBOT_DUMP_CACHE` or the user's cache directory unless given.
+     */
+    readonly cache?: Nullable<string>;
+}
+/**
  * The pages of a dump held in a `Blob`, such as a `File` from a file input, in the dump's order, as an async
  * iterable. The dump is read a slice at a time, so a browser can read one of any size.
  * 
@@ -12870,6 +13157,7 @@ export type HexMarker = "x" | "X";
 export type QuoteMark = "\"" | "'";
 export type DumpCompression = "none" | "gzip" | "bzip2";
 export type DumpRevisions = "first" | "latest" | "all";
+export type DumpSet = "current" | "history" | "articles" | "multistream";
 export type ContributionFilter = Negatable<"minor" | "new" | "top" | "patrolled" | "autopatrolled">;
 export type BlockFilter = Negatable<"account" | "ip" | "range" | "temp">;
 export type RecentChangeFilter = Negatable<"minor" | "bot" | "anon" | "redirect" | "patrolled" | "autopatrolled"> | (string & {});

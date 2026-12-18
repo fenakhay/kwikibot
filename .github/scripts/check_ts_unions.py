@@ -103,6 +103,11 @@ ACCEPTED: dict[str, tuple[frozenset[str], bool, str]] = {
         "kotlin-logging's Level, an enum in a library",
     ),
     "TextScopeName": (frozenset({"prose", "everywhere"}), False, "the two cases of `textScopeNamed` in the binding layer's TextScopes.kt"),
+    "DumpSet": (
+        frozenset({"current", "history", "articles", "multistream"}),
+        False,
+        "the ids of `DumpSet.Export` and `DumpSet.Legacy` together, which `dumpSetNamed` reads",
+    ),
     "NewPagesReviewed": (frozenset({"unreviewed", "reviewed", "all"}), False, "the three cases of `reviewedNamed`"),
     "AbuseFilterState": (
         frozenset({"enabled", "deleted", "private", "protected", "suppressed"}),

@@ -1,2 +1,2 @@
-export { availableDumpWorkers, DumpNamespace, DumpPage, dumpPages, dumpPagesById, dumpPagesByTitle, dumpPagesOf, dumpPagesOfBlob, dumpPagesOfBlobByTitle, dumpSiteInfo, DumpSiteInfo, dumpSiteInfoOf, dumpSiteInfoOfBlob, scanDump } from "./core";
-export type { DumpBlobOptions, DumpCompression, DumpProblem, DumpRevisions, KwikibotWorker } from "./core";
+export { availableDumpWorkers, CachedDump, cachedDumps, dumpDates, DumpFile, DumpNamespace, DumpPage, dumpPages, dumpPagesById, dumpPagesByTitle, dumpPagesOf, dumpPagesOfBlob, dumpPagesOfBlobByTitle, DumpProgress, DumpRelease, dumpSiteInfo, DumpSiteInfo, dumpSiteInfoOf, dumpSiteInfoOfBlob, fetchDump, findDump, latestDump, pruneDumps, scanDump } from "./core";
+export type { DumpBlobOptions, DumpCompression, DumpProblem, DumpRevisions, DumpSet, FetchDumpOptions, KwikibotWorker, PruneDumpsOptions } from "./core";

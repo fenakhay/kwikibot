@@ -155,6 +155,7 @@ tasks
             export type QuoteMark = "\"" | "'";
             export type DumpCompression = "none" | "gzip" | "bzip2";
             export type DumpRevisions = "first" | "latest" | "all";
+            export type DumpSet = "current" | "history" | "articles" | "multistream";
             export type ContributionFilter = Negatable<"minor" | "new" | "top" | "patrolled" | "autopatrolled">;
             export type BlockFilter = Negatable<"account" | "ip" | "range" | "temp">;
             export type RecentChangeFilter = Negatable<"minor" | "bot" | "anon" | "redirect" | "patrolled" | "autopatrolled"> | (string & {});

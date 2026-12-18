@@ -202,6 +202,9 @@ public external interface DumpCompression
 /** `"first"`, `"latest"` or `"all"`: which revisions of each page a dump read gives. */
 public external interface DumpRevisions
 
+/** `"current"`, `"history"`, `"articles"` or `"multistream"`: which of Wikimedia's dumps. */
+public external interface DumpSet
+
 /** What a user's contributions can be narrowed by. */
 public external interface ContributionFilter
 

@@ -273,17 +273,30 @@ wiki.
 
 `WikimediaDumps` finds what Wikimedia publishes, and `DumpCache` downloads it once and keeps it:
 
-```kotlin
-val dumps = WikimediaDumps(WikiHttpClient.create(), userAgent)
-val dump = DumpCache.default()!!.fetchLatest("enwiktionary", dumps)
+=== "Kotlin"
 
-dump.flow(namespaces = setOf(0)).collect { page -> println(page.title) }
-```
+    ```kotlin
+    val dumps = WikimediaDumps(WikiHttpClient.create(), userAgent)
+    val dump = DumpCache.default()!!.fetchLatest("enwiktionary", dumps)
+
+    dump.flow(namespaces = setOf(0)).collect { page -> println(page.title) }
+    ```
+
+=== "TypeScript"
+
+    ```typescript
+    import { fetchDump } from "kwikibot/dumps";
+
+    const dump = await fetchDump("enwiktionary", { contact });
+    for await (const page of dump.pages([0])) console.log(page.title);
+    ```
 
 `DumpSet` says which dump. The content exports are `DumpSet.Export.CURRENT`, every page's current revision
 (the default), and `HISTORY`, every revision. The legacy dumps that carry on after January 2027 are
 `DumpSet.Legacy.ARTICLES`, the content namespaces only, and `MULTISTREAM`, the same with an index that
-`CachedDump.lookup` finds pages by title in without reading the rest.
+`CachedDump.lookup` finds pages by title in without reading the rest. In TypeScript the set is `"current"`,
+`"history"`, `"articles"` or `"multistream"`, and a multistream dump's `pagesByTitle` and `pagesById` use
+its index.
 
 A release counts only once Wikimedia has finished it: a content export appears about a week after the 1st of
 its month. Each file is checked against the sum the dump server gives, SHA-256 or SHA-1, before it is moved
@@ -294,6 +307,11 @@ The cache keeps releases where the server does, under `KWIKIBOT_DUMP_CACHE`, or 
 `XDG_CACHE_HOME`, `LOCALAPPDATA` or `~/.cache`. `verify` re-hashes a release, `prune` keeps the newest of each
 and can cap the total size, and `remove` deletes one. On Toolforge the cache reads `/public/dumps` where it is
 and downloads nothing that is there.
+
+In TypeScript, on Node only, `dumpDates` and `latestDump` ask the dump server what it has, `fetchDump`
+downloads a release with `set`, `date`, `mirror`, `connections`, `cache` and `onProgress` as options,
+`findDump` and `cachedDumps` look on disk without downloading, and `pruneDumps` takes `keep`, `maxBytes` and
+`dryRun`. A `CachedDump` reads its pages with `pages`, and has `verify` and `remove`.
 
 ### Reading a dump
 

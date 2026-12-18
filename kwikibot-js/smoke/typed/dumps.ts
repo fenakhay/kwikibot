@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -7,7 +8,11 @@ import { gzipSync } from "node:zlib";
 import { describeError } from "kwikibot";
 import {
   availableDumpWorkers,
+  CachedDump,
+  cachedDumps,
   type DumpBlobOptions,
+  dumpDates,
+  type DumpFile,
   DumpNamespace,
   DumpPage,
   dumpPages,
@@ -16,12 +21,21 @@ import {
   dumpPagesOf,
   dumpPagesOfBlob,
   dumpPagesOfBlobByTitle,
+  DumpProgress,
+  DumpRelease,
   type DumpRevisions,
+  type DumpSet,
   DumpSiteInfo,
   dumpSiteInfo,
   dumpSiteInfoOf,
   dumpSiteInfoOfBlob,
+  fetchDump,
+  type FetchDumpOptions,
+  findDump,
   type KwikibotWorker,
+  latestDump,
+  pruneDumps,
+  type PruneDumpsOptions,
   scanDump,
 } from "kwikibot/dumps";
 import { assertArray, assertDate, assertNone, collect } from "./support.js";
@@ -42,6 +56,9 @@ const BZIP2 =
 const MULTISTREAM =
   "QlpoOTFBWSZTWfVdL5IAAB7bgAAQUAPgFwQAL+/d4DAAprCURTJ6myniDSNpPU9TQSinpAyNAAAAlNUaA0NAAAHitapMU25ye9YpxgwLBiXd3nDOqhD3E0VxqWdPmhmtFSK9UWO5eV2tVdGN7MHEkOMkSfIeiI/fhh5KWC8iSRgQTHsg5iytn5E5daZqNx2ckCV0UH6mxItZKNU3+MQ6SFVMCguRjCI3xWs0IQSpZ0kyYgGcYqrkGRVpCgHg5PsMXivGJU/F3JFOFCQ9V0vkgEJaaDkxQVkmU1miwRJJAAAtX4BQEEAA8BUgAAQANq3dQCAAlQSqfoUAaBoAAqimieo9EDQYIoiLIJQhegkxOzJEWxqj0pTKLuazdaYOlRAhhEHhMmI5GEMO4kQ6WuIkdntiaDVqS3LI2NjQ7nBgVScnBVVYlclLMofkdV7BKV5mh/F3JFOFCQosESSQQlpoOTFBWSZTWaVxTz0AAC1dgFAQQADMFQgEJqXdQCAAlQSqfoiDJoDQ0Aqip6ag/VPSGgYiyIpBKEMkEmfbCIrryRmtbBzU2dKxBK6IhhESxuYCOhhDDjhB0qB6WCpV9GrUluUjQ2NTuYLjcuuolwSloWPyPjJdKWRTyh/F3JFOFCQpXFPPQEJaaDkxQVkmU1mP19tiAAAtX4BQEEAA4xUABAQQJq3dQCAAlQSqfoiAaAAaAVRUw1D0Ro0aHpC5EVQShC9BJppmiK5UR4XXZM55Kt1ayglREQwiJM2KhHQwhhxwg6WhiHpMNmzF8FliVn0yRqbljsdDA4pMX0ooqS4JS1Lj8j0vYJSvKOqH8XckU4UJCP19tiBCWmg5MUFZJlNZ7b5zqgAAAVmAABAAAIAFJioAgCAAIgaGmggGmmgCSxSXWu8XckU4UJDtvnOq";
 const MULTISTREAM_INDEX = "208:1:A b\n208:2:Talk:A b\n348:3:C:d\n348:4:Lava\n484:5:Talk:Lava\n484:6:Zed\n";
+const MULTISTREAM_INDEX_BZIP2 =
+  "QlpoOTFBWSZTWegCPTcAAAXfgAAQQAB/UCgEBBA2DAEAIABUNQAAD1NAlU/VPUaaaaepmo00QKByY8hISKDjaVOhDAiv0m1m/lqAfggghHp4dA+LuSKcKEh0AR6bgA==";
+const CONTACT = "https://example.org/typed";
 
 const bytes = new TextEncoder().encode(XML);
 const directory = mkdtempSync(join(tmpdir(), "kwikibot-typed-dump-"));
@@ -246,8 +263,127 @@ try {
     assert.equal(info.kind, "dump-format");
     assert.ok(info.dumpProblem === "unexpected-eof" || info.dumpProblem === "bad-checksum" || info.dumpProblem === "bad-data");
   }
+
+  await cachedReleases();
 } finally {
   rmSync(directory, { recursive: true, force: true });
+}
+
+function sum(algorithm: "sha1" | "sha256", data: Uint8Array): string {
+  return createHash(algorithm).update(data).digest("hex");
+}
+
+/**
+ * Lists, fetches, reads, checks, prunes and removes releases, against a dump server behind a stubbed `fetch`
+ * that has one content export of `w` and one multistream dump of it, into a cache in a scratch directory.
+ */
+async function cachedReleases(): Promise<void> {
+  const exportName = "w-2026-11-01-p1p5.xml.bz2";
+  const exported = Buffer.from(BZIP2, "base64");
+  const streamName = "w-20261101-pages-articles-multistream.xml.bz2";
+  const indexName = "w-20261101-pages-articles-multistream-index.txt.bz2";
+  const stream = Buffer.from(MULTISTREAM, "base64");
+  const index = Buffer.from(MULTISTREAM_INDEX_BZIP2, "base64");
+  const exports = "/other/mediawiki_content_current/w/";
+  const release = `${exports}2026-11-01/xml/bzip2/`;
+  const status = {
+    jobs: {
+      articlesmultistreamdumprecombine: {
+        status: "done",
+        files: {
+          [streamName]: { size: stream.length, sha1: sum("sha1", stream) },
+          [indexName]: { size: index.length, sha1: sum("sha1", index) },
+        },
+      },
+    },
+  };
+  const routes: Record<string, string | Uint8Array> = {
+    [exports]: `<a href="2026-11-01/">2026-11-01/</a>`,
+    [`${release}SHA256SUMS`]: `${sum("sha256", exported)}  ${exportName}\n`,
+    [release]: `<a href="${exportName}">${exportName}</a>   08-Nov-2026 09:22   ${exported.length}`,
+    [`${release}${exportName}`]: exported,
+    "/w/": `<a href="20261101/">20261101/</a>`,
+    "/w/20261101/dumpstatus.json": JSON.stringify(status),
+    [`/w/20261101/${streamName}`]: stream,
+    [`/w/20261101/${indexName}`]: index,
+  };
+  const asked: string[] = [];
+  const original = globalThis.fetch;
+  globalThis.fetch = async (input: string | URL | Request): Promise<Response> => {
+    const url = new URL(input instanceof Request ? input.url : input.toString());
+    asked.push(url.href);
+    const body = routes[url.pathname];
+    if (body === undefined) return new Response("", { status: 404 });
+    const data = new Uint8Array(typeof body === "string" ? new TextEncoder().encode(body) : body);
+    return new Response(data, { status: 200, headers: { "Content-Length": String(data.length) } });
+  };
+  const cache = join(directory, "cache");
+  try {
+    const dates: string[] = assertArray(await dumpDates("w", CONTACT));
+    assert.deepEqual(dates, ["2026-11-01"]);
+    const sets: DumpSet[] = ["current", "history", "articles", "multistream"];
+    assert.deepEqual(await dumpDates("w", CONTACT, sets[3]), ["2026-11-01"]);
+    const latest = await latestDump("w", CONTACT);
+    assert.ok(latest instanceof DumpRelease);
+    assert.deepEqual([latest.wiki, latest.set, latest.date, latest.size], ["w", "current", "2026-11-01", exported.length]);
+    const file: DumpFile = assertArray(latest.files)[0];
+    assert.deepEqual([file.name, file.size, file.sha256, file.sha1], [exportName, exported.length, sum("sha256", exported), null]);
+    assert.deepEqual((await latestDump("w", CONTACT, "multistream"))?.files.map((it) => it.sha1), [sum("sha1", stream), sum("sha1", index)]);
+
+    const heard: DumpProgress[] = [];
+    const options: FetchDumpOptions = {
+      contact: CONTACT,
+      set: "current",
+      date: "2026-11-01",
+      mirror: "https://mirror.example.org",
+      connections: 1,
+      cache,
+      onProgress: (progress) => heard.push(progress),
+    };
+    const dump: CachedDump = await fetchDump("w", options);
+    assert.ok(dump instanceof CachedDump);
+    assert.ok(asked.includes(`https://mirror.example.org${release}${exportName}`));
+    const last = heard[heard.length - 1];
+    assert.ok(last instanceof DumpProgress);
+    assert.deepEqual([last.file, last.bytes, last.totalBytes, last.filesDone, last.files], [exportName, exported.length, exported.length, 1, 1]);
+    assert.deepEqual([dump.wiki, dump.set, dump.date, dump.isComplete, dump.isReadOnly, dump.size, dump.index], ["w", "current", "2026-11-01", true, false, exported.length, null]);
+    assert.ok(dump.directory.startsWith(cache));
+    assert.ok(assertArray(dump.files)[0].endsWith(exportName));
+    assert.deepEqual(assertArray(dump.missing), []);
+    assert.deepEqual((await collect(dump.pages())).map((page) => page.title), ["Volcano", "Talk:Volcano", "Lava"]);
+    assert.deepEqual((await collect(dump.pages([0], 1, "latest"))).map((page) => page.title), ["Volcano", "Lava"]);
+    assert.equal(dump.siteInfo()?.siteName, "Test");
+    assert.throws(() => dump.pagesByTitle(["Lava"]));
+
+    const multistream = await fetchDump("w", { contact: CONTACT, set: "multistream", cache });
+    assert.ok(multistream.index?.endsWith(indexName));
+    assert.deepEqual((await collect(multistream.pagesByTitle(["zed", "talk:a_b"]))).map((page) => page.title), ["Talk:A b", "Zed"]);
+    assert.deepEqual((await collect(multistream.pagesById([4, 1]))).map((page) => page.pageId), [1, 4]);
+
+    assert.deepEqual(assertArray(cachedDumps(cache)).map((it) => it.set).sort(), ["current", "multistream"]);
+    assert.equal(findDump("w", "multistream", "20261101", cache)?.directory, multistream.directory);
+    assert.equal(findDump("w", "articles", null, cache), null);
+    asked.length = 0;
+    assert.equal((await fetchDump("w", { contact: CONTACT, cache })).directory, dump.directory);
+    assert.ok(!asked.some((url) => url.endsWith(exportName)));
+
+    assert.deepEqual(await dump.verify(), []);
+    writeFileSync(dump.files[0], Buffer.alloc(exported.length));
+    const checked: DumpProgress[] = [];
+    assert.deepEqual(await dump.verify((progress) => checked.push(progress)), [exportName]);
+    assert.ok(checked.length > 0);
+    assert.equal(findDump("w", null, null, cache), null);
+
+    const pruning: PruneDumpsOptions = { keep: 0, maxBytes: null, dryRun: true, cache };
+    assert.deepEqual((await pruneDumps(pruning)).map((it) => it.set).sort(), ["current", "multistream"]);
+    await multistream.remove();
+    assert.deepEqual(cachedDumps(cache).map((it) => it.set), ["current"]);
+    assert.equal((await pruneDumps({ keep: 0, cache })).length, 1);
+    assert.deepEqual(cachedDumps(cache), []);
+    await assert.rejects(fetchDump("w", { contact: CONTACT, cache, connections: 4 }));
+  } finally {
+    globalThis.fetch = original;
+  }
 }
 
 function rejectedDumpShapes(): void {
@@ -257,7 +393,11 @@ function rejectedDumpShapes(): void {
   void dumpPages("dump.xml", ["0"]);
   // @ts-expect-error revisions are first, latest or all
   void dumpPagesOf(bytes, "none", null, "newest");
+  // @ts-expect-error a set is current, history, articles or multistream
+  void findDump("w", "stubs");
+  // @ts-expect-error a fetch needs a contact
+  void fetchDump("w", {});
 }
 void rejectedDumpShapes;
 
-console.log("dumps: read plain, gzip and bzip2 dumps in memory and from files, on worker threads");
+console.log("dumps: read plain, gzip and bzip2 dumps in memory and from files, on worker threads, and cached releases");

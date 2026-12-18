@@ -1,4 +1,7 @@
 import assert from "node:assert/strict";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import {
   type ApiValue,
   type Awaitable,
@@ -41,7 +44,7 @@ import {
   type WatchlistFilter,
   type WatchMode,
 } from "kwikibot/client";
-import { type DumpCompression, dumpPagesOf, type DumpProblem } from "kwikibot/dumps";
+import { type DumpCompression, dumpPagesOf, type DumpProblem, type DumpSet, findDump } from "kwikibot/dumps";
 import { type ErrorKind } from "kwikibot/errors";
 import { type ChangeType, type EventType } from "kwikibot/events";
 import { type FleetEventKind, type RunLevel, type RunStatus } from "kwikibot/fleet";
@@ -123,6 +126,7 @@ const PARTS = every<RevisionPart>({ content: true, comment: true, user: true });
 const OPERATIONS = every<TagOperation>({ create: true, delete: true, activate: true, deactivate: true });
 const LEVELS = every<LogLevel>({ trace: true, debug: true, info: true, warn: true, error: true, off: true });
 const COMPRESSIONS = every<DumpCompression>({ none: true, gzip: true, bzip2: true });
+const DUMP_SETS = every<DumpSet>({ current: true, history: true, articles: true, multistream: true });
 const SCOPES = every<TextScopeName>({ prose: true, everywhere: true });
 const QUALITIES = every<ProofreadQuality>({
   "without-text": true,
@@ -145,6 +149,9 @@ setLogLevel(previous);
 
 const noDump = new TextEncoder().encode("<mediawiki></mediawiki>");
 assert.deepEqual(dumpPagesOf(noDump, COMPRESSIONS[0]), []);
+const noCache = mkdtempSync(join(tmpdir(), "kwikibot-typed-literals-"));
+for (const set of DUMP_SETS) assert.equal(findDump("w", set, null, noCache), null);
+rmSync(noCache, { recursive: true, force: true });
 for (const scope of SCOPES) assert.equal(parse("a").replaceText(/a/, "b", scope).toString(), "b");
 for (const quality of QUALITIES) assert.equal(typeof quality, "string");
 assert.equal(parseProofreadText("x").quality ?? "none", "none");
