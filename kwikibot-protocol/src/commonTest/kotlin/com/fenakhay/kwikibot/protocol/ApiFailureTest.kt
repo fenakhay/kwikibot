@@ -455,4 +455,15 @@ class ApiFailureTest {
         }
         ApiWarningListener.NONE.onWarning(request, ApiWarning("query", "Ignored."))
     }
+
+    @Test
+    fun `the logging listener goes on taking warnings past the number it remembers`() {
+        val request = ApiRequest.of("query")
+
+        repeat(2) {
+            repeat(1100) { number ->
+                ApiWarningListener.LOG.onWarning(request, ApiWarning("query", "Value $number is not known."))
+            }
+        }
+    }
 }

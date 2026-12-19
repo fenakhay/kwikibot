@@ -176,11 +176,11 @@ public class PageDecoder(
      * the magic word, with nothing but whitespace, line breaks included, and at most one colon between them.
      */
     private fun redirectTarget(text: String): Title? =
-        REDIRECT.find(text)?.groupValues?.get(1)?.let { Title.parse(it, namespaces, interwiki) }
+        REDIRECT.find(text)?.let { Title.parse(it.groupValues[1], namespaces, interwiki) }
 
     private companion object {
         const val EPOCH = "1970-01-01T00:00:00Z"
 
-        val REDIRECT = Regex("""^\s*#[^\s\[]+\s*:?\s*\[\[([^\]|#\n]+)""")
+        private val REDIRECT = Regex("""^\s*#[^\s\[]+\s*:?\s*\[\[([^\]|#\n]+)""")
     }
 }

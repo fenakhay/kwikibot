@@ -6,7 +6,6 @@ import com.fenakhay.kwikibot.net.transport.TransportListener
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
-import kotlin.concurrent.atomics.fetchAndUpdate
 import kotlinx.serialization.json.JsonObject
 
 /**
@@ -66,7 +65,7 @@ private class LoggingWarningListener : ApiWarningListener {
 
     override fun onWarning(request: ApiRequest, warning: ApiWarning) {
         val key = Triple(warning.module, warning.code, warning.text)
-        val before = seen.fetchAndUpdate { if (it.size < MAX_REMEMBERED) it + key else it }
+        val before = seen.fetchThenUpdate { if (it.size < MAX_REMEMBERED) it + key else it }
         val first = before.size >= MAX_REMEMBERED || key !in before
         if (!first) return
 

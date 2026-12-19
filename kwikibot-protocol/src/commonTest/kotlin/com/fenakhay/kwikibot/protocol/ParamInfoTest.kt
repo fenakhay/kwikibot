@@ -266,6 +266,18 @@ class ParamInfoTest {
     }
 
     @Test
+    fun `a listed module without a path and a parameter without a name are read with empty ones`() = runTest {
+        val info = paramInfo {
+            respondJson("""{"paraminfo":{"modules":[{"name":"edit","parameters":[{"type":"string"}]}]}}""")
+        }
+
+        val described = info.modules("edit").single()
+
+        described.path shouldBe ""
+        ("" in described) shouldBe true
+    }
+
+    @Test
     fun `listing modules joins their descriptions to the cache`() = runTest {
         var requests = 0
         val info = paramInfo {

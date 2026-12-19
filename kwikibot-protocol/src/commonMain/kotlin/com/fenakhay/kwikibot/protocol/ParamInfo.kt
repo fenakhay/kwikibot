@@ -66,7 +66,7 @@ public class ParamInfo(private val transport: MediaWikiTransport) {
      * names it.
      */
     public suspend fun values(module: String, parameter: String): List<String>? =
-        module(module)?.get(parameter)?.values?.takeIf { it.isNotEmpty() }
+        module(module)?.get(parameter)?.let { described -> described.values.takeIf { it.isNotEmpty() } }
 
     /**
      * Whether this wiki has announced that [value] of [parameter] is going away.
@@ -75,7 +75,7 @@ public class ParamInfo(private val transport: MediaWikiTransport) {
      * caller that knows the replacement can ask first and send that instead.
      */
     public suspend fun isDeprecated(module: String, parameter: String, value: String): Boolean =
-        module(module)?.get(parameter)?.deprecatedValues?.contains(value) == true
+        module(module)?.get(parameter)?.let { value in it.deprecatedValues } == true
 
     /**
      * Fetches each of [modules] not already known, [MAX_MODULES] to a request.

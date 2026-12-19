@@ -208,7 +208,11 @@ public class ActivityDecoder(private val pages: PageDecoder) {
                     Protection(
                         action = action,
                         level = fields.string("level").orEmpty(),
-                        expiry = fields.string("expiry")?.let { Expiry.parse(it) } ?: Expiry.Never,
+                        expiry =
+                            when (val expiry = fields.string("expiry")) {
+                                null -> Expiry.Never
+                                else -> Expiry.parse(expiry)
+                            },
                         cascading = fields.flag("cascade"),
                     )
                 },
@@ -276,6 +280,6 @@ public class ActivityDecoder(private val pages: PageDecoder) {
 
         /** The group a wiki puts every auto-created temporary account in. */
         const val TEMP_GROUP = "temp"
-        val EMPTY = JsonObject(emptyMap())
+        private val EMPTY = JsonObject(emptyMap())
     }
 }

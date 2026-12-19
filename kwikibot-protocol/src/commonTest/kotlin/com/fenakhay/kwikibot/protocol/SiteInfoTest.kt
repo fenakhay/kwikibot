@@ -172,6 +172,17 @@ class SiteInfoTest {
     }
 
     @Test
+    fun `a namespace alias the wiki gives no text for is read as an empty one`() {
+        val site =
+            decode(
+                """{"general":{"wikiid":"enwiki"},"namespaces":{"6":{"id":6,"name":"File"}},
+                   "namespacealiases":[{"id":6,"alias":"Image"},{"id":6}]}"""
+            )
+
+        site.namespaces[Namespace.FILE]?.aliases shouldBe listOf("Image", "")
+    }
+
+    @Test
     fun `an extension without a name is left out`() {
         decode(
                 """{"general":{"wikiid":"enwiki"},

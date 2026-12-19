@@ -94,7 +94,7 @@ public data class ApiFailure(
         }
 
     /** The blacklist entry or filter name, when the message carries one. */
-    private fun filterName(): String? = FILTER_NAME.find(text)?.groupValues?.get(1)
+    private fun filterName(): String? = FILTER_NAME.find(text)?.let { it.groupValues[1] }
 
     /** Reading a failure out of a response, and the codes that map to a typed error. */
     public companion object {
