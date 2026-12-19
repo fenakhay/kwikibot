@@ -108,4 +108,20 @@ class NamespaceTest {
         wiki.format(Title.Local(Namespace(828), "sa-decl")) shouldBe "Module:sa-decl"
         assertFailsWith<WikiError.Page.BadTitle> { wiki.format(Title.Local(Namespace(100), "x")) }
     }
+
+    @Test
+    fun `a namespace with an empty local name takes its canonical one and is refused if that is empty too`() {
+        val wiki =
+            NamespaceMap(
+                listOf(
+                    NamespaceInfo(Namespace(828), "Module", ""),
+                    NamespaceInfo(Namespace(100), "", ""),
+                )
+            )
+
+        wiki.format(Title.Local(Namespace(828), "sa-decl", "Usage")) shouldBe "Module:sa-decl#Usage"
+        assertFailsWith<WikiError.Page.BadTitle> { wiki.format(Title.Local(Namespace(100), "x")) }
+            .title
+            .reason shouldBe Title.Invalid.Reason.UNKNOWN_NAMESPACE
+    }
 }

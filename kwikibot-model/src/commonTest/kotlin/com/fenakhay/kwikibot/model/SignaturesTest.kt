@@ -191,6 +191,23 @@ class SignaturesTest {
     }
 
     @Test
+    fun `a format whose month is optional reads nothing from a signature written without one`() {
+        val monthOptional =
+            SignatureFormat(
+                "xx",
+                Regex(
+                    "(?<hour>\\d{2}):(?<minute>\\d{2}), (?<day>\\d{1,2})" +
+                        "(?: (?<month>\\p{L}+))? (?<year>\\d{4})"
+                ),
+                mapOf("august" to 8),
+            )
+
+        monthOptional.findAll("21:43, 31 2026").shouldBeEmpty()
+        monthOptional.findAll("21:43, 31 August 2026").single().instant shouldBe
+            Instant.parse("2026-08-31T21:43:00Z")
+    }
+
+    @Test
     fun `a zone given by its name reads summer and winter time as the wiki wrote them`() {
         berlin("21:43, 31. Juli 2026 (CEST)") shouldBe Instant.parse("2026-07-31T19:43:00Z")
         berlin("21:43, 31. Oktober 2026 (CET)") shouldBe Instant.parse("2026-10-31T20:43:00Z")

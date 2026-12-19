@@ -277,4 +277,23 @@ class TitleTest {
             Title.Local(Namespace.CATEGORY, "X")
         Title.parse("x", NamespaceMap(emptyList())) shouldBe Title.Local(Namespace.MAIN, "X")
     }
+
+    @Test
+    fun `a fragment holding the mark of a reference to no character makes the title invalid`() {
+        Title.parse("Sandbox#a\uFFFDb").shouldBeInstanceOf<Title.Invalid>().reason shouldBe
+            Title.Invalid.Reason.ILLEGAL_CHARACTER
+        Title.parse("Sandbox#a&#x110000;b").shouldBeInstanceOf<Title.Invalid>().reason shouldBe
+            Title.Invalid.Reason.ILLEGAL_CHARACTER
+    }
+
+    @Test
+    fun `a talk page whose name holds a colon that names no namespace is an ordinary talk page`() {
+        Title.parse("Talk:Foo") shouldBe Title.Local(Namespace.TALK, "Foo")
+        Title.parse("Talk:Foo: a history") shouldBe Title.Local(Namespace.TALK, "Foo: a history")
+    }
+
+    @Test
+    fun `a named reference MediaWiki does not know is left as it was written`() {
+        Title.parse("AT&foo;T") shouldBe Title.Local(Namespace.MAIN, "AT&foo;T")
+    }
 }

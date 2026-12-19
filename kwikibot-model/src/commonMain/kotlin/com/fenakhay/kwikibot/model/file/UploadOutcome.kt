@@ -34,7 +34,7 @@ public sealed interface UploadOutcome {
             get() = warnings.keys.isNotEmpty() && warnings.keys.all { it in DUPLICATE_KINDS }
 
         private companion object {
-            val DUPLICATE_KINDS = setOf("duplicate", "exists-normalized", "duplicate-archive")
+            private val DUPLICATE_KINDS = setOf("duplicate", "exists-normalized", "duplicate-archive")
         }
     }
 

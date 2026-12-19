@@ -1,6 +1,7 @@
 package com.fenakhay.kwikibot.model.page
 
 import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
@@ -98,5 +99,33 @@ class DatePagesTest {
 
         DatePages.dayTitle(3, 4, "test") shouldBe "month3/4"
         DatePages.parseDayTitle("month3/4", "test") shouldBe (3 to 4)
+    }
+
+    @Test
+    fun `a month or a day before the first is refused as one past the last is`() {
+        assertFailsWith<IllegalArgumentException> { DatePages.dayTitle(0, 1) }.message shouldBe
+            "month must be 1..12, was 0"
+        assertFailsWith<IllegalArgumentException> { DatePages.dayTitle(13, 1) }.message shouldBe
+            "month must be 1..12, was 13"
+        assertFailsWith<IllegalArgumentException> { DatePages.dayTitle(1, 0) }.message shouldBe
+            "day 0 is not in month 1"
+        assertFailsWith<IllegalArgumentException> { DatePages.dayTitle(1, 32) }.message shouldBe
+            "day 32 is not in month 1"
+    }
+
+    @Test
+    fun `a title naming a day before the first or past the last is not read as a date`() {
+        DatePages.parseDayTitle("January 0").shouldBeNull()
+        DatePages.parseDayTitle("January 32").shouldBeNull()
+    }
+
+    @Test
+    fun `the format of a language can be read back and one not shipped has none`() {
+        val french = DatePages.format("fr").shouldNotBeNull()
+
+        french.pattern shouldBe "\$ordinal \$month"
+        french.firstOrdinal shouldBe "er"
+        french.months.first() shouldBe "janvier"
+        DatePages.format("ja").shouldBeNull()
     }
 }

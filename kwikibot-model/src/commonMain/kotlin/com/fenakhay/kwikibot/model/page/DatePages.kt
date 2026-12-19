@@ -89,7 +89,7 @@ public object DatePages {
         if (monthIndex < 0) return null
 
         val withoutMonth = title.replace(format.months[monthIndex], "", ignoreCase = true)
-        val day = DAY.find(withoutMonth)?.value?.toIntOrNull()
+        val day = DAY.find(withoutMonth)?.let { it.value.toIntOrNull() }
         val month = monthIndex + 1
 
         return if (day != null && day in 1..daysIn(month)) month to day else null

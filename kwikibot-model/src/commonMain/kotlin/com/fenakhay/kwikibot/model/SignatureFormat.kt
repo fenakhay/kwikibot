@@ -70,7 +70,7 @@ private constructor(
      * masking the comments preserves offsets but not characters.
      */
     private fun toTime(match: MatchResult, original: String): SignatureTime? {
-        val name = match.text("month")?.lowercase()?.trimEnd('.')
+        val name = match.text("month")?.let { it.lowercase().trimEnd('.') }
         val month = months[name] ?: return null
         val moment = momentOf(match, month) ?: return null
 

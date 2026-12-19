@@ -58,4 +58,22 @@ class LogEventTest {
         edited.isLogEntry shouldBe false
         edited.patrolled shouldBe null
     }
+
+    @Test
+    fun `a move leaves a redirect behind unless the log says it was suppressed`() {
+        LogDetails.Move(ref.title).suppressedRedirect shouldBe false
+        LogDetails.Move(ref.title, suppressedRedirect = true).target shouldBe ref.title
+    }
+
+    @Test
+    fun `an upload or a protection the log says nothing more about carries nothing more`() {
+        LogDetails.Upload().sha1 shouldBe null
+        LogDetails.Protect().protections shouldBe emptyList()
+        LogDetails.Protect().description shouldBe null
+    }
+
+    @Test
+    fun `an action this library has no shape for keeps its fields as the wiki gave them`() {
+        LogDetails.Unknown(mapOf("oldmodel" to "wikitext")).fields shouldBe mapOf("oldmodel" to "wikitext")
+    }
 }

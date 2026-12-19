@@ -35,12 +35,12 @@ public sealed interface Title {
          * `ns118:` rather than guessing. Use [NamespaceMap.format] for display.
          */
         override fun toString(): String {
-            val info = NamespaceMap.CANONICAL[namespace]
+            val canonical = NamespaceMap.CANONICAL[namespace]?.canonicalName
             val prefix =
                 when {
                     namespace == Namespace.MAIN -> ""
-                    !info?.canonicalName.isNullOrEmpty() -> "${info.canonicalName}:"
-                    else -> "ns${namespace.id}:"
+                    canonical == null -> "ns${namespace.id}:"
+                    else -> "$canonical:"
                 }
             return buildString {
                 append(prefix).append(text)
@@ -219,13 +219,9 @@ public sealed interface Title {
                 return Invalid(raw, Invalid.Reason.UNKNOWN_NAMESPACE)
             }
 
-            val case = namespace?.case ?: TitleCase.FIRST_LETTER
+            val case = if (namespace == null) TitleCase.FIRST_LETTER else namespace.case
             val cased =
-                if (case == TitleCase.FIRST_LETTER) {
-                    text.replaceFirstChar { it.uppercaseChar() }
-                } else {
-                    text
-                }
+                if (case == TitleCase.FIRST_LETTER) text[0].uppercaseChar() + text.substring(1) else text
             return Local(prefixes.namespace, cased, fragment)
         }
 
@@ -371,11 +367,10 @@ public sealed interface Title {
          * too long to read. That is what MediaWiki decodes such a reference to.
          */
         @OptIn(ExperimentalUnicodeApi::class)
-        private fun character(digits: String, radix: Int): String =
-            digits
-                .toIntOrNull(radix)
-                ?.takeIf { it in CodePoint.MIN_VALUE.code..CodePoint.MAX_VALUE.code }
-                ?.toCodePoint()
-                ?.toString() ?: REPLACEMENT.toString()
+        private fun character(digits: String, radix: Int): String {
+            val code = digits.toIntOrNull(radix)
+            return if (code == null || code > CodePoint.MAX_VALUE.code) REPLACEMENT.toString()
+            else code.toCodePoint().toString()
+        }
     }
 }

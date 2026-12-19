@@ -37,4 +37,12 @@ class LanguageInfoTest {
             )
             .direction shouldBe TextDirection.RIGHT_TO_LEFT
     }
+
+    @Test
+    fun `a wiki saying rtl in any case is right to left and anything else or nothing is left to right`() {
+        TextDirection.of("rtl") shouldBe TextDirection.RIGHT_TO_LEFT
+        TextDirection.of("RTL") shouldBe TextDirection.RIGHT_TO_LEFT
+        TextDirection.of("ltr") shouldBe TextDirection.LEFT_TO_RIGHT
+        TextDirection.of(null) shouldBe TextDirection.LEFT_TO_RIGHT
+    }
 }

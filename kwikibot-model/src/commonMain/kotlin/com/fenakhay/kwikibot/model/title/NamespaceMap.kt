@@ -37,16 +37,22 @@ public class NamespaceMap(namespaces: Collection<NamespaceInfo>) {
      */
     public fun format(title: Title.Local): String {
         val base = if (title.namespace == Namespace.MAIN) title.text else "${prefix(title)}:${title.text}"
-        return title.fragment?.let { "$base#$it" } ?: base
+        val fragment = title.fragment
+        return if (fragment == null) base else "$base#$fragment"
     }
 
     private fun prefix(title: Title.Local): String {
         val info = this[title.namespace]
-        return info?.localName?.takeIf { it.isNotEmpty() }
-            ?: info?.canonicalName?.takeIf { it.isNotEmpty() }
-            ?: throw WikiError.Page.BadTitle(
-                Title.Invalid(title.toString(), Title.Invalid.Reason.UNKNOWN_NAMESPACE)
-            )
+        val local = info?.localName
+        val canonical = info?.canonicalName
+        return when {
+            !local.isNullOrEmpty() -> local
+            !canonical.isNullOrEmpty() -> canonical
+            else ->
+                throw WikiError.Page.BadTitle(
+                    Title.Invalid(title.toString(), Title.Invalid.Reason.UNKNOWN_NAMESPACE)
+                )
+        }
     }
 
     private fun normalizePrefix(raw: String): String = raw.replace('_', ' ').trim().lowercase()

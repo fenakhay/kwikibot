@@ -19,7 +19,7 @@ public data class Protection(
     /** Whether this protection is still in force at [now]. */
     public fun isActiveAt(now: Instant): Boolean =
         when (expiry) {
-            Expiry.Never -> true
+            is Expiry.Never -> true
             is Expiry.At -> expiry.instant > now
         }
 

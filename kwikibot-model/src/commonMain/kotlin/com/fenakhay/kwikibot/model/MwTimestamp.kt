@@ -13,8 +13,8 @@ import kotlin.time.Instant
  */
 public object MwTimestamp {
 
-    private val COMPACT =
-        Regex("""(?<year>\d{4})(?<month>\d{2})(?<day>\d{2})(?<hour>\d{2})(?<minute>\d{2})(?<second>\d{2})""")
+    /** The compact form: year, month, day, hour, minute and second, each a group in that order. */
+    private val COMPACT = Regex("""(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})""")
 
     /** Values MediaWiki uses to mean "no end", in protection expiries and block durations. */
     private val NEVER = setOf("infinity", "infinite", "indefinite", "never")
@@ -134,9 +134,8 @@ public object MwTimestamp {
 
     /** `20260831214326` to `2026-08-31T21:43:26Z`, or `null` if this is not the compact form. */
     private fun String.compactToIso(): String? {
-        val groups = COMPACT.matchEntire(this)?.groups ?: return null
-        fun part(name: String) = checkNotNull(groups[name]).value
-        return "${part("year")}-${part("month")}-${part("day")}T" +
-            "${part("hour")}:${part("minute")}:${part("second")}Z"
+        val match = COMPACT.matchEntire(this) ?: return null
+        val part = match.groupValues
+        return "${part[1]}-${part[2]}-${part[3]}T${part[4]}:${part[5]}:${part[6]}Z"
     }
 }

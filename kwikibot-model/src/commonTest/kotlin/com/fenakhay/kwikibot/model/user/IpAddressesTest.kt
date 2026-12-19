@@ -45,4 +45,16 @@ class IpAddressesTest {
         isIpRange("192.0.2.0/-1") shouldBe false
         isIpRange("Lava/24") shouldBe false
     }
+
+    @Test
+    fun `a prefix length too long to be a number is not a range`() {
+        isIpRange("192.0.2.0/99999999999") shouldBe false
+    }
+
+    @Test
+    fun `an IPv4 tail that is not at the end and a group holding punctuation are not addresses`() {
+        isIpAddress("1.2.3.4::") shouldBe false
+        isIpAddress("1.2::1") shouldBe false
+        isIpAddress("-1::2") shouldBe false
+    }
 }

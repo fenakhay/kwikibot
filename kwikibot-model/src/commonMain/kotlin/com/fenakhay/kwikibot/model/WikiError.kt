@@ -85,7 +85,7 @@ public sealed class WikiError(
         public class RateLimited(
             /** How long the server asked us to wait, when it said. */
             public val retryAfter: Duration?
-        ) : Transport("rate limited" + (retryAfter?.let { ", retry after $it" } ?: ""))
+        ) : Transport("rate limited" + if (retryAfter == null) "" else ", retry after $retryAfter")
 
         /**
          * A replica lagged further behind than the request allowed.
@@ -97,7 +97,7 @@ public sealed class WikiError(
             public val lag: Duration,
             /** Which replica, when the wiki named it. */
             public val host: String?,
-        ) : Transport("database lag of $lag" + (host?.let { " on $it" } ?: ""))
+        ) : Transport("database lag of $lag" + if (host == null) "" else " on $host")
     }
 
     /**
