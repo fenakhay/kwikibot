@@ -22,8 +22,11 @@ public external interface FleetOptions {
     /** A page of the wiki that has to say `false` for bots to save, read once a minute for all of them. */
     public val stopPage: String?
 
-    /** Answers a run's question, and may return a promise. Without it, the answer is no. */
-    public val onAsk: ((bot: String, title: String, summary: String) -> Awaitable<Boolean>)?
+    /**
+     * Answers a run's question, told which bot and which run of it asks, and may return a promise. Without
+     * it, the answer is no.
+     */
+    public val onAsk: ((bot: String, title: String, summary: String, runId: Double) -> Awaitable<Boolean>)?
 
     /** Takes each line the bots say, prefixed by the bot's id. */
     public val onLine: ((line: String) -> Unit)?

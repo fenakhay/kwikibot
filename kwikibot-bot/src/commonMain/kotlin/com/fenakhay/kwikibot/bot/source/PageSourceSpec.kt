@@ -19,7 +19,8 @@ import kotlinx.io.files.Path
  *
  * The syntax is `kind:argument`: `cat:English lemmas`, `page:volcano`, `transcludes:Template:col`,
  * `dump:enwiktionary-latest-pages-articles.xml.bz2`. A dump's namespaces follow its path after an `@`:
- * `dump:pages.xml.bz2@0,14` reads the main and category namespaces alone.
+ * `dump:pages.xml.bz2@0,14` reads the main and category namespaces alone. A special page's cap follows its
+ * name the same way: `special:Wantedcategories@5000` lists its first 5,000 pages.
  *
  * ```
  * val source = PageSourceSpec.parse("cat:English lemmas")
@@ -98,7 +99,7 @@ public object PageSourceSpec {
                 { argument ->
                     PageSource { wiki -> wiki.lists.allPages(from = argument.takeIf { it.isNotEmpty() }) }
                 },
-            "special" to { argument -> PageSource { wiki -> wiki.lists.specialPage(argument) } },
+            "special" to { argument -> specialSource(argument) },
             "usercontribs" to
                 { argument ->
                     PageSource { wiki -> wiki.users.contributions(argument).map { it.page } }
@@ -125,6 +126,23 @@ public object PageSourceSpec {
     public val kinds: List<String> = SOURCES.keys.toList()
 
     private val ARGUMENTLESS = setOf("allpages", "recentchanges", "wikidump")
+
+    /**
+     * The special page [argument] names, `Wantedcategories`, or as many of its pages as the number after an
+     * `@` says, `Wantedcategories@5000`. A special page's name never holds an `@`, so anything after one that
+     * is not a number is a mistake, said when the source is read rather than when the wiki answers.
+     */
+    private fun specialSource(argument: String): PageSource {
+        val name = argument.substringBeforeLast('@')
+        val cap = argument.substringAfterLast('@', missingDelimiterValue = "").takeIf { '@' in argument }
+        val limit = cap?.let {
+            requireNotNull(it.toIntOrNull()?.takeIf { count -> count > 0 }) {
+                "'$it' is not a number of pages, in special:$argument"
+            }
+        }
+        require(name.isNotEmpty()) { "the 'special' page source needs the name of a special page" }
+        return PageSource { wiki -> wiki.lists.specialPage(name, limit) }
+    }
 
     /**
      * The category [name] names. `cat:Foo` and `cat:Category:Foo` name the same category; resolving against

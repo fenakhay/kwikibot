@@ -26,7 +26,7 @@ public fun Metrics.outcomes(): (PageOutcome) -> Unit = { outcome ->
  */
 public fun Metrics.finished(): (BotReport) -> Unit = { report ->
     report.stopReason?.let {
-        count("kwikibot_run_stops_total", "reason" to it.name.lowercase().replace('_', '-'))
+        count("kwikibot_run_stops_total", "reason" to it.label)
     }
     if (report.resumed > 0) {
         count("kwikibot_pages_total", "outcome" to "resumed", by = report.resumed.toDouble())

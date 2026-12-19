@@ -9,6 +9,11 @@ import com.fenakhay.kwikibot.model.title.Title
  *
  * A pure value: constructing one performs no I/O and says nothing about whether the page exists. Content is
  * fetched explicitly, which is what keeps request counts visible.
+ *
+ * Two references are equal only when every property is: a reference a listing returns carries [pageId] and
+ * one built from a title does not, and a title's section counts too, so the two are not equal though they
+ * name the same page. Compare [wiki] and [title] without its section where that matters, as `distinctPages`
+ * and `excluding` do.
  */
 public data class PageRef(
     /** The wiki the page is on. Comparing references from two wikis is what this prevents. */

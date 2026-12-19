@@ -126,6 +126,22 @@ public class Progress(
         redrawIfDue()
     }
 
+    /**
+     * Counts one page of an [actionRun] and redraws if it is time: an action done counts as saved, one a dry
+     * run would make as would change.
+     */
+    public fun record(outcome: ActionOutcome): Unit = lock.withLock {
+        if (outcome !is ActionOutcome.NotAttempted) processed++
+        when (outcome) {
+            is ActionOutcome.Pending -> wouldChange++
+            is ActionOutcome.Done -> saved++
+            is ActionOutcome.Skipped -> skipped++
+            is ActionOutcome.Failed -> failed++
+            is ActionOutcome.NotAttempted -> notAttempted++
+        }
+        redrawIfDue()
+    }
+
     /** Counts a page the source gave, which the run has not necessarily got to yet. */
     internal fun foundOne(): Unit = lock.withLock { found++ }
 

@@ -193,6 +193,19 @@ public interface PageService {
     public suspend fun purge(refs: Collection<PageRef>, forceLinkUpdate: Boolean = false)
 
     /**
+     * Purges pages as [purge] does, and says what the wiki did to each: purged, not purged, missing or an
+     * invalid title. A page the wiki said nothing about is not in the map. A service that cannot tell
+     * refuses.
+     *
+     * @throws NotImplementedError if this service does not say what a purge did.
+     */
+    public suspend fun purgeResults(
+        refs: Collection<PageRef>,
+        forceLinkUpdate: Boolean = false,
+    ): Map<PageRef, PurgeStatus> =
+        throw NotImplementedError("this PageService does not say what a purge did; implement purgeResults")
+
+    /**
      * Restores a deleted page. Needs the `undelete` right.
      *
      * Restores every deleted revision. Restoring a subset is possible in the API and is not offered here:

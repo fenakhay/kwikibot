@@ -1,6 +1,7 @@
 package com.fenakhay.kwikibot.fleet
 
 import com.fenakhay.kwikibot.bot.CommonOptions
+import com.fenakhay.kwikibot.bot.run.ActionOutcome
 import com.fenakhay.kwikibot.bot.run.PageOutcome
 import com.fenakhay.kwikibot.bot.run.StopPolicy
 import com.fenakhay.kwikibot.client.Family
@@ -68,6 +69,13 @@ public interface RunContext {
 
     /** Hand this to a run's `onOutcome`, which counts each page and keeps the heartbeat going. */
     public val outcomes: (PageOutcome) -> Unit
+
+    /**
+     * Hand this to an action run's `onOutcome`, which counts each page as [outcomes] does, an action done as
+     * a page saved. A host that does not count them takes them and does nothing.
+     */
+    public val actionOutcomes: (ActionOutcome) -> Unit
+        get() = {}
 
     /** How much a line matters. */
     public enum class Level {

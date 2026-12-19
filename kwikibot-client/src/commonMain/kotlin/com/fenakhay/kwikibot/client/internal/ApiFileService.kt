@@ -87,9 +87,9 @@ internal class ApiFileService(
     private val tokens: TokenStore,
     private val decoder: PageDecoder,
     private val namespaces: NamespaceMap,
-    private val http: HttpClient,
+    private val http: HttpClient?,
     private val endpoint: ApiEndpoint,
-    private val userAgent: UserAgent,
+    private val userAgent: UserAgent?,
     private val batchSize: Int = DEFAULT_BATCH,
     private val onWarning: TransportListener = TransportListener.NONE,
     /**
@@ -102,6 +102,11 @@ internal class ApiFileService(
 ) : FileService {
 
     private val continuation = Continuation(transport)
+
+    private fun transferClient(): HttpClient = checkNotNull(http) { NO_HTTP }
+
+    private fun transferAgent(): UserAgent = checkNotNull(userAgent) { NO_HTTP }
+
     private val json = Json { ignoreUnknownKeys = true }
 
     /** Asks for the account's rate limits the first time the wiki refuses an upload for going too fast. */
@@ -270,9 +275,10 @@ internal class ApiFileService(
         val part = Path(target.parent ?: Path("."), ".${target.name}.part")
 
         try {
-            http.withRequestPermit {
-                http
-                    .prepareGet(url) { identifyAs(userAgent) }
+            val client = transferClient()
+            client.withRequestPermit {
+                client
+                    .prepareGet(url) { identifyAs(transferAgent()) }
                     .execute { response ->
                         if (!response.status.isSuccess()) {
                             statusFailure(url, response, response.excerpt())?.let { throw it }
@@ -683,11 +689,12 @@ internal class ApiFileService(
         val body = multipartBody(fields, part, token)
         val [response, text] =
             runCatching {
-                http.withRequestPermit {
+                val client = transferClient()
+                client.withRequestPermit {
                     val response =
-                        http.post(endpoint.apiUrl) {
-                            identifyAs(userAgent)
-                            if (patience != null && http.pluginOrNull(HttpTimeout) != null) {
+                        client.post(endpoint.apiUrl) {
+                            identifyAs(transferAgent())
+                            if (patience != null && client.pluginOrNull(HttpTimeout) != null) {
                                 timeout {
                                     requestTimeoutMillis = patience.inWholeMilliseconds
                                     socketTimeoutMillis = patience.inWholeMilliseconds
@@ -874,6 +881,11 @@ internal class ApiFileService(
         const val UPLOAD = "upload"
 
         val CLEARTEXT = Regex("^http://", RegexOption.IGNORE_CASE)
+
+        const val NO_HTTP =
+            "this wiki was built on a transport alone, which cannot carry a file; build it with an " +
+                "HttpClient and a UserAgent to upload or download"
+
         const val DOWNLOAD_BUFFER = 64 * 1024
 
         /** Characters a downloaded file's name must not keep, because a file system reads them as a path. */

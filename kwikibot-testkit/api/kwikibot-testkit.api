@@ -30,6 +30,37 @@ public final class com/fenakhay/kwikibot/testkit/FailOnDeprecation : com/fenakha
 	public fun onWarning (Lcom/fenakhay/kwikibot/net/transport/ApiRequest;Lcom/fenakhay/kwikibot/protocol/ApiWarning;)V
 }
 
+public final class com/fenakhay/kwikibot/testkit/FakeListService : com/fenakhay/kwikibot/client/service/ListService {
+	public fun <init> ()V
+	public synthetic fun <init> (Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/lang/String;Lcom/fenakhay/kwikibot/model/title/NamespaceMap;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/lang/String;Lcom/fenakhay/kwikibot/model/title/NamespaceMap;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun allCategories (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;)Lkotlinx/coroutines/flow/Flow;
+	public fun allFileUsages (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/Integer;)Lkotlinx/coroutines/flow/Flow;
+	public fun allLinkTargets-30_N2uw (ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/Integer;)Lkotlinx/coroutines/flow/Flow;
+	public fun allPages-KXCoQQ4 (ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLcom/fenakhay/kwikibot/client/service/RedirectFilter;Ljava/lang/Integer;)Lkotlinx/coroutines/flow/Flow;
+	public fun allRedirectTargets-30_N2uw (ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/Integer;)Lkotlinx/coroutines/flow/Flow;
+	public fun allTransclusionTargets-30_N2uw (ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/Integer;)Lkotlinx/coroutines/flow/Flow;
+	public fun backlinks (Lcom/fenakhay/kwikibot/model/page/PageRef;Ljava/util/Set;ZLjava/lang/Integer;)Lkotlinx/coroutines/flow/Flow;
+	public fun categoriesOf (Lcom/fenakhay/kwikibot/model/page/PageRef;Ljava/lang/Integer;)Lkotlinx/coroutines/flow/Flow;
+	public fun categoryMembers (Lcom/fenakhay/kwikibot/model/page/PageRef;Lcom/fenakhay/kwikibot/client/service/CategoryMemberType;Ljava/util/Set;Lcom/fenakhay/kwikibot/client/service/CategorySort;Ljava/lang/String;Ljava/lang/Integer;)Lkotlinx/coroutines/flow/Flow;
+	public fun externalLinkUsage (Ljava/lang/String;Ljava/lang/String;Ljava/util/Set;Ljava/lang/Integer;)Lkotlinx/coroutines/flow/Flow;
+	public fun externalLinksOn (Lcom/fenakhay/kwikibot/model/page/PageRef;Ljava/lang/Integer;)Lkotlinx/coroutines/flow/Flow;
+	public fun filesOn (Lcom/fenakhay/kwikibot/model/page/PageRef;Ljava/lang/Integer;)Lkotlinx/coroutines/flow/Flow;
+	public fun interwikiLinksOn (Lcom/fenakhay/kwikibot/model/page/PageRef;Ljava/lang/Integer;)Lkotlinx/coroutines/flow/Flow;
+	public fun languageLinksOn (Lcom/fenakhay/kwikibot/model/page/PageRef;Ljava/lang/Integer;)Lkotlinx/coroutines/flow/Flow;
+	public fun linksFrom (Lcom/fenakhay/kwikibot/model/page/PageRef;Ljava/util/Set;Ljava/lang/Integer;)Lkotlinx/coroutines/flow/Flow;
+	public fun pagesWithProperty (Ljava/lang/String;Ljava/lang/Integer;)Lkotlinx/coroutines/flow/Flow;
+	public fun prefixSearch (Ljava/lang/String;Ljava/util/Set;Ljava/lang/Integer;)Lkotlinx/coroutines/flow/Flow;
+	public fun protectedTitles (Ljava/util/Set;Ljava/lang/Integer;)Lkotlinx/coroutines/flow/Flow;
+	public fun randomPages (Ljava/util/Set;Ljava/lang/Integer;)Lkotlinx/coroutines/flow/Flow;
+	public fun search (Ljava/lang/String;Ljava/util/Set;Lcom/fenakhay/kwikibot/client/service/SearchScope;Lcom/fenakhay/kwikibot/client/service/SearchSort;Ljava/lang/Integer;)Lkotlinx/coroutines/flow/Flow;
+	public fun specialPage (Ljava/lang/String;Ljava/lang/Integer;)Lkotlinx/coroutines/flow/Flow;
+	public fun templatesOn (Lcom/fenakhay/kwikibot/model/page/PageRef;Ljava/lang/Integer;)Lkotlinx/coroutines/flow/Flow;
+	public fun trackingCategories (Ljava/lang/Integer;)Lkotlinx/coroutines/flow/Flow;
+	public fun transclusions (Lcom/fenakhay/kwikibot/model/page/PageRef;Ljava/util/Set;Ljava/lang/Integer;)Lkotlinx/coroutines/flow/Flow;
+	public fun watchlist (Ljava/util/Set;Ljava/lang/Integer;)Lkotlinx/coroutines/flow/Flow;
+}
+
 public final class com/fenakhay/kwikibot/testkit/FakePageService : com/fenakhay/kwikibot/client/service/PageService {
 	public static final field Companion Lcom/fenakhay/kwikibot/testkit/FakePageService$Companion;
 	public static final field INITIAL_REVISION J
@@ -51,6 +82,7 @@ public final class com/fenakhay/kwikibot/testkit/FakePageService : com/fenakhay/
 	public fun fileUsageOf (Ljava/util/Collection;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun freshContents (Ljava/util/Collection;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun getEdits ()Ljava/util/List;
+	public final fun getPurges ()Ljava/util/List;
 	public fun importPage (Ljava/lang/String;Ljava/lang/String;ZZLjava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun isWatched (Ljava/lang/String;)Z
 	public fun mergeHistory (Lcom/fenakhay/kwikibot/model/page/PageRef;Lcom/fenakhay/kwikibot/model/page/PageRef;Lkotlin/time/Instant;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -58,6 +90,7 @@ public final class com/fenakhay/kwikibot/testkit/FakePageService : com/fenakhay/
 	public fun protect (Lcom/fenakhay/kwikibot/model/page/PageRef;Ljava/util/List;Ljava/lang/String;ZLcom/fenakhay/kwikibot/client/service/WatchMode;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun protections (Ljava/util/Collection;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun purge (Ljava/util/Collection;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun purgeResults (Ljava/util/Collection;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun redirectsTo (Ljava/util/Collection;Ljava/util/Set;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun ref-dg5IrSY (Ljava/lang/String;I)Lcom/fenakhay/kwikibot/model/page/PageRef;
 	public static synthetic fun ref-dg5IrSY$default (Lcom/fenakhay/kwikibot/testkit/FakePageService;Ljava/lang/String;IILjava/lang/Object;)Lcom/fenakhay/kwikibot/model/page/PageRef;
@@ -73,6 +106,19 @@ public final class com/fenakhay/kwikibot/testkit/FakePageService : com/fenakhay/
 }
 
 public final class com/fenakhay/kwikibot/testkit/FakePageService$Companion {
+}
+
+public final class com/fenakhay/kwikibot/testkit/FakePurge {
+	public fun <init> (Ljava/util/List;Z)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Z
+	public final fun copy (Ljava/util/List;Z)Lcom/fenakhay/kwikibot/testkit/FakePurge;
+	public static synthetic fun copy$default (Lcom/fenakhay/kwikibot/testkit/FakePurge;Ljava/util/List;ZILjava/lang/Object;)Lcom/fenakhay/kwikibot/testkit/FakePurge;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getForceLinkUpdate ()Z
+	public final fun getRefs ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class com/fenakhay/kwikibot/testkit/FakeUserService : com/fenakhay/kwikibot/client/service/UserService {
@@ -119,6 +165,7 @@ public final class com/fenakhay/kwikibot/testkit/FakeWiki : com/fenakhay/kwikibo
 	public fun getTokens ()Lcom/fenakhay/kwikibot/net/auth/TokenStore;
 	public fun getTransport ()Lcom/fenakhay/kwikibot/net/transport/MediaWikiTransport;
 	public fun getUsers ()Lcom/fenakhay/kwikibot/client/service/UserService;
+	public fun pace-8Mi8wO0 (Ljava/lang/String;JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun parse-dg5IrSY (Ljava/lang/String;I)Lcom/fenakhay/kwikibot/model/title/Title;
 	public fun parseOptions (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun ref (Lcom/fenakhay/kwikibot/model/title/Title$Local;)Lcom/fenakhay/kwikibot/model/page/PageRef;
@@ -137,5 +184,10 @@ public final class com/fenakhay/kwikibot/testkit/MockTransport : com/fenakhay/kw
 
 public final class com/fenakhay/kwikibot/testkit/MockTransport$Companion {
 	public final fun json (Ljava/lang/String;)Lkotlinx/serialization/json/JsonObject;
+}
+
+public final class com/fenakhay/kwikibot/testkit/MockTransportWikiKt {
+	public static final fun wiki-aDUKtTc (Lcom/fenakhay/kwikibot/testkit/MockTransport;Ljava/lang/String;Lcom/fenakhay/kwikibot/model/title/NamespaceMap;Lcom/fenakhay/kwikibot/net/auth/Identity;)Lcom/fenakhay/kwikibot/client/Wiki;
+	public static synthetic fun wiki-aDUKtTc$default (Lcom/fenakhay/kwikibot/testkit/MockTransport;Ljava/lang/String;Lcom/fenakhay/kwikibot/model/title/NamespaceMap;Lcom/fenakhay/kwikibot/net/auth/Identity;ILjava/lang/Object;)Lcom/fenakhay/kwikibot/client/Wiki;
 }
 

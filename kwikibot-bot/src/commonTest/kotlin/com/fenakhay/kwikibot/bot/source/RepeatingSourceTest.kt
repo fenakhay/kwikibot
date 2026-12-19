@@ -1,5 +1,6 @@
 package com.fenakhay.kwikibot.bot.source
 
+import com.fenakhay.kwikibot.model.PageId
 import com.fenakhay.kwikibot.model.page.PageRef
 import com.fenakhay.kwikibot.model.page.WikiId
 import com.fenakhay.kwikibot.model.title.Namespace
@@ -46,6 +47,18 @@ class RepeatingSourceTest {
 
         emitted.map { it.title.text } shouldBe listOf("a", "b", "c")
         round shouldBe 2
+    }
+
+    @Test
+    fun `a page seen by its title is known again when a listing names it with its id`() = runTest {
+        var round = 0
+        val source = PageSource {
+            round++
+            val a = if (round == 1) ref("a") else PageRef(wiki, Title.Local(Namespace.MAIN, "a"), PageId(1))
+            listOf(a, ref(if (round == 1) "b" else "c")).asFlow()
+        }
+
+        source.repeating().pages(fake).take(3).toList().map { it.title.text } shouldBe listOf("a", "b", "c")
     }
 
     @Test

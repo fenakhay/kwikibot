@@ -1,6 +1,7 @@
 package com.fenakhay.kwikibot.fleet
 
 import com.fenakhay.kwikibot.bot.CommonOptions
+import com.fenakhay.kwikibot.bot.run.ActionOutcome
 import com.fenakhay.kwikibot.bot.run.PageOutcome
 import com.fenakhay.kwikibot.bot.run.StopPolicy
 import com.fenakhay.kwikibot.client.Family
@@ -75,4 +76,9 @@ public class RecordingContext(
     override suspend fun mayContinue(): Boolean = stopPolicy.mayContinue()
 
     override val outcomes: (PageOutcome) -> Unit = { pages += it }
+
+    /** Every page handed to [actionOutcomes], in order. */
+    public val actions: MutableList<ActionOutcome> = mutableListOf()
+
+    override val actionOutcomes: (ActionOutcome) -> Unit = { actions += it }
 }

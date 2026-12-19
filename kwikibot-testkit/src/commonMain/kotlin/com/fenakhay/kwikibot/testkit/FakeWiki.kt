@@ -11,9 +11,7 @@ import com.fenakhay.kwikibot.client.service.ProofreadService
 import com.fenakhay.kwikibot.client.service.RenderService
 import com.fenakhay.kwikibot.client.service.RevisionService
 import com.fenakhay.kwikibot.client.service.UserService
-import com.fenakhay.kwikibot.model.LangCode
 import com.fenakhay.kwikibot.model.page.WikiId
-import com.fenakhay.kwikibot.model.title.InterwikiMap
 import com.fenakhay.kwikibot.model.title.NamespaceMap
 import com.fenakhay.kwikibot.net.auth.Identity
 import com.fenakhay.kwikibot.net.auth.TokenStore
@@ -34,8 +32,10 @@ import kotlinx.serialization.json.JsonObject
  * implemented, and says so by throwing with the name of what was called.
  *
  * That is deliberate. A fake that answers every query with an empty list makes a test pass while the bot does
- * nothing, which is the failure mode a fake is supposed to prevent. A test that needs listing or logs passes
- * a service of its own, or a real one built on a [MockTransport].
+ * nothing, which is the failure mode a fake is supposed to prevent. A test that needs listing passes a
+ * [FakeListService], and one that needs logs or anything else passes a service of its own, or a real one from
+ * a wiki built on a [MockTransport] with [MockTransport.wiki]: `FakeWiki(pages, logs =
+ * transport.wiki().logs)`.
  *
  * ```
  * val wiki = FakeWiki("volcano" to "==English==")
@@ -83,18 +83,7 @@ public class FakeWiki(
         val meta: MetaService?,
     )
 
-    override val info: SiteInfo =
-        SiteInfo(
-            id = id,
-            siteName = "Test Wiki",
-            language = LangCode("en"),
-            server = "test.example.org",
-            articlePath = "/wiki/$1",
-            mainPage = "Main Page",
-            generator = "MediaWiki 1.47.0",
-            namespaces = namespaces,
-            interwiki = InterwikiMap.EMPTY,
-        )
+    override val info: SiteInfo = testSiteInfo(id, namespaces)
 
     override val lists: ListService
         get() = supplied.lists ?: notImplemented("lists")
@@ -148,12 +137,7 @@ public class FakeWiki(
 
     private fun notImplemented(what: String): Nothing =
         throw NotImplementedError(
-            "FakeWiki does not implement $what. Pass one in, or use a real service on a MockTransport — a " +
+            "FakeWiki does not implement $what. Pass one in, or a real one from MockTransport.wiki() — a " +
                 "fake that answered with an empty result would make this test pass while the bot did nothing."
         )
-
-    private companion object {
-        /** Any non-zero id: zero is how the model says "anonymous", and a fake bot is not. */
-        val TEST_BOT = Identity(name = "TestBot", id = 1, groups = setOf("bot"))
-    }
 }

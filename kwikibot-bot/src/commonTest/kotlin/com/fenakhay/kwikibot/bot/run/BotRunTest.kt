@@ -58,6 +58,42 @@ class BotRunTest {
     }
 
     @Test
+    fun `a new section is saved under its own heading and can go unflagged`() = runTest {
+        val pages = FakePageService(mapOf("volcano" to "Hello."))
+
+        botRun(pages, StopPolicy.NONE, null) {
+            source(listOf(ref("volcano")).asFlow())
+            transform { Edit("News.", "newsletter", section = "new", sectionTitle = "Issue 7", bot = false) }
+            dryRun = false
+        }
+
+        val sent = pages.edits.single().second
+        sent.section shouldBe "new"
+        sent.sectionTitle shouldBe "Issue 7"
+        sent.summary shouldBe "newsletter"
+        sent.bot shouldBe false
+    }
+
+    @Test
+    fun `an edit that says nothing of the bot flag keeps it`() = runTest {
+        val pages = FakePageService(mapOf("volcano" to "old"))
+
+        botRun(pages, StopPolicy.NONE, null) {
+            source(listOf(ref("volcano")).asFlow())
+            transform { Edit("new", "s") }
+            dryRun = false
+        }
+
+        pages.edits.single().second.bot shouldBe true
+    }
+
+    @Test
+    fun `a section title on anything but a new section is refused`() {
+        assertFailsWith<IllegalArgumentException> { Edit("x", "s", section = "2", sectionTitle = "T") }
+        assertFailsWith<IllegalArgumentException> { Edit("x", "s", sectionTitle = "T") }
+    }
+
+    @Test
     fun `an edit is sent with the revision it was computed from`() = runTest {
         val pages = FakePageService(mapOf("volcano" to "old text"))
 

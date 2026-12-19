@@ -12,19 +12,11 @@ import com.fenakhay.kwikibot.model.page.PageContent
 import com.fenakhay.kwikibot.model.page.PageRef
 import com.fenakhay.kwikibot.model.page.WikiId
 import com.fenakhay.kwikibot.model.title.Namespace
-import com.fenakhay.kwikibot.net.transport.BeforeWrite
-import com.fenakhay.kwikibot.net.transport.WriteWithheld
 import io.github.oshai.kotlinlogging.KotlinLogging
-import kotlin.concurrent.atomics.AtomicBoolean
-import kotlin.concurrent.atomics.AtomicInt
-import kotlin.concurrent.atomics.AtomicReference
-import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.flow.buffer
@@ -38,7 +30,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 
 internal val log = KotlinLogging.logger("com.fenakhay.kwikibot.bot.run.BotRun")
@@ -200,23 +191,6 @@ public suspend fun Wiki.botRun(block: BotRunBuilder.() -> Unit): BotReport = run
 public fun Wiki.stopPage(title: String = "User:${identity.name}/Stop"): StopPolicy =
     StopPolicy.page(pages, ref(title))
 
-/**
- * Why [policy] says to stop, or `null` if it says to go on. A check that throws is a reason to stop.
- *
- * Cancelling the run ends it here. A policy's own `withTimeout` throws a cancellation too, with the run still
- * alive, and that is a check that could not answer.
- */
-private suspend fun stopCheck(policy: StopPolicy): StopReason? = runCatching {
-    policy.mayContinue()
-}
-    .fold(
-        onSuccess = { if (it) null else StopReason.POLICY },
-        onFailure = {
-            if (it is CancellationException) currentCoroutineContext().ensureActive()
-            StopReason.POLICY_UNREACHABLE
-        },
-    )
-
 private class Runner(
     private val pages: PageService,
     private val config: BotRunBuilder,
@@ -229,7 +203,7 @@ private class Runner(
     }
 
     private val batches = Semaphore(config.readConcurrency)
-    private val writes = Semaphore(config.writeConcurrency)
+    private val gate = RunGate(config.stopPolicy, config.maxEdits, config.writeConcurrency)
     private val lock = Mutex()
     private val reviewing = Mutex()
 
@@ -243,25 +217,11 @@ private class Runner(
     private var resumed = 0
     private val problems = mutableListOf<PageOutcome>()
 
-    @OptIn(ExperimentalAtomicApi::class) private val editsClaimed = AtomicInt(0)
-
-    @OptIn(ExperimentalAtomicApi::class) private val capReached = AtomicBoolean(false)
-
     /** Takes one of the edits this run may make, or says none are left and stops the run. */
-    @OptIn(ExperimentalAtomicApi::class)
-    private fun claimEdit(): Boolean {
-        val most = config.maxEdits ?: return true
-        if (editsClaimed.fetchAndAdd(1) < most) return true
-        capReached.store(true)
-        return false
-    }
+    private fun claimEdit(): Boolean = gate.claim()
 
-    /** Why the run must not save again; the first reason found wins. Reaching the cap is not one. */
-    @OptIn(ExperimentalAtomicApi::class) private val stopReason = AtomicReference<StopReason?>(null)
-
-    @OptIn(ExperimentalAtomicApi::class)
     private val stopped: Boolean
-        get() = stopReason.load() != null || capReached.load()
+        get() = gate.stopped
 
     /**
      * Works through [source] and reports on it. A stopped run asks the source for no more pages, so it does
@@ -269,7 +229,6 @@ private class Runner(
      * total lists up to [LIST_AHEAD] pages ahead of its work, so that the total is known once the source
      * ends.
      */
-    @OptIn(ExperimentalAtomicApi::class)
     suspend fun run(source: Flow<Work>): BotReport {
         val state = config.state
         val remaining =
@@ -323,7 +282,7 @@ private class Runner(
             problems = problems.toList(),
             stopped = stopped,
             notAttempted = notAttempted,
-            stopReason = stopReason.load() ?: StopReason.POLICY.takeIf { capReached.load() },
+            stopReason = gate.reason,
             resumed = resumed,
         )
     }
@@ -516,7 +475,7 @@ private class Runner(
         if (edit is Refusal) return PageOutcome.Skipped(ref, "excluded by ${edit.reason}")
         if (edit !is Edit) return PageOutcome.Skipped(ref, "no change needed")
 
-        val tripped = if (edit.section == null) guarded(content.text, edit.text) else null
+        val tripped = if (edit.section == null) guarded(content.text, edit) else null
         return when {
             edit.section == null && edit.text == content.text -> PageOutcome.Unchanged(ref)
             tripped != null -> PageOutcome.Failed(ref, tripped)
@@ -539,7 +498,7 @@ private class Runner(
             EditDecision.Save -> saveClaimed(ref, content, edit, retries, claimed)
             is EditDecision.Changed -> {
                 val changed = decision.edit
-                val tripped = if (changed.section == null) guarded(content.text, changed.text) else null
+                val tripped = if (changed.section == null) guarded(content.text, changed) else null
                 when {
                     changed.section == null && changed.text == content.text -> PageOutcome.Unchanged(ref)
                     tripped != null -> PageOutcome.Failed(ref, tripped)
@@ -562,10 +521,15 @@ private class Runner(
         config.guards.copy(categoryPrefixes = config.guards.categoryPrefixes + config.categoryPrefixes)
 
     /**
-     * Why [BotRunBuilder.guards] stop an edit from [before] to [after], or `null` when they let it through.
+     * Why the guards stop [edit] of a page that said [before], or `null` when they let it through: the edit's
+     * own guards when it has them, or else [BotRunBuilder.guards].
      */
-    private fun guarded(before: String, after: String): GuardTripped? =
-        if (guards.active) guards.check(before, after) else null
+    private fun guarded(before: String, edit: Edit): GuardTripped? {
+        val chosen =
+            edit.guards?.let { it.copy(categoryPrefixes = it.categoryPrefixes + config.categoryPrefixes) }
+                ?: guards
+        return if (chosen.active) chosen.check(before, edit.text) else null
+    }
 
     /**
      * What [BotRunBuilder.review] makes of [edit], one edit at a time: [EditDecision.Save] with no review,
@@ -610,28 +574,15 @@ private class Runner(
      * page is worth recording and moving on from.
      */
     private fun stopOn(error: WikiError) {
-        val reason =
-            when (error) {
-                is WikiError.Auth -> StopReason.AUTH
-                is WikiError.ReadOnly -> StopReason.READ_ONLY
-                is WikiError.Configuration -> StopReason.CONFIGURATION
-                is WikiError.Transport.Refused -> StopReason.REFUSED
-                is WikiError.Transport,
-                is WikiError.Api,
-                is WikiError.Page -> null
-            }
-        reason?.let { stopFor(it) }
+        gate.stopOn(error)
     }
 
     /** Records [reason] as why the run stopped, unless an earlier reason already did. */
-    @OptIn(ExperimentalAtomicApi::class)
     private fun stopFor(reason: StopReason) {
-        val _ = stopReason.compareAndSet(null, reason)
+        gate.stopFor(reason)
     }
 
-    @OptIn(ExperimentalAtomicApi::class)
-    private fun notAttempted(ref: PageRef): PageOutcome =
-        PageOutcome.NotAttempted(ref, stopReason.load() ?: StopReason.POLICY)
+    private fun notAttempted(ref: PageRef): PageOutcome = PageOutcome.NotAttempted(ref, gate.whyNotAttempted)
 
     /**
      * Saves [edit], as an update to [content] or, with no content, as a page that must not exist yet.
@@ -647,36 +598,16 @@ private class Runner(
      * session, stops it too. Reaching the cap on edits does not: the edits it already allowed still go, since
      * the page that went over the cap can get here before those within it.
      */
-    @OptIn(ExperimentalAtomicApi::class)
-    private suspend fun save(ref: PageRef, content: PageContent?, edit: Edit): PageOutcome {
-        return writes.withPermit {
-            if (stopReason.load() != null) return@withPermit notAttempted(ref)
-            stopCheck(config.stopPolicy)?.let { reason ->
-                stopFor(reason)
-                return@withPermit notAttempted(ref)
-            }
-
-            var withheld: StopReason? = null
-            val stillAllowed = BeforeWrite {
-                withheld = stopCheck(config.stopPolicy)
-                withheld == null
-            }
+    private suspend fun save(ref: PageRef, content: PageContent?, edit: Edit): PageOutcome =
+        gate.writing({ notAttempted(ref) }) {
             val outcome =
-                try {
-                    withContext(stillAllowed) {
-                        pages.edit(ref) {
-                            fill(edit)
-                            if (content != null) {
-                                baseRevision = content.revisionId
-                                noCreate = !edit.createOnly
-                            }
-                        }
+                pages.edit(ref) {
+                    fill(edit)
+                    if (content != null) {
+                        baseRevision = content.revisionId
+                        noCreate = !edit.createOnly
                     }
-                } catch (_: WriteWithheld) {
-                    stopFor(withheld ?: StopReason.POLICY)
-                    return@withPermit notAttempted(ref)
                 }
-
             when (outcome) {
                 is EditOutcome.Saved ->
                     PageOutcome.Saved(
@@ -690,7 +621,6 @@ private class Runner(
                 is EditOutcome.Refused -> PageOutcome.Refused(ref, outcome)
             }
         }
-    }
 
     /**
      * Counts one outcome, keeps it if it is a refusal or a failure, and hands it to `onOutcome`.
@@ -732,5 +662,7 @@ internal fun EditBuilder.fill(edit: Edit) {
     minor = edit.minor
     tags = edit.tags
     section = edit.section
+    sectionTitle = edit.sectionTitle
+    edit.bot?.let { bot = it }
     createOnly = edit.createOnly
 }

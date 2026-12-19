@@ -124,6 +124,63 @@ class EntryEditTest {
     }
 
     @Test
+    fun `a pronunciation shared by numbered etymologies goes above the first of them`() {
+        val numbered =
+            Entry.parse(
+                "==French==\n\n===Etymology 1===\nFrom x.\n\n====Noun====\n{{fr-noun}}\n\n# house\n\n" +
+                    "===Etymology 2===\nFrom y.\n\n====Verb====\n{{fr-verb}}\n\n# to house\n",
+                TEST_CATALOG,
+            )
+        val edited = numbered.edit(french) { it.withSection("Pronunciation", "* {{audio|fr|x.ogg}}") }
+        edited.serialize() shouldBe
+            numbered
+                .serialize()
+                .replace(
+                    "===Etymology 1===",
+                    "===Pronunciation===\n* {{audio|fr|x.ogg}}\n\n===Etymology 1===",
+                )
+        numbered.edit(french) { it.withSection("Alternative forms", "* x") }.serialize() shouldBe
+            numbered
+                .serialize()
+                .replace("===Etymology 1===", "===Alternative forms===\n* x\n\n===Etymology 1===")
+    }
+
+    @Test
+    fun `another numbered etymology goes after the last one and before what follows them all`() {
+        val numbered =
+            Entry.parse(
+                "==English==\n\n===Etymology 1===\nA.\n\n===Etymology 2===\nB.\n\n===References===\n* r\n",
+                TEST_CATALOG,
+            )
+        numbered.edit(english) { it.withSection("Etymology 3", "C.") }.serialize() shouldBe
+            numbered.serialize().replace("===References===", "===Etymology 3===\nC.\n\n===References===")
+    }
+
+    @Test
+    fun `pronunciation is numbered only for an entry said to number it`() {
+        val numbered =
+            Entry.parse(
+                "==English==\n\n===Pronunciation 1===\n* a\n\n====Noun====\n# x\n\n" +
+                    "===Pronunciation 2===\n* b\n\n====Verb====\n# y\n",
+                TEST_CATALOG,
+            )
+        val both = setOf("Etymology", "Pronunciation")
+        numbered
+            .edit(english) { it.withSection("Etymology", "From z.", numbered = both) }
+            .serialize() shouldBe
+            numbered
+                .serialize()
+                .replace("===Pronunciation 1===", "===Etymology===\nFrom z.\n\n===Pronunciation 1===")
+        numbered.edit(english) { it.withSection("Etymology", "From z.") }.serialize() shouldBe
+            numbered
+                .serialize()
+                .replace("===Pronunciation 1===", "===Etymology===\nFrom z.\n\n===Pronunciation 1===")
+        EntryNormalizer.numberedHeading("Pronunciation 2", EntryNormalizer.NUMBERED_HEADINGS) shouldBe null
+        EntryNormalizer.numberedHeading("pronunciation  2", both) shouldBe ("Pronunciation" to 2)
+        EntryNormalizer.numberedHeading("Etymology", both) shouldBe ("Etymology" to null)
+    }
+
+    @Test
     fun `categories go on a line at the end of the section and join a template of the same kind`() {
         val once = entry.edit(english) { it.withCategories(topic(english, "Cats")) }
         once.serialize() shouldBe page.replace("# A [[feline]].\n", "# A [[feline]].\n{{C|en|Cats}}\n")

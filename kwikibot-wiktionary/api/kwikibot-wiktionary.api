@@ -111,6 +111,11 @@ public final class com/fenakhay/kwikibot/wiktionary/EntryNormalizer$Companion {
 	public final fun getHEADING_ORDER ()Lcom/fenakhay/kwikibot/wiktionary/LayoutPass;
 	public final fun getLANGUAGE_ORDER ()Lcom/fenakhay/kwikibot/wiktionary/LayoutPass;
 	public final fun getNO_SEPARATORS ()Lcom/fenakhay/kwikibot/wiktionary/LayoutPass;
+	public final fun getNUMBERED_HEADINGS ()Ljava/util/Set;
+	public final fun headingNames (Ljava/util/Set;)Lcom/fenakhay/kwikibot/wiktionary/LayoutPass;
+	public static synthetic fun headingNames$default (Lcom/fenakhay/kwikibot/wiktionary/EntryNormalizer$Companion;Ljava/util/Set;ILjava/lang/Object;)Lcom/fenakhay/kwikibot/wiktionary/LayoutPass;
+	public final fun headingOrder (Ljava/util/Set;)Lcom/fenakhay/kwikibot/wiktionary/LayoutPass;
+	public static synthetic fun headingOrder$default (Lcom/fenakhay/kwikibot/wiktionary/EntryNormalizer$Companion;Ljava/util/Set;ILjava/lang/Object;)Lcom/fenakhay/kwikibot/wiktionary/LayoutPass;
 }
 
 public final class com/fenakhay/kwikibot/wiktionary/Etymology {
@@ -125,6 +130,7 @@ public final class com/fenakhay/kwikibot/wiktionary/Etymology {
 public final class com/fenakhay/kwikibot/wiktionary/InlineModifier {
 	public static final field Companion Lcom/fenakhay/kwikibot/wiktionary/InlineModifier$Companion;
 	public final fun getMain ()Ljava/lang/String;
+	public final fun getNested ()Lcom/fenakhay/kwikibot/wiktionary/ModifiedTerm;
 	public final fun getPrefix ()Ljava/lang/String;
 	public final fun getRange ()Lkotlin/ranges/IntRange;
 	public final fun getSubModifiers ()Ljava/util/List;
@@ -203,8 +209,8 @@ public final class com/fenakhay/kwikibot/wiktionary/LanguageSection {
 	public final fun getSection ()Lcom/fenakhay/kwikibot/wikitext/ops/Section;
 	public final fun sections (Ljava/lang/String;)Ljava/util/List;
 	public final fun withCategories (Lcom/fenakhay/kwikibot/wiktionary/Categorization;)Lcom/fenakhay/kwikibot/wiktionary/LanguageSection;
-	public final fun withSection (Ljava/lang/String;Ljava/lang/String;Lcom/fenakhay/kwikibot/wiktionary/Etymology;)Lcom/fenakhay/kwikibot/wiktionary/LanguageSection;
-	public static synthetic fun withSection$default (Lcom/fenakhay/kwikibot/wiktionary/LanguageSection;Ljava/lang/String;Ljava/lang/String;Lcom/fenakhay/kwikibot/wiktionary/Etymology;ILjava/lang/Object;)Lcom/fenakhay/kwikibot/wiktionary/LanguageSection;
+	public final fun withSection (Ljava/lang/String;Ljava/lang/String;Lcom/fenakhay/kwikibot/wiktionary/Etymology;Ljava/util/Set;)Lcom/fenakhay/kwikibot/wiktionary/LanguageSection;
+	public static synthetic fun withSection$default (Lcom/fenakhay/kwikibot/wiktionary/LanguageSection;Ljava/lang/String;Ljava/lang/String;Lcom/fenakhay/kwikibot/wiktionary/Etymology;Ljava/util/Set;ILjava/lang/Object;)Lcom/fenakhay/kwikibot/wiktionary/LanguageSection;
 }
 
 public abstract interface class com/fenakhay/kwikibot/wiktionary/LayoutPass {

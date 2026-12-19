@@ -171,7 +171,9 @@ the bot's to say.
 It reads the wikitext as the wiki's parser does, so a template, a link, a comment or an HTML tag in a value
 is one piece: `[[a,b]]` and `{{m|x|a,b}}` hold no separator, and `<sup>` is no modifier. `<<name:…>>`
 inside a modifier is a sub-modifier, and `labels`, `references`, `genders` and the other standard prefixes
-are read on request.
+are read on request. A modifier whose own value takes modifiers, as `{{es-pr}}` writes a recording's label,
+`<audio:Es-casa.ogg<a:Madrid>>`, is read with `nested`: its `termText` is the file, and `nested["a"]` the
+label.
 
 Where Wiktionary would read the value otherwise, the bot is told. `ignoredByWiktionary` says why a value
 with HTML at its top has no modifiers on the wiki, and `problems` lists, with the position of each, the

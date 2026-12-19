@@ -65,7 +65,10 @@ public class LanguageSection(
      * @param title its heading, such as `Noun` or `Pronunciation`.
      * @param content what goes under the heading.
      * @param etymology the etymology to put it under, for a language with several. Without one, it goes
-     *   directly under the language.
+     *   directly under the language, and a section the layout puts before the parts of speech, such as a
+     *   pronunciation shared by every etymology, goes above `Etymology 1`.
+     * @param numbered the headings this entry numbers, [EntryNormalizer.NUMBERED_HEADINGS] unless it numbers
+     *   others too, such as `Pronunciation 1`.
      * @throws IllegalArgumentException if [title] is a part of speech and the language has numbered
      *   etymologies but [etymology] is not given, or if [etymology] is not one of this section's.
      */
@@ -73,9 +76,10 @@ public class LanguageSection(
         title: String,
         content: String = "",
         etymology: Etymology? = null,
+        numbered: Set<String> = EntryNormalizer.NUMBERED_HEADINGS,
     ): LanguageSection {
-        val numbered = etymologies.any { it.number != null }
-        require(etymology != null || !numbered || !PartsOfSpeech.isPartOfSpeech(title)) {
+        val several = etymologies.any { it.number != null }
+        require(etymology != null || !several || !PartsOfSpeech.isPartOfSpeech(title)) {
             "$name has numbered etymologies; say which one the $title goes under"
         }
         require(etymology == null || section.all().any { it === etymology.section }) {
@@ -84,7 +88,7 @@ public class LanguageSection(
         val parent = etymology?.section ?: section
         val added =
             parent.withChildText(
-                position(parent, title, underPartOfSpeech = false),
+                position(parent, title, underPartOfSpeech = false, numbered),
                 sectionText(title, parent.level + 1, content),
             )
         return copied(section.replace(parent, added))

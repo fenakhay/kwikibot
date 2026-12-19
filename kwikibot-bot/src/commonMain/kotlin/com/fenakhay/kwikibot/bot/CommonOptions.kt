@@ -1,5 +1,7 @@
 package com.fenakhay.kwikibot.bot
 
+import com.fenakhay.kwikibot.bot.run.ActionRunBuilder
+import com.fenakhay.kwikibot.bot.run.AskEachAction
 import com.fenakhay.kwikibot.bot.run.AskEachEdit
 import com.fenakhay.kwikibot.bot.run.BotRunBuilder
 import com.fenakhay.kwikibot.bot.run.EditGuards
@@ -99,28 +101,25 @@ public data class CommonOptions(
     @IntroducedAt("1.6.0") val skipLastEditors: Set<String> = emptySet(),
 ) {
     init {
-        require(!resume || state != null) { "--resume needs --state, the directory to resume from" }
-        require(!retryFailures || state != null) {
-            "--retry-failures needs --state, the directory whose failures to retry"
-        }
-        require(stateVersion == null || state != null) {
-            "--state-version needs --state, the directory it is for"
-        }
-        require(!trial || (save && limit != null)) {
-            "--trial needs --save and --limit, how many pages to try"
-        }
-        require(!ask || save) { "--ask needs --save; a dry run saves nothing to ask about" }
-        require(skipEditedWithin == null || skipEditedWithin.isPositive()) {
-            "--skip-edited-within needs a time longer than zero"
-        }
-        require(reportFormat == null || report != null) {
-            "--report-format needs --report, the file to write"
-        }
-        require(report == null || formatOf(report) != null) {
-            "--report needs a name ending in .wiki, .txt, .md, .html or .htm, or --report-format to say " +
-                "which format to write"
-        }
+        OptionRules.require(facts())
     }
+
+    /** What the rules every set of options keeps look at. */
+    internal fun facts(): OptionRules.Facts =
+        OptionRules.Facts(
+            save = save,
+            limit = limit,
+            httpConnections = httpConnections,
+            hasState = state != null,
+            resume = resume,
+            trial = trial,
+            hasStateVersion = stateVersion != null,
+            retryFailures = retryFailures,
+            reportName = report?.name,
+            reportFormat = reportFormat,
+            ask = ask,
+            skipEditedWithin = skipEditedWithin,
+        )
 
     private fun formatOf(file: Path): ReportFormat? = reportFormat ?: ReportFormat.forFile(file.name)
 
@@ -170,6 +169,28 @@ public data class CommonOptions(
             formatOf(file)?.let { format ->
                 builder.flagReport = RunReport(format, namespaces = wiki.namespaces).also { it.file = file }
             }
+        }
+    }
+
+    /**
+     * Sets up an [action run][com.fenakhay.kwikibot.bot.run.actionRun] as these flags say: dry unless
+     * `--save`, `--limit`, `--ask` with [AskEachAction], the stops, the progress line, and `--state` with
+     * `--resume` and `--retry-failures`. The flags that are about edits, `--guard`, `--report`, `--diff-log`
+     * and the ones that leave pages alone for their last edit, are not used, since an action reads no page.
+     */
+    public fun applyTo(builder: ActionRunBuilder, wiki: Wiki) {
+        builder.dryRun = !save
+        limit?.let { builder.limit = it }
+        if (ask) builder.review = AskEachAction()::review
+        if (progress && builder.progress == null) builder.progress = Progress(total = null)
+        stops(wiki)?.let { stops ->
+            builder.stopPolicy =
+                if (builder.stopPolicyChosen) StopPolicy.allOf(builder.stopPolicy, stops) else stops
+        }
+        state?.let {
+            builder.state = RunState(it, stateVersion)
+            builder.resume = resume
+            builder.retryFailures = retryFailures
         }
     }
 

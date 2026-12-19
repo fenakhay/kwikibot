@@ -70,7 +70,10 @@ import kotlinx.io.writeString
  * content type, so no `Set-Cookie`. In a JSON answer, a string field whose name ends in `token`, such as
  * `query.tokens.csrftoken`, becomes `[redacted]+\`, and one named `password`, `lgpassword`, `retype` or
  * `oldpassword` becomes `[redacted]`. The `+\` an anonymous session is given in place of a token is no secret
- * and is kept as it was, so a replayed token still tells the client whether the session was logged in.
+ * and is kept as it was, so a replayed token still tells the client whether the session was logged in. An
+ * anonymous session is named by the address it came from; the cassette writes `192.0.2.1` in its place, in
+ * that answer and in every later one, and hands the client the same, so `wiki.identity.name` is `192.0.2.1`
+ * while recording as it is on replay.
  *
  * **The file.** JSON, written with two-space indentation, one entry per request in the order the answers
  * came: the request's method, URL and sorted parameters, and the response's status, kept headers, content
@@ -78,8 +81,6 @@ import kotlinx.io.writeString
  * reads and diffs as well as the answers it holds.
  *
  * Event streams cannot be recorded, since a stream never ends; a request for one fails while recording.
- * Requests whose parameters the client draws at random, such as the separator of several texts expanded in
- * one request, are recorded but cannot be replayed.
  *
  * Works on every platform; on JavaScript in Node only, which has a filesystem.
  */
@@ -98,6 +99,8 @@ private constructor(
     private val mutex = Mutex()
 
     private val recorded = mutableListOf<Interaction>()
+
+    private val addresses = AnonymousAddresses()
 
     private val unplayed: Map<RecordedRequest, ArrayDeque<RecordedResponse>> =
         tape.groupBy({ it.request }, { it.response }).mapValues { ArrayDeque(it.value) }
@@ -163,8 +166,9 @@ private constructor(
                 setBody(ByteArrayContent(sent, request.body.contentType))
             }
         }
-        val bytes = response.bodyAsBytes()
         val contentType = response.headers[HttpHeaders.ContentType]
+        val received = response.bodyAsBytes()
+        val bytes = mutex.withLock { addresses.disguised(received, contentType?.let(ContentType::parse)) }
         val answer =
             RecordedResponse(
                 response.status.value,

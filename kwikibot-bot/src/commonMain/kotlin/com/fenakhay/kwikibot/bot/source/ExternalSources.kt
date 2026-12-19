@@ -304,7 +304,7 @@ public object ExternalSources {
     }
 
     private const val LOGGED_TITLES = 20
-    private const val PETSCAN = "https://petscan.wmcloud.org/"
+    private const val PETSCAN = "https://petscan.toolforge.org/"
     private const val PAGE_PILE = "https://pagepile.toolforge.org/api.php"
 }
 
@@ -327,13 +327,13 @@ public fun PageSource.repeating(
     remember: Int = DEFAULT_MEMORY,
 ): PageSource = PageSource { wiki ->
     flow {
-        val seen = ArrayDeque<PageRef>()
-        val seenSet = mutableSetOf<PageRef>()
+        val seen = ArrayDeque<PageKey>()
+        val seenSet = mutableSetOf<PageKey>()
 
         while (true) {
             pages(wiki).collect { ref ->
-                if (seenSet.add(ref)) {
-                    seen.addLast(ref)
+                if (seenSet.add(ref.key)) {
+                    seen.addLast(ref.key)
                     if (seen.size > remember) seenSet.remove(seen.removeFirst())
                     emit(ref)
                 }

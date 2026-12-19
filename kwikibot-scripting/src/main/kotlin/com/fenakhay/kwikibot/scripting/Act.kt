@@ -1,23 +1,21 @@
 package com.fenakhay.kwikibot.scripting
 
 import com.fenakhay.kwikibot.bot.BotStart
-import com.fenakhay.kwikibot.bot.Choice
 import com.fenakhay.kwikibot.bot.Prompt
 import com.fenakhay.kwikibot.bot.TerminalPrompt
+import com.fenakhay.kwikibot.bot.run.ActionOutcome
+import com.fenakhay.kwikibot.bot.run.AskEachAction
 import com.fenakhay.kwikibot.bot.run.BotReport
 import com.fenakhay.kwikibot.bot.run.PageOutcome
+import com.fenakhay.kwikibot.bot.run.PlannedAction
 import com.fenakhay.kwikibot.bot.run.StopPolicy
-import com.fenakhay.kwikibot.bot.run.StopReason
+import com.fenakhay.kwikibot.bot.run.actionRun
 import com.fenakhay.kwikibot.bot.source.PageSource
 import com.fenakhay.kwikibot.model.WikiError
 import com.fenakhay.kwikibot.model.page.PageRef
 import com.fenakhay.kwikibot.net.displayable
-import kotlin.coroutines.cancellation.CancellationException
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.take
-import kotlinx.coroutines.flow.takeWhile
 
 /** Thrown by [ActionScope.skip]. */
 internal class ActionSkipped(val reason: String) : Exception(reason)
@@ -35,6 +33,7 @@ internal class ActionSkipped(val reason: String) : Exception(reason)
  * a line of its own, escaped as [displayable] escapes it.
  *
  * `--state`, `--report`, `--diff-log`, `--guard` and the progress line are for edits, and are not used here.
+ * A bot that wants them, or several actions at once, uses [actionRun], which this is built on.
  *
  * ```
  * bot {
@@ -71,7 +70,7 @@ internal suspend fun BotStart.act(
     return report.exitStatus()
 }
 
-/** One run of [act]: the counts, and why it stopped. */
+/** One run of [act], made by [actionRun]: its lines printed as they come, its report a [BotReport]. */
 internal class Actions(
     private val start: BotStart,
     private val policy: StopPolicy,
@@ -79,140 +78,55 @@ internal class Actions(
     private val output: (String) -> Unit,
 ) {
     private val scope = ActionScope()
-    private val problems = mutableListOf<PageOutcome>()
-    private var processed = 0
-    private var done = 0
-    private var pending = 0
-    private var skipped = 0
-    private var failed = 0
-    private var notAttempted = 0
-    private var stopReason: StopReason? = null
-    private var askAll = false
 
     suspend fun run(pages: Flow<PageRef>, plan: suspend ActionScope.(PageRef) -> PageAction?): BotReport {
-        if (start.options.save)
-            stopCheck()?.let {
-                return report(it)
-            }
-        pages
-            .takeWhile { stopReason == null }
-            .collect { page ->
-                processed++
-                try {
-                    val action = scope.plan(page)
-                    if (action == null) skip(page, "nothing to do") else make(page, action)
-                } catch (e: ActionSkipped) {
-                    skip(page, e.reason)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: WikiError) {
-                    fail(page, e)
-                    stopOn(e)
-                } catch (e: IllegalArgumentException) {
-                    fail(page, e)
-                } catch (e: IllegalStateException) {
-                    fail(page, e)
+        val report =
+            actionRun(policy) {
+                dryRun = !start.options.save
+                source(pages)
+                review = prompt?.let { AskEachAction(it)::review }
+                onOutcome = ::print
+                act { page ->
+                    val action =
+                        try {
+                            scope.plan(page)
+                        } catch (e: ActionSkipped) {
+                            skip(e.reason)
+                        }
+                    action?.let {
+                        PlannedAction(it.description) {
+                            try {
+                                it.perform()
+                            } catch (e: ActionSkipped) {
+                                skip(e.reason)
+                            }
+                        }
+                    }
                 }
             }
-        return report(stopReason)
-    }
-
-    /** Makes [action] on [page], or says what it would make in a dry run. */
-    private suspend fun make(page: PageRef, action: PageAction) {
-        if (!start.options.save) {
-            pending++
-            line("would ${action.description}")
-            return
-        }
-        when (review(action)) {
-            REVIEW_SKIP -> return skip(page, "declined on review")
-            REVIEW_QUIT -> return stop(StopReason.POLICY)
-        }
-        stopCheck()?.let {
-            return stop(it)
-        }
-        action.perform()
-        done++
-        line(action.description)
-    }
-
-    /** What the person asked makes of [action]: [REVIEW_SAVE] when nobody is asked. */
-    private suspend fun review(action: PageAction): String {
-        val prompt = prompt ?: return REVIEW_SAVE
-        if (askAll) return REVIEW_SAVE
-        val answer = prompt.choose("${action.description}?", CHOICES)
-        if (answer == REVIEW_ALL) askAll = true
-        return answer
-    }
-
-    private fun skip(page: PageRef, reason: String) {
-        skipped++
-        line("${start.wiki.namespaces.format(page.title)}: skipped, $reason")
-    }
-
-    private fun fail(page: PageRef, error: Throwable) {
-        failed++
-        if (problems.size < BotReport.PROBLEM_LIMIT) problems += PageOutcome.Failed(page, error)
-        line("${start.wiki.namespaces.format(page.title)}: failed, ${error.message}")
-    }
-
-    private fun stop(reason: StopReason) {
-        notAttempted++
-        processed--
-        stopReason = reason
-    }
-
-    /** Stops the run when [error] says every action after it would fail the same way. */
-    private fun stopOn(error: WikiError) {
-        stopReason =
-            when (error) {
-                is WikiError.Auth -> StopReason.AUTH
-                is WikiError.ReadOnly -> StopReason.READ_ONLY
-                is WikiError.Configuration -> StopReason.CONFIGURATION
-                is WikiError.Transport.Refused -> StopReason.REFUSED
-                else -> null
-            }
-    }
-
-    /** Why the stop policy says to stop, or `null` to go on; a policy that cannot be asked stops. */
-    private suspend fun stopCheck(): StopReason? = runCatching {
-        policy.mayContinue()
-    }
-        .fold(
-            onSuccess = { if (it) null else StopReason.POLICY },
-            onFailure = {
-                if (it is CancellationException) currentCoroutineContext().ensureActive()
-                StopReason.POLICY_UNREACHABLE
-            },
+        return BotReport(
+            processed = report.processed,
+            saved = report.done,
+            pending = report.pending,
+            skipped = report.skipped,
+            failed = report.failed,
+            problems = report.problems.map { PageOutcome.Failed(it.ref, it.error) },
+            stopped = report.stopped,
+            notAttempted = report.notAttempted,
+            stopReason = report.stopReason,
         )
+    }
+
+    private fun print(outcome: ActionOutcome) {
+        val title = start.wiki.namespaces.format(outcome.ref.title)
+        when (outcome) {
+            is ActionOutcome.Pending -> line("would ${outcome.description}")
+            is ActionOutcome.Done -> line(outcome.description)
+            is ActionOutcome.Skipped -> line("$title: skipped, ${outcome.reason}")
+            is ActionOutcome.Failed -> line("$title: failed, ${outcome.error.message}")
+            is ActionOutcome.NotAttempted -> Unit
+        }
+    }
 
     private fun line(text: String) = output(displayable(text))
-
-    private fun report(reason: StopReason?): BotReport =
-        BotReport(
-            processed = processed,
-            saved = done,
-            pending = pending,
-            skipped = skipped,
-            failed = failed,
-            problems = problems.toList(),
-            stopped = reason != null,
-            notAttempted = notAttempted,
-            stopReason = reason,
-        )
-
-    private companion object {
-        const val REVIEW_SAVE = "save"
-        const val REVIEW_SKIP = "skip"
-        const val REVIEW_ALL = "all"
-        const val REVIEW_QUIT = "quit"
-
-        val CHOICES: List<Choice<String>> =
-            listOf(
-                Choice('q', "quit", REVIEW_QUIT),
-                Choice('y', "do it", REVIEW_SAVE),
-                Choice('n', "skip", REVIEW_SKIP),
-                Choice('a', "do this and the rest", REVIEW_ALL),
-            )
-    }
 }

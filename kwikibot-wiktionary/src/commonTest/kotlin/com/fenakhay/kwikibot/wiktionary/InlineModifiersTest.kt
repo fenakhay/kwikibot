@@ -66,6 +66,23 @@ class InlineModifiersTest {
     }
 
     @Test
+    fun `a modifier's value is read as a term with modifiers of its own`() {
+        val audio = InlineModifiers.parseTerm("ˈka.sa<audio:Es-casa.ogg<a:Madrid>>").modifiers.single()
+        audio.nested?.termText shouldBe "Es-casa.ogg"
+        audio.nested?.get("a") shouldBe "Madrid"
+        audio.sub("a") shouldBe null
+        audio.main shouldBe "Es-casa.ogg<a:Madrid>"
+    }
+
+    @Test
+    fun `a flag has no nested term and a plain value is its own term`() {
+        InlineModifiers.parseTerm("x<inh>").modifiers.single().nested shouldBe null
+        val plain = InlineModifiers.parseTerm("x<t:a cat>").modifiers.single().nested
+        plain?.termText shouldBe "a cat"
+        plain?.modifiers shouldBe emptyList()
+    }
+
+    @Test
     fun `a tag is part of its term and a value with one at its top is one Wiktionary ignores`() {
         val inside = InlineModifiers.parse("x<q:see <sup>1</sup>>")
         inside.ignoredByWiktionary shouldBe null

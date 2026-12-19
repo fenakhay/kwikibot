@@ -5,6 +5,7 @@ import com.fenakhay.kwikibot.client.raiseBadToken
 import com.fenakhay.kwikibot.client.service.EditBuilder
 import com.fenakhay.kwikibot.client.service.ExpandedText
 import com.fenakhay.kwikibot.client.service.PageService
+import com.fenakhay.kwikibot.client.service.PurgeStatus
 import com.fenakhay.kwikibot.client.service.TemplateSandbox
 import com.fenakhay.kwikibot.client.service.WatchMode
 import com.fenakhay.kwikibot.client.service.applyTo
@@ -41,7 +42,6 @@ import com.fenakhay.kwikibot.protocol.decode.objects
 import com.fenakhay.kwikibot.protocol.decode.string
 import com.fenakhay.kwikibot.protocol.throwOnError
 import kotlin.time.Instant
-import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.toList
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -559,23 +559,13 @@ internal class ApiPageService(
     }
 
     override suspend fun purge(refs: Collection<PageRef>, forceLinkUpdate: Boolean) {
-        if (refs.isEmpty()) return
-
-        for (batch in refs.map { namespaces.format(it.title) }.distinct().chunked(batchSize)) {
-            transport
-                .call(
-                    ApiRequest(
-                        buildMap {
-                            put("action", "purge")
-                            put("titles", batch.joinToString("|"))
-                            if (forceLinkUpdate) put("forcelinkupdate", "1")
-                        },
-                        RequestKind.READ,
-                    )
-                )
-                .throwOnError()
-        }
+        val _ = purgeResults(refs, forceLinkUpdate)
     }
+
+    override suspend fun purgeResults(
+        refs: Collection<PageRef>,
+        forceLinkUpdate: Boolean,
+    ): Map<PageRef, PurgeStatus> = purged(transport, namespaces, batchSize, refs, forceLinkUpdate)
 
     override suspend fun undelete(
         ref: PageRef,
@@ -682,7 +672,7 @@ internal class ApiPageService(
     private suspend fun expandBatch(texts: List<String>, expansion: Expansion): List<ExpandedText> {
         if (texts.size == 1) return listOf(expand(texts.single(), expansion, categories = false))
 
-        val marker = "kwikibot:${Uuid.random()}"
+        val marker = expansionMarker(texts)
         fun separator(index: Int) = "\n<nowiki>@@$marker:$index@@</nowiki>\n"
 
         val joined = buildString {

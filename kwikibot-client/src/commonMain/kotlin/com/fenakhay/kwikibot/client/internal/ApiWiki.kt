@@ -28,6 +28,7 @@ import com.fenakhay.kwikibot.protocol.decode.PageDecoder
 import com.fenakhay.kwikibot.wikitext.ParseOptions
 import com.fenakhay.kwikibot.wikitext.TitleRules
 import io.ktor.client.HttpClient
+import kotlin.time.Duration
 
 internal class ApiWiki(
     override val info: SiteInfo,
@@ -35,12 +36,12 @@ internal class ApiWiki(
     override val transport: MediaWikiTransport,
     override val tokens: TokenStore,
     /**
-     * The HTTP client, handed through for uploads alone: they need a multipart body carrying bytes, which the
-     * transport deliberately cannot express.
+     * The HTTP client, handed through for uploads and downloads alone: they need a body carrying bytes, which
+     * the transport deliberately cannot express. Without one, and [userAgent], files cannot be moved.
      */
-    private val http: HttpClient,
+    private val http: HttpClient?,
     private val endpoint: ApiEndpoint,
-    private val userAgent: UserAgent,
+    private val userAgent: UserAgent?,
     private val onWarning: TransportListener = TransportListener.NONE,
     private val throttle: Throttle = Throttle.unpaced(),
     private val retry: RetryPolicy = RetryPolicy.NONE,
@@ -154,6 +155,10 @@ internal class ApiWiki(
     override suspend fun parseOptions(): ParseOptions = parserSettings.options()
 
     override suspend fun titleRules(): TitleRules = parserSettings.rules()
+
+    override suspend fun pace(action: String, spacing: Duration) {
+        throttle.limit(endpoint, mapOf(action to spacing))
+    }
 
     override fun toString(): String = "Wiki(${info.id} as ${identity.name})"
 }

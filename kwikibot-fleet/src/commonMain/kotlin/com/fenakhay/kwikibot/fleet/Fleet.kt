@@ -1,8 +1,10 @@
 package com.fenakhay.kwikibot.fleet
 
 import com.fenakhay.kwikibot.bot.CommonOptions
+import com.fenakhay.kwikibot.bot.run.ActionOutcome
 import com.fenakhay.kwikibot.bot.run.PageOutcome
 import com.fenakhay.kwikibot.bot.run.StopPolicy
+import com.fenakhay.kwikibot.bot.run.StopReason
 import com.fenakhay.kwikibot.client.Family
 import com.fenakhay.kwikibot.client.Wiki
 import com.fenakhay.kwikibot.model.LangCode
@@ -83,10 +85,18 @@ public class Fleet(
         bots.forEach { bot -> scope.launch { work(lanes.getValue(bot.id)) } }
     }
 
-    /** Every run this fleet has been asked for, oldest first. */
+    /**
+     * Every run this fleet has been asked for, oldest first, each as it last stood. A run's view is never
+     * dropped, and once it ends it holds its counts, why it stopped and how it failed, so a host that keeps
+     * runs of its own stores each by its id from here. A collector may miss a change made between two it
+     * sees, never the last.
+     */
     public val runs: StateFlow<List<RunView>> = state
 
-    /** What is happening, as it happens. A collector sees only what follows its collecting. */
+    /**
+     * What is happening, as it happens, for showing. A collector sees only what follows its collecting, and
+     * one that falls behind may miss events; [runs] is the record that misses nothing.
+     */
     public val events: SharedFlow<FleetEvent> = happening
 
     /**
@@ -103,14 +113,43 @@ public class Fleet(
         arguments: List<String> = emptyList(),
     ): Long {
         val bot = registry.get(id)
-        val runId = nextId.fetchAndAdd(1L)
-        val run = QueuedRun(runId, options, arguments)
+        var runId = nextId.fetchAndAdd(1L)
+        while (!claim(runId, bot.id)) runId = nextId.fetchAndAdd(1L)
+        return queue(bot, QueuedRun(runId, options, arguments))
+    }
+
+    /**
+     * Queues a run of the bot called [id] under [runId], an id its host chose, such as the one it keeps the
+     * run under in a database of its own. The ids the fleet makes up for other runs pass it by.
+     *
+     * @throws IllegalArgumentException if a run of this fleet already has [runId]; nothing is started.
+     */
+    public fun start(id: String, options: CommonOptions, arguments: List<String>, runId: Long): Long {
+        val bot = registry.get(id)
+        require(claim(runId, bot.id)) { "run $runId already exists" }
+        while (true) {
+            val next = nextId.load()
+            if (next > runId || nextId.compareAndSet(next, runId + 1)) break
+        }
+        return queue(bot, QueuedRun(runId, options, arguments))
+    }
+
+    /** Takes [runId] for a queued run of [botId], unless a run already has it. */
+    private fun claim(runId: Long, botId: String): Boolean {
+        while (true) {
+            val current = state.value
+            if (current.any { it.id == runId }) return false
+            if (state.compareAndSet(current, current + RunView(runId, botId, RunStatus.QUEUED))) return true
+        }
+    }
+
+    /** Puts [run], whose id is claimed, in [bot]'s lane. */
+    private fun queue(bot: Bot, run: QueuedRun): Long {
         val job = scope.launch(start = CoroutineStart.LAZY) { execute(bot, run) }
-        jobs.update { it + (runId to job) }
-        state.update { it + RunView(runId, bot.id, RunStatus.QUEUED) }
-        job.invokeOnCompletion { cause -> ended(runId, bot.id, cause) }
+        jobs.update { it + (run.id to job) }
+        job.invokeOnCompletion { cause -> ended(run.id, bot.id, cause) }
         val _ = lanes.getValue(bot.id).trySend(job)
-        return runId
+        return run.id
     }
 
     /**
@@ -290,7 +329,7 @@ public class Fleet(
 
         override suspend fun ask(question: Question): Boolean {
             finish(run.id, bot.id, RunStatus.WAITING)
-            val answer = questions(bot.id, question)
+            val answer = questions(bot.id, question.copy(runId = run.id))
             finish(run.id, bot.id, RunStatus.RUNNING)
             return answer
         }
@@ -304,13 +343,26 @@ public class Fleet(
             }
 
         override val outcomes: (PageOutcome) -> Unit = { outcome ->
-            if (outcome is PageOutcome.NotAttempted) {
-                stopped("the run stopped early: ${outcome.reason.name.lowercase()}")
-            }
+            counted(
+                (outcome as? PageOutcome.NotAttempted)?.reason,
+                saved = outcome is PageOutcome.Saved,
+            )
+        }
+
+        override val actionOutcomes: (ActionOutcome) -> Unit = { outcome ->
+            counted(
+                (outcome as? ActionOutcome.NotAttempted)?.reason,
+                saved = outcome is ActionOutcome.Done,
+            )
+        }
+
+        /** Counts one page, [saved] or not, or one not attempted for [notAttempted], and beats the heart. */
+        private fun counted(notAttempted: StopReason?, saved: Boolean) {
+            if (notAttempted != null) stopped("the run stopped early: ${notAttempted.name.lowercase()}")
             update(run.id) {
                 it.copy(
-                    seen = it.seen + if (outcome is PageOutcome.NotAttempted) 0 else 1,
-                    saved = it.saved + if (outcome is PageOutcome.Saved) 1 else 0,
+                    seen = it.seen + if (notAttempted != null) 0 else 1,
+                    saved = it.saved + if (saved) 1 else 0,
                 )
             }
             val now = started.elapsedNow()

@@ -1,6 +1,7 @@
 package com.fenakhay.kwikibot.bot.source
 
 import com.fenakhay.kwikibot.client.service.PageService
+import com.fenakhay.kwikibot.model.PageId
 import com.fenakhay.kwikibot.model.RevisionId
 import com.fenakhay.kwikibot.model.page.PageContent
 import com.fenakhay.kwikibot.model.page.PageRef
@@ -12,6 +13,7 @@ import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
@@ -57,6 +59,29 @@ class FiltersTest {
         val pages = refs("a", "b", "a", "c", "b")
 
         pages.distinctPages().toList().map { it.title.text } shouldBe listOf("a", "b", "c")
+    }
+
+    @Test
+    fun `a page named with and without its id or a section is one page`() = runTest {
+        val listed = PageRef(wiki, Title.Local(Namespace.MAIN, "a"), PageId(7))
+        val linked = PageRef(wiki, Title.Local(Namespace.MAIN, "a", fragment = "Noun"))
+        val pages = listOf(listed, ref("a"), linked, ref("b")).asFlow()
+
+        pages.distinctPages().toList() shouldBe listOf(listed, ref("b"))
+    }
+
+    @Test
+    fun `intersecting and excluding match pages whatever ids they carry`() = runTest {
+        val listed =
+            listOf(
+                    PageRef(wiki, Title.Local(Namespace.CATEGORY, "Errors"), PageId(1)),
+                    PageRef(wiki, Title.Local(Namespace.CATEGORY, "Errors/hidden"), PageId(2)),
+                )
+                .asFlow()
+        val hidden = flowOf(ref("Errors/hidden", Namespace.CATEGORY))
+
+        listed.excluding(hidden).toList().map { it.title.text } shouldBe listOf("Errors")
+        listed.intersect(hidden).toList().map { it.pageId } shouldBe listOf(PageId(2))
     }
 
     @Test

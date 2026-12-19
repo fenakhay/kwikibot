@@ -72,5 +72,7 @@ internal fun pageEditOf(edit: Edit): PageEdit {
     plain.tags = edit.tags.toTypedArray()
     plain.section = edit.section
     plain.createOnly = edit.createOnly
+    plain.sectionTitle = edit.sectionTitle
+    plain.bot = edit.bot
     return plain.unsafeCast<PageEdit>()
 }

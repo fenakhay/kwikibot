@@ -15,7 +15,7 @@ public external interface PageEdit {
 
     /**
      * The section [text] replaces, by the index `RenderService.sections` reports, or `"new"` to add one with
-     * the summary as its heading. The whole page unless given.
+     * [sectionTitle] as its heading, or the summary. The whole page unless given.
      */
     public val section: String?
 
@@ -24,4 +24,16 @@ public external interface PageEdit {
      * meantime. Set on every edit `createMissing` makes.
      */
     public val createOnly: Boolean?
+
+    /** The heading of a new section, for a [section] of `"new"`; the summary is the heading unless given. */
+    public val sectionTitle: String?
+
+    /** Whether to flag the edit as a bot's; `false` shows it to everyone. Flagged when the account may. */
+    public val bot: Boolean?
+
+    /**
+     * The guards this edit is checked by in place of the run's, as `--guard` writes them: `"all"`, `"none"`
+     * or `"shrink=0.2,categories"`. The run's unless given.
+     */
+    public val guards: String?
 }

@@ -187,6 +187,43 @@ class CassetteTest {
     }
 
     @Test
+    fun `an anonymous session's address is written and told to the client as 192_0_2_1`() = runTest {
+        val path = file("anonymous.json")
+        suspend fun identity(engine: HttpClientEngine): String =
+            WikiClient(config(), Credentials.Anonymous, engine).use { client ->
+                client.wiki(ApiEndpoint("test.example.org")).identity.name
+            }
+
+        val recorder = Cassette.record(path, CassetteServer().engine)
+        val recorded = identity(recorder.engine())
+        recorder.save()
+        recorder.close()
+        val player = Cassette.replay(path)
+        val replayed = identity(player.engine())
+        player.close()
+
+        recorded shouldBe ANONYMOUS_ADDRESS
+        replayed shouldBe ANONYMOUS_ADDRESS
+        path.text() shouldNotContain CassetteServer.ANONYMOUS_ADDRESS_SEEN
+    }
+
+    @Test
+    fun `an address seen once is hidden in later answers and a logged in name is kept`() {
+        val addresses = AnonymousAddresses()
+        val json = ContentType.Application.Json
+        fun disguised(text: String) = addresses.disguised(text.encodeToByteArray(), json).decodeToString()
+
+        disguised("""{"query":{"userinfo":{"id":7,"name":"TestBot"}}}""") shouldContain "TestBot"
+        disguised("""{"query":{"userinfo":{"id":0,"name":"203.0.113.7","anon":""}}}""") shouldBe
+            """{"query":{"userinfo":{"id":0,"name":"192.0.2.1","anon":""}}}"""
+        disguised("""{"query":{"pages":[{"revisions":[{"user":"203.0.113.7"}]}]}}""") shouldBe
+            """{"query":{"pages":[{"revisions":[{"user":"192.0.2.1"}]}]}}"""
+        addresses
+            .disguised("203.0.113.7".encodeToByteArray(), ContentType.Text.Plain)
+            .decodeToString() shouldBe "203.0.113.7"
+    }
+
+    @Test
     fun `an OAuth bearer token is not written`() = runTest {
         val path = file("oauth.json")
         val recorder = Cassette.record(path, CassetteServer().engine)

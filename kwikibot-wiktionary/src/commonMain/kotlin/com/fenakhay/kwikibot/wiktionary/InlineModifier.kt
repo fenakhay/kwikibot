@@ -38,6 +38,15 @@ internal constructor(
     public val main: String?
         get() = value?.let { ModifierScanner.withoutSubModifiers(it) }
 
+    /**
+     * Its value read as a term with inline modifiers of its own, or `null` for a flag. `{{es-pr}}` and
+     * `{{it-pr}}` write a recording's label so: in `<audio:Es-casa.ogg<a:Madrid>>`, [ModifiedTerm.termText]
+     * is `Es-casa.ogg` and `nested["a"]` is `Madrid`. Modifiers in doubled brackets, `<<name:bendo>>`, are
+     * [subModifiers], not nested ones; read here they are a problem in [ModifiedTerm.problems].
+     */
+    public val nested: ModifiedTerm?
+        get() = value?.let { InlineModifiers.parseTerm(it) }
+
     /** The modifier as it is written: `<t:a cat>`. */
     public fun serialize(): String = written
 

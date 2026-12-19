@@ -2,6 +2,7 @@ package com.fenakhay.kwikibot.client.service
 
 import com.fenakhay.kwikibot.client.internal.ApiPageService
 import com.fenakhay.kwikibot.client.internal.ApiRenderService
+import com.fenakhay.kwikibot.client.internal.expansionMarker
 import com.fenakhay.kwikibot.client.templateNames
 import com.fenakhay.kwikibot.model.RevisionId
 import com.fenakhay.kwikibot.model.page.PageRef
@@ -16,6 +17,7 @@ import com.fenakhay.kwikibot.testkit.FakePageService
 import com.fenakhay.kwikibot.testkit.FakeWiki
 import com.fenakhay.kwikibot.testkit.MockTransport
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 import kotlin.time.Duration.Companion.milliseconds
@@ -78,6 +80,34 @@ class BulkServiceTest {
 
         expanded.map { it.text } shouldBe listOf("A", "* B", "C\nD")
         transport.requests.size shouldBe 1
+    }
+
+    @Test
+    fun `the same texts are joined by the same marker every time and other texts by another`() = runTest {
+        val transport = upperCasing()
+
+        pages(transport).expandTexts(listOf("a", "b"))
+        pages(transport).expandTexts(listOf("a", "b"))
+        pages(transport).expandTexts(listOf("ab", ""))
+
+        val sent = transport.requests.map { it.params.getValue("text") }
+        sent[0] shouldBe sent[1]
+        (sent[2] == sent[0]) shouldBe false
+        expansionMarker(listOf("ab", "c")) shouldNotBe expansionMarker(listOf("a", "bc"))
+    }
+
+    @Test
+    fun `a marker one of the texts holds is passed over for the next`() {
+        val first =
+            expansionMarker(listOf("x"), digest = { if (it.startsWith("kwikibot:")) "second" else "first" })
+        val held =
+            expansionMarker(
+                listOf("here is kwikibot:first in a text"),
+                digest = { if (it.startsWith("kwikibot:")) "second" else "first" },
+            )
+
+        first shouldBe "kwikibot:first"
+        held shouldBe "kwikibot:second"
     }
 
     @Test

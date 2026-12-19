@@ -520,6 +520,35 @@ public final class com/fenakhay/kwikibot/bot/Choice {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class com/fenakhay/kwikibot/bot/CommonOption : java/lang/Enum {
+	public static final field ASK Lcom/fenakhay/kwikibot/bot/CommonOption;
+	public static final field CONTACT Lcom/fenakhay/kwikibot/bot/CommonOption;
+	public static final field DIFF_LOG Lcom/fenakhay/kwikibot/bot/CommonOption;
+	public static final field GUARDS Lcom/fenakhay/kwikibot/bot/CommonOption;
+	public static final field HTTP_CONNECTIONS Lcom/fenakhay/kwikibot/bot/CommonOption;
+	public static final field LIMIT Lcom/fenakhay/kwikibot/bot/CommonOption;
+	public static final field PROGRESS Lcom/fenakhay/kwikibot/bot/CommonOption;
+	public static final field READ_DELAY Lcom/fenakhay/kwikibot/bot/CommonOption;
+	public static final field REPORT Lcom/fenakhay/kwikibot/bot/CommonOption;
+	public static final field REPORT_FORMAT Lcom/fenakhay/kwikibot/bot/CommonOption;
+	public static final field RESUME Lcom/fenakhay/kwikibot/bot/CommonOption;
+	public static final field RETRY_FAILURES Lcom/fenakhay/kwikibot/bot/CommonOption;
+	public static final field SAVE Lcom/fenakhay/kwikibot/bot/CommonOption;
+	public static final field SKIP_EDITED_WITHIN Lcom/fenakhay/kwikibot/bot/CommonOption;
+	public static final field SKIP_LAST_EDITORS Lcom/fenakhay/kwikibot/bot/CommonOption;
+	public static final field SKIP_LOG Lcom/fenakhay/kwikibot/bot/CommonOption;
+	public static final field STATE Lcom/fenakhay/kwikibot/bot/CommonOption;
+	public static final field STATE_VERSION Lcom/fenakhay/kwikibot/bot/CommonOption;
+	public static final field STOP_ON_MESSAGE Lcom/fenakhay/kwikibot/bot/CommonOption;
+	public static final field STOP_PAGE Lcom/fenakhay/kwikibot/bot/CommonOption;
+	public static final field TRIAL Lcom/fenakhay/kwikibot/bot/CommonOption;
+	public static final field WRITE_DELAY Lcom/fenakhay/kwikibot/bot/CommonOption;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getFlag ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Lcom/fenakhay/kwikibot/bot/CommonOption;
+	public static fun values ()[Lcom/fenakhay/kwikibot/bot/CommonOption;
+}
+
 public final class com/fenakhay/kwikibot/bot/CommonOptions {
 	public static final field Companion Lcom/fenakhay/kwikibot/bot/CommonOptions$Companion;
 	public fun <init> ()V
@@ -529,6 +558,7 @@ public final class com/fenakhay/kwikibot/bot/CommonOptions {
 	public fun <init> (ZLjava/lang/Integer;Lkotlinx/io/files/Path;Lkotlinx/io/files/Path;Ljava/lang/String;Lkotlin/time/Duration;Lkotlin/time/Duration;Ljava/lang/Integer;Ljava/lang/String;Lkotlinx/io/files/Path;ZZLjava/lang/String;ZLkotlinx/io/files/Path;Lcom/fenakhay/kwikibot/bot/run/ReportFormat;ZLcom/fenakhay/kwikibot/bot/run/EditGuards;ZZLkotlin/time/Duration;Ljava/util/Set;)V
 	public synthetic fun <init> (ZLjava/lang/Integer;Lkotlinx/io/files/Path;Lkotlinx/io/files/Path;Ljava/lang/String;Lkotlin/time/Duration;Lkotlin/time/Duration;Ljava/lang/Integer;Ljava/lang/String;Lkotlinx/io/files/Path;ZZLjava/lang/String;ZLkotlinx/io/files/Path;Lcom/fenakhay/kwikibot/bot/run/ReportFormat;ZLcom/fenakhay/kwikibot/bot/run/EditGuards;ZZLkotlin/time/Duration;Ljava/util/Set;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public synthetic fun <init> (ZLjava/lang/Integer;Lkotlinx/io/files/Path;Lkotlinx/io/files/Path;Ljava/lang/String;Lkotlin/time/Duration;Lkotlin/time/Duration;Ljava/lang/Integer;Ljava/lang/String;Lkotlinx/io/files/Path;ZZLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun applyTo (Lcom/fenakhay/kwikibot/bot/run/ActionRunBuilder;Lcom/fenakhay/kwikibot/client/Wiki;)V
 	public final fun applyTo (Lcom/fenakhay/kwikibot/bot/run/BotRunBuilder;Lcom/fenakhay/kwikibot/client/Wiki;)V
 	public final fun applyTo (Lcom/fenakhay/kwikibot/client/WikiConfig;)Lcom/fenakhay/kwikibot/client/WikiConfig;
 	public final fun component1 ()Z
@@ -594,6 +624,57 @@ public final class com/fenakhay/kwikibot/bot/CommonOptions$Companion {
 	public final fun parse ([Ljava/lang/String;)Lkotlin/Pair;
 }
 
+public final class com/fenakhay/kwikibot/bot/CommonOptionsDraft {
+	public fun <init> ()V
+	public fun <init> (Lcom/fenakhay/kwikibot/bot/CommonOptions;)V
+	public final fun getAsk ()Z
+	public final fun getContact ()Ljava/lang/String;
+	public final fun getDiffLog ()Lkotlinx/io/files/Path;
+	public final fun getGuards ()Lcom/fenakhay/kwikibot/bot/run/EditGuards;
+	public final fun getHttpConnections ()Ljava/lang/Integer;
+	public final fun getLimit ()Ljava/lang/Integer;
+	public final fun getProgress ()Z
+	public final fun getReadDelay-FghU774 ()Lkotlin/time/Duration;
+	public final fun getReport ()Lkotlinx/io/files/Path;
+	public final fun getReportFormat ()Lcom/fenakhay/kwikibot/bot/run/ReportFormat;
+	public final fun getResume ()Z
+	public final fun getRetryFailures ()Z
+	public final fun getSave ()Z
+	public final fun getSkipEditedWithin-FghU774 ()Lkotlin/time/Duration;
+	public final fun getSkipLastEditors ()Ljava/util/Set;
+	public final fun getSkipLog ()Lkotlinx/io/files/Path;
+	public final fun getState ()Lkotlinx/io/files/Path;
+	public final fun getStateVersion ()Ljava/lang/String;
+	public final fun getStopOnMessage ()Z
+	public final fun getStopPage ()Ljava/lang/String;
+	public final fun getTrial ()Z
+	public final fun getWriteDelay-FghU774 ()Lkotlin/time/Duration;
+	public final fun problems ()Ljava/util/List;
+	public final fun setAsk (Z)V
+	public final fun setContact (Ljava/lang/String;)V
+	public final fun setDiffLog (Lkotlinx/io/files/Path;)V
+	public final fun setGuards (Lcom/fenakhay/kwikibot/bot/run/EditGuards;)V
+	public final fun setHttpConnections (Ljava/lang/Integer;)V
+	public final fun setLimit (Ljava/lang/Integer;)V
+	public final fun setProgress (Z)V
+	public final fun setReadDelay-BwNAW2A (Lkotlin/time/Duration;)V
+	public final fun setReport (Lkotlinx/io/files/Path;)V
+	public final fun setReportFormat (Lcom/fenakhay/kwikibot/bot/run/ReportFormat;)V
+	public final fun setResume (Z)V
+	public final fun setRetryFailures (Z)V
+	public final fun setSave (Z)V
+	public final fun setSkipEditedWithin-BwNAW2A (Lkotlin/time/Duration;)V
+	public final fun setSkipLastEditors (Ljava/util/Set;)V
+	public final fun setSkipLog (Lkotlinx/io/files/Path;)V
+	public final fun setState (Lkotlinx/io/files/Path;)V
+	public final fun setStateVersion (Ljava/lang/String;)V
+	public final fun setStopOnMessage (Z)V
+	public final fun setStopPage (Ljava/lang/String;)V
+	public final fun setTrial (Z)V
+	public final fun setWriteDelay-BwNAW2A (Lkotlin/time/Duration;)V
+	public final fun toOptions ()Lcom/fenakhay/kwikibot/bot/CommonOptions;
+}
+
 public abstract interface class com/fenakhay/kwikibot/bot/EditPermission {
 	public fun isAllowed ()Z
 }
@@ -631,6 +712,22 @@ public final class com/fenakhay/kwikibot/bot/NonInteractive : com/fenakhay/kwiki
 	public final fun getAsked ()I
 	public fun isInteractive ()Z
 	public fun text (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/fenakhay/kwikibot/bot/OptionProblem {
+	public final fun getKind ()Lcom/fenakhay/kwikibot/bot/OptionProblem$Kind;
+	public final fun getMessage ()Ljava/lang/String;
+	public final fun getNeeds ()Ljava/util/Set;
+	public final fun getOption ()Lcom/fenakhay/kwikibot/bot/CommonOption;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/fenakhay/kwikibot/bot/OptionProblem$Kind : java/lang/Enum {
+	public static final field BAD_VALUE Lcom/fenakhay/kwikibot/bot/OptionProblem$Kind;
+	public static final field NEEDS_ANOTHER Lcom/fenakhay/kwikibot/bot/OptionProblem$Kind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/fenakhay/kwikibot/bot/OptionProblem$Kind;
+	public static fun values ()[Lcom/fenakhay/kwikibot/bot/OptionProblem$Kind;
 }
 
 public abstract interface class com/fenakhay/kwikibot/bot/Prompt {
@@ -851,6 +948,164 @@ public final class com/fenakhay/kwikibot/bot/render/RenderReportKt {
 	public static final fun renderSummary (Ljava/util/List;I)Ljava/lang/String;
 }
 
+public final class com/fenakhay/kwikibot/bot/run/ActionDecision : java/lang/Enum {
+	public static final field PERFORM Lcom/fenakhay/kwikibot/bot/run/ActionDecision;
+	public static final field SKIP Lcom/fenakhay/kwikibot/bot/run/ActionDecision;
+	public static final field STOP Lcom/fenakhay/kwikibot/bot/run/ActionDecision;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/fenakhay/kwikibot/bot/run/ActionDecision;
+	public static fun values ()[Lcom/fenakhay/kwikibot/bot/run/ActionDecision;
+}
+
+public abstract interface class com/fenakhay/kwikibot/bot/run/ActionOutcome {
+	public abstract fun getRef ()Lcom/fenakhay/kwikibot/model/page/PageRef;
+}
+
+public final class com/fenakhay/kwikibot/bot/run/ActionOutcome$Done : com/fenakhay/kwikibot/bot/run/ActionOutcome {
+	public fun <init> (Lcom/fenakhay/kwikibot/model/page/PageRef;Ljava/lang/String;)V
+	public final fun component1 ()Lcom/fenakhay/kwikibot/model/page/PageRef;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Lcom/fenakhay/kwikibot/model/page/PageRef;Ljava/lang/String;)Lcom/fenakhay/kwikibot/bot/run/ActionOutcome$Done;
+	public static synthetic fun copy$default (Lcom/fenakhay/kwikibot/bot/run/ActionOutcome$Done;Lcom/fenakhay/kwikibot/model/page/PageRef;Ljava/lang/String;ILjava/lang/Object;)Lcom/fenakhay/kwikibot/bot/run/ActionOutcome$Done;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDescription ()Ljava/lang/String;
+	public fun getRef ()Lcom/fenakhay/kwikibot/model/page/PageRef;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/fenakhay/kwikibot/bot/run/ActionOutcome$Failed : com/fenakhay/kwikibot/bot/run/ActionOutcome {
+	public fun <init> (Lcom/fenakhay/kwikibot/model/page/PageRef;Ljava/lang/Throwable;)V
+	public final fun component1 ()Lcom/fenakhay/kwikibot/model/page/PageRef;
+	public final fun component2 ()Ljava/lang/Throwable;
+	public final fun copy (Lcom/fenakhay/kwikibot/model/page/PageRef;Ljava/lang/Throwable;)Lcom/fenakhay/kwikibot/bot/run/ActionOutcome$Failed;
+	public static synthetic fun copy$default (Lcom/fenakhay/kwikibot/bot/run/ActionOutcome$Failed;Lcom/fenakhay/kwikibot/model/page/PageRef;Ljava/lang/Throwable;ILjava/lang/Object;)Lcom/fenakhay/kwikibot/bot/run/ActionOutcome$Failed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getError ()Ljava/lang/Throwable;
+	public fun getRef ()Lcom/fenakhay/kwikibot/model/page/PageRef;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/fenakhay/kwikibot/bot/run/ActionOutcome$NotAttempted : com/fenakhay/kwikibot/bot/run/ActionOutcome {
+	public fun <init> (Lcom/fenakhay/kwikibot/model/page/PageRef;Lcom/fenakhay/kwikibot/bot/run/StopReason;)V
+	public final fun component1 ()Lcom/fenakhay/kwikibot/model/page/PageRef;
+	public final fun component2 ()Lcom/fenakhay/kwikibot/bot/run/StopReason;
+	public final fun copy (Lcom/fenakhay/kwikibot/model/page/PageRef;Lcom/fenakhay/kwikibot/bot/run/StopReason;)Lcom/fenakhay/kwikibot/bot/run/ActionOutcome$NotAttempted;
+	public static synthetic fun copy$default (Lcom/fenakhay/kwikibot/bot/run/ActionOutcome$NotAttempted;Lcom/fenakhay/kwikibot/model/page/PageRef;Lcom/fenakhay/kwikibot/bot/run/StopReason;ILjava/lang/Object;)Lcom/fenakhay/kwikibot/bot/run/ActionOutcome$NotAttempted;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Lcom/fenakhay/kwikibot/bot/run/StopReason;
+	public fun getRef ()Lcom/fenakhay/kwikibot/model/page/PageRef;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/fenakhay/kwikibot/bot/run/ActionOutcome$Pending : com/fenakhay/kwikibot/bot/run/ActionOutcome {
+	public fun <init> (Lcom/fenakhay/kwikibot/model/page/PageRef;Ljava/lang/String;)V
+	public final fun component1 ()Lcom/fenakhay/kwikibot/model/page/PageRef;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Lcom/fenakhay/kwikibot/model/page/PageRef;Ljava/lang/String;)Lcom/fenakhay/kwikibot/bot/run/ActionOutcome$Pending;
+	public static synthetic fun copy$default (Lcom/fenakhay/kwikibot/bot/run/ActionOutcome$Pending;Lcom/fenakhay/kwikibot/model/page/PageRef;Ljava/lang/String;ILjava/lang/Object;)Lcom/fenakhay/kwikibot/bot/run/ActionOutcome$Pending;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDescription ()Ljava/lang/String;
+	public fun getRef ()Lcom/fenakhay/kwikibot/model/page/PageRef;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/fenakhay/kwikibot/bot/run/ActionOutcome$Skipped : com/fenakhay/kwikibot/bot/run/ActionOutcome {
+	public fun <init> (Lcom/fenakhay/kwikibot/model/page/PageRef;Ljava/lang/String;)V
+	public final fun component1 ()Lcom/fenakhay/kwikibot/model/page/PageRef;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Lcom/fenakhay/kwikibot/model/page/PageRef;Ljava/lang/String;)Lcom/fenakhay/kwikibot/bot/run/ActionOutcome$Skipped;
+	public static synthetic fun copy$default (Lcom/fenakhay/kwikibot/bot/run/ActionOutcome$Skipped;Lcom/fenakhay/kwikibot/model/page/PageRef;Ljava/lang/String;ILjava/lang/Object;)Lcom/fenakhay/kwikibot/bot/run/ActionOutcome$Skipped;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Ljava/lang/String;
+	public fun getRef ()Lcom/fenakhay/kwikibot/model/page/PageRef;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/fenakhay/kwikibot/bot/run/ActionReport {
+	public fun <init> ()V
+	public fun <init> (IIIIILjava/util/List;ZILcom/fenakhay/kwikibot/bot/run/StopReason;I)V
+	public synthetic fun <init> (IIIIILjava/util/List;ZILcom/fenakhay/kwikibot/bot/run/StopReason;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component10 ()I
+	public final fun component2 ()I
+	public final fun component3 ()I
+	public final fun component4 ()I
+	public final fun component5 ()I
+	public final fun component6 ()Ljava/util/List;
+	public final fun component7 ()Z
+	public final fun component8 ()I
+	public final fun component9 ()Lcom/fenakhay/kwikibot/bot/run/StopReason;
+	public final fun copy (IIIIILjava/util/List;ZILcom/fenakhay/kwikibot/bot/run/StopReason;I)Lcom/fenakhay/kwikibot/bot/run/ActionReport;
+	public static synthetic fun copy$default (Lcom/fenakhay/kwikibot/bot/run/ActionReport;IIIIILjava/util/List;ZILcom/fenakhay/kwikibot/bot/run/StopReason;IILjava/lang/Object;)Lcom/fenakhay/kwikibot/bot/run/ActionReport;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getClean ()Z
+	public final fun getDone ()I
+	public final fun getFailed ()I
+	public final fun getNotAttempted ()I
+	public final fun getPending ()I
+	public final fun getProblems ()Ljava/util/List;
+	public final fun getProblemsTruncated ()Z
+	public final fun getProcessed ()I
+	public final fun getResumed ()I
+	public final fun getSkipped ()I
+	public final fun getStopReason ()Lcom/fenakhay/kwikibot/bot/run/StopReason;
+	public final fun getStopped ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/fenakhay/kwikibot/bot/run/ActionRunBuilder {
+	public final fun act (Lkotlin/jvm/functions/Function2;)V
+	public final fun getConcurrency ()I
+	public final fun getDryRun ()Z
+	public final fun getExpectedPages ()Ljava/lang/Integer;
+	public final fun getLimit ()Ljava/lang/Integer;
+	public final fun getMaxActions ()Ljava/lang/Integer;
+	public final fun getOnFinished ()Lkotlin/jvm/functions/Function1;
+	public final fun getOnOutcome ()Lkotlin/jvm/functions/Function1;
+	public final fun getProgress ()Lcom/fenakhay/kwikibot/bot/run/Progress;
+	public final fun getResume ()Z
+	public final fun getRetryFailures ()Z
+	public final fun getReview ()Lkotlin/jvm/functions/Function3;
+	public final fun getState ()Lcom/fenakhay/kwikibot/bot/run/RunState;
+	public final fun getStateVersion ()Ljava/lang/String;
+	public final fun getStopPolicy ()Lcom/fenakhay/kwikibot/bot/run/StopPolicy;
+	public final fun setConcurrency (I)V
+	public final fun setDryRun (Z)V
+	public final fun setExpectedPages (Ljava/lang/Integer;)V
+	public final fun setLimit (Ljava/lang/Integer;)V
+	public final fun setMaxActions (Ljava/lang/Integer;)V
+	public final fun setOnFinished (Lkotlin/jvm/functions/Function1;)V
+	public final fun setOnOutcome (Lkotlin/jvm/functions/Function1;)V
+	public final fun setProgress (Lcom/fenakhay/kwikibot/bot/run/Progress;)V
+	public final fun setResume (Z)V
+	public final fun setRetryFailures (Z)V
+	public final fun setReview (Lkotlin/jvm/functions/Function3;)V
+	public final fun setState (Lcom/fenakhay/kwikibot/bot/run/RunState;)V
+	public final fun setStateVersion (Ljava/lang/String;)V
+	public final fun setStopPolicy (Lcom/fenakhay/kwikibot/bot/run/StopPolicy;)V
+	public final fun skip (Ljava/lang/String;)Ljava/lang/Void;
+	public final fun source (Lcom/fenakhay/kwikibot/bot/source/PageSource;Lcom/fenakhay/kwikibot/client/Wiki;)V
+	public final fun source (Lkotlinx/coroutines/flow/Flow;)V
+}
+
+public final class com/fenakhay/kwikibot/bot/run/ActionRunKt {
+	public static final fun actionRun (Lcom/fenakhay/kwikibot/bot/run/StopPolicy;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static final fun actionRun (Lcom/fenakhay/kwikibot/client/Wiki;Lcom/fenakhay/kwikibot/bot/run/StopPolicy;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/fenakhay/kwikibot/bot/run/AskEachAction {
+	public fun <init> ()V
+	public fun <init> (Lcom/fenakhay/kwikibot/bot/Prompt;)V
+	public synthetic fun <init> (Lcom/fenakhay/kwikibot/bot/Prompt;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun review (Lcom/fenakhay/kwikibot/model/page/PageRef;Lcom/fenakhay/kwikibot/bot/run/PlannedAction;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
 public final class com/fenakhay/kwikibot/bot/run/AskEachEdit {
 	public fun <init> ()V
 	public fun <init> (Lcom/fenakhay/kwikibot/bot/Prompt;Lcom/fenakhay/kwikibot/model/title/NamespaceMap;Lcom/fenakhay/kwikibot/bot/run/TextEditor;)V
@@ -967,18 +1222,28 @@ public final class com/fenakhay/kwikibot/bot/run/BotRunKt {
 public final class com/fenakhay/kwikibot/bot/run/Edit {
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;ZLjava/util/List;Ljava/lang/String;Z)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ZLjava/util/List;Ljava/lang/String;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;ZLjava/util/List;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/Boolean;Lcom/fenakhay/kwikibot/bot/run/EditGuards;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ZLjava/util/List;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/Boolean;Lcom/fenakhay/kwikibot/bot/run/EditGuards;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Z
 	public final fun component4 ()Ljava/util/List;
 	public final fun component5 ()Ljava/lang/String;
 	public final fun component6 ()Z
+	public final fun component7 ()Ljava/lang/String;
+	public final fun component8 ()Ljava/lang/Boolean;
+	public final fun component9 ()Lcom/fenakhay/kwikibot/bot/run/EditGuards;
 	public final fun copy (Ljava/lang/String;Ljava/lang/String;ZLjava/util/List;Ljava/lang/String;Z)Lcom/fenakhay/kwikibot/bot/run/Edit;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;ZLjava/util/List;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/Boolean;Lcom/fenakhay/kwikibot/bot/run/EditGuards;)Lcom/fenakhay/kwikibot/bot/run/Edit;
 	public static synthetic fun copy$default (Lcom/fenakhay/kwikibot/bot/run/Edit;Ljava/lang/String;Ljava/lang/String;ZLjava/util/List;Ljava/lang/String;ZILjava/lang/Object;)Lcom/fenakhay/kwikibot/bot/run/Edit;
+	public static synthetic fun copy$default (Lcom/fenakhay/kwikibot/bot/run/Edit;Ljava/lang/String;Ljava/lang/String;ZLjava/util/List;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/Boolean;Lcom/fenakhay/kwikibot/bot/run/EditGuards;ILjava/lang/Object;)Lcom/fenakhay/kwikibot/bot/run/Edit;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBot ()Ljava/lang/Boolean;
 	public final fun getCreateOnly ()Z
+	public final fun getGuards ()Lcom/fenakhay/kwikibot/bot/run/EditGuards;
 	public final fun getMinor ()Z
 	public final fun getSection ()Ljava/lang/String;
+	public final fun getSectionTitle ()Ljava/lang/String;
 	public final fun getSummary ()Ljava/lang/String;
 	public final fun getTags ()Ljava/util/List;
 	public final fun getText ()Ljava/lang/String;
@@ -1170,6 +1435,13 @@ public final class com/fenakhay/kwikibot/bot/run/PageOutcome$Unchanged : com/fen
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class com/fenakhay/kwikibot/bot/run/PlannedAction {
+	public fun <init> (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
+	public final fun getDescription ()Ljava/lang/String;
+	public final fun getPerform ()Lkotlin/jvm/functions/Function1;
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class com/fenakhay/kwikibot/bot/run/Progress {
 	public fun <init> (Ljava/lang/Integer;Lcom/fenakhay/kwikibot/bot/run/ProgressDisplay;Lkotlin/time/TimeSource;)V
 	public synthetic fun <init> (Ljava/lang/Integer;Lcom/fenakhay/kwikibot/bot/run/ProgressDisplay;Lkotlin/time/TimeSource;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -1180,6 +1452,7 @@ public final class com/fenakhay/kwikibot/bot/run/Progress {
 	public final fun finish (Lcom/fenakhay/kwikibot/bot/run/BotReport;)V
 	public final fun getMaxEdits ()Ljava/lang/Integer;
 	public final fun getTotal ()Ljava/lang/Integer;
+	public final fun record (Lcom/fenakhay/kwikibot/bot/run/ActionOutcome;)V
 	public final fun record (Lcom/fenakhay/kwikibot/bot/run/PageOutcome;)V
 	public final fun setMaxEdits (Ljava/lang/Integer;)V
 	public final fun setTotal (Ljava/lang/Integer;)V
@@ -1282,6 +1555,7 @@ public final class com/fenakhay/kwikibot/bot/run/RunState : java/lang/AutoClosea
 	public final fun getDirectory ()Lkotlinx/io/files/Path;
 	public final fun isFinished (Lcom/fenakhay/kwikibot/model/page/PageRef;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun pin-8KJGEQc (Lcom/fenakhay/kwikibot/model/page/PageRef;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun record (Lcom/fenakhay/kwikibot/bot/run/ActionOutcome;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun record-Q6e2Z_k (Lcom/fenakhay/kwikibot/bot/run/PageOutcome;Lcom/fenakhay/kwikibot/model/RevisionId;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
@@ -1313,9 +1587,15 @@ public final class com/fenakhay/kwikibot/bot/run/StopReason : java/lang/Enum {
 	public static final field POLICY_UNREACHABLE Lcom/fenakhay/kwikibot/bot/run/StopReason;
 	public static final field READ_ONLY Lcom/fenakhay/kwikibot/bot/run/StopReason;
 	public static final field REFUSED Lcom/fenakhay/kwikibot/bot/run/StopReason;
+	public final fun getDescription ()Ljava/lang/String;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getLabel ()Ljava/lang/String;
 	public static fun valueOf (Ljava/lang/String;)Lcom/fenakhay/kwikibot/bot/run/StopReason;
 	public static fun values ()[Lcom/fenakhay/kwikibot/bot/run/StopReason;
+}
+
+public final class com/fenakhay/kwikibot/bot/run/StopReasonsKt {
+	public static final fun stopReason (Lcom/fenakhay/kwikibot/model/WikiError;)Lcom/fenakhay/kwikibot/bot/run/StopReason;
 }
 
 public abstract interface class com/fenakhay/kwikibot/bot/run/TextEditor {

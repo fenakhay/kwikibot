@@ -4,6 +4,7 @@ import com.fenakhay.kwikibot.bot.BotPolicy as ClientBotPolicy
 import com.fenakhay.kwikibot.bot.run.BotReport as ClientBotReport
 import com.fenakhay.kwikibot.bot.run.BotRunBuilder
 import com.fenakhay.kwikibot.bot.run.Edit
+import com.fenakhay.kwikibot.bot.run.EditGuards
 import com.fenakhay.kwikibot.bot.run.PageOutcome as ClientPageOutcome
 import com.fenakhay.kwikibot.client.Wiki as ClientWiki
 import com.fenakhay.kwikibot.model.page.PageRef
@@ -113,5 +114,8 @@ private fun editFrom(result: Any?): Edit? {
         edit.tags?.toList().orEmpty(),
         edit.section,
         edit.createOnly ?: false,
+        sectionTitle = edit.sectionTitle,
+        bot = edit.bot,
+        guards = edit.guards?.let { if (it == "none") EditGuards.NONE else EditGuards.parse(it) },
     )
 }

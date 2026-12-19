@@ -108,14 +108,27 @@ public class Entry private constructor(private val root: Section, private val ca
 
 /**
  * Where a section headed [title] goes among [parent]'s subsections: before the first one the layout puts
- * after it, or last.
+ * after it, or last. Numbered sections, such as `Etymology 1` and `Etymology 2`, hold the parts of speech, so
+ * they are ranked among them: a section shared by all of them goes above the first, and one the layout puts
+ * after the parts of speech goes below the last.
  */
-internal fun position(parent: Section, title: String, underPartOfSpeech: Boolean): Int {
-    val rank = EntryNormalizer.rank(title, underPartOfSpeech)
+internal fun position(
+    parent: Section,
+    title: String,
+    underPartOfSpeech: Boolean,
+    numbered: Set<String> = EntryNormalizer.NUMBERED_HEADINGS,
+): Int {
+    val counting = !underPartOfSpeech && parent.subsections.any { isNumbered(it.title, numbered) }
+    fun rankOf(heading: String): Pair<Int, Int> =
+        if (counting && isNumbered(heading, numbered)) 1 to 0
+        else EntryNormalizer.rank(heading, underPartOfSpeech, numbered)
+    val rank = rankOf(title)
     val index =
         parent.subsections.indexOfFirst {
-            val other = EntryNormalizer.rank(it.title.orEmpty(), underPartOfSpeech)
-            compareValuesBy(other, rank, { it.first }, { it.second }) > 0
+            compareValuesBy(rankOf(it.title.orEmpty()), rank, { it.first }, { it.second }) > 0
         }
     return if (index < 0) parent.subsections.size else index
 }
+
+private fun isNumbered(title: String?, numbered: Set<String>): Boolean =
+    EntryNormalizer.numberedHeading(title.orEmpty(), numbered)?.second != null

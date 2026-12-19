@@ -38,11 +38,18 @@ public class EntryNormalizer(private val passes: List<LayoutPass>) {
     /** The rules of the entry layout. */
     public companion object {
         /**
+         * The headings the layout lets an entry number, as `Etymology 1` and `Etymology 2`: Etymology alone.
+         * An entry that numbers others, such as `Pronunciation 1`, is read with a set of its own given to
+         * [headingOrder], [headingNames] or [LanguageSection.withSection].
+         */
+        public val NUMBERED_HEADINGS: Set<String> = setOf("Etymology")
+
+        /**
          * Headings written as the layout writes them: a known heading in its own case, `===proper Noun===` as
          * `===Proper noun===` and `== English ==` as `==English==`, a language's heading by its canonical
          * name. Headings it does not know are left as they are.
          */
-        public val HEADING_NAMES: LayoutPass = LayoutPass { entry, catalog -> renamed(entry, catalog) }
+        public val HEADING_NAMES: LayoutPass = headingNames()
 
         /**
          * No horizontal rule between language sections, which the layout stopped asking for in 2023: a `----`
@@ -63,9 +70,26 @@ public class EntryNormalizer(private val passes: List<LayoutPass>) {
          * speech. A level with numbered etymologies is left as it is, since a pronunciation shared by all of
          * them may stand above `Etymology 1`.
          */
-        public val HEADING_ORDER: LayoutPass = LayoutPass { entry, _ ->
-            headingsOrdered(entry, underPartOfSpeech = false)
-        }
+        public val HEADING_ORDER: LayoutPass = headingOrder()
+
+        /**
+         * [HEADING_ORDER] for an entry that numbers the headings in [numbered]: a level with any of them
+         * numbered is left as it is, and `Pronunciation 2` is ranked as Pronunciation when Pronunciation is
+         * among them.
+         */
+        public fun headingOrder(numbered: Set<String> = NUMBERED_HEADINGS): LayoutPass =
+            LayoutPass { entry, _ ->
+                headingsOrdered(entry, underPartOfSpeech = false, numbered)
+            }
+
+        /**
+         * [HEADING_NAMES] for an entry that numbers the headings in [numbered], `pronunciation 2` written as
+         * `Pronunciation 2` when Pronunciation is among them.
+         */
+        public fun headingNames(numbered: Set<String> = NUMBERED_HEADINGS): LayoutPass =
+            LayoutPass { entry, catalog ->
+                renamed(entry, catalog, numbered)
+            }
 
         /** Every rule of the entry layout. */
         public val ELE: EntryNormalizer =
@@ -149,32 +173,47 @@ public class EntryNormalizer(private val passes: List<LayoutPass>) {
                 }
                 .lowercase()
 
-        internal val ETYMOLOGY = Regex("""etymology(?: (\d+))?""", RegexOption.IGNORE_CASE)
+        private val NUMBERED = Regex("""(.*\S) (\d+)""")
         private val SEPARATOR = Regex("""(?:\n[ \t]*-{4,}[ \t]*)+\s*$""")
         private val KNOWN: Map<String, String> =
             (PartsOfSpeech.NAMES + BEFORE_DEFINITIONS + AFTER_DEFINITIONS).associateBy { key(it) }
 
         private fun key(title: String): String = title.trim().replace(Regex("\\s+"), " ").lowercase()
 
-        private fun renamed(section: Section, catalog: Catalog): Section {
-            val children = section.subsections.map { renamed(it, catalog) }
+        /**
+         * The heading in [numbered] that [title] names, written as [numbered] writes it, and its number:
+         * `null` for `Etymology` itself, 2 for `etymology 2`. `null` when [title] is none of [numbered],
+         * numbered or not.
+         */
+        internal fun numberedHeading(title: String, numbered: Set<String>): Pair<String, Int?>? {
+            val key = key(title)
+            val match = NUMBERED.matchEntire(key)
+            val base = match?.groupValues?.get(1) ?: key
+            val name = numbered.firstOrNull { key(it) == base } ?: return null
+            return name to match?.groupValues?.get(2)?.toIntOrNull()
+        }
+
+        private fun isNumbered(title: String?, numbered: Set<String>): Boolean =
+            numberedHeading(title.orEmpty(), numbered)?.second != null
+
+        private fun renamed(section: Section, catalog: Catalog, numbered: Set<String>): Section {
+            val children = section.subsections.map { renamed(it, catalog, numbered) }
             val heading =
                 section.heading?.let { heading ->
-                    canonical(heading, catalog)?.let { Heading(Markup.of(it), heading.level) }
+                    canonical(heading, catalog, numbered)?.let { Heading(Markup.of(it), heading.level) }
                 }
             if (heading == null && children.zip(section.subsections).all { [a, b] -> a === b }) return section
             return section.copy(heading = heading ?: section.heading, subsections = children)
         }
 
         /** What [heading] should say, or `null` when it already says it or is not one the layout names. */
-        private fun canonical(heading: Heading, catalog: Catalog): String? {
+        private fun canonical(heading: Heading, catalog: Catalog, numbered: Set<String>): String? {
             val written = heading.title.serialize()
             val key = key(written)
-            val etymology = ETYMOLOGY.matchEntire(key)
+            val counted = numberedHeading(written, numbered)
             val name =
                 when {
-                    etymology != null ->
-                        "Etymology" + etymology.groupValues[1].let { if (it.isEmpty()) "" else " $it" }
+                    counted != null -> counted.first + counted.second?.let { " $it" }.orEmpty()
                     heading.level == LANGUAGE_LEVEL ->
                         catalog.languages.firstOrNull { !it.isEtymologyOnly && key(it.name) == key }?.name
                             ?: written.trim().takeIf { it.isNotEmpty() && '<' !in it && "{{" !in it }
@@ -214,21 +253,23 @@ public class EntryNormalizer(private val passes: List<LayoutPass>) {
             return reordered(entry, sorted)
         }
 
-        private fun headingsOrdered(section: Section, underPartOfSpeech: Boolean): Section {
+        private fun headingsOrdered(
+            section: Section,
+            underPartOfSpeech: Boolean,
+            numbered: Set<String>,
+        ): Section {
             val children =
                 section.subsections.map {
-                    headingsOrdered(it, underPartOfSpeech = PartsOfSpeech.isPartOfSpeech(it.title))
+                    headingsOrdered(it, underPartOfSpeech = PartsOfSpeech.isPartOfSpeech(it.title), numbered)
                 }
-            val numbered = children.any {
-                ETYMOLOGY.matchEntire(key(it.title.orEmpty()))?.groupValues?.get(1)?.isNotEmpty() == true
-            }
+            val counted = children.any { isNumbered(it.title, numbered) }
             val sorted =
-                if (section.heading == null || numbered) children
+                if (section.heading == null || counted) children
                 else
                     children.sortedWith(
                         compareBy(
-                            { rank(it, underPartOfSpeech).first },
-                            { rank(it, underPartOfSpeech).second },
+                            { rank(it, underPartOfSpeech, numbered).first },
+                            { rank(it, underPartOfSpeech, numbered).second },
                         )
                     )
             val same = children.zip(section.subsections).all { [a, b] -> a === b }
@@ -240,19 +281,25 @@ public class EntryNormalizer(private val passes: List<LayoutPass>) {
          * Where [section] goes among its siblings: a group, before, among or after the parts of speech, and a
          * place in it.
          */
-        private fun rank(section: Section, underPartOfSpeech: Boolean): Pair<Int, Int> =
-            rank(section.title.orEmpty(), underPartOfSpeech)
+        private fun rank(
+            section: Section,
+            underPartOfSpeech: Boolean,
+            numbered: Set<String>,
+        ): Pair<Int, Int> = rank(section.title.orEmpty(), underPartOfSpeech, numbered)
 
         /**
          * Where a heading [title] goes among its siblings: a group, before, among or after the parts of
-         * speech, and a place in it.
+         * speech, and a place in it. A heading in [numbered] goes where its name without the number would.
          */
-        internal fun rank(title: String, underPartOfSpeech: Boolean): Pair<Int, Int> {
-            val before = if (underPartOfSpeech) -1 else BEFORE_DEFINITIONS.indexOf(title)
-            val etymology = !underPartOfSpeech && ETYMOLOGY.matchEntire(key(title)) != null
+        internal fun rank(
+            title: String,
+            underPartOfSpeech: Boolean,
+            numbered: Set<String> = NUMBERED_HEADINGS,
+        ): Pair<Int, Int> {
+            val counted = if (underPartOfSpeech) null else numberedHeading(title, numbered)?.first
+            val before = if (underPartOfSpeech) -1 else BEFORE_DEFINITIONS.indexOf(counted ?: title)
             val after = AFTER_DEFINITIONS.indexOf(title)
             return when {
-                etymology -> 0 to BEFORE_DEFINITIONS.indexOf("Etymology")
                 before >= 0 -> 0 to before
                 after >= 0 -> 2 to after
                 else -> 1 to 0

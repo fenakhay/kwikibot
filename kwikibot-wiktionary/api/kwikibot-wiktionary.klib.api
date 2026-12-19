@@ -148,6 +148,11 @@ final class com.fenakhay.kwikibot.wiktionary/EntryNormalizer { // com.fenakhay.k
             final fun <get-LANGUAGE_ORDER>(): com.fenakhay.kwikibot.wiktionary/LayoutPass // com.fenakhay.kwikibot.wiktionary/EntryNormalizer.Companion.LANGUAGE_ORDER.<get-LANGUAGE_ORDER>|<get-LANGUAGE_ORDER>(){}[0]
         final val NO_SEPARATORS // com.fenakhay.kwikibot.wiktionary/EntryNormalizer.Companion.NO_SEPARATORS|{}NO_SEPARATORS[0]
             final fun <get-NO_SEPARATORS>(): com.fenakhay.kwikibot.wiktionary/LayoutPass // com.fenakhay.kwikibot.wiktionary/EntryNormalizer.Companion.NO_SEPARATORS.<get-NO_SEPARATORS>|<get-NO_SEPARATORS>(){}[0]
+        final val NUMBERED_HEADINGS // com.fenakhay.kwikibot.wiktionary/EntryNormalizer.Companion.NUMBERED_HEADINGS|{}NUMBERED_HEADINGS[0]
+            final fun <get-NUMBERED_HEADINGS>(): kotlin.collections/Set<kotlin/String> // com.fenakhay.kwikibot.wiktionary/EntryNormalizer.Companion.NUMBERED_HEADINGS.<get-NUMBERED_HEADINGS>|<get-NUMBERED_HEADINGS>(){}[0]
+
+        final fun headingNames(kotlin.collections/Set<kotlin/String> = ...): com.fenakhay.kwikibot.wiktionary/LayoutPass // com.fenakhay.kwikibot.wiktionary/EntryNormalizer.Companion.headingNames|headingNames(kotlin.collections.Set<kotlin.String>){}[0]
+        final fun headingOrder(kotlin.collections/Set<kotlin/String> = ...): com.fenakhay.kwikibot.wiktionary/LayoutPass // com.fenakhay.kwikibot.wiktionary/EntryNormalizer.Companion.headingOrder|headingOrder(kotlin.collections.Set<kotlin.String>){}[0]
     }
 }
 
@@ -169,6 +174,8 @@ final class com.fenakhay.kwikibot.wiktionary/InlineModifier { // com.fenakhay.kw
         final fun <get-isFlag>(): kotlin/Boolean // com.fenakhay.kwikibot.wiktionary/InlineModifier.isFlag.<get-isFlag>|<get-isFlag>(){}[0]
     final val main // com.fenakhay.kwikibot.wiktionary/InlineModifier.main|{}main[0]
         final fun <get-main>(): kotlin/String? // com.fenakhay.kwikibot.wiktionary/InlineModifier.main.<get-main>|<get-main>(){}[0]
+    final val nested // com.fenakhay.kwikibot.wiktionary/InlineModifier.nested|{}nested[0]
+        final fun <get-nested>(): com.fenakhay.kwikibot.wiktionary/ModifiedTerm? // com.fenakhay.kwikibot.wiktionary/InlineModifier.nested.<get-nested>|<get-nested>(){}[0]
     final val prefix // com.fenakhay.kwikibot.wiktionary/InlineModifier.prefix|{}prefix[0]
         final fun <get-prefix>(): kotlin/String // com.fenakhay.kwikibot.wiktionary/InlineModifier.prefix.<get-prefix>|<get-prefix>(){}[0]
     final val range // com.fenakhay.kwikibot.wiktionary/InlineModifier.range|{}range[0]
@@ -229,7 +236,7 @@ final class com.fenakhay.kwikibot.wiktionary/LanguageSection { // com.fenakhay.k
     final fun edit(com.fenakhay.kwikibot.wiktionary/PartOfSpeech, kotlin/Function1<com.fenakhay.kwikibot.wiktionary/PartOfSpeech, com.fenakhay.kwikibot.wiktionary/PartOfSpeech>): com.fenakhay.kwikibot.wiktionary/LanguageSection // com.fenakhay.kwikibot.wiktionary/LanguageSection.edit|edit(com.fenakhay.kwikibot.wiktionary.PartOfSpeech;kotlin.Function1<com.fenakhay.kwikibot.wiktionary.PartOfSpeech,com.fenakhay.kwikibot.wiktionary.PartOfSpeech>){}[0]
     final fun sections(kotlin/String): kotlin.collections/List<com.fenakhay.kwikibot.wikitext.ops/Section> // com.fenakhay.kwikibot.wiktionary/LanguageSection.sections|sections(kotlin.String){}[0]
     final fun withCategories(com.fenakhay.kwikibot.wiktionary/Categorization): com.fenakhay.kwikibot.wiktionary/LanguageSection // com.fenakhay.kwikibot.wiktionary/LanguageSection.withCategories|withCategories(com.fenakhay.kwikibot.wiktionary.Categorization){}[0]
-    final fun withSection(kotlin/String, kotlin/String = ..., com.fenakhay.kwikibot.wiktionary/Etymology? = ...): com.fenakhay.kwikibot.wiktionary/LanguageSection // com.fenakhay.kwikibot.wiktionary/LanguageSection.withSection|withSection(kotlin.String;kotlin.String;com.fenakhay.kwikibot.wiktionary.Etymology?){}[0]
+    final fun withSection(kotlin/String, kotlin/String = ..., com.fenakhay.kwikibot.wiktionary/Etymology? = ..., kotlin.collections/Set<kotlin/String> = ...): com.fenakhay.kwikibot.wiktionary/LanguageSection // com.fenakhay.kwikibot.wiktionary/LanguageSection.withSection|withSection(kotlin.String;kotlin.String;com.fenakhay.kwikibot.wiktionary.Etymology?;kotlin.collections.Set<kotlin.String>){}[0]
 }
 
 final class com.fenakhay.kwikibot.wiktionary/ModifiedTerm { // com.fenakhay.kwikibot.wiktionary/ModifiedTerm|null[0]

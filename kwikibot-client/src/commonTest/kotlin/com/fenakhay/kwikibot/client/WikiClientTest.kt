@@ -22,6 +22,7 @@ import io.ktor.http.headersOf
 import io.ktor.utils.io.ByteReadChannel
 import kotlin.test.Test
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 
@@ -98,6 +99,21 @@ class WikiClientTest {
 
         asked.count { "userinfo" in it } shouldBe 1
         asked.count { "siteinfo" in it } shouldBe 1
+    }
+
+    @Test
+    fun `a pace a bot sets keeps that action's requests apart`() = runTest {
+        client().use { client ->
+            val wiki = client.wiki(ApiEndpoint("test.example.org"))
+            val page = wiki.ref("Volcano")
+            wiki.pace("query", 10.seconds)
+
+            wiki.pages.content(page)
+            val first = testScheduler.currentTime
+            wiki.pages.content(page)
+
+            (testScheduler.currentTime - first >= 10_000) shouldBe true
+        }
     }
 
     @Test

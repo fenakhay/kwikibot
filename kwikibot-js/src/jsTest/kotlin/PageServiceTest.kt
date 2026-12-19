@@ -381,6 +381,16 @@ class PageServiceTest {
     }
 
     @Test
+    fun `a purge says what it did to each page`() = runWiki { pages ->
+        mock.canned["purge"] =
+            """{"purge":[{"ns":0,"title":"Volcano","purged":true},{"ns":0,"title":"Ash","missing":true}]}"""
+
+        val results = pages.purgeResults(arrayOf("Volcano", "Ash")).await()
+
+        results.map { it.title to it.status } shouldBe listOf("Volcano" to "purged", "Ash" to "missing")
+    }
+
+    @Test
     fun `the administrative writes send their options`() = runWiki { pages ->
         listOf("mergehistory", "import", "setpagelanguage", "changecontentmodel").forEach {
             mock.canned[it] = """{"$it":{}}"""

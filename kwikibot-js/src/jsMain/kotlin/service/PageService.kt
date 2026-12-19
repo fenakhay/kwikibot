@@ -225,6 +225,25 @@ internal constructor(private val wiki: ClientWiki, private val scope: CoroutineS
             wiki.pages.purge(refs(titles), forceLinkUpdate)
         }
 
+    /**
+     * Purges [titles] as [purge] does, and says what the wiki did to each: `"purged"`, `"not-purged"`,
+     * `"missing"` or `"invalid"`. A page the wiki said nothing about is left out.
+     */
+    public fun purgeResults(
+        titles: Array<String>,
+        forceLinkUpdate: Boolean = false,
+    ): Promise<Array<PurgeResult>> = scope.promise {
+        wiki.pages
+            .purgeResults(refs(titles), forceLinkUpdate)
+            .map { [ref, status] ->
+                val plain: dynamic = js("({})")
+                plain.title = wiki.namespaces.format(ref.title)
+                plain.status = status.name.lowercase().replace('_', '-')
+                plain.unsafeCast<PurgeResult>()
+            }
+            .toTypedArray()
+    }
+
     /** Restores every deleted revision of a page. Needs the `undelete` right. */
     public fun undelete(title: String, options: UndeleteOptions? = null): Promise<Unit> = scope.promiseVoid {
         wiki.undeleteWithDefaults(

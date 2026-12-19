@@ -80,6 +80,20 @@ class EntryNormalizerTest {
     }
 
     @Test
+    fun `numbered pronunciations are sorted unless the entry is said to number them`() {
+        val text = "==English==\n===Pronunciation 1===\n====Noun====\n# a\n\n===Etymology===\ne"
+
+        normalize(text, EntryNormalizer.HEADING_ORDER) shouldBe
+            "==English==\n===Etymology===\ne\n\n===Pronunciation 1===\n====Noun====\n# a"
+        val both = setOf("Etymology", "Pronunciation")
+        normalize(text, EntryNormalizer.headingOrder(both)) shouldBe text
+        normalize("==English==\n===pronunciation 2===\n# a", EntryNormalizer.headingNames(both)) shouldBe
+            "==English==\n===Pronunciation 2===\n# a"
+        normalize("==English==\n===pronunciation 2===\n# a", EntryNormalizer.HEADING_NAMES) shouldBe
+            "==English==\n===pronunciation 2===\n# a"
+    }
+
+    @Test
     fun `a language heading the catalog does not know is only trimmed`() {
         normalize(
             "== Klingon ==\n# a\n\n==<b>x</b>==\n# b\n\n=={{l|en|y}}==\n# c\n\n== ==\n# d",

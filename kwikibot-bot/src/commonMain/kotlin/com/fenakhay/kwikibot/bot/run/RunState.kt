@@ -123,6 +123,29 @@ public class RunState(
     }
 
     /**
+     * Records [outcome] of an [actionRun]: an action done, or a page left alone, finishes the page, so a
+     * resumed run passes it by, and a failed one is listed for [failedPages]. Nothing is pinned and nothing
+     * is written for [undoRun], since an action is no edit to undo.
+     *
+     * @throws IllegalArgumentException if the page is on another wiki than the one this directory belongs to.
+     */
+    public suspend fun record(outcome: ActionOutcome): Unit = lock.withLock {
+        bind(outcome.ref.wiki)
+        val kind =
+            when (outcome) {
+                is ActionOutcome.Done -> "done"
+                is ActionOutcome.Skipped -> "skipped"
+                is ActionOutcome.Failed ->
+                    return@withLock fail(outcome.ref, "failed", describe(outcome.error))
+                is ActionOutcome.Pending,
+                is ActionOutcome.NotAttempted -> return@withLock
+            }
+        val title = key(outcome.ref)
+        if (finished.add(title)) finishedFile.line("$title\t$kind")
+        if (failures.remove(title) != null) failuresFile.line("$title\t$kind")
+    }
+
+    /**
      * Binds the state to the wiki of [ref] if it is not bound yet, and answers whether a run should work on
      * [ref]: not when [resume] is set and an earlier run finished it.
      *

@@ -197,7 +197,7 @@ private fun changeOf(outcome: PageOutcome, title: String, context: Int): Change?
             else -> return null
         }
     val section = edit.section
-    if (section != null) return Change.Section(section, edit.text)
+    if (section != null) return Change.Section(section, edit.text, edit.sectionTitle)
     return Diffs.unified(before, edit.text, title, context).takeIf { it.isNotEmpty() }?.let(Change::Diff)
 }
 

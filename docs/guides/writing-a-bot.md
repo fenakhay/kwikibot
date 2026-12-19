@@ -274,6 +274,11 @@ report. `config.applyTo(this)`, and `config`, apply the `[run]` section of `kwik
 Page sources are the bot's to read: `PageSourceSpec.parseAll` (`parsePageSources` in TypeScript) takes
 `cat:English lemmas`, `transcludes:Template:old`, `page:volcano`, `search:…`, `file:titles.txt`,
 `dump:path.xml.bz2@0`, `wikidump:@0` and the rest, and `options.runLog(wiki)` writes the diff and skip logs the flags name.
+A special page's source can be capped after an `@`: `special:Wantedcategories@5000` lists its first 5,000 pages.
+
+A form that sets the flags rather than a command line checks them with a `CommonOptionsDraft`: `problems()`
+says, option by option and without naming a flag, what is missing or wrong, and `toOptions()` makes the
+options once nothing is.
 
 ### Starting and exit status
 
@@ -464,6 +469,33 @@ does the same and returns an `UndoReport`.
 
 !!! note "Kotlin only"
     The npm package has no `undoRun`; it is available from Kotlin and through `kwikibot undo-run`.
+
+An edit can bring guards of its own, which take the place of the run's for it alone: `Edit(text, summary,
+guards = EditGuards.NONE)` for an edit meant to empty a page, in a run that guards against blanking. An edit
+can also post a new section under a heading of its own, `Edit(text, summary, section = "new",
+sectionTitle = "Issue 7")`, and go without the bot flag, `bot = false`, as a message to people's talk pages
+should.
+
+## Changes that are not edits
+
+Deleting, moving, purging or protecting pages one by one takes the same care as editing them, and
+`actionRun` gives it: the stop page asked before each action and right before it is sent, `limit` and
+`maxActions`, a stop when the account is refused, `--state` to resume, `--ask`, and a dry run that lists what
+it would do. The action is planned for each page, and done only by a run that saves:
+
+```kotlin
+wiki.actionRun(wiki.stopPage()) {
+    source(PageSourceSpec.parse("cat:Empty categories"), wiki)
+    act { page -> PlannedAction("delete ${wiki.namespaces.format(page.title)}") {
+        wiki.pages.delete(page, "Empty category")
+    } }
+    options.applyTo(this, wiki)
+}
+```
+
+Each page ends as an `ActionOutcome`, and the run as an `ActionReport`. A bot with a loop of its own stops
+on the same errors by asking `error.stopReason()`, and `Wiki.pace("delete", 5.seconds)` keeps its deletions
+apart. `PageService.purgeResults` says what a purge did to each page.
 
 ## Trying template and module changes
 

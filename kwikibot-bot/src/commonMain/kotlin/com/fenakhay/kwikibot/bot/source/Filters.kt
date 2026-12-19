@@ -33,11 +33,12 @@ public fun Flow<PageRef>.titleNotMatching(pattern: Regex): Flow<PageRef> = filte
  *
  * Two sources overlap more often than not — a category and a template both name the same page — and editing
  * it twice in one run means the second edit reverts nothing and logs a confusing no-change. The seen set
- * grows with the stream, which is the price of the guarantee.
+ * grows with the stream, which is the price of the guarantee. Pages are told apart by wiki and title, so a
+ * page a listing names with its id and one named by its title alone are one page, the first kept.
  */
 public fun Flow<PageRef>.distinctPages(): Flow<PageRef> = flow {
-    val seen = mutableSetOf<PageRef>()
-    collect { if (seen.add(it)) emit(it) }
+    val seen = mutableSetOf<PageKey>()
+    collect { if (seen.add(it.key)) emit(it) }
 }
 
 /**
@@ -53,15 +54,19 @@ public fun Flow<PageRef>.subpageDepthAtMost(maxDepth: Int): Flow<PageRef> = filt
  * Only pages that [other] also names.
  *
  * [other] is collected in full first, because an intersection cannot be decided page by page. That makes it
- * the one operator here that is not lazy, so put the smaller stream second.
+ * the one operator here that is not lazy, so put the smaller stream second. Pages are matched by wiki and
+ * title, whatever ids or sections they carry.
  */
 public fun Flow<PageRef>.intersect(other: Flow<PageRef>): Flow<PageRef> = flow {
-    val keep = other.toList().toSet()
-    collect { if (it in keep) emit(it) }
+    val keep = other.toList().mapTo(mutableSetOf()) { it.key }
+    collect { if (it.key in keep) emit(it) }
 }
 
-/** Only pages [other] does not name. Collects [other] in full first, as [intersect] does. */
+/**
+ * Only pages [other] does not name. Collects [other] in full first and matches pages by wiki and title, as
+ * [intersect] does.
+ */
 public fun Flow<PageRef>.excluding(other: Flow<PageRef>): Flow<PageRef> = flow {
-    val skip = other.toList().toSet()
-    collect { if (it !in skip) emit(it) }
+    val skip = other.toList().mapTo(mutableSetOf()) { it.key }
+    collect { if (it.key !in skip) emit(it) }
 }

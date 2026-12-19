@@ -35,6 +35,7 @@ import io.github.oshai.kotlinlogging.KotlinLoggingConfiguration
 import io.ktor.client.engine.HttpClientEngine
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.js.Promise
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.GlobalScope
@@ -276,6 +277,14 @@ internal constructor(
      * variables. Tells templates apart as this wiki does.
      */
     public fun titleRules(): Promise<TitleRules> = scope.promise { TitleRules(wiki.titleRules()) }
+
+    /**
+     * Keeps this client's requests of [action] to this wiki at least [milliseconds] apart, for an action the
+     * wiki limits more than the client knows, such as `"delete"` or `"move"`.
+     */
+    public fun pace(action: String, milliseconds: Double): Promise<Unit> = scope.promiseVoid {
+        wiki.pace(action, milliseconds.milliseconds)
+    }
 
     /** The account the wiki saw when it was opened. */
     public val user: User

@@ -36,12 +36,17 @@ internal sealed interface Change {
     /** A unified diff of the whole page. */
     class Diff(val text: String) : Change
 
-    /** The new text of [section], which is all a section edit carries. */
-    class Section(val section: String, val text: String) : Change {
+    /** The new text of [section], which is all a section edit carries, and the [heading] of a new one. */
+    class Section(val section: String, val text: String, val heading: String? = null) : Change {
 
         /** What the text is, for the line above it. */
         val label: String
-            get() = if (section == "new") "A new section:" else "The new text of section $section:"
+            get() =
+                when {
+                    section != "new" -> "The new text of section $section:"
+                    heading != null -> "A new section, $heading:"
+                    else -> "A new section:"
+                }
     }
 }
 
@@ -96,10 +101,7 @@ internal class ReportContent(
 
     /** Why the run stopped early, as a sentence, or `null` if it did not. */
     val stop: String?
-        get() =
-            counts.stopReason
-                ?.takeIf { counts.stopped }
-                ?.let { "The run stopped early: ${it.name.lowercase().replace('_', '-')}." }
+        get() = counts.stopReason?.takeIf { counts.stopped }?.let { "The run stopped early: ${it.label}." }
 
     /** The headings and pages of the three lists of pages that were not edited, those with none left out. */
     val leftAlone: List<Pair<String, List<Row>>>

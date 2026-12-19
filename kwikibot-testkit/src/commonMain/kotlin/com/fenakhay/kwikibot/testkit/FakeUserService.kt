@@ -82,6 +82,6 @@ public class FakeUserService(
 
     private fun refuse(what: String): Nothing =
         throw NotImplementedError(
-            "FakeUserService does not implement $what. Use a real UserService on a MockTransport for it."
+            "FakeUserService does not implement $what. Use the users of a MockTransport.wiki() for it."
         )
 }

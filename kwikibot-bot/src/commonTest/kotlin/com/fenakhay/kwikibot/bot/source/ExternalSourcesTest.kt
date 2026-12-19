@@ -219,7 +219,7 @@ class ExternalSourcesTest {
         val wiki = FakeWiki()
         val answers =
             mapOf(
-                "petscan.wmcloud.org" to "Volcano\n\n  \nBad[title\nMount Etna",
+                "petscan.toolforge.org" to "Volcano\n\n  \nBad[title\nMount Etna",
                 "pagepile.toolforge.org" to
                     """{"status":"OK","pages":["Volcano","Bad[title","Mount Etna"]}""",
                 "query.wikidata.org" to

@@ -104,6 +104,12 @@ thread, the lanes take turns at each `await`.
 terminals or storage, so a dashboard or a store of past runs can sit on top. Nothing is kept once the process
 ends. In TypeScript, `createFleet` opens one on a wiki, and `idle()` waits until its runs have finished.
 
+A host that keeps runs of its own starts each under its own id, `start(bot, options, arguments, runId)`, and
+stores each run from `runs`, which keeps every run's last view with its counts and why it stopped; `events`
+is for showing, and may drop events for a slow collector. Whoever answers a run's question is told the run in
+`question.runId`, and a `SharedStop`'s `state` says what the stop page last said, when, and why a read
+failed.
+
 ## Testing a fleet bot
 
 A bot's tests need no fleet. A `RecordingContext` stands in for one, over a [fake wiki](testing.md), and

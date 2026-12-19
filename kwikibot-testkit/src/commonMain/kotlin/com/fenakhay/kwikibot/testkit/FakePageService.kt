@@ -2,6 +2,7 @@ package com.fenakhay.kwikibot.testkit
 
 import com.fenakhay.kwikibot.client.service.EditBuilder
 import com.fenakhay.kwikibot.client.service.PageService
+import com.fenakhay.kwikibot.client.service.PurgeStatus
 import com.fenakhay.kwikibot.client.service.WatchMode
 import com.fenakhay.kwikibot.model.LangCode
 import com.fenakhay.kwikibot.model.RevisionId
@@ -19,6 +20,7 @@ import com.fenakhay.kwikibot.model.user.Contributors
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.concurrent.atomics.update
+import kotlin.concurrent.atomics.updateAndFetch
 import kotlin.time.Instant
 
 /**
@@ -78,6 +80,10 @@ public class FakePageService(
      */
     public val edits: List<Pair<PageRef, EditBuilder>>
         get() = state.load().edits
+
+    /** Every purge it was asked for, in order, so a test can see how a bot batched them. */
+    public val purges: List<FakePurge>
+        get() = state.load().purges
 
     /** The current text of a page, or `null` if it does not exist. */
     public fun text(title: String): String? = state.load().texts[key(title)]
@@ -240,7 +246,19 @@ public class FakePageService(
         }
     }
 
-    override suspend fun purge(refs: Collection<PageRef>, forceLinkUpdate: Boolean): Unit = Unit
+    override suspend fun purge(refs: Collection<PageRef>, forceLinkUpdate: Boolean) {
+        val _ = purgeResults(refs, forceLinkUpdate)
+    }
+
+    /** Records the purge in [purges] and says each page was purged if the fake holds it, or is missing. */
+    override suspend fun purgeResults(
+        refs: Collection<PageRef>,
+        forceLinkUpdate: Boolean,
+    ): Map<PageRef, PurgeStatus> {
+        val purge = FakePurge(refs.toList(), forceLinkUpdate)
+        val pages = state.updateAndFetch { it.copy(purges = it.purges + purge) }
+        return refs.associateWith { if (key(it) in pages.texts) PurgeStatus.PURGED else PurgeStatus.MISSING }
+    }
 
     /**
      * The page-level administrative actions do nothing in the fake.
@@ -413,6 +431,7 @@ public class FakePageService(
         val deleted: Map<Key, String> = emptyMap(),
         val watched: Set<Key> = emptySet(),
         val edits: List<Pair<PageRef, EditBuilder>> = emptyList(),
+        val purges: List<FakePurge> = emptyList(),
     ) {
         /** These pages with [key] saying [text], at the next revision. */
         fun saving(key: Key, text: String): Pages {

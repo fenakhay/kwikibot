@@ -25,6 +25,7 @@ import com.fenakhay.kwikibot.protocol.ParamInfo
 import com.fenakhay.kwikibot.protocol.SiteInfo
 import com.fenakhay.kwikibot.wikitext.ParseOptions
 import com.fenakhay.kwikibot.wikitext.TitleRules
+import kotlin.time.Duration
 
 /**
  * One wiki, ready to be worked with.
@@ -138,4 +139,14 @@ public interface Wiki {
      * A wiki opened through a client asks once and keeps the answer.
      */
     public suspend fun titleRules(): TitleRules = ParserSettings.read(transport).rules
+
+    /**
+     * Keeps this client's requests of [action] to this wiki at least [spacing] apart, for an action the wiki
+     * limits more than the client knows, such as `delete` or `move`. [action] is the API module's name; a
+     * Wikibase write counts as `edit`. Of two spacings for one action the longer holds, and the client shares
+     * it with every wiki it opens on the same site.
+     *
+     * A wiki that sends no requests, such as a fake one, takes it and does nothing with it.
+     */
+    public suspend fun pace(action: String, spacing: Duration) {}
 }

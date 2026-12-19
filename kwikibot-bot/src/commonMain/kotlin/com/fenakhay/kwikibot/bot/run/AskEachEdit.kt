@@ -58,6 +58,8 @@ public class AskEachEdit(
         val change =
             when (val section = edit.section) {
                 null -> Diffs.unified(content.text, edit.text, title)
+                "new" if edit.sectionTitle != null ->
+                    "a new section of $title, ${edit.sectionTitle}, says:\n${edit.text}"
                 else -> "section $section of $title becomes:\n${edit.text}"
             }
         return "$change\n\n$title: ${edit.summary}\nSave this edit?"

@@ -5,6 +5,7 @@ import com.fenakhay.kwikibot.client.Wiki
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.TimeMark
@@ -12,6 +13,10 @@ import kotlin.time.TimeSource
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 
 /**
@@ -50,6 +55,14 @@ public class SharedStop(
 
     private val known = AtomicReference(Known())
 
+    private val found = MutableStateFlow(StopState())
+
+    /**
+     * What the page last said, when, and why the latest read failed if it did, updated after each read: what
+     * a host shows beside its kill switch. A read that was cancelled changes nothing.
+     */
+    public val state: StateFlow<StopState> = found.asStateFlow()
+
     override suspend fun mayContinue(): Boolean {
         currentCoroutineContext().ensureActive()
         while (true) {
@@ -85,6 +98,13 @@ public class SharedStop(
         val failure = text.exceptionOrNull()
         val cancelled = failure is CancellationException && !currentCoroutineContext().isActive
         val now = timeSource.markNow()
+        if (!cancelled) {
+            val at = Clock.System.now()
+            found.update {
+                if (failure != null) it.copy(lastError = failure, failedAt = at)
+                else StopState(text.getOrNull()?.trim().equals("false", ignoreCase = true), at)
+            }
+        }
         known.store(
             when {
                 cancelled -> before.reading(null)

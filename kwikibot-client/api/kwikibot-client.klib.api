@@ -308,6 +308,19 @@ final enum class com.fenakhay.kwikibot.client.service/ProofreadQuality : kotlin/
     }
 }
 
+final enum class com.fenakhay.kwikibot.client.service/PurgeStatus : kotlin/Enum<com.fenakhay.kwikibot.client.service/PurgeStatus> { // com.fenakhay.kwikibot.client.service/PurgeStatus|null[0]
+    enum entry INVALID // com.fenakhay.kwikibot.client.service/PurgeStatus.INVALID|null[0]
+    enum entry MISSING // com.fenakhay.kwikibot.client.service/PurgeStatus.MISSING|null[0]
+    enum entry NOT_PURGED // com.fenakhay.kwikibot.client.service/PurgeStatus.NOT_PURGED|null[0]
+    enum entry PURGED // com.fenakhay.kwikibot.client.service/PurgeStatus.PURGED|null[0]
+
+    final val entries // com.fenakhay.kwikibot.client.service/PurgeStatus.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<com.fenakhay.kwikibot.client.service/PurgeStatus> // com.fenakhay.kwikibot.client.service/PurgeStatus.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): com.fenakhay.kwikibot.client.service/PurgeStatus // com.fenakhay.kwikibot.client.service/PurgeStatus.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<com.fenakhay.kwikibot.client.service/PurgeStatus> // com.fenakhay.kwikibot.client.service/PurgeStatus.values|values#static(){}[0]
+}
+
 final enum class com.fenakhay.kwikibot.client.service/RedirectFilter : kotlin/Enum<com.fenakhay.kwikibot.client.service/RedirectFilter> { // com.fenakhay.kwikibot.client.service/RedirectFilter|null[0]
     enum entry ALL // com.fenakhay.kwikibot.client.service/RedirectFilter.ALL|null[0]
     enum entry NO_REDIRECTS // com.fenakhay.kwikibot.client.service/RedirectFilter.NO_REDIRECTS|null[0]
@@ -556,6 +569,7 @@ abstract interface com.fenakhay.kwikibot.client.service/PageService { // com.fen
     abstract suspend fun watch(kotlin.collections/Collection<com.fenakhay.kwikibot.model.page/PageRef>, kotlin/Boolean = ..., kotlin/String? = ...) // com.fenakhay.kwikibot.client.service/PageService.watch|watch(kotlin.collections.Collection<com.fenakhay.kwikibot.model.page.PageRef>;kotlin.Boolean;kotlin.String?){}[0]
     open suspend fun expandTexts(kotlin.collections/List<kotlin/String>, com.fenakhay.kwikibot.model.page/PageRef? = ..., kotlin/Boolean = ..., com.fenakhay.kwikibot.client.service/TemplateSandbox? = ..., com.fenakhay.kwikibot.model/RevisionId? = ...): kotlin.collections/List<com.fenakhay.kwikibot.client.service/ExpandedText> // com.fenakhay.kwikibot.client.service/PageService.expandTexts|expandTexts(kotlin.collections.List<kotlin.String>;com.fenakhay.kwikibot.model.page.PageRef?;kotlin.Boolean;com.fenakhay.kwikibot.client.service.TemplateSandbox?;com.fenakhay.kwikibot.model.RevisionId?){}[0]
     open suspend fun freshContents(kotlin.collections/Collection<com.fenakhay.kwikibot.model.page/PageRef>): kotlin.collections/Map<com.fenakhay.kwikibot.model.page/PageRef, com.fenakhay.kwikibot.model.page/PageContent> // com.fenakhay.kwikibot.client.service/PageService.freshContents|freshContents(kotlin.collections.Collection<com.fenakhay.kwikibot.model.page.PageRef>){}[0]
+    open suspend fun purgeResults(kotlin.collections/Collection<com.fenakhay.kwikibot.model.page/PageRef>, kotlin/Boolean = ...): kotlin.collections/Map<com.fenakhay.kwikibot.model.page/PageRef, com.fenakhay.kwikibot.client.service/PurgeStatus> // com.fenakhay.kwikibot.client.service/PageService.purgeResults|purgeResults(kotlin.collections.Collection<com.fenakhay.kwikibot.model.page.PageRef>;kotlin.Boolean){}[0]
     open suspend fun redirectsTo(kotlin.collections/Collection<com.fenakhay.kwikibot.model.page/PageRef>, kotlin.collections/Set<com.fenakhay.kwikibot.model.title/Namespace> = ...): kotlin.collections/Map<com.fenakhay.kwikibot.model.page/PageRef, kotlin.collections/List<com.fenakhay.kwikibot.model.page/PageRef>> // com.fenakhay.kwikibot.client.service/PageService.redirectsTo|redirectsTo(kotlin.collections.Collection<com.fenakhay.kwikibot.model.page.PageRef>;kotlin.collections.Set<com.fenakhay.kwikibot.model.title.Namespace>){}[0]
 }
 
@@ -643,6 +657,7 @@ abstract interface com.fenakhay.kwikibot.client/Wiki { // com.fenakhay.kwikibot.
     open fun parse(kotlin/String, com.fenakhay.kwikibot.model.title/Namespace = ...): com.fenakhay.kwikibot.model.title/Title // com.fenakhay.kwikibot.client/Wiki.parse|parse(kotlin.String;com.fenakhay.kwikibot.model.title.Namespace){}[0]
     open fun ref(com.fenakhay.kwikibot.model.title/Title.Local): com.fenakhay.kwikibot.model.page/PageRef // com.fenakhay.kwikibot.client/Wiki.ref|ref(com.fenakhay.kwikibot.model.title.Title.Local){}[0]
     open fun ref(kotlin/String, com.fenakhay.kwikibot.model.title/Namespace = ...): com.fenakhay.kwikibot.model.page/PageRef // com.fenakhay.kwikibot.client/Wiki.ref|ref(kotlin.String;com.fenakhay.kwikibot.model.title.Namespace){}[0]
+    open suspend fun pace(kotlin/String, kotlin.time/Duration) // com.fenakhay.kwikibot.client/Wiki.pace|pace(kotlin.String;kotlin.time.Duration){}[0]
     open suspend fun parseOptions(): com.fenakhay.kwikibot.wikitext/ParseOptions // com.fenakhay.kwikibot.client/Wiki.parseOptions|parseOptions(){}[0]
     open suspend fun titleRules(): com.fenakhay.kwikibot.wikitext/TitleRules // com.fenakhay.kwikibot.client/Wiki.titleRules|titleRules(){}[0]
 }
@@ -2087,6 +2102,7 @@ final fun (com.fenakhay.kwikibot.client/Wiki).com.fenakhay.kwikibot.client/urlOf
 final fun (com.fenakhay.kwikibot.protocol/SiteInfo).com.fenakhay.kwikibot.client/hasVersion(com.fenakhay.kwikibot.client/MediaWikiVersion): kotlin/Boolean // com.fenakhay.kwikibot.client/hasVersion|hasVersion@com.fenakhay.kwikibot.protocol.SiteInfo(com.fenakhay.kwikibot.client.MediaWikiVersion){}[0]
 final fun com.fenakhay.kwikibot.client.model/availableWorkers(): kotlin/Int // com.fenakhay.kwikibot.client.model/availableWorkers|availableWorkers(){}[0]
 final fun com.fenakhay.kwikibot.client.model/spool(kotlin/String): com.fenakhay.kwikibot.client.model/Spool // com.fenakhay.kwikibot.client.model/spool|spool(kotlin.String){}[0]
+final fun com.fenakhay.kwikibot.client/Wiki(com.fenakhay.kwikibot.net.transport/MediaWikiTransport, com.fenakhay.kwikibot.protocol/SiteInfo, com.fenakhay.kwikibot.net.auth/Identity, io.ktor.client/HttpClient? = ..., com.fenakhay.kwikibot.net/UserAgent? = ...): com.fenakhay.kwikibot.client/Wiki // com.fenakhay.kwikibot.client/Wiki|Wiki(com.fenakhay.kwikibot.net.transport.MediaWikiTransport;com.fenakhay.kwikibot.protocol.SiteInfo;com.fenakhay.kwikibot.net.auth.Identity;io.ktor.client.HttpClient?;com.fenakhay.kwikibot.net.UserAgent?){}[0]
 final suspend fun (com.fenakhay.kwikibot.client/Wiki).com.fenakhay.kwikibot.client.model/articleQuality(com.fenakhay.kwikibot.client.model/LiftWing, kotlin.collections/Collection<com.fenakhay.kwikibot.model/RevisionId>): kotlin.collections/Map<com.fenakhay.kwikibot.model/RevisionId, com.fenakhay.kwikibot.client.model/LiftWingResult<com.fenakhay.kwikibot.client.model/QualityScore>> // com.fenakhay.kwikibot.client.model/articleQuality|articleQuality@com.fenakhay.kwikibot.client.Wiki(com.fenakhay.kwikibot.client.model.LiftWing;kotlin.collections.Collection<com.fenakhay.kwikibot.model.RevisionId>){}[0]
 final suspend fun (com.fenakhay.kwikibot.client/Wiki).com.fenakhay.kwikibot.client.model/damaging(com.fenakhay.kwikibot.client.model/LiftWing, kotlin.collections/Collection<com.fenakhay.kwikibot.model/RevisionId>): kotlin.collections/Map<com.fenakhay.kwikibot.model/RevisionId, com.fenakhay.kwikibot.client.model/LiftWingResult<com.fenakhay.kwikibot.client.model/EditQualityScore>> // com.fenakhay.kwikibot.client.model/damaging|damaging@com.fenakhay.kwikibot.client.Wiki(com.fenakhay.kwikibot.client.model.LiftWing;kotlin.collections.Collection<com.fenakhay.kwikibot.model.RevisionId>){}[0]
 final suspend fun (com.fenakhay.kwikibot.client/Wiki).com.fenakhay.kwikibot.client.model/draftQuality(com.fenakhay.kwikibot.client.model/LiftWing, kotlin.collections/Collection<com.fenakhay.kwikibot.model/RevisionId>): kotlin.collections/Map<com.fenakhay.kwikibot.model/RevisionId, com.fenakhay.kwikibot.client.model/LiftWingResult<com.fenakhay.kwikibot.client.model/QualityScore>> // com.fenakhay.kwikibot.client.model/draftQuality|draftQuality@com.fenakhay.kwikibot.client.Wiki(com.fenakhay.kwikibot.client.model.LiftWing;kotlin.collections.Collection<com.fenakhay.kwikibot.model.RevisionId>){}[0]

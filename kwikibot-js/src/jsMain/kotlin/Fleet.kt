@@ -177,7 +177,8 @@ internal fun createFleet(
                 scope,
                 questions = { bot, question ->
                     val ask = options.onAsk
-                    ask != null && settledCall { ask(bot, question.title, question.summary) } == true
+                    val runId = question.runId?.toDouble() ?: Double.NaN
+                    ask != null && settledCall { ask(bot, question.title, question.summary, runId) } == true
                 },
                 out = lineObserver(options.onLine),
                 stop = stop,

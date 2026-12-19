@@ -143,6 +143,7 @@ DiskCache	client
 EditOptions	client
 EditRefusal	client
 EditResult	root,client
+PurgeResult	root,client
 EditStatus	client
 EmailOptions	client
 EmailResult	client

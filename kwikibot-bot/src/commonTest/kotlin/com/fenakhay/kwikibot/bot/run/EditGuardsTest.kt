@@ -53,6 +53,31 @@ class EditGuardsTest {
     }
 
     @Test
+    fun `an edit's own guards take the place of the run's either way`() = runTest {
+        val pages = FakePageService("a" to page, "b" to page, "c" to page)
+
+        val report =
+            botRun(pages, StopPolicy.NONE, null) {
+                source(listOf(pages.ref("a"), pages.ref("b"), pages.ref("c")).asFlow())
+                transform { content ->
+                    when (content.ref) {
+                        pages.ref("a") -> Edit("{{auto cat}}", "replace", guards = EditGuards.NONE)
+                        pages.ref("b") -> Edit("{{auto cat}}", "replace")
+                        else -> Edit(page.replace("[[Category:Rocks]]", ""), "drop", guards = EditGuards.ALL)
+                    }
+                }
+                guards = EditGuards(blanking = true)
+                dryRun = false
+            }
+
+        report.saved shouldBe 2
+        report.failed shouldBe 1
+        pages.text("a") shouldBe "{{auto cat}}"
+        pages.text("c") shouldBe page
+        report.problems.single().ref shouldBe pages.ref("c")
+    }
+
+    @Test
     fun `a run fails a page a guard stops even in a dry run and saves the rest`() = runTest {
         val pages = FakePageService("a" to page, "b" to page)
 

@@ -50,6 +50,8 @@ abstract interface com.fenakhay.kwikibot.fleet/RunContext { // com.fenakhay.kwik
         abstract fun <get-stopPolicy>(): com.fenakhay.kwikibot.bot.run/StopPolicy // com.fenakhay.kwikibot.fleet/RunContext.stopPolicy.<get-stopPolicy>|<get-stopPolicy>(){}[0]
     abstract val wiki // com.fenakhay.kwikibot.fleet/RunContext.wiki|{}wiki[0]
         abstract fun <get-wiki>(): com.fenakhay.kwikibot.client/Wiki // com.fenakhay.kwikibot.fleet/RunContext.wiki.<get-wiki>|<get-wiki>(){}[0]
+    open val actionOutcomes // com.fenakhay.kwikibot.fleet/RunContext.actionOutcomes|{}actionOutcomes[0]
+        open fun <get-actionOutcomes>(): kotlin/Function1<com.fenakhay.kwikibot.bot.run/ActionOutcome, kotlin/Unit> // com.fenakhay.kwikibot.fleet/RunContext.actionOutcomes.<get-actionOutcomes>|<get-actionOutcomes>(){}[0]
 
     abstract fun expect(kotlin/Int) // com.fenakhay.kwikibot.fleet/RunContext.expect|expect(kotlin.Int){}[0]
     abstract fun say(kotlin/String, com.fenakhay.kwikibot.fleet/RunContext.Level = ...) // com.fenakhay.kwikibot.fleet/RunContext.say|say(kotlin.String;com.fenakhay.kwikibot.fleet.RunContext.Level){}[0]
@@ -170,15 +172,19 @@ final class com.fenakhay.kwikibot.fleet/Fleet { // com.fenakhay.kwikibot.fleet/F
 
     final fun cancel(kotlin/Long): kotlin/Boolean // com.fenakhay.kwikibot.fleet/Fleet.cancel|cancel(kotlin.Long){}[0]
     final fun start(kotlin/String, com.fenakhay.kwikibot.bot/CommonOptions = ..., kotlin.collections/List<kotlin/String> = ...): kotlin/Long // com.fenakhay.kwikibot.fleet/Fleet.start|start(kotlin.String;com.fenakhay.kwikibot.bot.CommonOptions;kotlin.collections.List<kotlin.String>){}[0]
+    final fun start(kotlin/String, com.fenakhay.kwikibot.bot/CommonOptions, kotlin.collections/List<kotlin/String>, kotlin/Long): kotlin/Long // com.fenakhay.kwikibot.fleet/Fleet.start|start(kotlin.String;com.fenakhay.kwikibot.bot.CommonOptions;kotlin.collections.List<kotlin.String>;kotlin.Long){}[0]
     final suspend fun awaitIdle() // com.fenakhay.kwikibot.fleet/Fleet.awaitIdle|awaitIdle(){}[0]
     final suspend fun serve(com.fenakhay.kwikibot.bot/CommonOptions = ...) // com.fenakhay.kwikibot.fleet/Fleet.serve|serve(com.fenakhay.kwikibot.bot.CommonOptions){}[0]
 }
 
 final class com.fenakhay.kwikibot.fleet/Question { // com.fenakhay.kwikibot.fleet/Question|null[0]
     constructor <init>(kotlin/String, kotlin/String = ..., kotlin/String? = ...) // com.fenakhay.kwikibot.fleet/Question.<init>|<init>(kotlin.String;kotlin.String;kotlin.String?){}[0]
+    constructor <init>(kotlin/String, kotlin/String = ..., kotlin/String? = ..., kotlin/Long? = ...) // com.fenakhay.kwikibot.fleet/Question.<init>|<init>(kotlin.String;kotlin.String;kotlin.String?;kotlin.Long?){}[0]
 
     final val diff // com.fenakhay.kwikibot.fleet/Question.diff|{}diff[0]
         final fun <get-diff>(): kotlin/String? // com.fenakhay.kwikibot.fleet/Question.diff.<get-diff>|<get-diff>(){}[0]
+    final val runId // com.fenakhay.kwikibot.fleet/Question.runId|{}runId[0]
+        final fun <get-runId>(): kotlin/Long? // com.fenakhay.kwikibot.fleet/Question.runId.<get-runId>|<get-runId>(){}[0]
     final val summary // com.fenakhay.kwikibot.fleet/Question.summary|{}summary[0]
         final fun <get-summary>(): kotlin/String // com.fenakhay.kwikibot.fleet/Question.summary.<get-summary>|<get-summary>(){}[0]
     final val title // com.fenakhay.kwikibot.fleet/Question.title|{}title[0]
@@ -187,7 +193,9 @@ final class com.fenakhay.kwikibot.fleet/Question { // com.fenakhay.kwikibot.flee
     final fun component1(): kotlin/String // com.fenakhay.kwikibot.fleet/Question.component1|component1(){}[0]
     final fun component2(): kotlin/String // com.fenakhay.kwikibot.fleet/Question.component2|component2(){}[0]
     final fun component3(): kotlin/String? // com.fenakhay.kwikibot.fleet/Question.component3|component3(){}[0]
+    final fun component4(): kotlin/Long? // com.fenakhay.kwikibot.fleet/Question.component4|component4(){}[0]
     final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/String? = ...): com.fenakhay.kwikibot.fleet/Question // com.fenakhay.kwikibot.fleet/Question.copy|copy(kotlin.String;kotlin.String;kotlin.String?){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/String? = ..., kotlin/Long? = ...): com.fenakhay.kwikibot.fleet/Question // com.fenakhay.kwikibot.fleet/Question.copy|copy(kotlin.String;kotlin.String;kotlin.String?;kotlin.Long?){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // com.fenakhay.kwikibot.fleet/Question.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // com.fenakhay.kwikibot.fleet/Question.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // com.fenakhay.kwikibot.fleet/Question.toString|toString(){}[0]
@@ -196,6 +204,10 @@ final class com.fenakhay.kwikibot.fleet/Question { // com.fenakhay.kwikibot.flee
 final class com.fenakhay.kwikibot.fleet/RecordingContext : com.fenakhay.kwikibot.fleet/RunContext { // com.fenakhay.kwikibot.fleet/RecordingContext|null[0]
     constructor <init>(com.fenakhay.kwikibot.client/Wiki, com.fenakhay.kwikibot.bot.run/StopPolicy = ..., com.fenakhay.kwikibot.bot/CommonOptions = ..., kotlin.collections/List<kotlin/String> = ..., kotlinx.io.files/Path? = ..., kotlin/Function1<com.fenakhay.kwikibot.fleet/Question, kotlin/Boolean> = ...) // com.fenakhay.kwikibot.fleet/RecordingContext.<init>|<init>(com.fenakhay.kwikibot.client.Wiki;com.fenakhay.kwikibot.bot.run.StopPolicy;com.fenakhay.kwikibot.bot.CommonOptions;kotlin.collections.List<kotlin.String>;kotlinx.io.files.Path?;kotlin.Function1<com.fenakhay.kwikibot.fleet.Question,kotlin.Boolean>){}[0]
 
+    final val actionOutcomes // com.fenakhay.kwikibot.fleet/RecordingContext.actionOutcomes|{}actionOutcomes[0]
+        final fun <get-actionOutcomes>(): kotlin/Function1<com.fenakhay.kwikibot.bot.run/ActionOutcome, kotlin/Unit> // com.fenakhay.kwikibot.fleet/RecordingContext.actionOutcomes.<get-actionOutcomes>|<get-actionOutcomes>(){}[0]
+    final val actions // com.fenakhay.kwikibot.fleet/RecordingContext.actions|{}actions[0]
+        final fun <get-actions>(): kotlin.collections/MutableList<com.fenakhay.kwikibot.bot.run/ActionOutcome> // com.fenakhay.kwikibot.fleet/RecordingContext.actions.<get-actions>|<get-actions>(){}[0]
     final val arguments // com.fenakhay.kwikibot.fleet/RecordingContext.arguments|{}arguments[0]
         final fun <get-arguments>(): kotlin.collections/List<kotlin/String> // com.fenakhay.kwikibot.fleet/RecordingContext.arguments.<get-arguments>|<get-arguments>(){}[0]
     final val asked // com.fenakhay.kwikibot.fleet/RecordingContext.asked|{}asked[0]
@@ -266,11 +278,36 @@ final class com.fenakhay.kwikibot.fleet/RunView { // com.fenakhay.kwikibot.fleet
 final class com.fenakhay.kwikibot.fleet/SharedStop : com.fenakhay.kwikibot.bot.run/StopPolicy { // com.fenakhay.kwikibot.fleet/SharedStop|null[0]
     constructor <init>(kotlin.coroutines/SuspendFunction0<kotlin/String?>, kotlin.time/Duration = ..., kotlin.time/Duration = ..., kotlin.time/TimeSource = ...) // com.fenakhay.kwikibot.fleet/SharedStop.<init>|<init>(kotlin.coroutines.SuspendFunction0<kotlin.String?>;kotlin.time.Duration;kotlin.time.Duration;kotlin.time.TimeSource){}[0]
 
+    final val state // com.fenakhay.kwikibot.fleet/SharedStop.state|{}state[0]
+        final fun <get-state>(): kotlinx.coroutines.flow/StateFlow<com.fenakhay.kwikibot.fleet/StopState> // com.fenakhay.kwikibot.fleet/SharedStop.state.<get-state>|<get-state>(){}[0]
+
     final suspend fun mayContinue(): kotlin/Boolean // com.fenakhay.kwikibot.fleet/SharedStop.mayContinue|mayContinue(){}[0]
 
     final object Companion { // com.fenakhay.kwikibot.fleet/SharedStop.Companion|null[0]
         final fun onPage(com.fenakhay.kwikibot.client/Wiki, kotlin/String): com.fenakhay.kwikibot.fleet/SharedStop // com.fenakhay.kwikibot.fleet/SharedStop.Companion.onPage|onPage(com.fenakhay.kwikibot.client.Wiki;kotlin.String){}[0]
     }
+}
+
+final class com.fenakhay.kwikibot.fleet/StopState { // com.fenakhay.kwikibot.fleet/StopState|null[0]
+    constructor <init>(kotlin/Boolean? = ..., kotlin.time/Instant? = ..., kotlin/Throwable? = ..., kotlin.time/Instant? = ...) // com.fenakhay.kwikibot.fleet/StopState.<init>|<init>(kotlin.Boolean?;kotlin.time.Instant?;kotlin.Throwable?;kotlin.time.Instant?){}[0]
+
+    final val allowed // com.fenakhay.kwikibot.fleet/StopState.allowed|{}allowed[0]
+        final fun <get-allowed>(): kotlin/Boolean? // com.fenakhay.kwikibot.fleet/StopState.allowed.<get-allowed>|<get-allowed>(){}[0]
+    final val failedAt // com.fenakhay.kwikibot.fleet/StopState.failedAt|{}failedAt[0]
+        final fun <get-failedAt>(): kotlin.time/Instant? // com.fenakhay.kwikibot.fleet/StopState.failedAt.<get-failedAt>|<get-failedAt>(){}[0]
+    final val lastError // com.fenakhay.kwikibot.fleet/StopState.lastError|{}lastError[0]
+        final fun <get-lastError>(): kotlin/Throwable? // com.fenakhay.kwikibot.fleet/StopState.lastError.<get-lastError>|<get-lastError>(){}[0]
+    final val readAt // com.fenakhay.kwikibot.fleet/StopState.readAt|{}readAt[0]
+        final fun <get-readAt>(): kotlin.time/Instant? // com.fenakhay.kwikibot.fleet/StopState.readAt.<get-readAt>|<get-readAt>(){}[0]
+
+    final fun component1(): kotlin/Boolean? // com.fenakhay.kwikibot.fleet/StopState.component1|component1(){}[0]
+    final fun component2(): kotlin.time/Instant? // com.fenakhay.kwikibot.fleet/StopState.component2|component2(){}[0]
+    final fun component3(): kotlin/Throwable? // com.fenakhay.kwikibot.fleet/StopState.component3|component3(){}[0]
+    final fun component4(): kotlin.time/Instant? // com.fenakhay.kwikibot.fleet/StopState.component4|component4(){}[0]
+    final fun copy(kotlin/Boolean? = ..., kotlin.time/Instant? = ..., kotlin/Throwable? = ..., kotlin.time/Instant? = ...): com.fenakhay.kwikibot.fleet/StopState // com.fenakhay.kwikibot.fleet/StopState.copy|copy(kotlin.Boolean?;kotlin.time.Instant?;kotlin.Throwable?;kotlin.time.Instant?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.fenakhay.kwikibot.fleet/StopState.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.fenakhay.kwikibot.fleet/StopState.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.fenakhay.kwikibot.fleet/StopState.toString|toString(){}[0]
 }
 
 final fun (com.fenakhay.kwikibot.net.metrics/Metrics).com.fenakhay.kwikibot.fleet/observe(com.fenakhay.kwikibot.fleet/Fleet, kotlinx.coroutines/CoroutineScope): kotlinx.coroutines/Job // com.fenakhay.kwikibot.fleet/observe|observe@com.fenakhay.kwikibot.net.metrics.Metrics(com.fenakhay.kwikibot.fleet.Fleet;kotlinx.coroutines.CoroutineScope){}[0]

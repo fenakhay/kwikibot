@@ -159,6 +159,8 @@ class PageSourceSpecTest {
                 "usercontribs:FenaBot",
                 "recentchanges:",
                 "recentchanges:5",
+                "special:Wantedcategories",
+                "special:Wantedcategories@3",
             )
 
         val found =
@@ -185,6 +187,18 @@ class PageSourceSpecTest {
         sent.getValue("recentchanges:")["list"] shouldBe "recentchanges"
         sent.getValue("recentchanges:")["rclimit"] shouldBe "100"
         sent.getValue("recentchanges:5")["rclimit"] shouldBe "5"
+        sent.getValue("special:Wantedcategories")["qppage"] shouldBe "Wantedcategories"
+        sent.getValue("special:Wantedcategories")["qplimit"] shouldBe "max"
+        sent.getValue("special:Wantedcategories@3")["qppage"] shouldBe "Wantedcategories"
+        sent.getValue("special:Wantedcategories@3")["qplimit"] shouldBe "3"
+    }
+
+    @Test
+    fun `a special page's cap has to be a number of pages`() {
+        assertFailsWith<IllegalArgumentException> { PageSourceSpec.parse("special:Wantedcategories@many") }
+            .message shouldBe "'many' is not a number of pages, in special:Wantedcategories@many"
+        assertFailsWith<IllegalArgumentException> { PageSourceSpec.parse("special:Wantedcategories@0") }
+        assertFailsWith<IllegalArgumentException> { PageSourceSpec.parse("special:@5") }
     }
 
     /** A logged-out client of a wiki whose every list holds one page, keeping what each list was asked. */
@@ -196,6 +210,10 @@ class PageSourceSpecTest {
                     parameters["meta"] == "userinfo" ->
                         """{"query":{"userinfo":{"id":0,"name":"192.0.2.1","anon":true}}}"""
                     parameters["meta"] == "siteinfo" -> SITE_INFO
+                    parameters["list"] == "querypage" -> {
+                        asked += parameters
+                        """{"query":{"querypage":{"results":[{"ns":0,"title":"volcano"}]}}}"""
+                    }
                     else -> {
                         asked += parameters
                         """{"query":{"${parameters["list"]}":[{"ns":0,"title":"volcano","type":"edit",

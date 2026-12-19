@@ -645,6 +645,11 @@ export declare class Wiki {
      */
     titleRules(): Promise<TitleRules>;
     /**
+     * Keeps this client's requests of [action] to this wiki at least [milliseconds] apart, for an action the
+     * wiki limits more than the client knows, such as `"delete"` or `"move"`.
+     */
+    pace(action: string, milliseconds: number): Promise<void>;
+    /**
      * The account the wiki sees now, asked afresh.
      */
     whoami(): Promise<User>;
@@ -3861,9 +3866,10 @@ export declare interface FleetOptions {
      */
     readonly stopPage?: Nullable<string>;
     /**
-     * Answers a run's question, and may return a promise. Without it, the answer is no.
+     * Answers a run's question, told which bot and which run of it asks, and may return a promise. Without
+     * it, the answer is no.
      */
-    readonly onAsk?: Nullable<(bot: string, title: string, summary: string) => Awaitable<boolean>>;
+    readonly onAsk?: Nullable<(bot: string, title: string, summary: string, runId: number) => Awaitable<boolean>>;
     /**
      * Takes each line the bots say, prefixed by the bot's id.
      */
@@ -9993,7 +9999,7 @@ export declare interface PageEdit {
     readonly tags?: Nullable<Array<string>>;
     /**
      * The section [text] replaces, by the index `RenderService.sections` reports, or `"new"` to add one with
-     * the summary as its heading. The whole page unless given.
+     * [sectionTitle] as its heading, or the summary. The whole page unless given.
      */
     readonly section?: Nullable<string>;
     /**
@@ -10001,6 +10007,19 @@ export declare interface PageEdit {
      * meantime. Set on every edit `createMissing` makes.
      */
     readonly createOnly?: Nullable<boolean>;
+    /**
+     * The heading of a new section, for a [section] of `"new"`; the summary is the heading unless given.
+     */
+    readonly sectionTitle?: Nullable<string>;
+    /**
+     * Whether to flag the edit as a bot's; `false` shows it to everyone. Flagged when the account may.
+     */
+    readonly bot?: Nullable<boolean>;
+    /**
+     * The guards this edit is checked by in place of the run's, as `--guard` writes them: `"all"`, `"none"`
+     * or `"shrink=0.2,categories"`. The run's unless given.
+     */
+    readonly guards?: Nullable<string>;
 }
 /**
  * What became of one page in a run.
@@ -10217,6 +10236,11 @@ export declare class PageService {
      * Purges the parser cache of [titles], re-rendering their links tables too when [forceLinkUpdate].
      */
     purge(titles: Array<string>, forceLinkUpdate?: boolean): Promise<void>;
+    /**
+     * Purges [titles] as [purge] does, and says what the wiki did to each: `"purged"`, `"not-purged"`,
+     * `"missing"` or `"invalid"`. A page the wiki said nothing about is left out.
+     */
+    purgeResults(titles: Array<string>, forceLinkUpdate?: boolean): Promise<Array<PurgeResult>>;
     /**
      * Restores every deleted revision of a page. Needs the `undelete` right.
      */
@@ -10867,6 +10891,19 @@ export declare interface ProtectionRequest {
      * Whether it propagates to transcluded pages, `false` unless given.
      */
     readonly cascading?: Nullable<boolean>;
+}
+/**
+ * What a purge did to one page.
+ */
+export declare interface PurgeResult {
+    /**
+     * The page, as the wiki writes its title.
+     */
+    readonly title: string;
+    /**
+     * `"purged"`, `"not-purged"` for a page the wiki left alone, `"missing"` or `"invalid"`.
+     */
+    readonly status: string;
 }
 /**
  * The quality of an article, or of a new page as a draft, at a revision.

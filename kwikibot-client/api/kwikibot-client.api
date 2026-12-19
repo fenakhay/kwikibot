@@ -97,6 +97,11 @@ public final class com/fenakhay/kwikibot/client/TemplatesKt {
 	public static final fun templateNames (Lcom/fenakhay/kwikibot/client/Wiki;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
+public final class com/fenakhay/kwikibot/client/TransportWikiKt {
+	public static final fun Wiki (Lcom/fenakhay/kwikibot/net/transport/MediaWikiTransport;Lcom/fenakhay/kwikibot/protocol/SiteInfo;Lcom/fenakhay/kwikibot/net/auth/Identity;Lio/ktor/client/HttpClient;Lcom/fenakhay/kwikibot/net/UserAgent;)Lcom/fenakhay/kwikibot/client/Wiki;
+	public static synthetic fun Wiki$default (Lcom/fenakhay/kwikibot/net/transport/MediaWikiTransport;Lcom/fenakhay/kwikibot/protocol/SiteInfo;Lcom/fenakhay/kwikibot/net/auth/Identity;Lio/ktor/client/HttpClient;Lcom/fenakhay/kwikibot/net/UserAgent;ILjava/lang/Object;)Lcom/fenakhay/kwikibot/client/Wiki;
+}
+
 public abstract interface class com/fenakhay/kwikibot/client/Wiki {
 	public abstract fun getExtensions ()Lcom/fenakhay/kwikibot/client/service/ExtensionService;
 	public abstract fun getFiles ()Lcom/fenakhay/kwikibot/client/service/FileService;
@@ -116,6 +121,7 @@ public abstract interface class com/fenakhay/kwikibot/client/Wiki {
 	public abstract fun getTokens ()Lcom/fenakhay/kwikibot/net/auth/TokenStore;
 	public abstract fun getTransport ()Lcom/fenakhay/kwikibot/net/transport/MediaWikiTransport;
 	public abstract fun getUsers ()Lcom/fenakhay/kwikibot/client/service/UserService;
+	public fun pace-8Mi8wO0 (Ljava/lang/String;JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun parse-dg5IrSY (Ljava/lang/String;I)Lcom/fenakhay/kwikibot/model/title/Title;
 	public static synthetic fun parse-dg5IrSY$default (Lcom/fenakhay/kwikibot/client/Wiki;Ljava/lang/String;IILjava/lang/Object;)Lcom/fenakhay/kwikibot/model/title/Title;
 	public fun parseOptions (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -128,6 +134,7 @@ public abstract interface class com/fenakhay/kwikibot/client/Wiki {
 public final class com/fenakhay/kwikibot/client/Wiki$DefaultImpls {
 	public static fun getInterwiki (Lcom/fenakhay/kwikibot/client/Wiki;)Lcom/fenakhay/kwikibot/model/title/InterwikiMap;
 	public static fun getNamespaces (Lcom/fenakhay/kwikibot/client/Wiki;)Lcom/fenakhay/kwikibot/model/title/NamespaceMap;
+	public static fun pace-8Mi8wO0 (Lcom/fenakhay/kwikibot/client/Wiki;Ljava/lang/String;JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun parse-dg5IrSY (Lcom/fenakhay/kwikibot/client/Wiki;Ljava/lang/String;I)Lcom/fenakhay/kwikibot/model/title/Title;
 	public static synthetic fun parse-dg5IrSY$default (Lcom/fenakhay/kwikibot/client/Wiki;Ljava/lang/String;IILjava/lang/Object;)Lcom/fenakhay/kwikibot/model/title/Title;
 	public static fun parseOptions (Lcom/fenakhay/kwikibot/client/Wiki;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -1620,6 +1627,8 @@ public abstract interface class com/fenakhay/kwikibot/client/service/PageService
 	public abstract fun protections (Ljava/util/Collection;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun purge (Ljava/util/Collection;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun purge$default (Lcom/fenakhay/kwikibot/client/service/PageService;Ljava/util/Collection;ZLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public fun purgeResults (Ljava/util/Collection;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun purgeResults$default (Lcom/fenakhay/kwikibot/client/service/PageService;Ljava/util/Collection;ZLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public fun redirectsTo (Ljava/util/Collection;Ljava/util/Set;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun redirectsTo$default (Lcom/fenakhay/kwikibot/client/service/PageService;Ljava/util/Collection;Ljava/util/Set;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public abstract fun rollback (Lcom/fenakhay/kwikibot/model/page/PageRef;Ljava/lang/String;Ljava/lang/String;ZLcom/fenakhay/kwikibot/client/service/WatchMode;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -1649,6 +1658,8 @@ public final class com/fenakhay/kwikibot/client/service/PageService$DefaultImpls
 	public static synthetic fun move$default (Lcom/fenakhay/kwikibot/client/service/PageService;Lcom/fenakhay/kwikibot/model/page/PageRef;Lcom/fenakhay/kwikibot/model/page/PageRef;Ljava/lang/String;ZZZLcom/fenakhay/kwikibot/client/service/WatchMode;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static synthetic fun protect$default (Lcom/fenakhay/kwikibot/client/service/PageService;Lcom/fenakhay/kwikibot/model/page/PageRef;Ljava/util/List;Ljava/lang/String;ZLcom/fenakhay/kwikibot/client/service/WatchMode;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static synthetic fun purge$default (Lcom/fenakhay/kwikibot/client/service/PageService;Ljava/util/Collection;ZLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static fun purgeResults (Lcom/fenakhay/kwikibot/client/service/PageService;Ljava/util/Collection;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun purgeResults$default (Lcom/fenakhay/kwikibot/client/service/PageService;Ljava/util/Collection;ZLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static fun redirectsTo (Lcom/fenakhay/kwikibot/client/service/PageService;Ljava/util/Collection;Ljava/util/Set;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun redirectsTo$default (Lcom/fenakhay/kwikibot/client/service/PageService;Ljava/util/Collection;Ljava/util/Set;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static synthetic fun rollback$default (Lcom/fenakhay/kwikibot/client/service/PageService;Lcom/fenakhay/kwikibot/model/page/PageRef;Ljava/lang/String;Ljava/lang/String;ZLcom/fenakhay/kwikibot/client/service/WatchMode;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
@@ -1748,6 +1759,16 @@ public final class com/fenakhay/kwikibot/client/service/ProofreadText {
 
 public final class com/fenakhay/kwikibot/client/service/ProofreadText$Companion {
 	public final fun parse (Ljava/lang/String;)Lcom/fenakhay/kwikibot/client/service/ProofreadText;
+}
+
+public final class com/fenakhay/kwikibot/client/service/PurgeStatus : java/lang/Enum {
+	public static final field INVALID Lcom/fenakhay/kwikibot/client/service/PurgeStatus;
+	public static final field MISSING Lcom/fenakhay/kwikibot/client/service/PurgeStatus;
+	public static final field NOT_PURGED Lcom/fenakhay/kwikibot/client/service/PurgeStatus;
+	public static final field PURGED Lcom/fenakhay/kwikibot/client/service/PurgeStatus;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/fenakhay/kwikibot/client/service/PurgeStatus;
+	public static fun values ()[Lcom/fenakhay/kwikibot/client/service/PurgeStatus;
 }
 
 public final class com/fenakhay/kwikibot/client/service/RedirectFilter : java/lang/Enum {

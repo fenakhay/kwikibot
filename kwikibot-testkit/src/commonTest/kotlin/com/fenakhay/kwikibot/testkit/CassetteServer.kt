@@ -104,13 +104,14 @@ internal class CassetteServer {
         const val SESSION = "cookie-secret-session"
         const val LOGIN_TOKEN = "logintoken-secret-123+\\\\"
         const val CSRF_TOKEN = "csrftoken-secret-456+\\\\"
+        const val ANONYMOUS_ADDRESS_SEEN = "198.51.100.7"
 
         private const val BOT_USER =
             """{"query":{"userinfo":{"id":7,"name":"TestBot","groups":["*","user","bot"],
             "rights":["read","edit","upload","bot"]}}}"""
 
         private const val ANONYMOUS_USER =
-            """{"query":{"userinfo":{"id":0,"name":"192.0.2.1","anon":true,"groups":["*"],"rights":["read"]}}}"""
+            """{"query":{"userinfo":{"id":0,"name":"$ANONYMOUS_ADDRESS_SEEN","anon":true,"groups":["*"],"rights":["read"]}}}"""
 
         private const val SITEINFO =
             """{"query":{

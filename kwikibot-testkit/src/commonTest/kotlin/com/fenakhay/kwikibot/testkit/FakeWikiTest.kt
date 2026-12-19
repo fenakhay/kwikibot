@@ -1,5 +1,6 @@
 package com.fenakhay.kwikibot.testkit
 
+import com.fenakhay.kwikibot.client.service.PurgeStatus
 import com.fenakhay.kwikibot.model.LangCode
 import com.fenakhay.kwikibot.model.RevisionId
 import com.fenakhay.kwikibot.model.WikiError
@@ -497,6 +498,19 @@ class FakeWikiTest {
 
         pages.text("a|b") shouldBe "x"
         pages.content(pages.ref("a|b"))?.text shouldBe "x"
+    }
+
+    @Test
+    fun `a purge is recorded and says which pages the fake holds`() = runTest {
+        val pages = FakePageService("volcano" to "x")
+        val held = pages.ref("volcano")
+        val gone = pages.ref("crater")
+
+        pages.purge(listOf(held), forceLinkUpdate = true)
+        val results = pages.purgeResults(listOf(held, gone))
+
+        results shouldBe mapOf(held to PurgeStatus.PURGED, gone to PurgeStatus.MISSING)
+        pages.purges shouldBe listOf(FakePurge(listOf(held), true), FakePurge(listOf(held, gone), false))
     }
 
     @Test

@@ -65,10 +65,17 @@ nothing would let a bot that does nothing pass. In TypeScript the fake rejects s
 implement, such as `lists`, and its `services` option takes them from another wiki, such as one opened with
 `globalThis.fetch` stubbed.
 
+`FakeListService` is a listing service seeded from maps, for a test whose bot reads a category, a
+template's transclusions, a page's backlinks or links, or a special page: `FakeWiki(pages, lists =
+FakeListService(categoryMembers = mapOf("Category:English nouns" to listOf("cat"))))`. A listing it was not
+seeded with refuses, as the fake wiki does. `FakePageService.purges` lists the purges a bot asked for.
+
 Two more tools work below the level of pages:
 
-- `MockTransport` answers raw API requests from JSON, for testing at the level of the protocol. In
-  TypeScript it answers what `wiki.call` sends, given to `createFakeWiki` as `transport`.
+- `MockTransport` answers raw API requests from JSON, for testing at the level of the protocol, and
+  `transport.wiki()` is a wiki whose real services answer through it, for one the fakes do not model:
+  `FakeWiki(pages, logs = transport.wiki().logs)`. In TypeScript it answers what `wiki.call` sends, given to
+  `createFakeWiki` as `transport`.
 - `FailOnDeprecation` turns any deprecation warning a wiki sends into a test failure. In TypeScript it is
   `onWarning: failOnDeprecation()` among the options of `connectWith`.
 
@@ -135,5 +142,6 @@ request nearest to it.
 
 The file is JSON that diffs well and holds no secret: no passwords, no request headers, so no
 `Authorization` or cookies, no `Set-Cookie`, a token in an answer written as `[redacted]+\`, and an uploaded
-file kept as its size and SHA-256. A cassette closed without `save` writes nothing, so a failed recording
+file kept as its size and SHA-256. An anonymous session is named by the address it came from; the file, and
+the client while recording, have `192.0.2.1` in its place. A cassette closed without `save` writes nothing, so a failed recording
 leaves no file behind. Event streams cannot be recorded.
