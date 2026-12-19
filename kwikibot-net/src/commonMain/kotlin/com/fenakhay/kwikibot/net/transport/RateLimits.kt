@@ -27,12 +27,15 @@ internal object RateLimits {
     fun spacingsOf(answer: JsonObject): Map<String, Duration> {
         val listed =
             answer.objectAt("query")?.objectAt("userinfo")?.objectAt("ratelimits") ?: return emptyMap()
-        return listed
-            .mapNotNull { [action, kinds] ->
-                (kinds as? JsonObject)?.values?.mapNotNull(::spacingOf)?.maxOrNull()?.let { action to it }
-            }
-            .toMap()
+        return listed.mapNotNull { [action, kinds] -> strictest(kinds)?.let { action to it } }.toMap()
     }
+
+    /**
+     * The longest spacing any of [kinds] asks for, which are the limits on one action by whom each applies
+     * to, or `null` when none of them sets a pace.
+     */
+    private fun strictest(kinds: JsonElement): Duration? =
+        (kinds as? JsonObject)?.let { limits -> limits.values.mapNotNull(::spacingOf).maxOrNull() }
 
     /**
      * The action [request] counts against: its module, as MediaWiki names the limit, and `edit` for a write
@@ -57,9 +60,9 @@ internal object RateLimits {
 
     private fun spacingOf(limit: JsonElement): Duration? {
         val fields = limit as? JsonObject ?: return null
-        val hits = fields["hits"]?.jsonPrimitive?.intOrNull?.takeIf { it > 0 }
-        val window = fields["seconds"]?.jsonPrimitive?.doubleOrNull?.takeIf { it > 0 }
-        return if (hits == null || window == null) null else window.seconds / hits * MARGIN
+        val hits = fields["hits"]?.let { it.jsonPrimitive.intOrNull } ?: 0
+        val window = fields["seconds"]?.let { it.jsonPrimitive.doubleOrNull } ?: 0.0
+        return if (hits > 0 && window > 0) window.seconds / hits * MARGIN else null
     }
 
     private fun JsonObject.objectAt(key: String): JsonObject? = this[key] as? JsonObject

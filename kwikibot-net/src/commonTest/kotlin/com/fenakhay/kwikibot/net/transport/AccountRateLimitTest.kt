@@ -20,6 +20,11 @@ import kotlin.test.Test
 import kotlin.test.assertFailsWith
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 
@@ -117,6 +122,96 @@ class AccountRateLimitTest {
 
         currentTime shouldBe 11_000
         throttle.isLimited(ApiEndpoint("test.example.org"), "move") shouldBe true
+    }
+
+    @Test
+    fun `a wiki that will not list the account's limits is asked once and slows every request down`() =
+        runTest {
+            val throttle = Throttle(Duration.ZERO, Duration.ZERO, testScheduler.timeSource)
+            var lookups = 0
+            val once = RetryPolicy(maxRetries = 1, initialDelay = 1.seconds)
+            val transport =
+                transport(throttle, retry = once) { request ->
+                    if (request.url.parameters["uiprop"] == "ratelimits") {
+                        lookups++
+                        respond("<h1>Forbidden</h1>", HttpStatusCode.Forbidden)
+                    } else {
+                        respondJson(LIMITED)
+                    }
+                }
+
+            repeat(2) {
+                assertFailsWith<WikiError.Transport.RateLimited> {
+                    transport.call(ApiRequest.of("move", "from" to "A", kind = RequestKind.WRITE))
+                }
+            }
+
+            lookups shouldBe 1
+            throttle.slowdown shouldBe 8.0
+        }
+
+    @Test
+    fun `limits being asked for when the caller is cancelled are asked for again by the next request`() =
+        runTest {
+            val throttle = Throttle(Duration.ZERO, Duration.ZERO, testScheduler.timeSource)
+            val asking = CompletableDeferred<Unit>()
+            var lookups = 0
+            var edits = 0
+            val transport =
+                transport(throttle) { request ->
+                    when {
+                        request.url.parameters["uiprop"] != "ratelimits" ->
+                            respondJson(if (edits++ < 2) LIMITED else """{"ok":true}""")
+
+                        lookups++ == 0 -> {
+                            asking.complete(Unit)
+                            awaitCancellation()
+                        }
+
+                        else ->
+                            respondJson(
+                                """{"query":{"userinfo":{"ratelimits":""" +
+                                    """{"edit":{"user":{"hits":2,"seconds":60}}}}}}"""
+                            )
+                    }
+                }
+            val edit = ApiRequest.of("edit", "title" to "Foo", kind = RequestKind.WRITE)
+
+            val cancelled = launch { transport.call(edit) }
+            asking.await()
+            cancelled.cancelAndJoin()
+            transport.call(edit)
+
+            lookups shouldBe 2
+            throttle.isLimited(ApiEndpoint("test.example.org"), "edit") shouldBe true
+        }
+
+    @Test
+    fun `a request refused while the limits are being asked for does not wait to hear them`() = runTest {
+        val throttle = Throttle(Duration.ZERO, Duration.ZERO, testScheduler.timeSource)
+        val asking = CompletableDeferred<Unit>()
+        val listed = CompletableDeferred<Unit>()
+        var lookups = 0
+        val transport =
+            transport(throttle, retry = RetryPolicy(maxRetries = 1, initialDelay = 1.seconds)) { request ->
+                if (request.url.parameters["uiprop"] == "ratelimits") {
+                    lookups++
+                    asking.complete(Unit)
+                    listed.await()
+                    respondJson("""{"query":{"userinfo":{"ratelimits":[]}}}""")
+                } else {
+                    respondJson(LIMITED)
+                }
+            }
+        val move = ApiRequest.of("move", "from" to "A", kind = RequestKind.WRITE)
+
+        val first = async { assertFailsWith<WikiError.Transport.RateLimited> { transport.call(move) } }
+        asking.await()
+        assertFailsWith<WikiError.Transport.RateLimited> { transport.call(move) }
+        listed.complete(Unit)
+        first.await()
+
+        lookups shouldBe 1
     }
 
     private fun transport(

@@ -74,7 +74,8 @@ public class KtorTransport(
 
     private val json = Json { ignoreUnknownKeys = true }
 
-    private val crossSiteOrigin: String? = corsOrigin(pageOrigin(), endpoint)
+    /** What a request from a web page on another site carries in its URL, and nothing anywhere else. */
+    private val crossSite: List<Pair<String, String>> = corsParameters(pageOrigin(), endpoint)
 
     /** Held while the account's rate limits are being asked for, so they are asked for once. */
     private val learning = Mutex()
@@ -196,24 +197,30 @@ public class KtorTransport(
      * limits the first time. A request that comes while another is asking does not wait for the answer.
      */
     private suspend fun learnLimits(request: ApiRequest): Boolean {
-        if (limitsListed == null && learning.tryLock()) {
+        if (learning.tryLock()) {
             try {
-                if (limitsListed == null) {
-                    val spacings = runCatching {
-                        RateLimits.spacingsOf(call(RateLimits.REQUEST))
-                    }
-                        .getOrElse {
-                            if (it is CancellationException) throw it
-                            emptyMap()
-                        }
-                    limitsListed = spacings.isNotEmpty()
-                    log.info { "${endpoint.server} limits this account: ${RateLimits.describe(spacings)}" }
-                }
+                if (limitsListed == null) limitsListed = askForLimits()
             } finally {
                 learning.unlock()
             }
         }
         return throttle.isLimited(endpoint, RateLimits.actionOf(request))
+    }
+
+    /**
+     * Asks the wiki for the limits it sets on the account, which [answer] keeps to from then on, and says
+     * whether it listed any. A wiki that fails to answer has listed none.
+     */
+    private suspend fun askForLimits(): Boolean {
+        val spacings = runCatching {
+            RateLimits.spacingsOf(call(RateLimits.REQUEST))
+        }
+            .getOrElse {
+                if (it is CancellationException) throw it
+                emptyMap()
+            }
+        log.info { "${endpoint.server} limits this account: ${RateLimits.describe(spacings)}" }
+        return spacings.isNotEmpty()
     }
 
     private suspend fun attemptOnce(request: ApiRequest, params: List<Pair<String, String>>): Attempt {
@@ -309,21 +316,24 @@ public class KtorTransport(
         }
 
     private suspend fun send(request: ApiRequest, params: List<Pair<String, String>>): HttpResponse {
-        val origin = crossSiteOrigin?.let { listOf("origin" to it) }.orEmpty()
-        val useGet = !request.requiresPost && queryLength(params + origin) <= MAX_GET_LENGTH
+        val useGet = !request.requiresPost && queryLength(params + crossSite) <= MAX_GET_LENGTH
         return if (useGet) {
-            client.get(endpoint.apiUrl + "?" + (params + origin).encode()) {
+            client.get(urlWith(params + crossSite)) {
                 identifyAs(userAgent)
             }
         } else {
             client.submitForm(
-                url = if (origin.isEmpty()) endpoint.apiUrl else endpoint.apiUrl + "?" + origin.encode(),
+                url = urlWith(crossSite),
                 formParameters = Parameters.build { params.forEach { [k, v] -> append(k, v) } },
             ) {
                 identifyAs(userAgent)
             }
         }
     }
+
+    /** The endpoint's URL with [query] after it, or as it is when there is nothing to put there. */
+    private fun urlWith(query: List<Pair<String, String>>): String =
+        if (query.isEmpty()) endpoint.apiUrl else endpoint.apiUrl + "?" + query.encode()
 
     /** Adds the parameters every call needs, without letting a caller override the format. */
     private fun withDefaults(request: ApiRequest): List<Pair<String, String>> {
@@ -344,11 +354,12 @@ public class KtorTransport(
         endpoint.apiUrl.length + params.encode().length
 
     /**
-     * A 4xx that means the request will not be served. 408 Request Timeout, 425 Too Early and 429 Too Many
-     * Requests only mean "not now", so they are not refusals.
+     * A 4xx that means the request will not be served, among the statuses below the 5xx that [statusDeferral]
+     * has read by now. 408 Request Timeout, 425 Too Early and 429 Too Many Requests only mean "not now", so
+     * they are not refusals.
      */
     private fun HttpStatusCode.isRefusal(): Boolean =
-        value in CLIENT_ERRORS && value !in RETRYABLE_CLIENT_ERRORS
+        value >= HttpStatusCode.BadRequest.value && value !in RETRYABLE_CLIENT_ERRORS
 
     /**
      * The first error the response reports, in either shape MediaWiki uses.
@@ -512,7 +523,6 @@ public class KtorTransport(
                 "internal_api_error_DBTransactionStateError",
             )
 
-        private val CLIENT_ERRORS = 400..499
         private val RETRYABLE_CLIENT_ERRORS = setOf(408, 425, 429)
 
         private val LAG_SECONDS = Regex("""([\d.]+) seconds? lagged""")
@@ -531,6 +541,15 @@ public class KtorTransport(
  */
 internal fun corsOrigin(pageOrigin: String?, endpoint: ApiEndpoint): String? =
     if (pageOrigin == null || pageOrigin == endpoint.origin) null else "*"
+
+/**
+ * The parameter of [corsOrigin] as a request's URL carries it: `origin`, which MediaWiki reads from there and
+ * nowhere else, or nothing when the request needs none.
+ */
+internal fun corsParameters(pageOrigin: String?, endpoint: ApiEndpoint): List<Pair<String, String>> {
+    val origin = corsOrigin(pageOrigin, endpoint)
+    return if (origin == null) emptyList() else listOf("origin" to origin)
+}
 
 /**
  * What kind of trouble a retry's [reason], as [KtorTransport] words it, was: `lag`, `rate-limit`,

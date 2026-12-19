@@ -28,4 +28,11 @@ class CorsOriginTest {
         corsOrigin("https://localhost:8080", ApiEndpoint("localhost:8080", secure = false)) shouldBe "*"
         corsOrigin("http://localhost:8080", ApiEndpoint("localhost:8080", secure = false)).shouldBeNull()
     }
+
+    @Test
+    fun `the origin goes in the URL of a request from another site and nothing does otherwise`() {
+        corsParameters("https://example.org", wiki) shouldBe listOf("origin" to "*")
+        corsParameters("https://en.wiktionary.org", wiki) shouldBe emptyList()
+        corsParameters(null, wiki) shouldBe emptyList()
+    }
 }

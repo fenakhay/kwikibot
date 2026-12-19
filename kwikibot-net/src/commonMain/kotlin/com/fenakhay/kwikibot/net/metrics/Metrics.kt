@@ -1,5 +1,7 @@
 package com.fenakhay.kwikibot.net.metrics
 
+import com.fenakhay.kwikibot.net.change
+import com.fenakhay.kwikibot.net.updateThenFetch
 import kotlin.concurrent.atomics.AtomicLong
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
@@ -114,21 +116,18 @@ public class Metrics(buckets: List<Double> = DEFAULT_BUCKETS) {
     /** The series of [name] with [labels], made on first use as a [kind], which every use has to agree on. */
     private fun series(name: String, labels: Array<out Pair<String, String>>, kind: Kind): Series {
         val key = Key(name, labels.sortedBy { it.first })
-        while (true) {
-            val current = registry.load()
-            current.series[key]?.let {
-                if (current.kinds[name] == kind) return it
-            }
-            val known = current.kinds[name]
-            require(known == null || known == kind) {
-                "$name is a ${known?.text}, so it cannot be used as a ${kind.text}"
-            }
-            check(key)
-            if (kind == Kind.HISTOGRAM) require(labels.none { it.first == BOUND }) { "$BOUND names a bucket" }
-            val made = if (kind == Kind.HISTOGRAM) Series.Distribution(bounds) else Series.Value(kind)
-            val next = Registry(current.series + (key to made), current.kinds + (name to kind))
-            if (registry.compareAndSet(current, next)) return made
-        }
+        return registry.updateThenFetch { it.having(key, kind) }.series.getValue(key)
+    }
+
+    /** This registry with a series for [key] in it, a [kind] as every other of its name is. */
+    private fun Registry.having(key: Key, kind: Kind): Registry {
+        val known = kinds[key.name] ?: kind
+        require(known == kind) { "${key.name} is a ${known.text}, so it cannot be used as a ${kind.text}" }
+        if (key in series) return this
+        check(key)
+        if (kind == Kind.HISTOGRAM) require(key.labels.none { it.first == BOUND }) { "$BOUND names a bucket" }
+        val made = if (kind == Kind.HISTOGRAM) Series.Distribution(bounds) else Series.Value(kind)
+        return Registry(series + (key to made), kinds + (key.name to kind))
     }
 
     private fun check(key: Key) {
@@ -174,10 +173,7 @@ public class Metrics(buckets: List<Double> = DEFAULT_BUCKETS) {
             fun set(value: Double) = bits.store(value.toRawBits())
 
             fun add(by: Double) {
-                while (true) {
-                    val old = bits.load()
-                    if (bits.compareAndSet(old, (Double.fromBits(old) + by).toRawBits())) return
-                }
+                bits.change { (Double.fromBits(it) + by).toRawBits() }
             }
 
             override fun sample(key: Key): MetricSample =
@@ -205,7 +201,8 @@ public class Metrics(buckets: List<Double> = DEFAULT_BUCKETS) {
                 val each = counts.map { it.load() }
                 val cumulative = each.runningReduce(Long::plus)
                 val buckets = cumulative.mapIndexed { index, count ->
-                    MetricSample.Histogram.Bucket(bounds.getOrElse(index) { Double.POSITIVE_INFINITY }, count)
+                    val bound = if (index < bounds.size) bounds[index] else Double.POSITIVE_INFINITY
+                    MetricSample.Histogram.Bucket(bound, count)
                 }
                 return MetricSample.Histogram(
                     key.name,

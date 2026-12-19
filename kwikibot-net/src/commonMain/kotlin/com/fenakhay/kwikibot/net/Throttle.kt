@@ -159,10 +159,7 @@ public class Throttle(
     /** Hands back a slot nobody has queued behind, so a cancelled caller costs the others nothing. */
     private fun release(slot: Slot) {
         val limited = slot.limited
-        val spacing = limited?.let { limits[it] }
-        if (limited != null && spacing != null && nextLimited[limited] == slot.at + spacing) {
-            slot.previousLimited?.let { nextLimited[limited] = it } ?: nextLimited.remove(limited)
-        }
+        if (limited != null) releaseLimited(limited, slot)
         when (slot.kind) {
             RequestKind.READ -> if (nextRead == slot.at + slot.gap) nextRead = slot.previousRead
             RequestKind.WRITE ->
@@ -170,6 +167,21 @@ public class Throttle(
                     nextWrite = slot.previousWrite
                     writes.remove(slot.at)
                 }
+        }
+    }
+
+    /**
+     * Hands back the turn [slot] took among the requests of the action [limited] names, unless a later caller
+     * has queued behind it.
+     */
+    private fun releaseLimited(limited: String, slot: Slot) {
+        val spacing = limits[limited] ?: return
+        if (nextLimited[limited] != slot.at + spacing) return
+        val previous = slot.previousLimited
+        if (previous == null) {
+            val _ = nextLimited.remove(limited)
+        } else {
+            nextLimited[limited] = previous
         }
     }
 

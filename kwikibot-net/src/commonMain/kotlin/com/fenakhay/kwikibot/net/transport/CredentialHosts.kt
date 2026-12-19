@@ -1,5 +1,6 @@
 package com.fenakhay.kwikibot.net.transport
 
+import com.fenakhay.kwikibot.net.updateThenFetch
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.api.ClientPlugin
 import io.ktor.client.plugins.api.Send
@@ -27,10 +28,7 @@ internal class CredentialHosts {
     /** Lets requests to [endpoint]'s host and port carry the login. */
     fun allow(endpoint: ApiEndpoint) {
         val host = keyOf(Url(endpoint.apiUrl))
-        while (true) {
-            val current = hosts.load()
-            if (host in current || hosts.compareAndSet(current, current + host)) return
-        }
+        val _ = hosts.updateThenFetch { current -> if (host in current) current else current + host }
     }
 
     /** Whether a request to [url] may carry the login. */

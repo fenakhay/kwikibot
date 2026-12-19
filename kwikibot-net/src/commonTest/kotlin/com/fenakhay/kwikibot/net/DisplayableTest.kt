@@ -23,4 +23,10 @@ class DisplayableTest {
 
         displayable(text) shouldBe text
     }
+
+    @Test
+    fun `a paragraph separator is escaped as a line separator is`() {
+        displayable("a\u2029b") shouldBe "a\\u2029b"
+        displayable("a\u2028b", multiline = true) shouldBe "a\\u2028b"
+    }
 }

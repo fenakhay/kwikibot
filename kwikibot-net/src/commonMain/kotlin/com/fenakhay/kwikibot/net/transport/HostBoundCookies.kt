@@ -28,8 +28,8 @@ public class HostBoundCookies(private val jar: CookiesStorage = AcceptAllCookies
     }
 
     private fun mayBeSetBy(host: String, domain: String?): Boolean {
-        val named = domain?.trim()?.trimStart('.')?.lowercase()?.ifEmpty { null } ?: return true
-        if (named == host) return true
+        val named = domain.orEmpty().trim().trimStart('.').lowercase()
+        if (named.isEmpty() || named == host) return true
         return '.' in named && host.endsWith(".$named")
     }
 }

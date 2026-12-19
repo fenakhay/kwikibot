@@ -57,7 +57,8 @@ internal fun Throwable.isTimeout(): Boolean =
 
 /** How long the server asked us to wait, when it said so in seconds rather than as a date. */
 internal fun HttpResponse.retryAfter(): Duration? {
-    val seconds = headers[HttpHeaders.RetryAfter]?.trim()?.toLongOrNull() ?: return null
+    val header = headers[HttpHeaders.RetryAfter] ?: return null
+    val seconds = header.trim().toLongOrNull() ?: return null
     return if (seconds < 0) null else serverWait(seconds.seconds)
 }
 

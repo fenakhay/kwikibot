@@ -278,4 +278,102 @@ class ThrottleTest {
             throttle.recover()
             throttle.slowdown shouldBe 1.0
         }
+
+    @Test
+    fun `a read already due past a write's quiet time is not moved again`() = runTest {
+        val throttle =
+            Throttle(read = 100.milliseconds, write = 10.seconds, timeSource = testScheduler.timeSource)
+        throttle.acquire(RequestKind.WRITE)
+
+        val reads =
+            List(2) {
+                async {
+                    throttle.acquire(RequestKind.READ)
+                    currentTime
+                }
+            }
+
+        reads.awaitAll() shouldBe listOf(100L, 200L)
+    }
+
+    @Test
+    fun `a write cancelled with another queued behind it keeps its slot`() = runTest {
+        val throttle =
+            Throttle(read = 100.milliseconds, write = 10.seconds, timeSource = testScheduler.timeSource)
+        throttle.acquire(RequestKind.WRITE)
+
+        val abandoned = async { throttle.acquire(RequestKind.WRITE) }
+        val queued = async {
+            throttle.acquire(RequestKind.WRITE)
+            currentTime
+        }
+        testScheduler.runCurrent()
+        abandoned.cancelAndJoin()
+
+        queued.await() shouldBe 20_000
+    }
+
+    @Test
+    fun `an action with no limit set that is cancelled while it waits gives back its slot`() = runTest {
+        val throttle = Throttle(read = 100.milliseconds, timeSource = testScheduler.timeSource)
+        val wiki = ApiEndpoint("w.example")
+        throttle.acquire(RequestKind.READ, wiki, "purge")
+
+        val abandoned = async { throttle.acquire(RequestKind.READ, wiki, "purge") }
+        testScheduler.runCurrent()
+        abandoned.cancelAndJoin()
+        throttle.acquire(RequestKind.READ, wiki, "purge")
+
+        currentTime shouldBe 100
+        throttle.isLimited(wiki, "purge") shouldBe false
+    }
+
+    @Test
+    fun `the first of a limited action cancelled while it waits out a penalty leaves the action free`() =
+        runTest {
+            val throttle = Throttle(Duration.ZERO, Duration.ZERO, testScheduler.timeSource)
+            val wiki = ApiEndpoint("w.example")
+            throttle.limit(wiki, mapOf("edit" to 5.seconds))
+            throttle.penalize(1.seconds)
+
+            val abandoned = async { throttle.acquire(RequestKind.WRITE, wiki, "edit") }
+            testScheduler.runCurrent()
+            abandoned.cancelAndJoin()
+            throttle.acquire(RequestKind.WRITE, wiki, "edit")
+
+            currentTime shouldBe 1_000
+        }
+
+    @Test
+    fun `a limited action cancelled with another queued behind it keeps its turn`() = runTest {
+        val throttle = Throttle(Duration.ZERO, Duration.ZERO, testScheduler.timeSource)
+        val wiki = ApiEndpoint("w.example")
+        throttle.limit(wiki, mapOf("edit" to 5.seconds))
+        throttle.acquire(RequestKind.WRITE, wiki, "edit")
+
+        val abandoned = async { throttle.acquire(RequestKind.WRITE, wiki, "edit") }
+        val queued = async {
+            throttle.acquire(RequestKind.WRITE, wiki, "edit")
+            currentTime
+        }
+        testScheduler.runCurrent()
+        abandoned.cancelAndJoin()
+
+        queued.await() shouldBe 10_000
+    }
+
+    @Test
+    fun `a request cancelled after its action was limited under it gives no turn back`() = runTest {
+        val throttle = Throttle(Duration.ZERO, Duration.ZERO, testScheduler.timeSource)
+        val wiki = ApiEndpoint("w.example")
+        throttle.penalize(1.seconds)
+
+        val abandoned = async { throttle.acquire(RequestKind.WRITE, wiki, "edit") }
+        testScheduler.runCurrent()
+        throttle.limit(wiki, mapOf("edit" to 5.seconds))
+        abandoned.cancelAndJoin()
+        repeat(2) { throttle.acquire(RequestKind.WRITE, wiki, "edit") }
+
+        currentTime shouldBe 6_000
+    }
 }

@@ -161,6 +161,26 @@ class MetricsTest {
         metrics.snapshot().samples.map { it.name } shouldBe listOf("a_total")
     }
 
+    @Test
+    fun `a registry given no bounds counts into buckets from five milliseconds to ten seconds`() {
+        val metrics = Metrics()
+        metrics.observe("took_seconds", value = 20.0)
+
+        Metrics.DEFAULT_BUCKETS.first() shouldBe 0.005
+        Metrics.DEFAULT_BUCKETS.last() shouldBe 10.0
+        metrics.snapshot().histogram("took_seconds")!!.buckets.map { it.upperBound } shouldBe
+            Metrics.DEFAULT_BUCKETS + Double.POSITIVE_INFINITY
+    }
+
+    @Test
+    fun `a name used as another kind of series is refused with both kinds named`() {
+        val metrics = Metrics()
+        metrics.count("a_total")
+
+        assertFailsWith<IllegalArgumentException> { metrics.gauge("a_total", "x" to "y", value = 1.0) }
+            .message shouldBe "a_total is a counter, so it cannot be used as a gauge"
+    }
+
     private companion object {
         const val THREADS = 8
         const val EACH = 500

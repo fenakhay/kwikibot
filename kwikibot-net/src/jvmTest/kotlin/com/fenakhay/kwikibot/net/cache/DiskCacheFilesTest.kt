@@ -47,9 +47,37 @@ class DiskCacheFilesTest {
         Files.isRegularFile(entry, LinkOption.NOFOLLOW_LINKS) shouldBe true
     }
 
+    @Test
+    fun `a link to nothing named as an entry is passed over by the sweep`() = runTest {
+        val cache = DiskCache(Path(root.toString()))
+        val entry = Files.createDirectories(root.resolve("ab")).resolve("ab".padEnd(32, '0') + ".json")
+        val link = Files.createSymbolicLink(entry, root.resolve("gone"))
+
+        repeat(SHARDS) { cache.put(ApiRequest.of("query", "titles" to "page $it"), answer) }
+
+        Files.isSymbolicLink(link) shouldBe true
+        entries().size shouldBe SHARDS + 1
+    }
+
+    @Test
+    fun `clearing removes the entries and passes over a link to nothing beside the shards`() = runTest {
+        val cache = DiskCache(Path(root.toString()))
+        cache.put(request, answer)
+        val link = Files.createSymbolicLink(root.resolve("stray"), root.resolve("gone"))
+
+        cache.clear()
+
+        entries() shouldBe emptyList()
+        Files.isSymbolicLink(link) shouldBe true
+    }
+
     private fun entries(): List<JavaPath> =
         Files.walk(root).use { paths -> paths.filter { it.toString().endsWith(".json") }.toList() }
 
     private fun mode(path: JavaPath): String =
         PosixFilePermissions.toString(Files.getPosixFilePermissions(path, LinkOption.NOFOLLOW_LINKS))
+
+    private companion object {
+        const val SHARDS = 256
+    }
 }

@@ -1,10 +1,10 @@
 package com.fenakhay.kwikibot.net.cache
 
+import com.fenakhay.kwikibot.net.fetchThenUpdate
 import com.fenakhay.kwikibot.net.long
 import com.fenakhay.kwikibot.net.obj
 import com.fenakhay.kwikibot.net.transport.ApiRequest
-import kotlin.concurrent.atomics.AtomicInt
-import kotlin.concurrent.atomics.AtomicLong
+import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.random.Random
 import kotlin.time.Clock
@@ -57,12 +57,10 @@ public class DiskCache(
 
     private val json = Json { ignoreUnknownKeys = true }
 
+    /** Where the pass over the shards stands. The first starts at a shard picked at random. */
     @OptIn(ExperimentalAtomicApi::class)
-    private val sweepStarted = AtomicLong(clock.now().toEpochMilliseconds())
-
-    @OptIn(ExperimentalAtomicApi::class) private val shardsToSweep = AtomicInt(SHARDS)
-
-    @OptIn(ExperimentalAtomicApi::class) private val nextShard = AtomicInt(Random.nextInt(SHARDS))
+    private val pass =
+        AtomicReference(Pass(clock.now().toEpochMilliseconds(), SHARDS, Random.nextInt(SHARDS)))
 
     /**
      * The stored answer to [request], if there is a fresh one. A file that cannot be read, does not say when
@@ -113,13 +111,12 @@ public class DiskCache(
         }
 
         val _ = runCatching {
-            val file = fileFor(request)
-            file.parent?.let { shard ->
-                SystemFileSystem.createDirectories(shard)
-                ownerOnly(root, directory = true)
-                ownerOnly(shard, directory = true)
-            }
-            file.writeText(entry.toString())
+            val key = keyOf(request)
+            val shard = shardOf(key)
+            SystemFileSystem.createDirectories(shard)
+            ownerOnly(root, directory = true)
+            ownerOnly(shard, directory = true)
+            write(shard, entryName(key), entry.toString())
         }
         sweepIfDue()
     }
@@ -133,22 +130,25 @@ public class DiskCache(
     @OptIn(ExperimentalAtomicApi::class)
     private fun sweepIfDue() {
         if (!ttl.isPositive()) return
-        if (shardsToSweep.load() <= 0 && !startSweep()) return
-        if (shardsToSweep.fetchAndAdd(-1) <= 0) return
+        val now = clock.now().toEpochMilliseconds()
+        var due = false
+        val before = pass.fetchThenUpdate { current ->
+            val restarts = current.left == 0 && now - current.started >= ttl.inWholeMilliseconds
+            val live = if (restarts) Pass(now, SHARDS, current.next) else current
+            due = live.left > 0
+            if (due) Pass(live.started, live.left - 1, live.next + 1) else live
+        }
+        if (!due) return
 
-        val shard = nextShard.fetchAndAdd(1).mod(SHARDS).toByte().toHexString()
+        val shard = before.next.mod(SHARDS).toByte().toHexString()
         val _ = runCatching { sweep(Path(root, shard), shard) }
     }
 
-    /** Starts the next pass if one is due. */
-    @OptIn(ExperimentalAtomicApi::class)
-    private fun startSweep(): Boolean {
-        val now = clock.now().toEpochMilliseconds()
-        val started = sweepStarted.load()
-        if (now - started < ttl.inWholeMilliseconds) return false
-        if (sweepStarted.compareAndSet(started, now)) shardsToSweep.store(SHARDS)
-        return true
-    }
+    /**
+     * A pass over the shards: when it [started], in milliseconds since the epoch, how many shards it has
+     * [left] to sweep, and which is [next], counted on from one pass to the one after.
+     */
+    private class Pass(val started: Long, val left: Int, val next: Int)
 
     /**
      * Deletes the entries of [shard] that are expired or unreadable, and nothing else that is in [directory].
@@ -163,7 +163,7 @@ public class DiskCache(
                     ENTRY_NAME.matches(child.name) &&
                     SystemFileSystem.metadataOrNull(child)?.isRegularFile == true
             if (isEntry) {
-                val storedAt = STORED_AT.find(child.readStart())?.groupValues?.get(1)?.toLongOrNull()
+                val storedAt = STORED_AT.find(child.readStart())?.let { it.groupValues[1].toLongOrNull() }
                 if (storedAt == null || !isFresh(storedAt)) child.deleteQuietly()
             }
         }
@@ -197,8 +197,14 @@ public class DiskCache(
      */
     private fun fileFor(request: ApiRequest): Path {
         val key = keyOf(request)
-        return Path(root, key.take(2), "$key.json")
+        return Path(shardOf(key), entryName(key))
     }
+
+    /** The directory the entry stored under [key] is in. */
+    private fun shardOf(key: String): Path = Path(root, key.take(2))
+
+    /** The name of the file the entry stored under [key] is in. */
+    private fun entryName(key: String): String = "$key.json"
 
     /**
      * The hash [request] is stored under. Its parameters are sorted first, so two requests differing only in
@@ -226,15 +232,15 @@ public class DiskCache(
     private fun Path.readText(): String = SystemFileSystem.source(this).buffered().use { it.readString() }
 
     /**
-     * Writes [text] to a file beside this one, made its owner's alone, and moves it over this path. The move
-     * replaces whatever is at the path, a link included, instead of opening it.
+     * Writes [text] to a file of its own in [directory], made its owner's alone, and moves it to [name]
+     * there. The move replaces whatever is at that path, a link included, instead of opening it.
      */
-    private fun Path.writeText(text: String) {
-        val written = Path(parent ?: Path("."), "$name.${Random.nextLong().toULong().toString(HEX)}.tmp")
+    private fun write(directory: Path, name: String, text: String) {
+        val written = Path(directory, "$name.${Random.nextLong().toULong().toString(HEX)}.tmp")
         try {
             SystemFileSystem.sink(written).buffered().use { it.writeString(text) }
             ownerOnly(written, directory = false)
-            SystemFileSystem.atomicMove(written, this)
+            SystemFileSystem.atomicMove(written, Path(directory, name))
         } finally {
             written.deleteQuietly()
         }

@@ -43,7 +43,7 @@ public interface ResponseCache {
                 !request.cacheable -> false
                 request.isWrite -> false
                 request.requiresPost -> false
-                request.params["meta"]?.split('|')?.any { it.trim() == "tokens" } == true -> false
+                request.params["meta"].orEmpty().split('|').any { it.trim() == "tokens" } -> false
                 request.action in UNCACHEABLE_ACTIONS -> false
                 else -> true
             }
@@ -103,9 +103,12 @@ public fun ResponseCache.scopedTo(credentials: Credentials): ResponseCache =
  */
 private fun ApiRequest.inScope(scope: String): ApiRequest {
     val written = "${scope.length}:$scope"
-    return copy(
-        params = params + (SCOPE_PARAMETER to (params[SCOPE_PARAMETER]?.let { "$it|$written" } ?: written))
-    )
+    val scopes =
+        when (val already = params[SCOPE_PARAMETER]) {
+            null -> written
+            else -> "$already|$written"
+        }
+    return copy(params = params + (SCOPE_PARAMETER to scopes))
 }
 
 private const val SCOPE_PARAMETER = "kwikibot-scope"

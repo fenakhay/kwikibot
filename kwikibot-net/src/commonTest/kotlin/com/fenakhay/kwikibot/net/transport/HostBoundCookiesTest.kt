@@ -1,6 +1,7 @@
 package com.fenakhay.kwikibot.net.transport
 
 import io.kotest.matchers.shouldBe
+import io.ktor.client.plugins.cookies.CookiesStorage
 import io.ktor.http.Cookie
 import io.ktor.http.Url
 import kotlin.test.Test
@@ -37,5 +38,29 @@ class HostBoundCookiesTest {
 
         jar.get(wiki).map { it.name }.toSet() shouldBe setOf("enwikiSession", "centralauth_User")
         jar.get(Url("https://de.wikipedia.org/w/api.php")).map { it.name } shouldBe listOf("centralauth_User")
+    }
+
+    @Test
+    fun `a cookie naming the host itself or no domain at all is handed to the jar`() = runTest {
+        val kept = mutableListOf<String>()
+        val jar =
+            HostBoundCookies(
+                object : CookiesStorage {
+                    override suspend fun get(requestUrl: Url): List<Cookie> = emptyList()
+
+                    override suspend fun addCookie(requestUrl: Url, cookie: Cookie) {
+                        kept += cookie.name
+                    }
+
+                    override fun close() = Unit
+                }
+            )
+
+        jar.addCookie(wiki, Cookie("named", "a", domain = "EN.Wikipedia.org"))
+        jar.addCookie(wiki, Cookie("blank", "b", domain = " "))
+        jar.addCookie(wiki, Cookie("dot", "c", domain = "."))
+        jar.addCookie(wiki, Cookie("elsewhere", "d", domain = "example.org"))
+
+        kept shouldBe listOf("named", "blank", "dot")
     }
 }
