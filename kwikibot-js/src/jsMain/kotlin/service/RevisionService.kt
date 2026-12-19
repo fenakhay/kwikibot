@@ -8,70 +8,9 @@ import com.fenakhay.kwikibot.client.Wiki as ClientWiki
 import com.fenakhay.kwikibot.client.service.HistoryOrder
 import com.fenakhay.kwikibot.client.service.RevisionPart as ClientRevisionPart
 import com.fenakhay.kwikibot.model.RevisionId
-import kotlin.js.Date
 import kotlin.js.Promise
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.promise
-
-/** The options of `history`. */
-@JsExport
-public external interface HistoryOptions {
-    /** `"newest-first"`, the default, or `"oldest-first"`. */
-    public val order: TimeOrder?
-
-    /** Where in time to begin. */
-    public val start: Date?
-
-    /** Where in time to stop. */
-    public val end: Date?
-
-    /** Only this account's revisions. */
-    public val user: String?
-
-    /** Leave out this account's revisions. */
-    public val excludeUser: String?
-
-    /** How many to give before stopping. */
-    public val limit: Int?
-}
-
-/** The options of `allRevisions` and `allDeletedRevisions`. */
-@JsExport
-public external interface AllRevisionsOptions {
-    /** Only revisions in these namespaces, by number. Every namespace unless given. */
-    public val namespaces: Array<Int>?
-
-    /** Only this account's revisions. */
-    public val user: String?
-
-    /** `"newest-first"`, the default, or `"oldest-first"`. */
-    public val order: TimeOrder?
-
-    /** Where in time to begin. */
-    public val start: Date?
-
-    /** Where in time to stop. */
-    public val end: Date?
-
-    /** How many to give before stopping. */
-    public val limit: Int?
-}
-
-/** The options of `revisionDelete`, which needs [hide] or [show] to have something in it. */
-@JsExport
-public external interface RevisionDeleteOptions {
-    /** What to hide, from `"content"`, `"comment"` and `"user"`. */
-    public val hide: Array<RevisionPart>?
-
-    /** What to restore, from `"content"`, `"comment"` and `"user"`. */
-    public val show: Array<RevisionPart>?
-
-    /** The log summary. */
-    public val reason: String?
-
-    /** Whether to hide it from administrators too, which needs the `suppressrevision` right. */
-    public val suppress: Boolean?
-}
 
 /**
  * The history of pages, reached as `wiki.revisions`. An option that names none of its values throws

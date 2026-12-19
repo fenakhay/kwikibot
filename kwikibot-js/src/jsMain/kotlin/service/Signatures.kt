@@ -57,19 +57,6 @@ public fun signatureFormat(
     zone: String = "UTC",
 ): SignatureFormat = SignatureFormat(ClientSignatureFormat(language, pattern.toRegex(), months.toMap(), zone))
 
-/** One wiki's signature format. */
-@JsExport
-public class SignatureFormat internal constructor(internal val format: ClientSignatureFormat) {
-
-    /** The pattern this format matches. */
-    public val pattern: RegExp
-        get() = regExpOf(format.pattern)
-
-    /** Every timestamp in [wikitext] this format matches. Comments are left out. */
-    public fun findAll(wikitext: String): Array<SignatureTime> =
-        format.findAll(wikitext).map(::SignatureTime).toTypedArray()
-}
-
 internal fun regExpOf(regex: Regex): RegExp =
     RegExp(
         regex.pattern,

@@ -1,12 +1,9 @@
 package com.fenakhay.kwikibot.wikitext
 
-import com.fenakhay.kwikibot.wikitext.internal.Builder
-import com.fenakhay.kwikibot.wikitext.internal.IdentityMap
 import com.fenakhay.kwikibot.wikitext.internal.NodeStack
 import com.fenakhay.kwikibot.wikitext.internal.NodeWalk
 import com.fenakhay.kwikibot.wikitext.internal.Rebuild
 import com.fenakhay.kwikibot.wikitext.internal.TagNames
-import com.fenakhay.kwikibot.wikitext.internal.Tokenizer
 import com.fenakhay.kwikibot.wikitext.internal.TreeComparison
 import com.fenakhay.kwikibot.wikitext.internal.Writer
 import com.fenakhay.kwikibot.wikitext.internal.identityMap
@@ -16,13 +13,11 @@ import com.fenakhay.kwikibot.wikitext.internal.sectionHeadings
 import com.fenakhay.kwikibot.wikitext.internal.slot
 import com.fenakhay.kwikibot.wikitext.internal.slots
 import com.fenakhay.kwikibot.wikitext.node.Argument
-import com.fenakhay.kwikibot.wikitext.node.Attribute
 import com.fenakhay.kwikibot.wikitext.node.Comment
 import com.fenakhay.kwikibot.wikitext.node.ExternalLink
 import com.fenakhay.kwikibot.wikitext.node.Heading
 import com.fenakhay.kwikibot.wikitext.node.HtmlEntity
 import com.fenakhay.kwikibot.wikitext.node.Node
-import com.fenakhay.kwikibot.wikitext.node.Parameter
 import com.fenakhay.kwikibot.wikitext.node.Tag
 import com.fenakhay.kwikibot.wikitext.node.Template
 import com.fenakhay.kwikibot.wikitext.node.TextNode
@@ -306,83 +301,6 @@ public class Markup private constructor(nodes: List<Node>, owned: Boolean) {
          */
         internal fun owning(nodes: List<Node>): Markup = Markup(nodes, owned = true)
     }
-}
-
-/**
- * Where the pieces of a parsed page sit in its text, from [Markup.ranges].
- *
- * Every range is half-open, `start until end`, and is looked up by identity: ask about the node a query on
- * the same [Markup] returned, not an equal one built elsewhere.
- */
-public class SourceRanges internal constructor(private val ranges: IdentityMap<Any, IntRange>) {
-
-    /** Where [node] was written, or `null` if it is not part of the markup these ranges came from. */
-    public operator fun get(node: Node): IntRange? = ranges[node]
-
-    /** Where [parameter] was written, its name and `=` included for a named one. */
-    public operator fun get(parameter: Parameter): IntRange? = ranges[parameter]
-
-    /** Where [attribute] was written, the whitespace before it included. */
-    public operator fun get(attribute: Attribute): IntRange? = ranges[attribute]
-
-    /** Where [markup], such as a parameter's value, was written. */
-    public operator fun get(markup: Markup): IntRange? = ranges[markup]
-}
-
-/** A parse that would not write back the text it was given, from [Wikitext.parseExact]. */
-public class WikitextRoundTripException(
-    /** The first offset where the text written back differs from the text parsed. */
-    public val offset: Int,
-    message: String,
-) : IllegalStateException(message)
-
-/** Parses and serializes wikitext. */
-public object Wikitext {
-
-    /**
-     * Parses [wikitext] into an editable tree, the way Wikimedia's wikis read it.
-     *
-     * Total: no input is rejected. Markup that does not parse — an unclosed template, a stray bracket — stays
-     * literal text, which is what MediaWiki renders. However deeply the input nests, neither parsing it nor
-     * anything done with the tree afterwards needs more of the thread's stack than a page nested a few levels
-     * deep: below that, each keeps its place on a stack of its own, on the heap.
-     */
-    public fun parse(wikitext: String): Markup = parse(wikitext, ParseOptions.DEFAULT)
-
-    /** Parses [wikitext] the way a wiki configured with [options] reads it. */
-    public fun parse(wikitext: String, options: ParseOptions): Markup =
-        Markup.owning(Builder(Tokenizer(options).tokenize(wikitext)).build())
-
-    /**
-     * Parses [wikitext], and checks that writing the tree back gives the same text.
-     *
-     * Every parse is meant to round-trip, and the parser is tested for it against a corpus of real pages and
-     * a fuzzer. This checks one page, for a bot about to save an edit built on the tree.
-     *
-     * @throws WikitextRoundTripException naming the first offset that would change.
-     */
-    public fun parseExact(wikitext: String, options: ParseOptions = ParseOptions.DEFAULT): Markup {
-        val markup = parse(wikitext, options)
-        val written = markup.serialize()
-        if (written != wikitext) {
-            val offset =
-                written
-                    .zip(wikitext)
-                    .indexOfFirst { [a, b] -> a != b }
-                    .let {
-                        if (it < 0) minOf(written.length, wikitext.length) else it
-                    }
-            throw WikitextRoundTripException(
-                offset,
-                "the parsed page would not write back as it was, from $offset",
-            )
-        }
-        return markup
-    }
-
-    /** Whether [wikitext] parses into a tree that writes back unchanged. */
-    public fun roundTrips(wikitext: String, options: ParseOptions = ParseOptions.DEFAULT): Boolean =
-        parse(wikitext, options).serialize() == wikitext
 }
 
 /**

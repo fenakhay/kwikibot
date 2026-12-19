@@ -66,18 +66,18 @@ ROOTS = (
 )
 
 WHENS: dict[str, tuple[str, str, str]] = {
-    "FleetEventKind": ("Fleet.kt", "public val kind: FleetEventKind", "unsafeCast<FleetEventKind>"),
-    "TitleKind": ("Titles.kt", "public val kind: TitleKind", "unsafeCast<TitleKind>"),
+    "FleetEventKind": ("FleetEvent.kt", "public val kind: FleetEventKind", "unsafeCast<FleetEventKind>"),
+    "TitleKind": ("Title.kt", "public val kind: TitleKind", "unsafeCast<TitleKind>"),
     "PageOutcomeKind": ("com/fenakhay/kwikibot/bindings/bot/Outcomes.kt", "public fun kindOf(", "\n    }"),
-    "MetricKind": ("Metrics.kt", "public val kind: MetricKind", "unsafeCast<MetricKind>"),
-    "NodeKind": ("service/WikitextNodes.kt", "public val kind: NodeKind", "unsafeCast<NodeKind>"),
-    "LogDetailsKind": ("service/LogService.kt", "public val kind: LogDetailsKind", "unsafeCast<LogDetailsKind>"),
+    "MetricKind": ("MetricSample.kt", "public val kind: MetricKind", "unsafeCast<MetricKind>"),
+    "NodeKind": ("service/Node.kt", "public val kind: NodeKind", "unsafeCast<NodeKind>"),
+    "LogDetailsKind": ("service/LogDetails.kt", "public val kind: LogDetailsKind", "unsafeCast<LogDetailsKind>"),
     "FamilyKind": ("service/Family.kt", "public val kind: FamilyKind", "unsafeCast<FamilyKind>"),
-    "DecodedPageKind": ("service/ResponseDecoder.kt", "public val kind: DecodedPageKind", "unsafeCast<DecodedPageKind>"),
-    "SnakKind": ("service/Snaks.kt", "public val kind: SnakKind", "unsafeCast<SnakKind>"),
-    "UploadKind": ("service/FileService.kt", "public val kind: UploadKind", "unsafeCast<UploadKind>"),
+    "DecodedPageKind": ("service/DecodedPage.kt", "public val kind: DecodedPageKind", "unsafeCast<DecodedPageKind>"),
+    "SnakKind": ("service/Snak.kt", "public val kind: SnakKind", "unsafeCast<SnakKind>"),
+    "UploadKind": ("service/UploadResult.kt", "public val kind: UploadKind", "unsafeCast<UploadKind>"),
     "DataValueKind": ("service/WikibaseValues.kt", "public val kind: DataValueKind", "unsafeCast<DataValueKind>"),
-    "SparqlAuthKind": ("service/Streams.kt", "public val kind: SparqlAuthKind", "unsafeCast<SparqlAuthKind>"),
+    "SparqlAuthKind": ("service/SparqlAuth.kt", "public val kind: SparqlAuthKind", "unsafeCast<SparqlAuthKind>"),
     "EditRefusal": ("com/fenakhay/kwikibot/bindings/client/EditOutcomes.kt", "public fun refusalOf(", "\n    }"),
     "ErrorKind": ("com/fenakhay/kwikibot/bindings/errors/Errors.kt", "private fun kindOf(", "\n}\n"),
 }

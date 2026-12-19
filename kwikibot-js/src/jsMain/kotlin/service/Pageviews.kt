@@ -1,16 +1,12 @@
 import com.fenakhay.kwikibot.bindings.client.titleOf
-import com.fenakhay.kwikibot.bindings.common.argumentName
-import com.fenakhay.kwikibot.bindings.connect.userAgent
 import com.fenakhay.kwikibot.bindings.services.accessOf
 import com.fenakhay.kwikibot.bindings.services.agentOf
 import com.fenakhay.kwikibot.bindings.services.granularityOf
 import com.fenakhay.kwikibot.bindings.services.pageviewsWithDefaults
 import com.fenakhay.kwikibot.client.model.PageviewAccess as ClientPageviewAccess
 import com.fenakhay.kwikibot.client.model.PageviewAgent as ClientPageviewAgent
-import com.fenakhay.kwikibot.client.model.PageviewCount as ClientPageviewCount
 import com.fenakhay.kwikibot.client.model.PageviewGranularity as ClientPageviewGranularity
 import com.fenakhay.kwikibot.client.model.Pageviews as ClientPageviews
-import com.fenakhay.kwikibot.client.model.TopPage as ClientTopPage
 import com.fenakhay.kwikibot.client.model.pageviews
 import com.fenakhay.kwikibot.net.transport.WikiHttpClient
 import io.ktor.client.HttpClient
@@ -24,42 +20,6 @@ import kotlinx.coroutines.promise
 
 /** Wikimedia's pageviews API, which needs no credentials. */
 @JsExport public const val WIKIMEDIA_PAGEVIEWS: String = ClientPageviews.WIKIMEDIA
-
-/** What a pageviews client is made with. */
-@JsExport
-public external interface PageviewsOptions {
-    /** Where the API is served, Wikimedia's unless given. */
-    public val baseUrl: String?
-
-    /** How often to ask again, and how long to wait, while the API is busy or failing. */
-    public val retry: RetryOptions?
-
-    /** Who to say is asking; the library's name with the contact unless given. */
-    public val userAgent: UserAgent?
-}
-
-/** What is counted: by how long, how readers came, and who they were. */
-@JsExport
-public external interface PageviewsQuery {
-    /** `"daily"` unless given; `"hourly"` counts a whole project only. */
-    public val granularity: PageviewGranularity?
-
-    /** `"all-access"` unless given. */
-    public val access: PageviewAccess?
-
-    /** `"user"`, people, unless given. */
-    public val agent: PageviewAgent?
-}
-
-/** Which ranking of the most viewed pages. */
-@JsExport
-public external interface TopPagesOptions {
-    /** `"all-access"` unless given. */
-    public val access: PageviewAccess?
-
-    /** `"daily"` for the day, unless given; `"monthly"` for the month it falls in. */
-    public val granularity: PageviewGranularity?
-}
 
 /**
  * Makes a client for Wikimedia's pageviews, asking as the tool whose operator [contact] reaches. Close it
@@ -198,67 +158,4 @@ internal constructor(private val client: ClientPageviews, private val http: Http
     private fun access(value: PageviewAccess?): ClientPageviewAccess = accessOf(enumOf("access", value))
 
     private fun agent(value: PageviewAgent?): ClientPageviewAgent = agentOf(enumOf("agent", value))
-}
-
-/** The views of one page, or of a whole project, over one hour, day or month. */
-@JsExport
-public class PageviewCount internal constructor(private val count: ClientPageviewCount) {
-
-    /** When the hour, day or month counted starts. */
-    public val timestamp: Date
-        get() = dateOf(count.timestamp)
-
-    /** How many times it was viewed. */
-    public val views: Double
-        get() = count.views.toDouble()
-
-    /** The project, as the API names it, such as `"en.wikipedia"`. */
-    public val project: String
-        get() = count.project
-
-    /** How the readers reached it. */
-    public val access: PageviewAccess
-        get() = count.access.argumentName().unsafeCast<PageviewAccess>()
-
-    /** Who the readers were. */
-    public val agent: PageviewAgent
-        get() = count.agent.argumentName().unsafeCast<PageviewAgent>()
-
-    /** How long the count covers. */
-    public val granularity: PageviewGranularity
-        get() = count.granularity.argumentName().unsafeCast<PageviewGranularity>()
-
-    /** The page's full title, or `null` for a count of a whole project. */
-    public val title: String?
-        get() = count.title
-}
-
-/** One of a project's most viewed pages. */
-@JsExport
-public class TopPage internal constructor(private val page: ClientTopPage) {
-
-    /** The page's full title. */
-    public val title: String
-        get() = page.title
-
-    /** How many times it was viewed. */
-    public val views: Double
-        get() = page.views.toDouble()
-
-    /** Its place in the ranking, from 1. */
-    public val rank: Int
-        get() = page.rank
-}
-
-/** The views of one page of a wiki. */
-@JsExport
-public class PagePageviews
-internal constructor(
-    /** The page, prefix included. */
-    public val title: String,
-    private val found: List<ClientPageviewCount>,
-) {
-    /** Its counts, oldest first; none when the API has no data for it. */
-    public val counts: Array<PageviewCount>
-        get() = found.map(::PageviewCount).toTypedArray()
 }

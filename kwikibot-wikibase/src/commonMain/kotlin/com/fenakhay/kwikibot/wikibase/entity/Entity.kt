@@ -4,14 +4,6 @@ import com.fenakhay.kwikibot.wikibase.value.EntityId
 import com.fenakhay.kwikibot.wikibase.value.Rank
 import com.fenakhay.kwikibot.wikibase.value.Statement
 
-/** Text in one language, as labels, descriptions and lemmas are stored. */
-public data class LanguageValue(
-    /** The language code, or [MULTIPLE_LANGUAGES] for a value that applies to all. */
-    val language: String,
-    /** The text itself. */
-    val value: String,
-)
-
 /**
  * The pseudo-language Wikibase uses for a label that applies to every language.
  *
@@ -19,16 +11,6 @@ public data class LanguageValue(
  * languages, which is why an entity can have no `en` label and still have an English one.
  */
 public const val MULTIPLE_LANGUAGES: String = "mul"
-
-/** A page on a wiki that an item is about. */
-public data class SiteLink(
-    /** The wiki's database name, `enwiktionary`. */
-    val site: String,
-    /** The page's title on that wiki. */
-    val title: String,
-    /** Marks on the link, such as the badge for a featured article. */
-    val badges: List<EntityId> = emptyList(),
-)
 
 /**
  * A Wikibase entity.

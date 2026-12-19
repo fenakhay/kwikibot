@@ -64,15 +64,6 @@ public fun refusalOf(outcome: PageOutcome): EditOutcome? = (outcome as? PageOutc
 /** On a failed page, what went wrong. */
 public fun errorOf(outcome: PageOutcome): Throwable? = (outcome as? PageOutcome.Failed)?.error
 
-/**
- * One page a plain run changed, or would change.
- *
- * @property title the page's title.
- * @property diff the change as a unified diff, empty when the run did not keep the texts.
- * @property revision the revision saved, or `null` when the run did not save it.
- */
-public data class RunChange(val title: String, val diff: String, val revision: RevisionId?)
-
 /** What [outcome] changed, titled with [namespaces], or `null` when it changed nothing. */
 public fun changeOf(outcome: PageOutcome, namespaces: NamespaceMap): RunChange? {
     val title = namespaces.format(outcome.ref.title)
@@ -93,16 +84,6 @@ public fun changeOf(outcome: PageOutcome, namespaces: NamespaceMap): RunChange? 
         is PageOutcome.NotAttempted -> null
     }
 }
-
-/**
- * One page a plain run could not do.
- *
- * @property title the page's title.
- * @property kind `"refused"` when the wiki refused the edit, `"failed"` when the wiki could not serve the
- *   page.
- * @property detail what went wrong.
- */
-public data class RunProblem(val title: String, val kind: String, val detail: String)
 
 /** What went wrong with [outcome], titled with [namespaces], or `null` when nothing did. */
 public fun problemOf(outcome: PageOutcome, namespaces: NamespaceMap): RunProblem? {

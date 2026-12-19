@@ -1,11 +1,9 @@
 import com.fenakhay.kwikibot.bindings.common.argumentName
 import com.fenakhay.kwikibot.bindings.dumps.compressionNamed
-import com.fenakhay.kwikibot.client.model.DumpNamespace as ClientDumpNamespace
 import com.fenakhay.kwikibot.client.model.DumpSiteInfo as ClientDumpSiteInfo
 import com.fenakhay.kwikibot.client.model.XmlDump
 import kotlinx.io.Buffer
 import kotlinx.io.files.Path
-import kotlinx.io.write
 import org.khronos.webgl.Uint8Array
 
 /**
@@ -48,23 +46,6 @@ public class DumpSiteInfo internal constructor(private val info: ClientDumpSiteI
 
     /** The namespaces as the lookup a wiki's info gives, by their names in the wiki's language only. */
     public fun namespaceMap(): Namespaces = Namespaces(info.namespaceMap)
-}
-
-/** One namespace as a dump's siteinfo lists it. */
-@JsExport
-public class DumpNamespace internal constructor(private val namespace: ClientDumpNamespace) {
-
-    /** The namespace's number. */
-    public val key: Int
-        get() = namespace.key
-
-    /** How titles in it are cased, if the dump names a known rule. */
-    public val case: TitleCase?
-        get() = namespace.case?.argumentName()?.unsafeCast<TitleCase>()
-
-    /** Its name in the wiki's language, empty for the main namespace. */
-    public val name: String
-        get() = namespace.name
 }
 
 /**

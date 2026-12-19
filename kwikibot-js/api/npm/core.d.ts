@@ -53,101 +53,6 @@ export declare function findDump(wiki: string, set?: Nullable<DumpSet>, date?: N
  */
 export declare function pruneDumps(options?: Nullable<PruneDumpsOptions>): Promise<Array<CachedDump>>;
 /**
- * One file of a release, as the dump server lists it.
- */
-export declare class DumpFile {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * The file's name, such as `enwiktionary-2026-11-01-p1p9000000.xml.bz2`.
-     */
-    get name(): string;
-    /**
-     * Its size in bytes, or `null` when the server did not say.
-     */
-    get size(): Nullable<number>;
-    /**
-     * Its SHA-256 sum in hex, which a content export gives.
-     */
-    get sha256(): Nullable<string>;
-    /**
-     * Its SHA-1 sum in hex, which a legacy dump gives.
-     */
-    get sha1(): Nullable<string>;
-}
-export declare namespace DumpFile {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => DumpFile;
-    }
-}
-/**
- * One finished release of a dump, as the dump server has it.
- */
-export declare class DumpRelease {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * The wiki's database name, such as `enwiktionary`.
-     */
-    get wiki(): string;
-    /**
-     * Which dump it is.
-     */
-    get set(): DumpSet;
-    /**
-     * The day it was made, `2026-11-01`.
-     */
-    get date(): string;
-    /**
-     * Its files, in the order their pages come.
-     */
-    get files(): Array<DumpFile>;
-    /**
-     * How many bytes its files hold together, or `null` when the server did not say for every one.
-     */
-    get size(): Nullable<number>;
-}
-export declare namespace DumpRelease {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => DumpRelease;
-    }
-}
-/**
- * How far a fetch or a check of a release has come.
- */
-export declare class DumpProgress {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * The file that last moved on.
-     */
-    get file(): string;
-    /**
-     * How many bytes of the release are done, in every file together.
-     */
-    get bytes(): number;
-    /**
-     * How many bytes the release holds, or `null` when the server did not say for every file.
-     */
-    get totalBytes(): Nullable<number>;
-    /**
-     * How many of its files are done.
-     */
-    get filesDone(): number;
-    /**
-     * How many files it has.
-     */
-    get files(): number;
-}
-export declare namespace DumpProgress {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => DumpProgress;
-    }
-}
-/**
  * A release of a dump on disk, which may still miss files. Its pages can be read once it is complete.
  */
 export declare class CachedDump {
@@ -234,60 +139,6 @@ export declare namespace CachedDump {
     }
 }
 /**
- * What [fetchDump] fetches and how. Every field but [contact] may be left out.
- */
-export declare interface FetchDumpOptions {
-    /**
-     * A URL or email address Wikimedia's operators can reach you at, which their policy asks for.
-     */
-    readonly contact: string;
-    /**
-     * Which dump: `"current"` unless given.
-     */
-    readonly set?: Nullable<DumpSet>;
-    /**
-     * The day of the release, `2026-11-01`; the newest finished one unless given.
-     */
-    readonly date?: Nullable<string>;
-    /**
-     * A mirror to download the files from, such as `https://dumps.wikimedia.your.org`.
-     */
-    readonly mirror?: Nullable<string>;
-    /**
-     * How many files to download at once, from 1 to 3; 2 unless given.
-     */
-    readonly connections?: Nullable<number>;
-    /**
-     * The directory to keep dumps in; `KWIKIBOT_DUMP_CACHE` or the user's cache directory unless given.
-     */
-    readonly cache?: Nullable<string>;
-    /**
-     * Called as the download moves on.
-     */
-    readonly onProgress?: Nullable<(progress: DumpProgress) => void>;
-}
-/**
- * What [pruneDumps] removes. Every field may be left out.
- */
-export declare interface PruneDumpsOptions {
-    /**
-     * How many of the newest releases of each wiki and set to keep; 1 unless given.
-     */
-    readonly keep?: Nullable<number>;
-    /**
-     * How many bytes the releases kept may take together, removing the oldest first.
-     */
-    readonly maxBytes?: Nullable<number>;
-    /**
-     * Whether to only say what would be removed.
-     */
-    readonly dryRun?: Nullable<boolean>;
-    /**
-     * The directory dumps are kept in; `KWIKIBOT_DUMP_CACHE` or the user's cache directory unless given.
-     */
-    readonly cache?: Nullable<string>;
-}
-/**
  * The pages of a dump held in a `Blob`, such as a `File` from a file input, in the dump's order, as an async
  * iterable. The dump is read a slice at a time, so a browser can read one of any size.
  * 
@@ -313,52 +164,6 @@ export declare function dumpSiteInfoOfBlob(blob: Blob, compression?: Nullable<Du
  * @param options - how many Web Workers to decode the index on, and how to start them.
  */
 export declare function dumpPagesOfBlobByTitle(dump: Blob, index: Blob, titles: Array<string>, options?: Nullable<DumpBlobOptions>): AsyncIterable<DumpPage>;
-/**
- * What a Web Worker running `kwikibot/worker.mjs` is to kwikibot: a browser's `Worker` is one. Declared here
- * so that code type-checked without the DOM's types can still name it.
- */
-export declare interface KwikibotWorker {
-    /**
-     * Sends [message] to the worker, moving the buffers in [transfer].
-     */
-    postMessage(message: Nullable<any>, transfer: Array<Nullable<any>>): void;
-    /**
-     * Calls [listener] with each event of [type] the worker sends.
-     */
-    addEventListener(type: string, listener: (event: any) => void): void;
-    /**
-     * Stops the worker.
-     */
-    terminate(): void;
-}
-/**
- * How a dump held in a `Blob` is read. Every field may be left out.
- */
-export declare interface DumpBlobOptions {
-    /**
-     * `"none"`, `"gzip"` or `"bzip2"`; by default, what a `File`'s name ends in, or none.
-     */
-    readonly compression?: Nullable<DumpCompression>;
-    /**
-     * The namespaces wanted, or every one when absent.
-     */
-    readonly namespaces?: Nullable<Array<number>>;
-    /**
-     * `"latest"`, `"first"` or `"all"`: which revisions of each page to read.
-     */
-    readonly revisions?: Nullable<DumpRevisions>;
-    /**
-     * How many Web Workers to decode bzip2 on, when [createWorker] is given; one per core by default.
-     */
-    readonly workers?: Nullable<number>;
-    /**
-     * Starts a Web Worker running `kwikibot/worker.mjs`, such as `() => new Worker(new
-     * URL("kwikibot/worker.mjs", import.meta.url))` with webpack 5, or the `?worker` import with Vite. bzip2
-     * is decoded on several, and gzip on one. Without it, both are decoded on the main thread, a little at a
-     * time.
-     */
-    readonly createWorker?: Nullable<() => KwikibotWorker>;
-}
 /**
  * How many threads `dumpPages` and `scanDump` decode on unless told.
  */
@@ -579,31 +384,6 @@ export declare namespace DumpSiteInfo {
     }
 }
 /**
- * One namespace as a dump's siteinfo lists it.
- */
-export declare class DumpNamespace {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * The namespace's number.
-     */
-    get key(): number;
-    /**
-     * How titles in it are cased, if the dump names a known rule.
-     */
-    get case(): Nullable<TitleCase>;
-    /**
-     * Its name in the wiki's language, empty for the main namespace.
-     */
-    get name(): string;
-}
-export declare namespace DumpNamespace {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => DumpNamespace;
-    }
-}
-/**
  * A schedule firing every [milliseconds].
  */
 export declare function every(milliseconds: number): Schedule;
@@ -632,292 +412,6 @@ export declare function fleetMain(args: Array<string>, bots: Array<BotSpec>): vo
  * `fleetMain`, with [prompt] answering a run's question in place of the terminal.
  */
 export declare function fleetMainWith(args: Array<string>, bots: Array<BotSpec>, prompt: Prompt): void;
-/**
- * When `serve` runs a bot.
- */
-export declare class Schedule {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * The first firing after [after].
-     */
-    next(after: Date): Date;
-}
-export declare namespace Schedule {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => Schedule;
-    }
-}
-/**
- * A bot a fleet can run.
- */
-export declare interface BotSpec {
-    /**
-     * Stable and lowercase. It names the bot in everything a fleet reports.
-     */
-    readonly id: string;
-    /**
-     * One sentence on what it does.
-     */
-    readonly description?: Nullable<string>;
-    /**
-     * Which account it edits as, by its name in [FleetOptions.accounts], or the default one.
-     */
-    readonly account?: Nullable<string>;
-    /**
-     * When `serve` runs it.
-     */
-    readonly schedule?: Nullable<Schedule>;
-    /**
-     * Does the work, and may return a promise. A rejection fails this run only, and a [DeclinedError] says
-     * somebody answered no.
-     */
-    readonly run: (context: RunContext) => Awaitable<Ignored>;
-}
-/**
- * What a fleet is opened with.
- */
-export declare interface FleetOptions {
-    /**
-     * The wiki's server, such as `"en.wiktionary.org"`.
-     */
-    readonly server: string;
-    /**
-     * A URL or email address the wiki's operators can reach you at.
-     */
-    readonly contact: string;
-    /**
-     * Where `api.php` is under the server, `"/w"` unless given.
-     */
-    readonly scriptPath?: Nullable<string>;
-    /**
-     * The default account. In Node, without one, it is read from `KWIKIBOT_` in the environment.
-     */
-    readonly login?: Nullable<BotPassword>;
-    /**
-     * Other accounts by name. In Node, a name not here is read from `KWIKIBOT_<NAME>_` in the environment. A
-     * browser has no environment, so there it has to be here.
-     */
-    readonly accounts?: Nullable<Record<string, BotPassword>>;
-    /**
-     * A page of the wiki that has to say `false` for bots to save, read once a minute for all of them.
-     */
-    readonly stopPage?: Nullable<string>;
-    /**
-     * Answers a run's question, and may return a promise. Without it, the answer is no.
-     */
-    readonly onAsk?: Nullable<(bot: string, title: string, summary: string) => Awaitable<boolean>>;
-    /**
-     * Takes each line the bots say, prefixed by the bot's id.
-     */
-    readonly onLine?: Nullable<(line: string) => void>;
-}
-/**
- * Thrown by a bot whose question was answered no, which ends its run as declined rather than failed.
- */
-export declare class DeclinedError extends Error {
-    private readonly __nominal;
-    constructor(message: string);
-}
-export declare namespace DeclinedError {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => DeclinedError;
-    }
-}
-/**
- * What a run has of its fleet, and how it talks back.
- */
-export declare class RunContext {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * Another wiki, as the same account, by language and family name, such as `"en"`, `"wiktionary"`. Its
-     * session is shared and the fleet's to close, so its `close` does nothing, and the run goes on.
-     */
-    open(language: string, family: string): Promise<Wiki>;
-    /**
-     * Says one line about what the run is doing.
-     */
-    say(message: string): void;
-    /**
-     * Says how much more work there is.
-     */
-    expect(items: number): void;
-    /**
-     * Says the run stopped before doing all it set out to. The first reason given is the one kept.
-     */
-    stopped(reason: string): void;
-    /**
-     * Runs [work] as a named phase of this run.
-     */
-    step<T>(name: string, work: (context: RunContext) => Awaitable<T>): Promise<T>;
-    /**
-     * Parks this lane and asks a person, while other bots keep going.
-     */
-    ask(title: string, summary?: string): Promise<boolean>;
-    /**
-     * Parks this lane and asks a person [question], which can show a diff, while other bots keep going.
-     */
-    askQuestion(question: Question): Promise<boolean>;
-    /**
-     * Says one line about what the run is doing, with how much it matters: `"info"`, `"saved"`, `"skipped"`
-     * or `"error"`.
-     */
-    sayAt(message: string, level: RunLevel): void;
-    /**
-     * Another wiki, as the same account, in [language] of [family], which may be one of your own. As with
-     * `open`, its `close` does nothing, since the session is the fleet's.
-     */
-    openFamily(language: string, family: Family): Promise<Wiki>;
-    /**
-     * Whether the run may go on. A stop page that cannot be read answers `false`.
-     */
-    mayContinue(): Promise<boolean>;
-    /**
-     * Runs over [titles], as `Wiki.run` does, under this fleet's stop page and counted against this run.
-     * 
-     * @param titles - the pages.
-     * @param summary - the edit summary.
-     * @param transform - takes a page's text and title, and returns its new text, or `null` to leave it alone.
-     * @param maxEdits - how many edits to save at most.
-     */
-    run(titles: Array<string>, summary: string, transform: (text: string, title: string) => Awaitable<Nullable<string>>, maxEdits?: Nullable<number>): Promise<RunReport>;
-    /**
-     * Aborted the moment the run is cancelled or its fleet closed, for handing to `fetch` and the like, with
-     * an `AbortError` as its `reason`. The run does not wait for a bot that ignores it: it ends `"cancelled"`
-     * at once and its lane takes the next run, since a promise may never settle, while what the bot is still
-     * doing goes on beside that, and every call it makes on this context rejects.
-     */
-    get signal(): AbortSignal;
-    /**
-     * The wiki this bot's account edits, shared with every bot on the account. It is the fleet's to close, so
-     * its `close` does nothing.
-     */
-    get wiki(): Wiki;
-    /**
-     * What the run was started with, after the flags.
-     */
-    get arguments(): Array<string>;
-    /**
-     * Whether the run was told to save.
-     */
-    get save(): boolean;
-    /**
-     * Where this run may write files, or `null` where there is no filesystem.
-     */
-    get directory(): Nullable<string>;
-    /**
-     * The fleet's stop page, to give a run as its `stopPolicy`.
-     */
-    get stopPolicy(): StopPolicy;
-    /**
-     * The common flags this run was started with.
-     */
-    get options(): CommonOptions;
-    /**
-     * Hand this to a run's `onOutcome`, which counts each page and keeps the heartbeat going.
-     */
-    get outcomes(): (outcome: PageOutcome) => void;
-}
-export declare namespace RunContext {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => RunContext;
-    }
-}
-/**
- * One run, as a fleet sees it.
- */
-export declare class FleetRun {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * What the fleet calls it.
-     */
-    get id(): number;
-    /**
-     * Whose it is.
-     */
-    get bot(): string;
-    /**
-     * `"queued"`, `"running"`, `"waiting"`, `"done"`, `"failed"`, `"cancelled"` or `"declined"`.
-     */
-    get status(): RunStatus;
-    /**
-     * How many items it said it had to do.
-     */
-    get expected(): number;
-    /**
-     * How many pages it has handled.
-     */
-    get seen(): number;
-    /**
-     * How many of them it saved.
-     */
-    get saved(): number;
-    /**
-     * Why it stopped before doing everything, if it did.
-     */
-    get stoppedBecause(): Nullable<string>;
-    /**
-     * What went wrong, if something did.
-     */
-    get failure(): Nullable<string>;
-    /**
-     * Whether the run is over, however it ended.
-     */
-    get isFinished(): boolean;
-}
-export declare namespace FleetRun {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => FleetRun;
-    }
-}
-/**
- * Something a fleet did: a run said a line, or changed status.
- */
-export declare class FleetEvent {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * Which run it is about.
-     */
-    get run(): number;
-    /**
-     * Whose run that is.
-     */
-    get bot(): string;
-    /**
-     * What the run said, or `null` for a change of status.
-     */
-    get message(): Nullable<string>;
-    /**
-     * What the run's status became, or `null` for something said.
-     */
-    get status(): Nullable<RunStatus>;
-    /**
-     * `"said"` for a line, `"changed"` for a change of status.
-     */
-    get kind(): FleetEventKind;
-    /**
-     * The phases the run was in when it said this, outermost first, or `null` for a change of status.
-     */
-    get steps(): Nullable<Array<string>>;
-    /**
-     * How much what the run said matters, `"info"`, `"saved"`, `"skipped"` or `"error"`, or `null` for a
-     * change of status.
-     */
-    get level(): Nullable<RunLevel>;
-}
-export declare namespace FleetEvent {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => FleetEvent;
-    }
-}
 /**
  * Many bots in one process, one lane each: bots run at the same time as each other, and one at a time within
  * a bot. What goes wrong in a run stays in that run. JavaScript has one thread, so lanes take turns at each
@@ -1049,91 +543,6 @@ export declare namespace Metrics {
     }
 }
 /**
- * Every series of a registry at one moment.
- */
-export declare class MetricsSnapshot {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * The value of the counter or gauge [name] with exactly [labels], none unless given, or 0 when it has
-     * none.
-     */
-    value(name: string, labels?: Nullable<Record<string, string>>): number;
-    /**
-     * What the counter or gauge [name] adds up to over every set of labels it has.
-     */
-    total(name: string): number;
-    /**
-     * The series, ordered by name and then labels.
-     */
-    get samples(): Array<MetricSample>;
-}
-export declare namespace MetricsSnapshot {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => MetricsSnapshot;
-    }
-}
-/**
- * One series of a registry.
- */
-export declare class MetricSample {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * What the series is called.
-     */
-    get name(): string;
-    /**
-     * What tells it apart from the other series of its name.
-     */
-    get labels(): Record<string, string>;
-    /**
-     * `"counter"`, `"gauge"` or `"histogram"`.
-     */
-    get kind(): MetricKind;
-    /**
-     * A counter's count, a gauge's value, or what a histogram's values add up to.
-     */
-    get value(): number;
-    /**
-     * On a histogram, how many values were recorded; `null` otherwise.
-     */
-    get count(): Nullable<number>;
-    /**
-     * On a histogram, how many values fell at or below each bound, the last being `Infinity`; `null`
-     * otherwise.
-     */
-    get buckets(): Nullable<Array<HistogramBucket>>;
-}
-export declare namespace MetricSample {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => MetricSample;
-    }
-}
-/**
- * How many of a histogram's values fell at or below [upperBound].
- */
-export declare class HistogramBucket {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * The bound, `Infinity` for the last bucket.
-     */
-    get upperBound(): number;
-    /**
-     * How many values fell at or below it.
-     */
-    get count(): number;
-}
-export declare namespace HistogramBucket {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => HistogramBucket;
-    }
-}
-/**
  * Wikidata's query service.
  */
 export declare const WIKIDATA_QUERY_SERVICE: string;
@@ -1142,60 +551,6 @@ export declare const WIKIDATA_QUERY_SERVICE: string;
  * asked as the tool whose operator [contact] reaches.
  */
 export declare function sparql(query: string, contact: string, endpoint?: string): Promise<Array<SparqlRow>>;
-/**
- * One row of a SPARQL result.
- */
-export declare class SparqlRow {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * What variable [name], without its `?`, is bound to, or `null` when it is unbound in this row.
-     */
-    get(name: string): Nullable<SparqlValue>;
-    /**
-     * The variables bound in this row.
-     */
-    get names(): Array<string>;
-}
-export declare namespace SparqlRow {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => SparqlRow;
-    }
-}
-/**
- * What a variable is bound to.
- */
-export declare class SparqlValue {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * `"uri"`, `"literal"` or `"bnode"`, or what else the service calls it, as older ones `"typed-literal"`.
-     */
-    get type(): SparqlValueType;
-    /**
-     * The URI, the literal's text, or the blank node's label.
-     */
-    get value(): string;
-    /**
-     * The literal's language, or `null`.
-     */
-    get language(): Nullable<string>;
-    /**
-     * The literal's data type, or `null`.
-     */
-    get dataType(): Nullable<string>;
-    /**
-     * The Wikibase entity id when the value is one's URI, such as `"Q42"`, or `null`.
-     */
-    get entityId(): Nullable<string>;
-}
-export declare namespace SparqlValue {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => SparqlValue;
-    }
-}
 /**
  * A cell holding the wikitext [content], escaped where the table would read it as markup: every `|` on its
  * first line, every `!` there in a header cell, and a `|` or `!` starting a later line. Throws for attributes
@@ -1211,309 +566,6 @@ export declare function createTableCellOf(content: Wikitext, attributes?: string
  */
 export declare function createTableBuilder(): TableBuilder;
 /**
- * A wikitext table, `{| … |}`, as MediaWiki reads it. Each change returns the whole page it was found in,
- * with nothing outside the change touched, and is refused when it would change the table some other way.
- */
-export declare class Table {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * The value of the attribute [name] on the `{|` line, or `null`.
-     */
-    attribute(name: string): Nullable<string>;
-    /**
-     * The cell covering [row] and [column] of the grid, or `null`.
-     */
-    cell(row: number, column: number): Nullable<TableCell>;
-    /**
-     * The cells under the header [header] in each row after the header row.
-     */
-    column(header: string): Array<Nullable<TableCell>>;
-    /**
-     * The page with the attributes on the `{|` line replaced by [attributes].
-     */
-    withAttributes(attributes: string): Wikitext;
-    /**
-     * The page with a row of data cells holding [cells] added last, written as the table writes rows.
-     */
-    withRow(cells: Array<string>): Wikitext;
-    /**
-     * The page with a row of [cells] added last.
-     */
-    withRowOf(cells: Array<NewTableCell>): Wikitext;
-    /**
-     * The page with a row of data cells holding [cells] put at [index] among the rows.
-     */
-    withRowAt(index: number, cells: Array<string>): Wikitext;
-    /**
-     * The page with a row of [cells] put at [index] among the rows.
-     */
-    withRowOfAt(index: number, cells: Array<NewTableCell>): Wikitext;
-    /**
-     * The page without the row at [index].
-     */
-    withoutRow(index: number): Wikitext;
-    /**
-     * The page with a column added at the right, one of [cells] for each row, each of its row's last kind.
-     */
-    withColumn(cells: Array<string>): Wikitext;
-    /**
-     * The page with a column of [cells] added at the right, one for each row.
-     */
-    withColumnOf(cells: Array<NewTableCell>): Wikitext;
-    /**
-     * The table as wikitext.
-     */
-    toString(): string;
-    /**
-     * The attributes on the `{|` line, comments left out and trimmed.
-     */
-    get attributes(): string;
-    /**
-     * How many `:` the table is indented by.
-     */
-    get indent(): number;
-    /**
-     * Whether a `|}` closes the table.
-     */
-    get isClosed(): boolean;
-    /**
-     * The caption, `|+ …`, or `null`.
-     */
-    get caption(): Nullable<TableCell>;
-    /**
-     * The rows, in order.
-     */
-    get rows(): Array<TableRow>;
-    /**
-     * The first row when every cell in it is a header cell, or `null`.
-     */
-    get headerRow(): Nullable<TableRow>;
-    /**
-     * The text of the header row's cell over each column, or none without a header row.
-     */
-    get headers(): Array<string>;
-    /**
-     * The cells by row and column, spans taken into account; `null` where no cell covers a place.
-     */
-    get grid(): Array<Array<Nullable<TableCell>>>;
-    /**
-     * How many columns the grid has.
-     */
-    get columnCount(): number;
-    /**
-     * The table as wikitext, from its `{|` to its `|}`.
-     */
-    get markup(): Wikitext;
-}
-export declare namespace Table {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => Table;
-    }
-}
-/**
- * One row of a table: its `|-` line, when it has one, and its cells.
- */
-export declare class TableRow {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * The value of the attribute [name] on the row's `|-` line, or `null`.
-     */
-    attribute(name: string): Nullable<string>;
-    /**
-     * The page with the attributes on this row's `|-` line replaced by [attributes].
-     */
-    withAttributes(attributes: string): Wikitext;
-    /**
-     * The row as wikitext.
-     */
-    toString(): string;
-    /**
-     * Where the row is among the table's rows.
-     */
-    get index(): number;
-    /**
-     * The attributes on the row's `|-` line, or `""`.
-     */
-    get attributes(): string;
-    /**
-     * The row's cells, in order.
-     */
-    get cells(): Array<TableCell>;
-    /**
-     * Whether every cell in the row is a header cell.
-     */
-    get isHeader(): boolean;
-    /**
-     * The row as wikitext.
-     */
-    get markup(): Wikitext;
-}
-export declare namespace TableRow {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => TableRow;
-    }
-}
-/**
- * One cell of a table, `| …` or `! …`, or its caption, `|+ …`.
- */
-export declare class TableCell {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * The value of the attribute [name], or `null`.
-     */
-    attribute(name: string): Nullable<string>;
-    /**
-     * The tables nested in the cell, in order.
-     */
-    tables(): Array<Table>;
-    /**
-     * The page with this cell's content replaced by the wikitext [content], escaped where the table would
-     * read it; its marker, attributes and whitespace kept.
-     */
-    withContent(content: string): Wikitext;
-    /**
-     * The page with this cell's content replaced by [content], written as it is.
-     */
-    withContentOf(content: Wikitext): Wikitext;
-    /**
-     * The page with this cell's attributes replaced by [attributes]; blank ones take them off.
-     */
-    withAttributes(attributes: string): Wikitext;
-    /**
-     * The cell as wikitext.
-     */
-    toString(): string;
-    /**
-     * Whether it is a header cell, `!`.
-     */
-    get isHeader(): boolean;
-    /**
-     * Whether it is the caption, `|+`.
-     */
-    get isCaption(): boolean;
-    /**
-     * The attributes before the cell's first `|`, or `""`.
-     */
-    get attributes(): string;
-    /**
-     * What the cell holds as written, its whitespace included.
-     */
-    get content(): Wikitext;
-    /**
-     * The cell's visible text, trimmed.
-     */
-    get text(): string;
-    /**
-     * How many rows it spans; 0 for one reaching the last row.
-     */
-    get rowspan(): number;
-    /**
-     * How many columns it spans.
-     */
-    get colspan(): number;
-    /**
-     * The cell as wikitext, its marker included.
-     */
-    get markup(): Wikitext;
-}
-export declare namespace TableCell {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => TableCell;
-    }
-}
-/**
- * A cell for a new row or table: its content, its attributes, and whether it is a header cell.
- */
-export declare class NewTableCell {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * The content as wikitext.
-     */
-    toString(): string;
-    /**
-     * The cell's attributes.
-     */
-    get attributes(): string;
-    /**
-     * Whether it is a header cell.
-     */
-    get isHeader(): boolean;
-    /**
-     * What the cell holds, before any escaping.
-     */
-    get content(): Wikitext;
-}
-export declare namespace NewTableCell {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => NewTableCell;
-    }
-}
-/**
- * Writes a new table: `class="wikitable"` unless made plain, one cell to a line unless made inline.
- */
-export declare class TableBuilder {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * Leaves out `class="wikitable"`.
-     */
-    plain(): TableBuilder;
-    /**
-     * Makes the table sortable, or not.
-     */
-    sortable(sortable?: boolean): TableBuilder;
-    /**
-     * Writes [attributes] on the `{|` line after the class.
-     */
-    attributes(attributes: string): TableBuilder;
-    /**
-     * Writes each row's cells on one line, or each on its own.
-     */
-    inline(inline?: boolean): TableBuilder;
-    /**
-     * Gives the table the caption [caption], escaped as a cell's text is.
-     */
-    caption(caption: string): TableBuilder;
-    /**
-     * Gives the table the caption [caption], written as it is.
-     */
-    captionOf(caption: Wikitext): TableBuilder;
-    /**
-     * Adds a row of header cells holding [cells].
-     */
-    header(cells: Array<string>): TableBuilder;
-    /**
-     * Adds a row of data cells holding [cells].
-     */
-    row(cells: Array<string>): TableBuilder;
-    /**
-     * Adds a row of [cells].
-     */
-    rowOf(cells: Array<NewTableCell>): TableBuilder;
-    /**
-     * The table as wikitext. Throws when a cell cannot be written.
-     */
-    build(): string;
-    /**
-     * The table as parsed wikitext.
-     */
-    toWikitext(): Wikitext;
-}
-export declare namespace TableBuilder {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => TableBuilder;
-    }
-}
-/**
  * Reads [text] as a page title the way MediaWiki does, with the namespaces every MediaWiki has, under their
  * English names. `Wiki.parseTitle` reads one with a wiki's own namespaces.
  */
@@ -1523,99 +575,6 @@ export declare function parseTitle(text: string): Title;
  * UTC. `Wiki.signatureTimes` reads them in a wiki's own time zone and with its own month names.
  */
 export declare function signatureTimes(text: string, language?: string): Array<SignatureTime>;
-/**
- * A page title, read the way MediaWiki reads one.
- */
-export declare class Title {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * The wikitext of a link to this page, showing [text] when one is given, or `null` unless it is local.
-     * [forced] writes the leading colon a category or file needs to be linked to rather than used.
-     */
-    render(text?: Nullable<string>, forced?: boolean): Nullable<string>;
-    /**
-     * The wikitext of a link showing only the part of the title before a comma or bracket, as the pipe trick
-     * does, or `null` unless it is local.
-     */
-    renderPiped(): Nullable<string>;
-    /**
-     * The title in full, its fragment included: namespace prefix and text, or the interwiki prefix and the
-     * rest, or as given when it is invalid.
-     */
-    toString(): string;
-    /**
-     * `"local"` for a page of this wiki, `"interwiki"` for one on another, `"invalid"` for no page at all.
-     */
-    get kind(): TitleKind;
-    /**
-     * The namespace number, or `null` unless the title is local.
-     */
-    get namespace(): Nullable<number>;
-    /**
-     * The title without its namespace prefix, normalised, or `null` unless it is local.
-     */
-    get text(): Nullable<string>;
-    /**
-     * The interwiki prefix, or `null` unless the title is an interwiki one.
-     */
-    get interwiki(): Nullable<string>;
-    /**
-     * What follows `#`, or `null`.
-     */
-    get fragment(): Nullable<string>;
-    /**
-     * Why the title is invalid, such as `"illegal-character"`, or `null` when it is valid.
-     */
-    get invalidReason(): Nullable<TitleProblem>;
-    /**
-     * The text after an interwiki prefix, which is the other wiki's title, or `null` unless interwiki.
-     */
-    get rest(): Nullable<string>;
-    /**
-     * The text as it was given, before any normalising, or `null` unless the title is invalid.
-     */
-    get raw(): Nullable<string>;
-}
-export declare namespace Title {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => Title;
-    }
-}
-/**
- * The time of one signature, and where it is in the text.
- */
-export declare class SignatureTime {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * When it was signed.
-     */
-    get date(): Date;
-    /**
-     * The timestamp as written.
-     */
-    get text(): string;
-    /**
-     * Where the timestamp starts in the text, counted in UTF-16 code units as JavaScript counts them.
-     */
-    get start(): number;
-    /**
-     * Where the timestamp ends, just past its last code unit.
-     */
-    get end(): number;
-    /**
-     * The language whose format matched.
-     */
-    get language(): string;
-}
-export declare namespace SignatureTime {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => SignatureTime;
-    }
-}
 /**
  * Opens the wiki at [server], such as `"en.wiktionary.org"`, and reads its site information.
  * 
@@ -1632,64 +591,6 @@ export declare function connect(server: string, contact: string, login?: Nullabl
  * `null` when it advertises none, or when the page cannot be fetched.
  */
 export declare function detect(url: string, contact: string): Promise<Nullable<Endpoint>>;
-/**
- * A bot password from Special:BotPasswords, to log in with.
- */
-export declare class BotPassword {
-    private readonly __nominal;
-    constructor(account: string, botName: string, password: string);
-    /**
-     * The account the bot password belongs to.
-     */
-    get account(): string;
-    /**
-     * The bot password's name.
-     */
-    get botName(): string;
-}
-export declare namespace BotPassword {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => BotPassword;
-    }
-}
-/**
- * Where a wiki's API is.
- */
-export declare class Endpoint {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * The URL of the page [title], as it appears in a browser.
-     */
-    articleUrl(title: string): string;
-    /**
-     * The URL of `api.php`.
-     */
-    get apiUrl(): string;
-    /**
-     * The host the wiki is on, such as `"en.wiktionary.org"`.
-     */
-    get server(): string;
-    /**
-     * Where `api.php` is under the server, such as `"/w"`, or `""` when it is at the root.
-     */
-    get scriptPath(): string;
-    /**
-     * Whether it speaks HTTPS.
-     */
-    get secure(): boolean;
-    /**
-     * The URL of `index.php`, for permalinks and links a person follows.
-     */
-    get indexUrl(): string;
-}
-export declare namespace Endpoint {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => Endpoint;
-    }
-}
 /**
  * An open wiki. Close it when done, which ends what it is still fetching: a call or a walk of a listing still
  * going rejects, since a list cut short is not the list, while a loop that closes the wiki and then leaves
@@ -1977,217 +878,6 @@ export declare namespace Wiki {
     }
 }
 /**
- * A page's current text and the revision it is.
- */
-export declare class Page {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * The text, parsed.
-     */
-    wikitext(): Wikitext;
-    /**
-     * The page's title, prefix included.
-     */
-    get title(): string;
-    /**
-     * The text.
-     */
-    get text(): string;
-    /**
-     * The revision this text is, to pass back to `edit` as its base revision.
-     */
-    get revision(): number;
-    /**
-     * When the revision was saved, or `null` when the wiki did not say.
-     */
-    get timestamp(): Nullable<Date>;
-    /**
-     * Who saved the revision, or `null` when the wiki did not say or revision deletion hid it.
-     */
-    get user(): Nullable<string>;
-    /**
-     * Whether the page is a redirect.
-     */
-    get isRedirect(): boolean;
-    /**
-     * Where the page redirects, which may be on another wiki, or `null` when it is not a redirect.
-     */
-    get redirectTarget(): Nullable<string>;
-    /**
-     * What kind of content the text is, such as `"wikitext"`, `"json"` or `"Scribunto"`.
-     */
-    get contentModel(): string;
-    /**
-     * The wiki's own id for the page, or `null` when the wiki did not say.
-     */
-    get pageId(): Nullable<number>;
-}
-export declare namespace Page {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => Page;
-    }
-}
-/**
- * How the wiki answered an edit.
- */
-export declare class EditResult {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * `"saved"`, `"unchanged"`, or why the wiki refused: `"conflict"`, `"protected"`, `"permission-denied"`,
-     * `"rate-limited"`, `"filtered"`, `"captcha"`, `"page-changed"` or `"rejected"`.
-     */
-    get status(): EditStatus;
-    /**
-     * The revision saved, or the current one when nothing changed and the wiki said which; `null` when
-     * refused.
-     */
-    get revision(): Nullable<number>;
-    /**
-     * The revision the save replaced, or `null`.
-     */
-    get previousRevision(): Nullable<number>;
-    /**
-     * What the wiki said when it refused, or `null`.
-     */
-    get detail(): Nullable<string>;
-    /**
-     * Whether trying again, after reloading or after a wait, could succeed. `false` unless refused.
-     */
-    get isRetryable(): boolean;
-    /**
-     * On a `"conflict"`, the revision the page is on now, when the wiki said.
-     */
-    get currentRevision(): Nullable<number>;
-    /**
-     * On a `"protected"`, the protection level that blocked the edit, when the wiki named one.
-     */
-    get protectionLevel(): Nullable<string>;
-    /**
-     * On a `"protected"`, whether the protection comes from a page transcluding this one.
-     */
-    get isCascadingProtection(): Nullable<boolean>;
-    /**
-     * On a `"filtered"`, the filter name or blacklist entry, when the wiki named one.
-     */
-    get filter(): Nullable<string>;
-    /**
-     * On a `"rate-limited"`, how long the wiki asked to wait, in milliseconds, when it said.
-     */
-    get retryAfter(): Nullable<number>;
-    /**
-     * On a `"captcha"`, the captcha the wiki wants solved, when it said.
-     */
-    get captchaId(): Nullable<string>;
-    /**
-     * On a `"page-changed"`, whether the page was deleted, where `false` covers both a page never created and
-     * one a `createOnly` found existing.
-     */
-    get wasDeleted(): Nullable<boolean>;
-    /**
-     * On a `"rejected"`, the wiki's code for a refusal this library does not model.
-     */
-    get code(): Nullable<string>;
-}
-export declare namespace EditResult {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => EditResult;
-    }
-}
-/**
- * One revision of a page.
- */
-export declare class Revision {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * The revision's id.
-     */
-    get id(): number;
-    /**
-     * The revision before it, or `null` for a page's first.
-     */
-    get parentId(): Nullable<number>;
-    /**
-     * When it was saved.
-     */
-    get timestamp(): Date;
-    /**
-     * Who saved it, or `null` when that is hidden.
-     */
-    get user(): Nullable<string>;
-    /**
-     * Its edit summary, or `null` when that is hidden.
-     */
-    get comment(): Nullable<string>;
-    /**
-     * The page's size after it, in bytes.
-     */
-    get size(): number;
-    /**
-     * Whether it was marked minor.
-     */
-    get minor(): boolean;
-    /**
-     * Whether it was marked as a bot's.
-     */
-    get bot(): boolean;
-    /**
-     * The change tags on it.
-     */
-    get tags(): Array<string>;
-    /**
-     * The hash of its content, which tells two revisions apart without reading them, or `null`.
-     */
-    get sha1(): Nullable<string>;
-    /**
-     * Whether who saved it is hidden.
-     */
-    get isUserHidden(): boolean;
-    /**
-     * Whether its edit summary is hidden.
-     */
-    get isCommentHidden(): boolean;
-}
-export declare namespace Revision {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => Revision;
-    }
-}
-/**
- * An account, or an anonymous user.
- */
-export declare class User {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * The account name, or the address an anonymous user edits from.
-     */
-    get name(): string;
-    /**
-     * The groups the account is in, `"*"` included.
-     */
-    get groups(): Array<string>;
-    /**
-     * The rights the account has.
-     */
-    get rights(): Array<string>;
-    /**
-     * Whether the user is not logged in.
-     */
-    get isAnonymous(): boolean;
-}
-export declare namespace User {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => User;
-    }
-}
-/**
  * The prose a reader sees: not templates, link targets, comments or nowiki.
  */
 export declare const TEXT_SCOPE_PROSE: TextScopeOptions;
@@ -2391,252 +1081,6 @@ export declare namespace Wikitext {
     }
 }
 /**
- * A template, or a parser function, and the parameters it was given.
- */
-export declare class Template {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * The value of parameter [name] as visible text, trimmed, or `null` when it is not given.
-     */
-    get(name: string): Nullable<string>;
-    /**
-     * The value of parameter [name] as written, or `null` when it is not given.
-     */
-    getRaw(name: string): Nullable<string>;
-    /**
-     * Whether parameter [name] is given.
-     */
-    has(name: string): boolean;
-    /**
-     * This template with parameter [name] set to [value], in place when it was given and last when not.
-     */
-    withParameter(name: string, value: string): Template;
-    /**
-     * This template without parameter [name].
-     */
-    withoutParameter(name: string): Template;
-    /**
-     * The parameter [name], or `null` when it is not given.
-     */
-    parameter(name: string): Nullable<Parameter>;
-    /**
-     * Whether this is a parser function or a variable under [rules].
-     */
-    isParserFunctionIn(rules: TitleRules): boolean;
-    /**
-     * The parser function or variable this calls, under [rules].
-     */
-    functionNameIn(rules: TitleRules): Nullable<string>;
-    /**
-     * What a parser function is given after its colon, under [rules].
-     */
-    functionArgumentIn(rules: TitleRules): Nullable<string>;
-    /**
-     * The page this transcludes, normalised under [rules], or `null` when it transcludes none.
-     */
-    keyIn(rules: TitleRules): Nullable<string>;
-    /**
-     * The template as wikitext.
-     */
-    toString(): string;
-    /**
-     * The name as MediaWiki reads it: comments removed and whitespace trimmed, the first letter as written.
-     */
-    get name(): string;
-    /**
-     * The name normalised the way MediaWiki resolves it, for comparing: `{{foo_bar}}` and `{{Template:Foo
-     * bar}}` are both `"Foo bar"`, and a template from another namespace keeps its prefix, `":Foo"` for the
-     * main one. `null` for a parser function or a variable.
-     */
-    get key(): Nullable<string>;
-    /**
-     * The parameters, in the order written.
-     */
-    get parameters(): Array<Parameter>;
-    /**
-     * The name as written, comments and whitespace included.
-     */
-    get rawName(): string;
-    /**
-     * The name as wikitext, which may itself contain markup.
-     */
-    get nameMarkup(): Wikitext;
-    /**
-     * Whether this is a parser function or a variable, such as `{{#if:...}}` or `{{PAGENAME}}`.
-     */
-    get isParserFunction(): boolean;
-    /**
-     * The parser function or variable this calls, such as `#switch` or `PAGENAME`; `null` for a template.
-     */
-    get functionName(): Nullable<string>;
-    /**
-     * What a parser function is given after its colon, such as `sa-decl` in `{{#invoke:sa-decl|show}}`.
-     */
-    get functionArgument(): Nullable<string>;
-    /**
-     * This template as a node, to give to `Wikitext.replace` and the like.
-     */
-    get node(): Node;
-}
-export declare namespace Template {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => Template;
-    }
-}
-/**
- * One parameter of a template.
- */
-export declare class Parameter {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * The parameter as wikitext.
-     */
-    toString(): string;
-    /**
-     * The name as MediaWiki reads it, or for a positional parameter its number.
-     */
-    get name(): string;
-    /**
-     * Whether the name was written, as in `name=value`, rather than implied by position.
-     */
-    get named(): boolean;
-    /**
-     * The value as visible text, trimmed.
-     */
-    get value(): string;
-    /**
-     * The value as written, whitespace, comments and markup included.
-     */
-    get rawValue(): string;
-    /**
-     * The name as written, or `null` for a positional parameter, which has none written.
-     */
-    get rawName(): Nullable<string>;
-    /**
-     * The name as wikitext, which for a positional parameter is its number.
-     */
-    get nameMarkup(): Wikitext;
-    /**
-     * The value as wikitext.
-     */
-    get valueMarkup(): Wikitext;
-}
-export declare namespace Parameter {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => Parameter;
-    }
-}
-/**
- * A link to another page of the wiki, `[[target|text]]`.
- */
-export declare class Link {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * The link as wikitext.
-     */
-    toString(): string;
-    /**
-     * The page linked to, as plain text.
-     */
-    get target(): string;
-    /**
-     * What is shown in place of the target when the link is piped, as visible text, or `null`.
-     */
-    get text(): Nullable<string>;
-    /**
-     * The page linked to, as wikitext.
-     */
-    get targetMarkup(): Wikitext;
-    /**
-     * What is shown in place of the target, as wikitext, or `null`.
-     */
-    get textMarkup(): Nullable<Wikitext>;
-    /**
-     * This link as a node, to give to `Wikitext.replace` and the like.
-     */
-    get node(): Node;
-}
-export declare namespace Link {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => Link;
-    }
-}
-/**
- * A section: its heading, what is directly under it, and the sections nested under it.
- */
-export declare class Section {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * The first section under this one, at any depth, headed [title], and at [level] when one is given.
-     */
-    find(title: string, level?: Nullable<number>): Nullable<Section>;
-    /**
-     * This section with what is directly under its heading replaced by [content].
-     */
-    withContent(content: Wikitext): Section;
-    /**
-     * This section and every section nested inside it, depth first.
-     */
-    all(): Array<Section>;
-    /**
-     * The sections directly under this one headed [title].
-     */
-    children(title: string): Array<Section>;
-    /**
-     * This section with [subsection] added at the end.
-     */
-    withSubsection(subsection: Section): Section;
-    /**
-     * This section with [subsection] added at [index] among its direct children. Throws outside them.
-     */
-    withSubsectionAt(index: number, subsection: Section): Section;
-    /**
-     * This section with [target] replaced by [replacement] wherever it is nested.
-     */
-    replace(target: Section, replacement: Section): Section;
-    /**
-     * The section as wikitext, heading and subsections included.
-     */
-    toString(): string;
-    /**
-     * The heading text, trimmed, or `null` for the lead.
-     */
-    get title(): Nullable<string>;
-    /**
-     * The heading level, from 1 to 6, or 0 for the lead.
-     */
-    get level(): number;
-    /**
-     * What is directly under the heading, before any subsection.
-     */
-    get content(): Wikitext;
-    /**
-     * The sections nested directly under this one.
-     */
-    get subsections(): Array<Section>;
-    /**
-     * The heading that opened this section, or `null` for the lead.
-     */
-    get heading(): Nullable<Heading>;
-    /**
-     * The nodes directly under the heading, before any subsection.
-     */
-    get nodes(): Array<Node>;
-}
-export declare namespace Section {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => Section;
-    }
-}
-/**
  * The file name a configuration is looked for under.
  */
 export declare const BOT_CONFIG_FILE_NAME: string;
@@ -2674,273 +1118,6 @@ export declare function botConfigSearchPath(): Array<string>;
  * A configuration file to start from, whose login section names an environment variable.
  */
 export declare function botConfigTemplate(): string;
-/**
- * How the bot identifies itself. Required by the Wikimedia user-agent policy.
- */
-export declare class BotIdentity {
-    private readonly __nominal;
-    constructor(name: string, contact: string, version?: string);
-    /**
-     * The bot's name, which goes in the user agent.
-     */
-    get name(): string;
-    /**
-     * A URL or address an operator can be reached at.
-     */
-    get contact(): string;
-    /**
-     * Its version, so an operator can tell two runs apart; `"1.0"` unless given.
-     */
-    get version(): string;
-}
-export declare namespace BotIdentity {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => BotIdentity;
-    }
-}
-/**
- * Which wiki to work on unless a command says otherwise.
- */
-export declare class WikiSelection {
-    private readonly __nominal;
-    constructor(lang?: string, family?: string, server?: Nullable<string>, scriptPath?: string);
-    /**
-     * The language code of the wiki to work on; `"en"` unless given.
-     */
-    get lang(): string;
-    /**
-     * Its project family; `"wiktionary"` unless given.
-     */
-    get family(): string;
-    /**
-     * The host of a wiki outside Wikimedia's families, which [lang] and [family] then do not find.
-     */
-    get server(): Nullable<string>;
-    /**
-     * Where [server] keeps `api.php`; `"/w"` unless given.
-     */
-    get scriptPath(): string;
-}
-export declare namespace WikiSelection {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => WikiSelection;
-    }
-}
-/**
- * How fast requests may go out.
- */
-export declare class ThrottleSettings {
-    private readonly __nominal;
-    constructor(read?: string, write?: string);
-    /**
-     * Between reads, as a Kotlin duration such as `"100ms"`, which is the default.
-     */
-    get read(): string;
-    /**
-     * Between writes, `"10s"` unless given, the conventional bot pace on Wikimedia wikis.
-     */
-    get write(): string;
-}
-export declare namespace ThrottleSettings {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => ThrottleSettings;
-    }
-}
-/**
- * Where the account name lives, and where its password does not.
- */
-export declare class LoginSettings {
-    private readonly __nominal;
-    constructor(account: string, botName: string, passwordEnv?: string, optional?: boolean);
-    /**
-     * The account name, without the bot-password suffix.
-     */
-    get account(): string;
-    /**
-     * The bot password's own name.
-     */
-    get botName(): string;
-    /**
-     * The name of an environment variable holding the bot password; `"KWIKIBOT_PASSWORD"` unless given.
-     */
-    get passwordEnv(): string;
-    /**
-     * Whether a run may go on anonymously when [passwordEnv] is not set; not unless given.
-     */
-    get optional(): boolean;
-}
-export declare namespace LoginSettings {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => LoginSettings;
-    }
-}
-/**
- * An OAuth 2.0 login: an owner-only consumer's access token, which needs no login round trip.
- */
-export declare class OAuthSettings {
-    private readonly __nominal;
-    constructor(tokenEnv?: string, username?: Nullable<string>, optional?: boolean);
-    /**
-     * The name of an environment variable holding the access token; `"KWIKIBOT_OAUTH_TOKEN"` unless given.
-     */
-    get tokenEnv(): string;
-    /**
-     * The account the token belongs to, for the user agent and the logs.
-     */
-    get username(): Nullable<string>;
-    /**
-     * Whether a run may go on without it when [tokenEnv] is not set; not unless given.
-     */
-    get optional(): boolean;
-}
-export declare namespace OAuthSettings {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => OAuthSettings;
-    }
-}
-/**
- * An OAuth 1.0a login: an owner-only consumer's key and secret and its access token and secret, each read
- * from an environment variable named here, so that none is in the file. Every request is signed.
- */
-export declare class OAuth1Settings {
-    private readonly __nominal;
-    constructor(consumerKeyEnv?: string, consumerSecretEnv?: string, accessTokenEnv?: string, accessSecretEnv?: string, username?: Nullable<string>, optional?: boolean);
-    /**
-     * The variable holding the consumer key; `"KWIKIBOT_OAUTH_CONSUMER_KEY"` unless given.
-     */
-    get consumerKeyEnv(): string;
-    /**
-     * The variable holding the consumer secret; `"KWIKIBOT_OAUTH_CONSUMER_SECRET"` unless given.
-     */
-    get consumerSecretEnv(): string;
-    /**
-     * The variable holding the access token; `"KWIKIBOT_OAUTH_ACCESS_TOKEN"` unless given.
-     */
-    get accessTokenEnv(): string;
-    /**
-     * The variable holding the access secret; `"KWIKIBOT_OAUTH_ACCESS_SECRET"` unless given.
-     */
-    get accessSecretEnv(): string;
-    /**
-     * The account the consumer belongs to, for the logs.
-     */
-    get username(): Nullable<string>;
-    /**
-     * Whether a run may go on without it when none of the four is set; not unless given.
-     */
-    get optional(): boolean;
-}
-export declare namespace OAuth1Settings {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => OAuth1Settings;
-    }
-}
-/**
- * How a run reads and writes. Anything left out keeps the run's own default.
- */
-export declare class RunSettings {
-    private readonly __nominal;
-    constructor(readConcurrency?: Nullable<number>, writeConcurrency?: Nullable<number>, readBatch?: Nullable<number>);
-    /**
-     * How many pages, or batches, a run works on at once.
-     */
-    get readConcurrency(): Nullable<number>;
-    /**
-     * How many edits it has in flight at once.
-     */
-    get writeConcurrency(): Nullable<number>;
-    /**
-     * How many pages it reads per request.
-     */
-    get readBatch(): Nullable<number>;
-}
-export declare namespace RunSettings {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => RunSettings;
-    }
-}
-/**
- * How many requests the client has in flight, and how long a request may take.
- */
-export declare class HttpSection {
-    private readonly __nominal;
-    constructor(maxConcurrentRequests?: number, maxIdleConnections?: number, timeout?: string);
-    /**
-     * How many requests may be in flight at once, to every wiki together; 3 unless given.
-     */
-    get maxConcurrentRequests(): number;
-    /**
-     * How many idle connections are kept for reuse.
-     */
-    get maxIdleConnections(): number;
-    /**
-     * How long connecting, a request and a silent socket may each take; `"60s"` unless given.
-     */
-    get timeout(): string;
-}
-export declare namespace HttpSection {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => HttpSection;
-    }
-}
-/**
- * How failed requests and lost sessions are retried. Anything left out keeps the client's default.
- */
-export declare class RetrySettings {
-    private readonly __nominal;
-    constructor(maxRetries?: Nullable<number>, initialDelay?: Nullable<string>, maxDelay?: Nullable<string>, relogins?: number);
-    /**
-     * How many times a request may be retried before its failure is raised.
-     */
-    get maxRetries(): Nullable<number>;
-    /**
-     * The wait before the first retry, such as `"1s"`. It doubles each time.
-     */
-    get initialDelay(): Nullable<string>;
-    /**
-     * The longest any wait may be.
-     */
-    get maxDelay(): Nullable<string>;
-    /**
-     * How many times in ten minutes a lost session is logged back into; 0 for never.
-     */
-    get relogins(): number;
-}
-export declare namespace RetrySettings {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => RetrySettings;
-    }
-}
-/**
- * Where read responses are remembered.
- */
-export declare class CacheSettings {
-    private readonly __nominal;
-    constructor(path?: string, ttl?: string);
-    /**
-     * Where on disk to keep them; `"apicache"` unless given.
-     */
-    get path(): string;
-    /**
-     * How long an entry stays usable, as a Kotlin duration; `"12h"` unless given.
-     */
-    get ttl(): string;
-}
-export declare namespace CacheSettings {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => CacheSettings;
-    }
-}
 /**
  * A bot's configuration, as a TOML file says it, with no credential in it: the file names an environment
  * variable to read each from, so it can be committed. `parseBotConfig` and `findBotConfig` read one, and
@@ -3036,55 +1213,6 @@ export declare namespace BotConfig {
     }
 }
 /**
- * What a configuration is made of, as `createBotConfig` takes it.
- */
-export declare interface BotConfigInit {
-    /**
-     * How the bot identifies itself.
-     */
-    readonly bot: BotIdentity;
-    /**
-     * Which wiki to work on unless a command says otherwise.
-     */
-    readonly wiki?: Nullable<WikiSelection>;
-    /**
-     * How fast requests may go out.
-     */
-    readonly throttle?: Nullable<ThrottleSettings>;
-    /**
-     * A bot-password login.
-     */
-    readonly login?: Nullable<LoginSettings>;
-    /**
-     * Where read responses are remembered; nowhere unless given.
-     */
-    readonly cache?: Nullable<CacheSettings>;
-    /**
-     * The replication lag above which a wiki should defer requests, in seconds; 5 unless given.
-     */
-    readonly maxlag?: Nullable<number>;
-    /**
-     * An OAuth 2.0 login.
-     */
-    readonly oauth?: Nullable<OAuthSettings>;
-    /**
-     * An OAuth 1.0a login.
-     */
-    readonly oauth1?: Nullable<OAuth1Settings>;
-    /**
-     * How a bot run reads and writes.
-     */
-    readonly run?: Nullable<RunSettings>;
-    /**
-     * How many connections the client keeps to the wiki, and how long a request may take.
-     */
-    readonly http?: Nullable<HttpSection>;
-    /**
-     * How failed requests and lost sessions are retried.
-     */
-    readonly retry?: Nullable<RetrySettings>;
-}
-/**
  * The largest number of refusals and failures a report keeps in its `problems`.
  */
 export declare const BOT_REPORT_PROBLEM_LIMIT: number;
@@ -3096,280 +1224,6 @@ export declare function skipPage(reason: string): never;
  * A function reporting each outcome to every one of [handlers], in order, as `onOutcome` takes one.
  */
 export declare function reportTo(handlers: Array<(outcome: PageOutcome) => void>): (outcome: PageOutcome) => void;
-/**
- * The edit a bot decided to make to one page.
- */
-export declare interface PageEdit {
-    /**
-     * The new text: of the whole page, or of [section] when one is named.
-     */
-    readonly text: string;
-    /**
-     * The edit summary, which is what a watchlist reader sees.
-     */
-    readonly summary: string;
-    /**
-     * Whether to mark it minor; not unless given.
-     */
-    readonly minor?: Nullable<boolean>;
-    /**
-     * Change tags to mark the edit with, each one the wiki has defined for manual use.
-     */
-    readonly tags?: Nullable<Array<string>>;
-    /**
-     * The section [text] replaces, by the index `RenderService.sections` reports, or `"new"` to add one with
-     * the summary as its heading. The whole page unless given.
-     */
-    readonly section?: Nullable<string>;
-    /**
-     * Whether the page must not exist yet, so the edit is refused rather than overwriting one created in the
-     * meantime. Set on every edit `createMissing` makes.
-     */
-    readonly createOnly?: Nullable<boolean>;
-}
-/**
- * Everything a run can be told, as `Wiki.botRun` takes it.
- */
-export declare interface BotRunOptions {
-    /**
-     * The pages to work through.
-     */
-    readonly source: PageSource;
-    /**
-     * Computes the edit for one page, or returns `null` to leave it alone, and may return a promise of
-     * either. `skipPage` leaves it alone with a reason, which the outcome records. Throwing anything else
-     * stops the run, which rejects with that error.
-     */
-    readonly transform: (page: Page) => Awaitable<Nullable<PageEdit>>;
-    /**
-     * Computes the page to create where the source names one that does not exist, or returns `null` to leave
-     * it missing, and may return a promise of either. A missing page is reported as `"missing"` unless given.
-     */
-    readonly createMissing?: Nullable<(title: string) => Awaitable<Nullable<PageEdit>>>;
-    /**
-     * Whether to compute edits without sending them; `true` unless given.
-     */
-    readonly dryRun?: Nullable<boolean>;
-    /**
-     * How many pages, or batches of [readBatch] pages, to work on at once; 4 unless given.
-     */
-    readonly readConcurrency?: Nullable<number>;
-    /**
-     * How many pages to read per request; 1 unless given.
-     */
-    readonly readBatch?: Nullable<number>;
-    /**
-     * How many edits to have in flight at once; 1 unless given.
-     */
-    readonly writeConcurrency?: Nullable<number>;
-    /**
-     * Stops after this many pages, read from the source only as far as that.
-     */
-    readonly limit?: Nullable<number>;
-    /**
-     * How many edits to save at most. The run stops with `"policy"` on reaching it. A save the wiki refuses
-     * still counts.
-     */
-    readonly maxEdits?: Nullable<number>;
-    /**
-     * How many times to try a page again when its save meets an edit conflict, reading it again and running
-     * the exclusion check and the transform on what it says now, so the transform can run more than once for
-     * a page. Two unless given; `0` reports the conflict as a refusal.
-     */
-    readonly conflictRetries?: Nullable<number>;
-    /**
-     * Checked before every save and before a saving run starts. Unless given, the wiki cannot stop the run,
-     * and one that saves logs a warning saying so.
-     */
-    readonly stopPolicy?: Nullable<StopPolicy>;
-    /**
-     * Whether to honour `{{nobots}}` and `{{bots}}`, and as which bot. As this account unless given; `null`
-     * opts out.
-     */
-    readonly exclusionPolicy?: Nullable<BotPolicy>;
-    /**
-     * Called as each page finishes, and two calls never overlap. What it returns is not waited for: the run
-     * goes on at once, so a promise it returns runs beside the run. Throwing stops the run.
-     */
-    readonly onOutcome?: Nullable<(outcome: PageOutcome) => void>;
-    /**
-     * Called once with the report when the run ends, a run stopped before it read anything included. What it
-     * returns is not waited for. Throwing rejects the run's promise.
-     */
-    readonly onFinished?: Nullable<(report: BotReport) => void>;
-    /**
-     * Where the run records each outcome as it happens, so it can be resumed.
-     */
-    readonly state?: Nullable<RunState>;
-    /**
-     * Whether to carry on from where a run into the same [state] stopped; not unless given.
-     */
-    readonly resume?: Nullable<boolean>;
-    /**
-     * The version of the bot's logic [state] is for. A state written under another version is put aside,
-     * never deleted, and the run starts from nothing. Needs [state].
-     */
-    readonly stateVersion?: Nullable<string>;
-    /**
-     * Whether to work through only the pages whose last outcome in a run into [state] was a failure or a
-     * refusal; not unless given. Those are the run's pages, and [source] is not read, so `EMPTY_PAGE_SOURCE`
-     * will do. Needs [state].
-     */
-    readonly retryFailures?: Nullable<boolean>;
-    /**
-     * Flags that set whether the run saves, how far it goes, its stop page and its state. What this object
-     * sets itself comes after them, and wins.
-     */
-    readonly common?: Nullable<CommonOptions>;
-    /**
-     * A configuration whose `[run]` section sets the run's concurrency and batch. What this object sets
-     * itself comes after it, and wins.
-     */
-    readonly config?: Nullable<BotConfig>;
-}
-/**
- * What a run did. A caller that wants every page takes `onOutcome`.
- */
-export declare class BotReport {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * The counts as a line of text.
-     */
-    toString(): string;
-    /**
-     * How many pages were handled.
-     */
-    get processed(): number;
-    /**
-     * How many edits were saved.
-     */
-    get saved(): number;
-    /**
-     * How many edits were computed but not sent, which is every edit in a dry run.
-     */
-    get pending(): number;
-    /**
-     * How many were left alone, whether deliberately or because they did not exist.
-     */
-    get skipped(): number;
-    /**
-     * How many the wiki refused.
-     */
-    get refused(): number;
-    /**
-     * How many failed for a reason that was not about the page.
-     */
-    get failed(): number;
-    /**
-     * The refusals and failures, up to `BOT_REPORT_PROBLEM_LIMIT` of them.
-     */
-    get problems(): Array<PageOutcome>;
-    /**
-     * Whether there were more refusals and failures than [problems] holds.
-     */
-    get problemsTruncated(): boolean;
-    /**
-     * Whether the run ended early.
-     */
-    get stopped(): boolean;
-    /**
-     * How many pages taken from the source were not worked on because the run had stopped.
-     */
-    get notAttempted(): number;
-    /**
-     * How many pages from the source were left out because a run into the same state had already finished
-     * them, when `resume` is set. They are not in [processed].
-     */
-    get resumed(): number;
-    /**
-     * Why the run stopped, or `null` if it did not: `"policy"`, `"policy-unreachable"`, `"auth"`,
-     * `"read-only"`, `"configuration"` or `"refused"`.
-     */
-    get stopReason(): Nullable<StopReason>;
-    /**
-     * Whether every page was handled without a refusal or a failure.
-     */
-    get clean(): boolean;
-}
-export declare namespace BotReport {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => BotReport;
-    }
-}
-/**
- * What became of one page in a run.
- */
-export declare class PageOutcome {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * `"missing"`, `"skipped"`, `"unchanged"`, `"pending"` for an edit a dry run computed, `"saved"`,
-     * `"refused"`, `"failed"`, or `"not-attempted"` for a page in hand when the run stopped.
-     */
-    get kind(): PageOutcomeKind;
-    /**
-     * The page's title, prefix included.
-     */
-    get title(): string;
-    /**
-     * On a `"skipped"`, why. On a `"not-attempted"`, why the run stopped, as `BotReport.stopReason` spells
-     * it.
-     */
-    get reason(): Nullable<string>;
-    /**
-     * On a `"pending"` or a `"saved"`, the edit.
-     */
-    get edit(): Nullable<PageEdit>;
-    /**
-     * On a `"pending"` or a `"saved"`, the text as it stood. Empty for a page not yet created.
-     */
-    get before(): Nullable<string>;
-    /**
-     * On a `"pending"`, the revision the edit was computed from, `null` for a page not yet created.
-     */
-    get baseRevision(): Nullable<number>;
-    /**
-     * On a `"saved"`, the revision the edit produced.
-     */
-    get revision(): Nullable<number>;
-    /**
-     * On a `"saved"`, the revision it replaced, `null` for a page the edit created.
-     */
-    get previousRevision(): Nullable<number>;
-    /**
-     * On a `"refused"`, what the wiki said, which tells a conflict from a filter.
-     */
-    get refusal(): Nullable<EditResult>;
-    /**
-     * On a `"failed"`, what went wrong, which `describeError` reads.
-     */
-    get error(): Nullable<Error>;
-}
-export declare namespace PageOutcome {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => PageOutcome;
-    }
-}
-/**
- * Thrown by `skipPage` to abandon one page with a reason.
- */
-export declare class SkipPageError extends Error {
-    private readonly __nominal;
-    constructor(reason: string);
-    /**
-     * Why the page was left alone, which the outcome records.
-     */
-    get reason(): string;
-}
-export declare namespace SkipPageError {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => SkipPageError;
-    }
-}
 /**
  * The flags, one per line, for a bot to print in its own help.
  */
@@ -3405,93 +1259,6 @@ export declare function parseCommonOptions(args: Array<string>): ParsedCommandLi
  * that saves still may not.
  */
 export declare function botMain(args: Array<string>, block: (start: BotStart) => Awaitable<ExitStatus>, anonymous?: boolean): void;
-/**
- * The flags most bots take, as a TypeScript author sets them.
- */
-export declare interface CommonOptionsInit {
-    /**
-     * Whether to save edits. A run is a dry run without it.
-     */
-    readonly save?: Nullable<boolean>;
-    /**
-     * How many pages to work through at most.
-     */
-    readonly limit?: Nullable<number>;
-    /**
-     * Where to write diffs.
-     */
-    readonly diffLog?: Nullable<string>;
-    /**
-     * Where to write the pages left alone.
-     */
-    readonly skipLog?: Nullable<string>;
-    /**
-     * The page that stops the bot when it says anything but `false`.
-     */
-    readonly stopPage?: Nullable<string>;
-    /**
-     * The least time between reads, in milliseconds.
-     */
-    readonly readDelay?: Nullable<number>;
-    /**
-     * The least time between writes, in milliseconds.
-     */
-    readonly writeDelay?: Nullable<number>;
-    /**
-     * How many requests may be in flight at once.
-     */
-    readonly httpConnections?: Nullable<number>;
-    /**
-     * Where an operator can be reached, for the user agent.
-     */
-    readonly contact?: Nullable<string>;
-    /**
-     * Where the run records what it has done.
-     */
-    readonly state?: Nullable<string>;
-    /**
-     * Whether to carry on from where a run into [state] stopped. Needs [state].
-     */
-    readonly resume?: Nullable<boolean>;
-    /**
-     * Whether to save as an account outside the bot group, for a trial. Needs [save] and [limit].
-     */
-    readonly trial?: Nullable<boolean>;
-    /**
-     * The version of the bot's logic [state] is for; a state written under another starts afresh.
-     */
-    readonly stateVersion?: Nullable<string>;
-    /**
-     * Whether to work through only the pages that failed in runs into [state]. Needs [state].
-     */
-    readonly retryFailures?: Nullable<boolean>;
-    /**
-     * Where to write a report of the run when it finishes, in the format [reportFormat] names, or else the
-     * one its extension does: `.wiki` or `.txt`, `.md`, `.html` or `.htm`. Node only.
-     */
-    readonly report?: Nullable<string>;
-    /**
-     * The format to write [report] in, whatever its name. Needs [report]. Making the flags throws an
-     * `IllegalArgumentException` when [report] has neither this nor a name that says its format.
-     */
-    readonly reportFormat?: Nullable<ReportFormat>;
-    /**
-     * Whether to show each edit's diff and ask on the terminal before saving it. Needs [save]. Node only.
-     */
-    readonly ask?: Nullable<boolean>;
-    /**
-     * Whether to stop when the bot's talk page has a message it has not seen.
-     */
-    readonly stopOnMessage?: Nullable<boolean>;
-    /**
-     * Leave alone a page edited less than this many milliseconds ago.
-     */
-    readonly skipEditedWithin?: Nullable<number>;
-    /**
-     * Leave alone a page whose last edit is by one of these accounts.
-     */
-    readonly skipLastEditors?: Nullable<Array<string>>;
-}
 /**
  * The flags most bots take: whether to save, how far to go, where to log and which page stops the bot. Give
  * them to a run as its `common`.
@@ -3603,57 +1370,6 @@ export declare namespace CommonOptions {
     }
 }
 /**
- * The common flags read off a command line, and what they left.
- */
-export declare class ParsedCommandLine {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * The common flags.
-     */
-    get options(): CommonOptions;
-    /**
-     * Everything else, in the order it came, for the bot to read itself.
-     */
-    get rest(): Array<string>;
-}
-export declare namespace ParsedCommandLine {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => ParsedCommandLine;
-    }
-}
-/**
- * What `botMain` hands to a bot.
- */
-export declare class BotStart {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * The wiki `kwikibot.toml` names, opened as its account. `botMain` closes it, so its `close` does
-     * nothing.
-     */
-    get wiki(): Wiki;
-    /**
-     * The common flags.
-     */
-    get options(): CommonOptions;
-    /**
-     * What the common flags did not take, in order, for the bot to read itself.
-     */
-    get arguments(): Array<string>;
-    /**
-     * The configuration the bot started from.
-     */
-    get config(): BotConfig;
-}
-export declare namespace BotStart {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => BotStart;
-    }
-}
-/**
  * Opens the wiki at [server] as `connect` does, with every setting [options] gives. [contact] is a URL or
  * email address the wiki's operators can reach you at.
  */
@@ -3702,215 +1418,6 @@ export declare namespace WikiClient {
  * goes to [others], or is logged once when none is given.
  */
 export declare function failOnDeprecation(others?: Nullable<(warning: ApiWarning) => void>): (warning: ApiWarning) => void;
-/**
- * How fast requests may go out, in milliseconds between the starts of two.
- */
-export declare interface ThrottleOptions {
-    /**
-     * The least time between two reads; 100 unless given.
-     */
-    readonly read?: Nullable<number>;
-    /**
-     * The least time between two writes; 10000 unless given.
-     */
-    readonly write?: Nullable<number>;
-}
-/**
- * How failed requests are retried.
- */
-export declare interface RetryOptions {
-    /**
-     * How many times a request may be retried before the failure is raised; 5 unless given.
-     */
-    readonly maxRetries?: Nullable<number>;
-    /**
-     * The wait before the first retry, in milliseconds; 1000 unless given.
-     */
-    readonly initialDelay?: Nullable<number>;
-    /**
-     * The ceiling each doubling of the wait is capped at, in milliseconds; 120000 unless given.
-     */
-    readonly maxDelay?: Nullable<number>;
-}
-/**
- * How a client's connections are managed.
- */
-export declare interface HttpOptions {
-    /**
-     * How many requests may be in flight at once, to every wiki the client opens; 3 unless given.
-     */
-    readonly maxConcurrentRequests?: Nullable<number>;
-    /**
-     * How many idle connections are kept open for reuse; 32 unless given. fetch manages its own.
-     */
-    readonly maxIdleConnections?: Nullable<number>;
-    /**
-     * How long a request may take before giving up, in milliseconds; 60000 unless given.
-     */
-    readonly timeout?: Nullable<number>;
-}
-/**
- * Hears what a client does on a bot's behalf. Every function is optional. One that throws fails the request.
- * What it is given never holds a password, a token or an auth header: the value of any parameter or field
- * named so is `"[redacted]"` instead, whatever was sent.
- */
-export declare interface ListenerOptions {
-    /**
-     * Hears each answer the wiki sent, with the request's parameters. Not one served from a cache.
-     */
-    readonly onResponse?: Nullable<(params: Record<string, string>, response: Record<string, JsonValue>) => void>;
-    /**
-     * Hears each retry: its parameters, which retry it is, the wait in milliseconds, and why.
-     */
-    readonly onRetry?: Nullable<(params: Record<string, string>, attempt: number, wait: number, reason: string) => void>;
-    /**
-     * Hears a wiki asking the whole client to hold back, for this many milliseconds.
-     */
-    readonly onPenalty?: Nullable<(wait: number) => void>;
-    /**
-     * Hears a dropped session being restored by logging in again.
-     */
-    readonly onRelogin?: Nullable<(identity: Identity) => void>;
-}
-/**
- * Remembers responses so a repeated read does not repeat the request. `DiskCache` is one; any object with
- * these two functions is another. Each may return a promise.
- */
-export declare interface ResponseCache {
-    /**
-     * The stored response for the request with [params], or `null` when there is none.
-     */
-    get(params: Record<string, string>): Awaitable<Nullable<Record<string, JsonValue>>>;
-    /**
-     * Stores [response] for the request with [params].
-     */
-    put(params: Record<string, string>, response: Record<string, JsonValue>): Awaitable<Ignored>;
-}
-/**
- * A response cache on disk, one file per request, under the directory [root], for developing a bot rather
- * than running one. An entry older than [ttl] milliseconds, 12 hours unless given, is ignored and deleted.
- * Writes and anything carrying a credential are never stored.
- * 
- * Works in Node only: in a browser, which has no filesystem, making one throws.
- */
-export declare class DiskCache {
-    private readonly __nominal;
-    constructor(root: string, ttl?: Nullable<number>);
-    /**
-     * The stored response for the request with [params], or `null` when there is none or it has expired.
-     */
-    get(params: Record<string, string>): Promise<Nullable<Record<string, JsonValue>>>;
-    /**
-     * Stores [response] for the request with [params], unless it is one that is never stored.
-     */
-    put(params: Record<string, string>, response: Record<string, JsonValue>): Promise<void>;
-    /**
-     * Removes every entry.
-     */
-    clear(): void;
-    /**
-     * The directory the entries go under.
-     */
-    get root(): string;
-}
-export declare namespace DiskCache {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => DiskCache;
-    }
-}
-/**
- * Everything a wiki can be opened with beyond its server.
- */
-export declare interface ConnectOptions {
-    /**
-     * Who to log in as, a `BotPassword` or an `OAuth2`. Anonymous unless given.
-     */
-    readonly login?: Nullable<BotPassword>;
-    /**
-     * Where `api.php` is under the server, `"/w"` unless given.
-     */
-    readonly scriptPath?: Nullable<string>;
-    /**
-     * Whether to speak HTTPS, `true` unless given. Off only for a local test wiki.
-     */
-    readonly secure?: Nullable<boolean>;
-    /**
-     * Identifies the bot to operators; the library's name with the contact unless given.
-     */
-    readonly userAgent?: Nullable<UserAgent>;
-    /**
-     * How fast requests may go out.
-     */
-    readonly throttle?: Nullable<ThrottleOptions>;
-    /**
-     * How failed requests are retried.
-     */
-    readonly retry?: Nullable<RetryOptions>;
-    /**
-     * The replication lag in seconds above which a wiki should defer requests; 5 unless given, as Wikimedia
-     * asks. `null` leaves the parameter out, which only makes sense for a self-hosted wiki.
-     */
-    readonly maxlag?: Nullable<number>;
-    /**
-     * Where read responses are remembered, such as a `DiskCache`. Nowhere unless given.
-     */
-    readonly cache?: Nullable<ResponseCache>;
-    /**
-     * Hears each warning a wiki attaches to an answer. Unless given, each distinct one is logged once.
-     */
-    readonly onWarning?: Nullable<(warning: ApiWarning) => void>;
-    /**
-     * How many times in ten minutes a dropped session is restored by logging in again; 3 unless given.
-     */
-    readonly relogins?: Nullable<number>;
-    /**
-     * How the client's connections are managed.
-     */
-    readonly http?: Nullable<HttpOptions>;
-    /**
-     * Hears what the client does on the bot's behalf.
-     */
-    readonly listener?: Nullable<ListenerOptions>;
-    /**
-     * Records every request and its answer to a file, or answers them from one, for a test: a `Cassette`.
-     * Straight to the network unless given.
-     */
-    readonly cassette?: Nullable<Cassette>;
-}
-/**
- * A warning a wiki attached to an answer.
- */
-export declare class ApiWarning {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * The warning as a line of text.
-     */
-    toString(): string;
-    /**
-     * The module that raised it.
-     */
-    get module(): string;
-    /**
-     * What it says.
-     */
-    get text(): string;
-    /**
-     * The wiki's code for it, or `null` when it gave none.
-     */
-    get code(): Nullable<string>;
-    /**
-     * Whether it says something the request used is deprecated.
-     */
-    get isDeprecation(): boolean;
-}
-export declare namespace ApiWarning {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => ApiWarning;
-    }
-}
 /**
  * Trailing whitespace at the end of lines, outside what MediaWiki does not parse.
  */
@@ -3965,78 +1472,6 @@ export declare function parseIsbn(raw: string): Nullable<Isbn>;
  */
 export declare function isValidIsbn(raw: string): boolean;
 /**
- * One tidying pass over a page. Each is separate and named so a bot can choose, since what counts as tidy
- * differs between projects.
- */
-export declare class CosmeticPass {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * The page after this pass.
-     */
-    apply(code: Wikitext): Wikitext;
-}
-export declare namespace CosmeticPass {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => CosmeticPass;
-    }
-}
-/**
- * Tidying passes over a page. None is on by default: many wikis prohibit cosmetic-only edits.
- */
-export declare class CosmeticChanges {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * The page with every pass applied, in order.
-     */
-    apply(code: Wikitext): Wikitext;
-    /**
-     * The text with every pass applied, parsed the way a wiki with [options] reads it, when they are given.
-     */
-    applyText(wikitext: string, options?: Nullable<ParseOptions>): string;
-    /**
-     * Whether any pass would change the text, parsed the way a wiki with [options] reads it.
-     */
-    wouldChange(wikitext: string, options?: Nullable<ParseOptions>): boolean;
-}
-export declare namespace CosmeticChanges {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => CosmeticChanges;
-    }
-}
-/**
- * An ISBN whose check digit adds up.
- */
-export declare class Isbn {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * This ISBN as thirteen digits.
-     */
-    toIsbn13(): Isbn;
-    /**
-     * The digits.
-     */
-    toString(): string;
-    /**
-     * The digits, without hyphens or spaces, with any check character in upper case.
-     */
-    get normalised(): string;
-    /**
-     * Whether this is the thirteen-digit form.
-     */
-    get isIsbn13(): boolean;
-}
-export declare namespace Isbn {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => Isbn;
-    }
-}
-/**
  * The languages a day title can be built for.
  */
 export declare function dayTitleLanguages(): Array<string>;
@@ -4061,52 +1496,6 @@ export declare function parseDayTitle(title: string, language?: string): Nullabl
  * The days [month] has, counting 29 for February, since 29 February has a page.
  */
 export declare function daysInMonth(month: number): number;
-/**
- * How one language titles its pages about a calendar day.
- */
-export declare class DayFormat {
-    private readonly __nominal;
-    constructor(months: Array<string>, pattern: string, firstOrdinal?: Nullable<string>);
-    /**
-     * The month names in this language, January first.
-     */
-    get months(): Array<string>;
-    /**
-     * `$day` and `$month` are replaced; `$ordinal` is the day with its suffix, if any.
-     */
-    get pattern(): string;
-    /**
-     * The suffix on the first of the month, where a language uses one, such as `"er"` in French.
-     */
-    get firstOrdinal(): Nullable<string>;
-}
-export declare namespace DayFormat {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => DayFormat;
-    }
-}
-/**
- * A calendar day, without a year.
- */
-export declare class MonthDay {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * The month, from 1 to 12.
-     */
-    get month(): number;
-    /**
-     * The day of the month.
-     */
-    get day(): number;
-}
-export declare namespace MonthDay {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => MonthDay;
-    }
-}
 /**
  * How many requests a client has in flight at once unless told, the most Wikimedia asks for.
  */
@@ -4240,250 +1629,6 @@ export declare const ENTITY_SEARCH_LIMIT: number;
  */
 export declare function entityKind(id: string): EntityKind;
 /**
- * The parts of an entity an edit sets. Everything is optional and what is left out is left alone, because
- * `wbeditentity` merges, unless [clear] says otherwise.
- */
-export declare interface EntityEditOptions {
-    /**
-     * Labels to set, by language code.
-     */
-    readonly labels?: Nullable<Record<string, string>>;
-    /**
-     * Descriptions to set, by language code.
-     */
-    readonly descriptions?: Nullable<Record<string, string>>;
-    /**
-     * Aliases to set, by language code. Replaces the language entirely.
-     */
-    readonly aliases?: Nullable<Record<string, Array<string>>>;
-    /**
-     * Sitelinks to set, by wiki database name.
-     */
-    readonly siteLinks?: Nullable<Record<string, EntitySiteLink>>;
-    /**
-     * Statements to add or replace, by property.
-     */
-    readonly statements?: Nullable<Record<string, Array<Claim>>>;
-    /**
-     * The edit summary. Wikibase prepends its own to it.
-     */
-    readonly summary?: Nullable<string>;
-    /**
-     * Whether to flag the edit as a bot's; `true` unless given.
-     */
-    readonly bot?: Nullable<boolean>;
-    /**
-     * The revision the edit was computed from, so the repository can detect a conflict.
-     */
-    readonly baseRevision?: Nullable<number>;
-    /**
-     * Replace the entity with what this edit sets, deleting everything else on it. `false` unless given.
-     */
-    readonly clear?: Nullable<boolean>;
-    /**
-     * A lexeme's lemmas to set, by language code. Only a lexeme has them, and a blank one rejects.
-     */
-    readonly lemmas?: Nullable<Record<string, string>>;
-    /**
-     * The item for the language a lexeme's word belongs to, such as `"Q1860"`. Only a lexeme has one.
-     */
-    readonly lexemeLanguage?: Nullable<string>;
-    /**
-     * The item for a lexeme's part of speech, such as `"Q1084"`. Only a lexeme has one.
-     */
-    readonly lexicalCategory?: Nullable<string>;
-}
-/**
- * The options of `addForm`.
- */
-export declare interface AddFormOptions {
-    /**
-     * The items that make it this form, such as plural or genitive. None unless given.
-     */
-    readonly grammaticalFeatures?: Nullable<Array<string>>;
-    /**
-     * Statements about the form, by property, none of them with an id. None unless given.
-     */
-    readonly statements?: Nullable<Record<string, Array<Claim>>>;
-    /**
-     * The revision of the lexeme the form was computed from, so the repository can detect a conflict.
-     */
-    readonly baseRevision?: Nullable<number>;
-}
-/**
- * The options of `editForm`. What is left out is left alone.
- */
-export declare interface EditFormOptions {
-    /**
-     * Spellings to set, by language code.
-     */
-    readonly representations?: Nullable<Record<string, string>>;
-    /**
-     * The form's grammatical features in full, replacing its own.
-     */
-    readonly grammaticalFeatures?: Nullable<Array<string>>;
-    /**
-     * The languages whose spelling to remove.
-     */
-    readonly removeRepresentations?: Nullable<Array<string>>;
-    /**
-     * The revision of the lexeme the change was computed from, so the repository can detect a conflict.
-     */
-    readonly baseRevision?: Nullable<number>;
-}
-/**
- * The options of `addSense`.
- */
-export declare interface AddSenseOptions {
-    /**
-     * Statements about the sense, by property, none of them with an id. None unless given.
-     */
-    readonly statements?: Nullable<Record<string, Array<Claim>>>;
-    /**
-     * The revision of the lexeme the sense was computed from, so the repository can detect a conflict.
-     */
-    readonly baseRevision?: Nullable<number>;
-}
-/**
- * The options of `editSense`. What is left out is left alone.
- */
-export declare interface EditSenseOptions {
-    /**
-     * Glosses to set, by language code.
-     */
-    readonly glosses?: Nullable<Record<string, string>>;
-    /**
-     * The languages whose gloss to remove.
-     */
-    readonly removeGlosses?: Nullable<Array<string>>;
-    /**
-     * The revision of the lexeme the change was computed from, so the repository can detect a conflict.
-     */
-    readonly baseRevision?: Nullable<number>;
-}
-/**
- * The options of `checkConstraints` and `checkStatementConstraints`.
- */
-export declare interface CheckConstraintsOptions {
-    /**
-     * What to report, `["violation", "warning", "suggestion", "bad-parameters"]` unless given, which is what
-     * is wrong. An empty list, or `"unknown"`, rejects before anything is sent.
-     */
-    readonly statuses?: Nullable<Array<ConstraintStatus>>;
-}
-/**
- * A constraint, as a property's `property constraint` statement defines it.
- */
-export declare class Constraint {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * The id of the statement on the property that defines it, such as `"P31$…"`.
-     */
-    get id(): string;
-    /**
-     * The item for its type, such as `"Q21503250"` for a type constraint.
-     */
-    get type(): string;
-    /**
-     * The type's label in the wiki's language, or `null`.
-     */
-    get typeLabel(): Nullable<string>;
-    /**
-     * Where it is defined, as the repository writes the link, often without a scheme, or `null`.
-     */
-    get link(): Nullable<string>;
-}
-export declare namespace Constraint {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => Constraint;
-    }
-}
-/**
- * What a check of one constraint on one snak of a statement found.
- */
-export declare class ConstraintResult {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * The statement checked, by its id.
-     */
-    get statementId(): string;
-    /**
-     * The statement's own property.
-     */
-    get property(): string;
-    /**
-     * Where on the statement the snak checked is: `"main"`, `"qualifier"` or `"reference"`.
-     */
-    get place(): ConstraintPlace;
-    /**
-     * The property of the snak checked, whose constraint this is: `property` itself for the main snak.
-     */
-    get snakProperty(): string;
-    /**
-     * What the check found, `"unknown"` for a status this package does not know.
-     */
-    get status(): ConstraintStatus;
-    /**
-     * The constraint checked.
-     */
-    get constraint(): Constraint;
-    /**
-     * What is wrong, as plain text, or `null` when there is nothing to say.
-     */
-    get message(): Nullable<string>;
-}
-export declare namespace ConstraintResult {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => ConstraintResult;
-    }
-}
-/**
- * A lexeme's form as a write saved it, with the revision the write made.
- */
-export declare class SavedForm {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * The form as the repository has it now, its id included.
-     */
-    get form(): LexemeForm;
-    /**
-     * The lexeme's revision after the write, for the next write's `baseRevision`.
-     */
-    get revision(): number;
-}
-export declare namespace SavedForm {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => SavedForm;
-    }
-}
-/**
- * A lexeme's sense as a write saved it, with the revision the write made.
- */
-export declare class SavedSense {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * The sense as the repository has it now, its id included.
-     */
-    get sense(): LexemeSense;
-    /**
-     * The lexeme's revision after the write, for the next write's `baseRevision`.
-     */
-    get revision(): number;
-}
-export declare namespace SavedSense {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => SavedSense;
-    }
-}
-/**
  * Reading and writing a Wikibase repository's entities. Reached as `wiki.entities`.
  */
 export declare class EntityService {
@@ -4598,52 +1743,6 @@ export declare namespace EntityService {
     /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
     namespace $metadata$ {
         const constructor: abstract new () => EntityService;
-    }
-}
-/**
- * One entity found for a page, with the title it was asked for.
- */
-export declare class EntityOfPage {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * The title as it was asked for.
-     */
-    get title(): string;
-    /**
-     * The entity about it.
-     */
-    get entity(): Entity;
-}
-export declare namespace EntityOfPage {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => EntityOfPage;
-    }
-}
-/**
- * One hit from an entity search: enough to choose between candidates.
- */
-export declare class EntityMatch {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * The entity found.
-     */
-    get id(): string;
-    /**
-     * Its label in the language searched, or `null`.
-     */
-    get label(): Nullable<string>;
-    /**
-     * Its description, which is what usually separates two candidates, or `null`.
-     */
-    get description(): Nullable<string>;
-}
-export declare namespace EntityMatch {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => EntityMatch;
     }
 }
 /**
@@ -4875,121 +1974,6 @@ export declare function createMessages(bundles: Record<string, Record<string, st
  */
 export declare function messagesFromJson(bundles: Record<string, string>): Messages;
 /**
- * One search and replace within a fix.
- */
-export declare interface Replacement {
-    /**
-     * What to look for. Its `i` and `m` flags apply; `s` and `y` are refused.
-     */
-    readonly pattern: RegExp;
-    /**
-     * What to put in its place, taken as it is: `$1` in it is a dollar sign and a one.
-     */
-    readonly replacement: string;
-}
-/**
- * A named bundle of replacements.
- */
-export declare class Fix {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * [wikitext] with this fix applied, parsed as a wiki with [options] parses it, when given.
-     */
-    apply(wikitext: string, options?: Nullable<ParseOptions>): string;
-    /**
-     * The page, already parsed, with this fix applied.
-     */
-    applyParsed(code: Wikitext): Wikitext;
-    /**
-     * Whether this fix would change [wikitext], parsed as a wiki with [options] parses it, when given.
-     */
-    wouldChange(wikitext: string, options?: Nullable<ParseOptions>): boolean;
-    /**
-     * How the fix is named on a command line.
-     */
-    get name(): string;
-    /**
-     * What it does, shown when the fixes are listed.
-     */
-    get description(): string;
-    /**
-     * The substitutions it makes, applied in order.
-     */
-    get replacements(): Array<Replacement>;
-    /**
-     * Which text the replacements may touch.
-     */
-    get scope(): TextScopeOptions;
-}
-export declare namespace Fix {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => Fix;
-    }
-}
-/**
- * Edit summaries and other text in the language of the wiki being edited. Bundles are keyed by language and
- * support `$1` placeholders and `{{PLURAL:}}`, by the language's CLDR rule. A key missing in the language
- * falls back through its chain and then to English; one missing everywhere comes back as the key itself.
- */
-export declare class Messages {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * The message for [key] in [language], with `$1`, `$2`… replaced by [values] in order.
-     */
-    get(key: string, language: string, values?: Array<MessageValue>): string;
-    /**
-     * Whether [key] exists in [language] or anything it falls back to.
-     */
-    has(key: string, language: string): boolean;
-    /**
-     * The languages tried for [language], in order, ending in English.
-     */
-    chain(language: string): Array<string>;
-    /**
-     * The languages this holds messages for.
-     */
-    get languages(): Array<string>;
-}
-export declare namespace Messages {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => Messages;
-    }
-}
-/**
- * Removes links to one page, keeping the words that were linked, as before a page is deleted. `[[volcano]]`
- * becomes `volcano` and `[[volcano|volcanoes]]` becomes `volcanoes`, at any depth.
- */
-export declare class Unlinker {
-    private readonly __nominal;
-    constructor(capitalLinks?: boolean);
-    /**
-     * [wikitext] with every link to [target] replaced by the words it was showing.
-     */
-    unlink(wikitext: string, target: Title): string;
-    /**
-     * The page, already parsed, with every link to [target] replaced by the words it was showing.
-     */
-    unlinkParsed(code: Wikitext, target: Title): Wikitext;
-    /**
-     * Whether [wikitext] links to [target].
-     */
-    linksTo(wikitext: string, target: Title): boolean;
-    /**
-     * Whether the page, already parsed, links to [target].
-     */
-    linksToParsed(code: Wikitext, target: Title): boolean;
-}
-export declare namespace Unlinker {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => Unlinker;
-    }
-}
-/**
  * Makes the wikis a fleet edits through.
  * 
  * @param contact - a URL or email address the wiki's operators can reach you at.
@@ -5006,173 +1990,6 @@ export declare function createAccounts(contact: string, options?: Nullable<Conne
  */
 export declare function createFleetWith(options: FleetHostOptions, bots: Array<BotSpec>): Fleet;
 /**
- * The bots a fleet runs, by id. Throws when two of them have the same id.
- */
-export declare class BotRegistry {
-    private readonly __nominal;
-    constructor(bots: Array<BotSpec>);
-    /**
-     * The bot called [id], or `null`.
-     */
-    find(id: string): Nullable<BotSpec>;
-    /**
-     * The bot called [id], or a failure naming those there are.
-     */
-    get(id: string): BotSpec;
-    /**
-     * Every bot, in the order given.
-     */
-    get all(): Array<BotSpec>;
-}
-export declare namespace BotRegistry {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => BotRegistry;
-    }
-}
-/**
- * Something a run stopped to ask a person.
- */
-export declare interface Question {
-    /**
-     * The question itself.
-     */
-    readonly title: string;
-    /**
-     * What saying yes does, and what saying no does.
-     */
-    readonly summary?: Nullable<string>;
-    /**
-     * What is about to change, as a unified diff, when there is one to show.
-     */
-    readonly diff?: Nullable<string>;
-}
-/**
- * The wikis a fleet edits through, one session per account and wiki, so bots on one account share one login
- * and one budget. A wrong password shows up when a session opens, so it fails the bot pointed at it, not the
- * fleet. Close it when done.
- */
-export declare class Accounts {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * The wiki at [endpoint], as [account], or the default one, logging in if this is the first time it is
-     * wanted. Closing the accounts closes it.
-     */
-    wiki(endpoint: Endpoint, account?: Nullable<string>): Promise<Wiki>;
-    /**
-     * Closes every session.
-     */
-    close(): void;
-}
-export declare namespace Accounts {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => Accounts;
-    }
-}
-/**
- * What a fleet is opened with by `createFleetWith`, which is everything a fleet can be told.
- */
-export declare interface FleetHostOptions {
-    /**
-     * Where the bots' wikis come from. Closing the fleet leaves them open.
-     */
-    readonly accounts: Accounts;
-    /**
-     * Which wiki they edit.
-     */
-    readonly endpoint: Endpoint;
-    /**
-     * What every run answers to; nothing unless given.
-     */
-    readonly stop?: Nullable<StopPolicy>;
-    /**
-     * Where runs may write files, each under `<bot>/<run>`. Nowhere unless given. Node only.
-     */
-    readonly directory?: Nullable<string>;
-    /**
-     * Who answers a run's question, and may return a promise. Without it, the answer is no.
-     */
-    readonly onQuestion?: Nullable<(bot: string, question: Question) => Awaitable<boolean>>;
-    /**
-     * What the time is, for schedules; the system's clock unless given.
-     */
-    readonly now?: Nullable<() => Date>;
-    /**
-     * Takes each line the bots say, prefixed by the bot's id.
-     */
-    readonly onLine?: Nullable<(line: string) => void>;
-    /**
-     * How often a run that hands pages to `outcomes` says how far it has got, in milliseconds; 30 seconds
-     * unless given.
-     */
-    readonly heartbeat?: Nullable<number>;
-}
-/**
- * How a recording context behaves.
- */
-export declare interface RecordingOptions {
-    /**
-     * What the bot answers to; nothing unless given.
-     */
-    readonly stopPolicy?: Nullable<StopPolicy>;
-    /**
-     * The common flags to give it.
-     */
-    readonly options?: Nullable<CommonOptions>;
-    /**
-     * The rest of its command line.
-     */
-    readonly arguments?: Nullable<Array<string>>;
-    /**
-     * Where it may write files.
-     */
-    readonly directory?: Nullable<string>;
-    /**
-     * What to say to a question; no unless given.
-     */
-    readonly answer?: Nullable<(question: Question) => boolean>;
-}
-/**
- * A `RunContext` for testing a bot with no fleet behind it: it writes down what the bot says, and answers as
- * told. `open` gives back another handle on the same wiki, and `step` runs in the same context.
- */
-export declare class RecordingContext {
-    private readonly __nominal;
-    constructor(wiki: Wiki, options?: Nullable<RecordingOptions>);
-    /**
-     * What to hand the bot.
-     */
-    get context(): RunContext;
-    /**
-     * Everything said, in order.
-     */
-    get said(): Array<string>;
-    /**
-     * Everything asked, in order.
-     */
-    get asked(): Array<Question>;
-    /**
-     * Every page handed to `outcomes`, in order.
-     */
-    get pages(): Array<PageOutcome>;
-    /**
-     * The total of what was passed to `expect`.
-     */
-    get expected(): number;
-    /**
-     * The first reason passed to `stopped`.
-     */
-    get stoppedBecause(): Nullable<string>;
-}
-export declare namespace RecordingContext {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => RecordingContext;
-    }
-}
-/**
  * LiftWing's models, through Wikimedia's API gateway.
  */
 export declare const WIKIMEDIA_LIFT_WING: string;
@@ -5181,28 +1998,6 @@ export declare const WIKIMEDIA_LIFT_WING: string;
  * [contact] reaches. Close it when done.
  */
 export declare function liftWing(contact: string, options?: Nullable<LiftWingOptions>): LiftWing;
-/**
- * What a LiftWing client is made with.
- */
-export declare interface LiftWingOptions {
-    /**
-     * Where the models are served, Wikimedia's gateway unless given.
-     */
-    readonly baseUrl?: Nullable<string>;
-    /**
-     * How often to ask again, and how long to wait, while LiftWing is busy or failing.
-     */
-    readonly retry?: Nullable<RetryOptions>;
-    /**
-     * Who to say is asking; the library's name with the contact unless given.
-     */
-    readonly userAgent?: Nullable<UserAgent>;
-    /**
-     * An OAuth 2.0 access token, sent as `Authorization: Bearer` with every request, which raises the rate
-     * limit from 50,000 requests an hour to 100,000. None unless given.
-     */
-    readonly accessToken?: Nullable<string>;
-}
 /**
  * Scores of revisions from LiftWing, which replaced ORES. Every score is advisory: a model trained on what
  * editors did before, and wrong often enough that a person should look before a bot acts on one. A revision
@@ -5280,151 +2075,6 @@ export declare namespace LiftWing {
     }
 }
 /**
- * What LiftWing answered for one revision: its score, or why it has none.
- */
-export declare class LiftWingResult<out T> {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * The revision asked about.
-     */
-    get revision(): number;
-    /**
-     * The score, or `null` when the revision could not be scored.
-     */
-    get score(): Nullable<T>;
-    /**
-     * Why the revision could not be scored, or `null` when it was.
-     */
-    get unscorable(): Nullable<Unscorable>;
-}
-export declare namespace LiftWingResult {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new <T>() => LiftWingResult<T>;
-    }
-}
-/**
- * Why LiftWing could not score a revision.
- */
-export declare class Unscorable {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * The model asked, such as `"enwiki-damaging"`.
-     */
-    get model(): string;
-    /**
-     * `"missing"`, `"hidden"`, `"first-revision"` or `"other"`.
-     */
-    get reason(): UnscorableReason;
-    /**
-     * LiftWing's own explanation.
-     */
-    get detail(): string;
-}
-export declare namespace Unscorable {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => Unscorable;
-    }
-}
-/**
- * Whether an edit is damaging, or was made in good faith, as a revscoring model judges it.
- */
-export declare class EditQualityScore {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * The model, such as `"enwiki-damaging"`.
-     */
-    get model(): string;
-    /**
-     * What the model predicts at its own threshold.
-     */
-    get prediction(): boolean;
-    /**
-     * How likely the model thinks the answer is yes, from 0 to 1.
-     */
-    get trueProbability(): number;
-    /**
-     * How likely it thinks the answer is no.
-     */
-    get falseProbability(): number;
-    /**
-     * The model's version, such as `"0.5.1"`.
-     */
-    get modelVersion(): string;
-}
-export declare namespace EditQualityScore {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => EditQualityScore;
-    }
-}
-/**
- * How likely an edit to a Wikipedia article is to be reverted.
- */
-export declare class RevertRiskScore {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * `"language-agnostic"` or `"multilingual"`.
-     */
-    get model(): RevertRiskModel;
-    /**
-     * The database name of the wiki it is on, such as `"enwiki"`.
-     */
-    get wiki(): string;
-    /**
-     * Whether the model predicts a revert.
-     */
-    get prediction(): boolean;
-    /**
-     * How likely it thinks a revert is, from 0 to 1.
-     */
-    get probability(): number;
-    /**
-     * The model's version, such as `"3"`.
-     */
-    get modelVersion(): string;
-}
-export declare namespace RevertRiskScore {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => RevertRiskScore;
-    }
-}
-/**
- * The quality of an article, or of a new page as a draft, at a revision.
- */
-export declare class QualityScore {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * The model, such as `"enwiki-articlequality"`.
-     */
-    get model(): string;
-    /**
-     * The class the model thinks most likely, such as `"FA"`.
-     */
-    get prediction(): string;
-    /**
-     * How likely it thinks each class is, from 0 to 1.
-     */
-    get probabilities(): Record<string, number>;
-    /**
-     * The model's version, such as `"0.9.2"`.
-     */
-    get modelVersion(): string;
-}
-export declare namespace QualityScore {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => QualityScore;
-    }
-}
-/**
  * The name this library goes by in a user agent.
  */
 export declare const LIBRARY_NAME: string;
@@ -5471,81 +2121,6 @@ export declare function setLogLevel(level: LogLevel): void;
  * How much the library says on the console, as `setLogLevel` spells it.
  */
 export declare function logLevel(): LogLevel;
-/**
- * An OAuth 2.0 owner-only access token, to log in with. It is a kind of `BotPassword`, so it goes wherever
- * one does: `connect`, `connectWith`, a fleet's `login` and `accounts`.
- * 
- * It is sent as a bearer header on every request, with no login round trip. Its [account] is its [username],
- * or `""` when none was given, and its [botName] is `""`.
- */
-export declare class OAuth2 extends BotPassword.$metadata$.constructor {
-    constructor(accessToken: string, username?: Nullable<string>);
-    /**
-     * The account the token belongs to, which keeps the answers it is given apart in a cache.
-     */
-    get username(): Nullable<string>;
-}
-export declare namespace OAuth2 {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => OAuth2;
-    }
-}
-/**
- * An OAuth 1.0a owner-only consumer, to log in with: its key and secret, and the access token and secret the
- * wiki issued with it. It is a kind of `BotPassword`, so it goes wherever one does: `connect`, `connectWith`,
- * a fleet's `login` and `accounts`, and what `createAccounts` is given.
- * 
- * Every request is signed with HMAC-SHA1, with no login round trip, and the signature goes in an
- * `Authorization: OAuth` header. All four values are kept where nothing that looks at this object finds them.
- * Its [account] is its [username], or `""` when none was given, and its [botName] is `""`.
- */
-export declare class OAuth1 extends BotPassword.$metadata$.constructor {
-    constructor(consumerKey: string, consumerSecret: string, accessToken: string, accessSecret: string, username?: Nullable<string>);
-    /**
-     * The account the consumer belongs to, for the logs.
-     */
-    get username(): Nullable<string>;
-}
-export declare namespace OAuth1 {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => OAuth1;
-    }
-}
-/**
- * The `User-Agent` a bot sends: Wikimedia's policy asks for a name and a way to reach its operator.
- */
-export declare class UserAgent {
-    private readonly __nominal;
-    constructor(tool: string, version: string, contact: string);
-    /**
-     * The header's value.
-     */
-    toString(): string;
-    /**
-     * The bot or tool name, such as `"FenaBot"`.
-     */
-    get tool(): string;
-    /**
-     * The tool's version, such as `"1.0"`.
-     */
-    get version(): string;
-    /**
-     * A URL or email address an operator can be reached at.
-     */
-    get contact(): string;
-    /**
-     * The header's value, in the form Wikimedia's policy asks for.
-     */
-    get headerValue(): string;
-}
-export declare namespace UserAgent {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => UserAgent;
-    }
-}
 /**
  * Virtual: file pages addressed as media.
  */
@@ -5670,123 +2245,6 @@ export declare function parseExpiry(raw: string): Nullable<Date>;
  * older than `1.44.0`.
  */
 export declare function compareMediaWikiVersions(first: string, second: string): number;
-/**
- * A namespace by its number, which is what identifies it on every wiki.
- */
-export declare class Namespace {
-    private readonly __nominal;
-    constructor(id: number);
-    /**
-     * The number with a marker, `ns:14`.
-     */
-    toString(): string;
-    /**
-     * The number.
-     */
-    get id(): number;
-    /**
-     * Whether this is a talk namespace, which are the odd-numbered ones.
-     */
-    get isTalk(): boolean;
-    /**
-     * Whether it has no pages of its own in the database: `Media` and `Special`.
-     */
-    get isVirtual(): boolean;
-    /**
-     * The number of its talk namespace, this one's when it is one, or `null` when it is virtual.
-     */
-    get talkSpace(): Nullable<number>;
-    /**
-     * The number of its subject namespace, this one's when it is one, or `null` when it is virtual.
-     */
-    get subjectSpace(): Nullable<number>;
-}
-export declare namespace Namespace {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => Namespace;
-    }
-}
-/**
- * One namespace to give to `createNamespaces`.
- */
-export declare interface NamespaceOptions {
-    /**
-     * Its number.
-     */
-    readonly id: number;
-    /**
-     * The English canonical name, such as `"Category"`; absent for the main namespace.
-     */
-    readonly canonicalName?: Nullable<string>;
-    /**
-     * The wiki's own name for it, such as `"Kategoria"`.
-     */
-    readonly localName?: Nullable<string>;
-    /**
-     * Other accepted prefixes, such as `"WP"` for `"Wikipedia"`.
-     */
-    readonly aliases?: Nullable<Array<string>>;
-    /**
-     * How the first letter of a title here is treated: `"first-letter"`, the default, or `"case-sensitive"`.
-     */
-    readonly case?: Nullable<TitleCase>;
-    /**
-     * Whether a slash in a title makes a subpage here; `false` unless given.
-     */
-    readonly subpages?: Nullable<boolean>;
-}
-/**
- * What a title is read against.
- */
-export declare interface TitleOptions {
-    /**
-     * The wiki's namespaces; those every MediaWiki has, in English, unless given.
-     */
-    readonly namespaces?: Nullable<Namespaces>;
-    /**
-     * The wiki's interwiki prefixes; none unless given.
-     */
-    readonly interwiki?: Nullable<Interwiki>;
-    /**
-     * The number of the namespace a title with no prefix is in; the main one unless given.
-     */
-    readonly defaultNamespace?: Nullable<number>;
-}
-/**
- * A link to a page on another wiki, such as `[[fr:Volcan]]`, to build rather than to parse.
- */
-export declare class SiteLink {
-    private readonly __nominal;
-    constructor(prefix: string, title: string, text?: Nullable<string>);
-    /**
-     * The wikitext of this link. [forced] writes the leading colon that makes it a link in the sentence
-     * rather than an interlanguage link filed at the bottom of the page.
-     */
-    render(forced?: boolean): string;
-    /**
-     * The wikitext of this link, unforced.
-     */
-    toString(): string;
-    /**
-     * The interwiki prefix, such as `"fr"`, `"w"` or `"commons"`.
-     */
-    get prefix(): string;
-    /**
-     * The title on that wiki, with its own namespace prefix when it has one.
-     */
-    get title(): string;
-    /**
-     * The text to show, or `null` to show the target.
-     */
-    get text(): Nullable<string>;
-}
-export declare namespace SiteLink {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => SiteLink;
-    }
-}
 /**
  * Text as a node, written back unescaped, so markup in it is markup once saved.
  */
@@ -5960,35 +2418,6 @@ export declare namespace PageSource {
     }
 }
 /**
- * Pages with their text. Each narrowing makes a new stream and leaves this one as it was.
- */
-export declare class PageContents {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * The pages, fetched as the walk asks.
-     */
-    pages(): AsyncIterable<Page>;
-    /**
-     * Only pages whose text matches [pattern].
-     */
-    textMatching(pattern: RegExp): PageContents;
-    /**
-     * Only pages whose text does not match [pattern].
-     */
-    textNotMatching(pattern: RegExp): PageContents;
-    /**
-     * Only pages that are redirects, or with [keep] `false`, only pages that are not.
-     */
-    redirects(keep?: boolean): PageContents;
-}
-export declare namespace PageContents {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => PageContents;
-    }
-}
-/**
  * Wikimedia's pageviews API, which needs no credentials.
  */
 export declare const WIKIMEDIA_PAGEVIEWS: string;
@@ -5997,53 +2426,6 @@ export declare const WIKIMEDIA_PAGEVIEWS: string;
  * when done.
  */
 export declare function pageviews(contact: string, options?: Nullable<PageviewsOptions>): Pageviews;
-/**
- * What a pageviews client is made with.
- */
-export declare interface PageviewsOptions {
-    /**
-     * Where the API is served, Wikimedia's unless given.
-     */
-    readonly baseUrl?: Nullable<string>;
-    /**
-     * How often to ask again, and how long to wait, while the API is busy or failing.
-     */
-    readonly retry?: Nullable<RetryOptions>;
-    /**
-     * Who to say is asking; the library's name with the contact unless given.
-     */
-    readonly userAgent?: Nullable<UserAgent>;
-}
-/**
- * What is counted: by how long, how readers came, and who they were.
- */
-export declare interface PageviewsQuery {
-    /**
-     * `"daily"` unless given; `"hourly"` counts a whole project only.
-     */
-    readonly granularity?: Nullable<PageviewGranularity>;
-    /**
-     * `"all-access"` unless given.
-     */
-    readonly access?: Nullable<PageviewAccess>;
-    /**
-     * `"user"`, people, unless given.
-     */
-    readonly agent?: Nullable<PageviewAgent>;
-}
-/**
- * Which ranking of the most viewed pages.
- */
-export declare interface TopPagesOptions {
-    /**
-     * `"all-access"` unless given.
-     */
-    readonly access?: Nullable<PageviewAccess>;
-    /**
-     * `"daily"` for the day, unless given; `"monthly"` for the month it falls in.
-     */
-    readonly granularity?: Nullable<PageviewGranularity>;
-}
 /**
  * How often pages on Wikimedia's wikis are read, from the pageviews API. It covers Wikimedia's wikis only,
  * from July 2015, and a page or a period it has no data for answers with no counts rather than rejecting. One
@@ -6092,93 +2474,6 @@ export declare namespace Pageviews {
     }
 }
 /**
- * The views of one page, or of a whole project, over one hour, day or month.
- */
-export declare class PageviewCount {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * When the hour, day or month counted starts.
-     */
-    get timestamp(): Date;
-    /**
-     * How many times it was viewed.
-     */
-    get views(): number;
-    /**
-     * The project, as the API names it, such as `"en.wikipedia"`.
-     */
-    get project(): string;
-    /**
-     * How the readers reached it.
-     */
-    get access(): PageviewAccess;
-    /**
-     * Who the readers were.
-     */
-    get agent(): PageviewAgent;
-    /**
-     * How long the count covers.
-     */
-    get granularity(): PageviewGranularity;
-    /**
-     * The page's full title, or `null` for a count of a whole project.
-     */
-    get title(): Nullable<string>;
-}
-export declare namespace PageviewCount {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => PageviewCount;
-    }
-}
-/**
- * One of a project's most viewed pages.
- */
-export declare class TopPage {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * The page's full title.
-     */
-    get title(): string;
-    /**
-     * How many times it was viewed.
-     */
-    get views(): number;
-    /**
-     * Its place in the ranking, from 1.
-     */
-    get rank(): number;
-}
-export declare namespace TopPage {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => TopPage;
-    }
-}
-/**
- * The views of one page of a wiki.
- */
-export declare class PagePageviews {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * The page, prefix included.
-     */
-    get title(): string;
-    /**
-     * Its counts, oldest first; none when the API has no data for it.
-     */
-    get counts(): Array<PageviewCount>;
-}
-export declare namespace PagePageviews {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => PagePageviews;
-    }
-}
-/**
  * What en.wikipedia and en.wiktionary parse with. Its lists are Wikimedia's own.
  */
 export declare function defaultParseOptions(): ParseOptions;
@@ -6202,72 +2497,6 @@ export declare function createTitleRules(options: TitleRulesInit): TitleRules;
  * MediaWiki's own ids for the core parser functions, whatever a wiki calls them.
  */
 export declare function coreFunctionIds(): Array<string>;
-/**
- * What a wiki's configuration changes about how its wikitext parses. What is left out is Wikimedia's.
- */
-export declare interface ParseOptionsInit {
-    /**
-     * The tags whose bodies the preprocessor steps over, without their brackets.
-     */
-    readonly extensionTags?: Nullable<Array<string>>;
-    /**
-     * The extension tags whose body is itself wikitext, such as `ref`.
-     */
-    readonly parsedTags?: Nullable<Array<string>>;
-    /**
-     * The extension tags whose body has only its templates expanded, such as `inputbox`.
-     */
-    readonly preprocessedTags?: Nullable<Array<string>>;
-    /**
-     * The HTML elements the wiki allows.
-     */
-    readonly htmlTags?: Nullable<Array<string>>;
-    /**
-     * The URL schemes that make a link.
-     */
-    readonly protocols?: Nullable<Array<string>>;
-    /**
-     * Whether `-{ }-` is markup.
-     */
-    readonly languageConversion?: Nullable<boolean>;
-    /**
-     * The names of the File namespace.
-     */
-    readonly fileNamespaces?: Nullable<Array<string>>;
-}
-/**
- * How a wiki names pages. What is left out is what every MediaWiki has.
- */
-export declare interface TitleRulesInit {
-    /**
-     * Every namespace name and alias, with the namespace's number.
-     */
-    readonly namespaces?: Nullable<Record<string, number>>;
-    /**
-     * The name each namespace, by number, is written with in a key.
-     */
-    readonly canonicalNames?: Nullable<Record<string, string>>;
-    /**
-     * The namespaces whose titles keep their first letter as written.
-     */
-    readonly caseSensitive?: Nullable<Array<number>>;
-    /**
-     * The parser functions written without a `#`.
-     */
-    readonly functions?: Nullable<MagicWords>;
-    /**
-     * The variables, such as `PAGENAME`.
-     */
-    readonly variables?: Nullable<MagicWords>;
-    /**
-     * The prefixes that save a template's expansion instead of the template, such as `subst`.
-     */
-    readonly substitutions?: Nullable<Array<string>>;
-    /**
-     * The other prefixes that change how a template is transcluded, such as `msg`.
-     */
-    readonly modifiers?: Nullable<Array<string>>;
-}
 /**
  * The pages a saved PetScan query returns.
  * 
@@ -6309,23 +2538,6 @@ export declare function withPetScanTitles<T>(query: Record<string, string>, cont
  */
 export declare function promptFrom(handlers: PromptHandlers): Prompt;
 /**
- * One choice offered to a person.
- */
-export declare interface Choice {
-    /**
-     * The single character that selects it, matched case-insensitively.
-     */
-    readonly key: string;
-    /**
-     * What it does, shown in the prompt.
-     */
-    readonly label: string;
-    /**
-     * What selecting it yields.
-     */
-    readonly value: string;
-}
-/**
  * Asking a person something, and what to do when no person is present. `TerminalPrompt` reads the terminal,
  * `NonInteractive` answers with a configured default, `ScriptedPrompt` has the answers written down, and
  * `promptFrom` makes one of your own.
@@ -6355,77 +2567,6 @@ export declare namespace Prompt {
     namespace $metadata$ {
         const constructor: abstract new () => Prompt;
     }
-}
-/**
- * A prompt with no person behind it: every question is answered with the configured default and counted, so a
- * bot can say in its report how many decisions it made on the operator's behalf. Of a list of choices, it
- * takes the first.
- */
-export declare class NonInteractive extends Prompt.$metadata$.constructor {
-    constructor(answer?: boolean, textAnswer?: string);
-    /**
-     * How many questions were answered without anybody being asked.
-     */
-    get asked(): number;
-}
-export declare namespace NonInteractive {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => NonInteractive;
-    }
-}
-/**
- * A prompt that reads the terminal. If standard input reaches its end, the default is taken.
- * 
- */
-export declare class TerminalPrompt extends Prompt.$metadata$.constructor {
-    /**
-     * @param output - what the question is written with; standard output unless given.
-     * @param input - gives the next line typed, or `null` once input has ended, and may return a promise; standard
-     * input unless given, which needs Node.
-     */
-    constructor(output?: Nullable<(text: string) => void>, input?: Nullable<() => Awaitable<Nullable<string>>>);
-}
-export declare namespace TerminalPrompt {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => TerminalPrompt;
-    }
-}
-/**
- * A prompt with the answers written down in advance, for tests and for a run that knows what it wants. An
- * empty answer is the Enter key. Running out of answers falls back to [fallback], a `NonInteractive` unless
- * given.
- */
-export declare class ScriptedPrompt extends Prompt.$metadata$.constructor {
-    constructor(answers: Array<string>, fallback?: Nullable<Prompt>);
-}
-export declare namespace ScriptedPrompt {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => ScriptedPrompt;
-    }
-}
-/**
- * A prompt written in JavaScript. Each function may return a promise.
- */
-export declare interface PromptHandlers {
-    /**
-     * Whether there is a person to ask; `true` unless given.
-     */
-    readonly isInteractive?: Nullable<boolean>;
-    /**
-     * Asks a yes-or-no question.
-     */
-    readonly confirm: (question: string, fallback: boolean) => Awaitable<boolean>;
-    /**
-     * Asks for one of [choices], and answers with its value.
-     */
-    readonly choose: (question: string, choices: Array<Choice>) => Awaitable<string>;
-    /**
-     * Asks for a line of text.
-     */
-    readonly text: (question: string, fallback: string) => Awaitable<string>;
 }
 /**
  * The quality named by the [level] ProofreadPage stores, as `PageQuality` spells it, or `null` when no
@@ -6461,85 +2602,6 @@ export declare namespace ProofreadService {
     /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
     namespace $metadata$ {
         const constructor: abstract new () => ProofreadService;
-    }
-}
-/**
- * How far one scanned page has got through proofreading.
- */
-export declare class PageQuality {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * The page.
-     */
-    get title(): string;
-    /**
-     * `"without-text"`, `"not-proofread"`, `"problematic"`, `"proofread"` or `"validated"`.
-     */
-    get quality(): ProofreadQuality;
-    /**
-     * The number ProofreadPage stores, from 0 to 4, in the order of progress.
-     */
-    get level(): number;
-}
-export declare namespace PageQuality {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => PageQuality;
-    }
-}
-/**
- * A page in the `Page:` namespace, split into the parts a bot edits separately.
- * 
- */
-export declare class ProofreadText {
-    private readonly __nominal;
-    /**
-     * @param header - everything inside the opening `<noinclude>`, after the quality marker.
-     * @param body - the transcribed text, which is what a reader of the book sees.
-     * @param footer - everything inside the closing `<noinclude>`.
-     * @param quality - `"without-text"`, `"not-proofread"`, `"problematic"`, `"proofread"` or `"validated"`, absent
-     * where the wiki did not say.
-     * @param proofreader - who last set the quality.
-     */
-    constructor(header: string, body: string, footer: string, quality?: Nullable<ProofreadQuality>, proofreader?: Nullable<string>);
-    /**
-     * This page with a different body and everything else untouched.
-     */
-    withBody(body: string): ProofreadText;
-    /**
-     * The wikitext. A page read and not changed comes back exactly as it was.
-     */
-    serialize(): string;
-    /**
-     * Everything inside the opening `<noinclude>`, after the quality marker.
-     */
-    get header(): string;
-    /**
-     * The transcribed text, which is what a reader of the book sees.
-     */
-    get body(): string;
-    /**
-     * Everything inside the closing `<noinclude>`.
-     */
-    get footer(): string;
-    /**
-     * How far the page has been proofread, as the constructor takes it, or `null`.
-     */
-    get quality(): Nullable<ProofreadQuality>;
-    /**
-     * The number ProofreadPage stores for the quality, or `null`.
-     */
-    get qualityLevel(): Nullable<number>;
-    /**
-     * Who last set the quality. A bot should not rewrite it: it is a claim about a person.
-     */
-    get proofreader(): Nullable<string>;
-}
-export declare namespace ProofreadText {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => ProofreadText;
     }
 }
 /**
@@ -6610,47 +2672,6 @@ export declare namespace ResponseDecoder {
     }
 }
 /**
- * One entry of a `query` result's `pages`.
- */
-export declare class DecodedPage {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * `"existing"`, `"missing"`, or `"invalid"` for a title the wiki refused.
-     */
-    get kind(): DecodedPageKind;
-    /**
-     * The page's title, or on an `"invalid"`, the title as it was sent.
-     */
-    get title(): string;
-    /**
-     * On an `"invalid"`, why the wiki refused it.
-     */
-    get reason(): Nullable<string>;
-    /**
-     * On an `"existing"`, what kind of content it holds.
-     */
-    get contentModel(): Nullable<string>;
-    /**
-     * On an `"existing"`, whether it redirects elsewhere.
-     */
-    get isRedirect(): Nullable<boolean>;
-    /**
-     * On an `"existing"`, its newest revision, when the query asked for revisions.
-     */
-    get latestRevision(): Nullable<Revision>;
-    /**
-     * On an `"existing"`, its text, when the query asked for content.
-     */
-    get content(): Nullable<Page>;
-}
-export declare namespace DecodedPage {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => DecodedPage;
-    }
-}
-/**
  * Makes a log writing where [options] says, and nowhere unless it says.
  */
 export declare function createRunLog(options?: Nullable<RunLogOptions>): RunLog;
@@ -6659,166 +2680,6 @@ export declare function createRunLog(options?: Nullable<RunLogOptions>): RunLog;
  */
 export declare function createProgress(options?: Nullable<ProgressOptions>): Progress;
 /**
- * What a run has done, kept on disk as it happens, so a run that stops halfway can carry on where it left
- * off. Three files in [directory], `finished.tsv`, `pins.tsv` and `saves.jsonl`, each flushed as each page
- * finishes. Set on a run with `state`, and read back by setting `resume`. Pages are keyed by title, so one
- * directory belongs to one wiki.
- * 
- * A fourth, `failures.tsv`, keeps the pages that failed or were refused, for `retryFailures` to work through
- * again. `state.json` names the wiki the first run into the directory was on, and a run on another is
- * refused. A run's `stateVersion` puts the files aside when they were written under another version.
- * 
- * Works in Node only: in a browser, which has no filesystem, making one throws.
- */
-export declare class RunState {
-    private readonly __nominal;
-    constructor(directory: string);
-    /**
-     * How many pages earlier runs into this directory finished.
-     */
-    finishedCount(): Promise<number>;
-    /**
-     * Whether a run into this directory already finished page [title] of [wiki].
-     */
-    isFinished(wiki: Wiki, title: string): Promise<boolean>;
-    /**
-     * The revision the outcome of page [title] of [wiki] was last decided on, or `null` if it never was.
-     */
-    pin(wiki: Wiki, title: string): Promise<Nullable<number>>;
-    /**
-     * The titles of the pages of [wiki] whose last outcome in a run into this directory was a failure or a
-     * refusal, oldest first, as `retryFailures` works through them.
-     */
-    failedPages(wiki: Wiki): Promise<Array<string>>;
-    /**
-     * Records [outcome], decided on [revision] of the page. Saved edits pin the revision they made. A run
-     * does this itself; this is for a bot with a loop of its own.
-     * 
-     * Throws for a page on another wiki than the one this directory belongs to.
-     */
-    record(outcome: PageOutcome, revision?: Nullable<number>): Promise<void>;
-    /**
-     * Closes the files, once the run that records into them is over.
-     */
-    close(): void;
-    /**
-     * Where the files are kept. Created if it does not exist.
-     */
-    get directory(): string;
-}
-export declare namespace RunState {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => RunState;
-    }
-}
-/**
- * Where a run's log goes. Each may be a file, a function or neither, which writes none of that record.
- */
-export declare interface RunLogOptions {
-    /**
-     * The file to add unified diffs to, for edits computed in a dry run and edits saved. Node only.
-     */
-    readonly diffFile?: Nullable<string>;
-    /**
-     * The file to add skip records to, one JSON object per line. Node only.
-     */
-    readonly skipFile?: Nullable<string>;
-    /**
-     * Takes the diffs as they are written, in place of [diffFile].
-     */
-    readonly onDiff?: Nullable<(text: string) => void>;
-    /**
-     * Takes the skip records as they are written, in place of [skipFile].
-     */
-    readonly onSkip?: Nullable<(text: string) => void>;
-    /**
-     * How many unchanged lines to show either side of a change in a diff; 3 unless given.
-     */
-    readonly context?: Nullable<number>;
-    /**
-     * The wiki's namespaces, for naming pages the way it does; the canonical English ones unless given.
-     */
-    readonly namespaces?: Nullable<Namespaces>;
-}
-/**
- * Writes what a run did as it happens: the diffs, to see what the bot changed or would change, and the skips,
- * to see what it left alone and why. Flushed as they are written, so a run that is interrupted still leaves a
- * usable record.
- */
-export declare class RunLog {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * Writes what [outcome] calls for: a diff for an edit, a record for a page left alone.
-     */
-    record(outcome: PageOutcome): void;
-}
-export declare namespace RunLog {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => RunLog;
-    }
-}
-/**
- * What a progress display shows, and where.
- */
-export declare interface ProgressOptions {
-    /**
-     * How many pages the run will see, when known, for a bar and the time left.
-     */
-    readonly total?: Nullable<number>;
-    /**
-     * Takes the line as it is drawn; standard error, or the console in a browser, unless given.
-     */
-    readonly write?: Nullable<(text: string) => void>;
-    /**
-     * Whether to draw anything. Unless given: on standard error, only while it is a terminal, so that a run
-     * whose standard error goes to a file draws nothing there; with [write], always.
-     */
-    readonly enabled?: Nullable<boolean>;
-    /**
-     * The widest the line may be; unless given, the terminal's width as it is resized, or 100 away from one.
-     */
-    readonly width?: Nullable<number>;
-    /**
-     * How many edits the run may make at most, at which it stops; the time left counts on it.
-     */
-    readonly maxEdits?: Nullable<number>;
-    /**
-     * What the time is, in milliseconds, for the rate and the redraws; the system's clock unless given.
-     */
-    readonly now?: Nullable<() => number>;
-}
-/**
- * A one-line progress display, rewritten in place, on standard error so a run's diffs can be piped somewhere
- * while it stays on the terminal. Redrawn at most five times a second. Hand each outcome to [record], and
- * call [finish] when the run is over.
- */
-export declare class Progress {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * Counts [outcome], and redraws the line if it has not been drawn for a moment.
-     */
-    record(outcome: PageOutcome): void;
-    /**
-     * Writes the final line and moves to the next, so later output starts cleanly.
-     */
-    finish(): void;
-    /**
-     * Writes the final line with what only [report] knows, the pages a resumed run left out as already done,
-     * and moves to the next. In place of [finish], as a run's `onFinished`.
-     */
-    finishWith(report: BotReport): void;
-}
-export declare namespace Progress {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => Progress;
-    }
-}
-/**
  * Makes a report written as [options] says. Not the `RunReport` that `wiki.run` answers with, which is counts
  * alone.
  * 
@@ -6826,67 +2687,6 @@ export declare namespace Progress {
  * zero.
  */
 export declare function createRunReport(options: RunReportOptions): RunReporter;
-/**
- * What a report of a run is written in, and how much of it shows.
- */
-export declare interface RunReportOptions {
-    /**
-     * The markup to write: `"wikitext"` to save on a wiki page, `"markdown"` for an issue or a pull request,
-     * `"html"` for one file to open in a browser.
-     */
-    readonly format: ReportFormat;
-    /**
-     * How many pages to show a diff for at most, the rest listed by title; 50 unless given.
-     */
-    readonly maxDiffs?: Nullable<number>;
-    /**
-     * How many unchanged lines to show either side of a change in a diff; 3 unless given.
-     */
-    readonly context?: Nullable<number>;
-    /**
-     * The report's heading, as plain text; `"Run report"` unless given.
-     */
-    readonly title?: Nullable<string>;
-    /**
-     * The wiki's namespaces, for naming pages the way it does; the canonical English ones unless given.
-     */
-    readonly namespaces?: Nullable<Namespaces>;
-}
-/**
- * A report of what a run did or would do, for people to read before they let a bot save, as a bot-approval
- * request asks for its trial edits: the run's counts, the pages edited or to be edited with their summaries,
- * a diff of each up to `maxDiffs`, and the pages left alone, refused and failed with why.
- * 
- * Pages are in the order of their titles, so two runs over the same pages give the same report. Every title,
- * summary and reason is shown as plain text in each format. Hand each outcome to [record] and the report to
- * [finish]; [text] renders it and [write] saves it. Nothing is ever posted to a wiki.
- */
-export declare class RunReporter {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * Adds [outcome] to the report.
-     */
-    record(outcome: PageOutcome): void;
-    /**
-     * Takes the counts from [report], which knows what the outcomes do not, as a run's `onFinished`.
-     */
-    finish(report: BotReport): void;
-    /**
-     * The report as it stands, in its format.
-     */
-    text(): string;
-    /**
-     * Writes the report as it stands to the file at [path], replacing what it holds. Node only.
-     */
-    write(path: string): void;
-}
-export declare namespace RunReporter {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => RunReporter;
-    }
-}
 /**
  * Signatures tried with [formats], in order.
  */
@@ -6945,27 +2745,6 @@ export declare namespace Signatures {
     }
 }
 /**
- * One wiki's signature format.
- */
-export declare class SignatureFormat {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * Every timestamp in [wikitext] this format matches. Comments are left out.
-     */
-    findAll(wikitext: string): Array<SignatureTime>;
-    /**
-     * The pattern this format matches.
-     */
-    get pattern(): RegExp;
-}
-export declare namespace SignatureFormat {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => SignatureFormat;
-    }
-}
-/**
  * Reads a recorded `action=sitematrix` response.
  */
 export declare function decodeSiteMatrix(response: Record<string, JsonValue>): SiteMatrix;
@@ -7007,47 +2786,6 @@ export declare namespace SiteMatrix {
     }
 }
 /**
- * One wiki in the Wikimedia site matrix.
- */
-export declare class MatrixWiki {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * The wiki's database name.
-     */
-    get id(): string;
-    /**
-     * Its canonical URL.
-     */
-    get url(): string;
-    /**
-     * The language code, or `null` for a wiki with no language of its own.
-     */
-    get language(): Nullable<string>;
-    /**
-     * The project, such as `"wiktionary"`, `"wikipedia"` or `"commons"`.
-     */
-    get project(): Nullable<string>;
-    /**
-     * Whether it is closed to editing but still readable.
-     */
-    get isClosed(): boolean;
-    /**
-     * Whether it is private, so that a bot without an account cannot read it.
-     */
-    get isPrivate(): boolean;
-    /**
-     * Where its API is, assuming Wikimedia's layout.
-     */
-    get endpoint(): Endpoint;
-}
-export declare namespace MatrixWiki {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => MatrixWiki;
-    }
-}
-/**
  * That [property] has [value], of [dataType] when it is known.
  */
 export declare function valueSnak(property: string, value: DataValue, dataType?: Nullable<string>): Snak;
@@ -7064,82 +2802,6 @@ export declare function someValueSnak(property: string): Snak;
  * `statements`.
  */
 export declare function claim(mainSnak: Snak, options?: Nullable<ClaimOptions>): Claim;
-/**
- * One property-value assertion: that [property] has a value, that it has none, or that it has one not known.
- */
-export declare class Snak {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * The snak as Wikibase writes it.
-     */
-    toJSON(): Record<string, JsonValue>;
-    /**
-     * `"value"`, `"somevalue"` for an unknown value, or `"novalue"` for a stated absence.
-     */
-    get kind(): SnakKind;
-    /**
-     * The property it is about, such as `"P31"`.
-     */
-    get property(): string;
-    /**
-     * What the property is asserted to be, or `null` unless a `"value"`.
-     */
-    get value(): Nullable<DataValue>;
-    /**
-     * The property's declared data type, on a `"value"` when the response carried it.
-     */
-    get dataType(): Nullable<string>;
-}
-export declare namespace Snak {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => Snak;
-    }
-}
-/**
- * A source cited for a statement.
- */
-export declare class Reference {
-    private readonly __nominal;
-    constructor(snaks: Array<Snak>);
-    /**
-     * The snaks for [property] in this reference.
-     */
-    get(property: string): Array<Snak>;
-    /**
-     * The snaks that make up the citation, such as a URL and a retrieval date.
-     */
-    get snaks(): Array<Snak>;
-}
-export declare namespace Reference {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => Reference;
-    }
-}
-/**
- * What a statement says beyond its main snak.
- */
-export declare interface ClaimOptions {
-    /**
-     * Wikibase's id for the statement, which makes saving it replace the one with that id. In `Claim.copy`,
-     * `null` here, or on [qualifiers] or [references], clears it, and leaving it out keeps it.
-     */
-    readonly id?: Nullable<string>;
-    /**
-     * `"preferred"`, `"normal"` or `"deprecated"`; `"normal"` for a new statement unless given.
-     */
-    readonly rank?: Nullable<StatementRank>;
-    /**
-     * Conditions on the assertion: a point in time, a place.
-     */
-    readonly qualifiers?: Nullable<Array<Snak>>;
-    /**
-     * The sources cited for it.
-     */
-    readonly references?: Nullable<Array<Reference>>;
-}
 /**
  * No stop check. Only for dry runs and for wikis you own.
  */
@@ -7194,23 +2856,6 @@ export declare namespace StopPolicy {
     }
 }
 /**
- * How a shared stop reads.
- */
-export declare interface SharedStopOptions {
-    /**
-     * How often to look, in milliseconds; a minute unless given.
-     */
-    readonly every?: Nullable<number>;
-    /**
-     * How long an answer stays good once it can no longer be refreshed, in milliseconds; 5 minutes.
-     */
-    readonly staleAfter?: Nullable<number>;
-    /**
-     * What the time is, so a test can say rather than wait; the system's clock unless given.
-     */
-    readonly now?: Nullable<() => Date>;
-}
-/**
  * Wikimedia Commons' query service, which needs a token: see `sparqlAuthWcqs`.
  */
 export declare const COMMONS_QUERY_SERVICE: string;
@@ -7246,204 +2891,6 @@ export declare function sparqlClient(contact: string, options?: Nullable<SparqlC
  */
 export declare function eventStreams(contact: string, options?: Nullable<EventStreamsOptions>): EventStreams;
 /**
- * How a query service is told who is asking.
- */
-export declare class SparqlAuth {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * `"none"`, what a public endpoint wants, or `"cookie"`.
-     */
-    get kind(): SparqlAuthKind;
-    /**
-     * The cookie's name, or `null` unless a `"cookie"`.
-     */
-    get name(): Nullable<string>;
-    /**
-     * The token the cookie holds, or `null` unless a `"cookie"`.
-     */
-    get value(): Nullable<string>;
-}
-export declare namespace SparqlAuth {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => SparqlAuth;
-    }
-}
-/**
- * What a query service client is made with.
- */
-export declare interface SparqlClientOptions {
-    /**
-     * The query service, Wikidata's unless given.
-     */
-    readonly endpoint?: Nullable<string>;
-    /**
-     * How the service is told who is asking; nothing unless given.
-     */
-    readonly auth?: Nullable<SparqlAuth>;
-    /**
-     * How often to ask again, and how long to wait, while the service says it is busy.
-     */
-    readonly retry?: Nullable<RetryOptions>;
-    /**
-     * Who to say is asking; the library's name with the contact unless given.
-     */
-    readonly userAgent?: Nullable<UserAgent>;
-}
-/**
- * Runs SPARQL queries against a query service.
- */
-export declare class SparqlClient {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * The rows a `SELECT` [query] gives. Rejects with what the service said when it refuses the query.
-     */
-    select(query: string): Promise<Array<SparqlRow>>;
-    /**
-     * The entity ids, such as `"Q42"`, the [variable] of a `SELECT` [query] is bound to.
-     */
-    entityIds(query: string, variable?: string): Promise<Array<string>>;
-    /**
-     * The rows a `SELECT` [query] gives, one at a time, read from a table of tab-separated values kept until
-     * the walk ends rather than parsed whole. In a browser and in Node it is kept in memory.
-     */
-    selectStreamed(query: string): AsyncIterable<SparqlRow>;
-    /**
-     * Ends what is still being fetched and releases the connections. A walk of `selectStreamed` still going
-     * rejects, as does a query, since a table cut short is not the answer.
-     */
-    close(): void;
-}
-export declare namespace SparqlClient {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => SparqlClient;
-    }
-}
-/**
- * What an event stream client is made with.
- */
-export declare interface EventStreamsOptions {
-    /**
-     * Where the streams are served, Wikimedia's unless given.
-     */
-    readonly baseUrl?: Nullable<string>;
-    /**
-     * How often to try again, and how long to wait, when a connection fails.
-     */
-    readonly retry?: Nullable<RetryOptions>;
-    /**
-     * Who to say is asking; the library's name with the contact unless given.
-     */
-    readonly userAgent?: Nullable<UserAgent>;
-}
-/**
- * The live feed of changes across Wikimedia's wikis, over server-sent events.
- * 
- * A walk of one of these does not end on its own: leave it with `break` or `return` to stop it. The server
- * closes every connection after about fifteen minutes, so the walk reconnects from the last event it read,
- * and an event around a reconnect can arrive twice. A connection that keeps failing rejects the walk once the
- * retries are spent, and a refusal does at once.
- * 
- * Node reads the stream as it arrives. In a browser this goes through `fetch`, and what the stream's server
- * allows a page's origin decides whether it can be read.
- */
-export declare class EventStreams {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * Recent changes, as they happen. [since] is where to resume from: a previous event's `offset`, or an ISO
-     * 8601 timestamp. Without it, from now.
-     */
-    recentChanges(since?: Nullable<string>): AsyncIterable<WikiEvent>;
-    /**
-     * Page creations, as they happen, from [since] as `recentChanges` reads it.
-     */
-    pageCreations(since?: Nullable<string>): AsyncIterable<WikiEvent>;
-    /**
-     * The events of the stream called [stream], from [since] as `recentChanges` reads it.
-     */
-    events(stream: string, since?: Nullable<string>): AsyncIterable<WikiEvent>;
-    /**
-     * Ends every walk, which finishes as a loop does rather than rejecting, and releases the connections.
-     */
-    close(): void;
-}
-export declare namespace EventStreams {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => EventStreams;
-    }
-}
-/**
- * One change, as an event stream reports it. Every wiki is on a stream at once, so filter on [wiki].
- */
-export declare class WikiEvent {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * Whether the event is from [wiki] and in one of [namespaces], any namespace when none are given.
-     */
-    matches(wiki: string, namespaces?: Nullable<Array<number>>): boolean;
-    /**
-     * The database name of the wiki it happened on, such as `"enwiktionary"`.
-     */
-    get wiki(): string;
-    /**
-     * `"edit"`, `"new"`, `"log"` or `"categorize"` on recent changes; what its stream calls it, or `""`, on
-     * another.
-     */
-    get type(): EventType;
-    /**
-     * The full title, with its namespace prefix.
-     */
-    get title(): string;
-    /**
-     * The namespace number.
-     */
-    get namespace(): number;
-    /**
-     * Who made the change, or `null` where the stream withheld it.
-     */
-    get user(): Nullable<string>;
-    /**
-     * The edit summary or log reason.
-     */
-    get comment(): Nullable<string>;
-    /**
-     * When it happened, as the stream reported it.
-     */
-    get timestamp(): Nullable<Date>;
-    /**
-     * The revision the change produced, or `null` on a log event.
-     */
-    get revisionId(): Nullable<number>;
-    /**
-     * The revision it was made from, or `null` on a page creation.
-     */
-    get previousRevisionId(): Nullable<number>;
-    /**
-     * Whether it was flagged a bot's.
-     */
-    get isBot(): boolean;
-    /**
-     * Whether the editor marked it minor.
-     */
-    get isMinor(): boolean;
-    /**
-     * Where in the stream this event was, to resume from.
-     */
-    get offset(): Nullable<string>;
-}
-export declare namespace WikiEvent {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => WikiEvent;
-    }
-}
-/**
  * The revision every page of a `FakePageService` is at before anything edits it.
  */
 export declare const FAKE_INITIAL_REVISION: number;
@@ -7456,296 +2903,6 @@ export declare const FAKE_INITIAL_REVISION: number;
  * `extensions.has`, throws.
  */
 export declare function createFakeWiki(options?: Nullable<FakeWikiOptions>): Wiki;
-/**
- * What a fake wiki says instead of applying an edit.
- */
-export declare interface FakeRefusal {
-    /**
-     * Why, as `EditResult.status` spells it: `"conflict"`, `"protected"`, `"permission-denied"`,
-     * `"rate-limited"`, `"filtered"`, `"captcha"`, `"page-changed"` or `"rejected"`.
-     */
-    readonly status: EditRefusal;
-    /**
-     * What the wiki says.
-     */
-    readonly detail?: Nullable<string>;
-    /**
-     * On a `"conflict"`, the revision the page is on now.
-     */
-    readonly currentRevision?: Nullable<number>;
-    /**
-     * On a `"protected"`, the protection level that blocked the edit.
-     */
-    readonly protectionLevel?: Nullable<string>;
-    /**
-     * On a `"protected"`, whether the protection comes from a page transcluding this one.
-     */
-    readonly isCascadingProtection?: Nullable<boolean>;
-    /**
-     * On a `"filtered"`, the filter name or blacklist entry.
-     */
-    readonly filter?: Nullable<string>;
-    /**
-     * On a `"rate-limited"`, how long the wiki asks to wait, in milliseconds.
-     */
-    readonly retryAfter?: Nullable<number>;
-    /**
-     * On a `"captcha"`, the captcha the wiki wants solved.
-     */
-    readonly captchaId?: Nullable<string>;
-    /**
-     * On a `"page-changed"`, whether the page was deleted.
-     */
-    readonly wasDeleted?: Nullable<boolean>;
-    /**
-     * On a `"rejected"`, the wiki's code for it.
-     */
-    readonly code?: Nullable<string>;
-}
-/**
- * The error every edit of a fake wiki fails with, as a wiki would say it in its answer.
- */
-export declare interface FakeFailure {
-    /**
-     * The wiki's code, which decides the error, such as `"readonly"`, `"blocked"` or `"internal_api_error"`.
-     */
-    readonly code: string;
-    /**
-     * What the wiki says.
-     */
-    readonly info?: Nullable<string>;
-}
-/**
- * What a fake wiki's pages start as, and how they answer.
- */
-export declare interface FakePageServiceOptions {
-    /**
-     * The pages it starts with, by title, prefix included. None unless given.
-     */
-    readonly pages?: Nullable<Record<string, string>>;
-    /**
-     * The database name of the wiki its pages belong to; `"testwiki"` unless given.
-     */
-    readonly wiki?: Nullable<string>;
-    /**
-     * A refusal to give instead of applying an edit to the page [title], or `null` to apply it.
-     */
-    readonly refuse?: Nullable<(title: string) => Nullable<FakeRefusal>>;
-    /**
-     * The error to fail every edit with, for testing a bot's failure path.
-     */
-    readonly failWith?: Nullable<() => FakeFailure>;
-    /**
-     * What expanding wikitext makes of it, with the page it is expanded on. The text itself unless given.
-     */
-    readonly expand?: Nullable<(wikitext: string, title: Nullable<string>) => string>;
-}
-/**
- * A wiki's pages held in memory, for testing a bot with no wiki. Give it to `createFakeWiki`. Edits are
- * applied to the text it holds and recorded, so a test can check both what the bot decided and what the page
- * ended up saying. A stale `baseRevision` is a conflict, `createOnly` on a page that exists and `noCreate` on
- * one that does not are refused. It does not edit numbered sections, and an edit of one rejects saying so.
- */
-export declare class FakePageService {
-    private readonly __nominal;
-    constructor(options?: Nullable<FakePageServiceOptions>);
-    /**
-     * The current text of the page [title], or `null` if it does not exist.
-     */
-    text(title: string): Nullable<string>;
-    /**
-     * The revision the page [title] is at, or `null` if it does not exist.
-     */
-    revision(title: string): Nullable<number>;
-    /**
-     * Whether the page [title] is on the fake watchlist.
-     */
-    isWatched(title: string): boolean;
-    /**
-     * Every edit that was applied, in order. Each read gives those so far, and does not change after.
-     */
-    get edits(): Array<FakeEdit>;
-}
-export declare namespace FakePageService {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => FakePageService;
-    }
-}
-/**
- * One edit a `FakePageService` applied, with everything the bot said of it.
- */
-export declare class FakeEdit {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * The page edited, prefix included in English.
-     */
-    get title(): string;
-    /**
-     * The new text, or `null` for an edit that only added some.
-     */
-    get text(): Nullable<string>;
-    /**
-     * The edit summary.
-     */
-    get summary(): string;
-    /**
-     * The text put before the page's.
-     */
-    get prependText(): Nullable<string>;
-    /**
-     * The text put after the page's.
-     */
-    get appendText(): Nullable<string>;
-    /**
-     * Whether it was marked minor.
-     */
-    get minor(): boolean;
-    /**
-     * Whether it was marked as a bot's.
-     */
-    get bot(): boolean;
-    /**
-     * The change tags on it.
-     */
-    get tags(): Array<string>;
-    /**
-     * The section it replaces, or `"new"`, or `null` for the whole page.
-     */
-    get section(): Nullable<string>;
-    /**
-     * The heading of a new section.
-     */
-    get sectionTitle(): Nullable<string>;
-    /**
-     * The revision the text was computed from.
-     */
-    get baseRevision(): Nullable<number>;
-    /**
-     * Whether the page had to not exist yet.
-     */
-    get createOnly(): boolean;
-    /**
-     * Whether the page had to exist already.
-     */
-    get noCreate(): boolean;
-    /**
-     * What it does to the watchlist, as `EditOptions` spells it.
-     */
-    get watchlist(): WatchMode;
-    /**
-     * How long the page is watched for.
-     */
-    get watchlistExpiry(): Nullable<string>;
-}
-export declare namespace FakeEdit {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => FakeEdit;
-    }
-}
-/**
- * A request a `MockTransport` was asked to send.
- */
-export declare class MockRequest {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * Its parameters.
-     */
-    get params(): Record<string, string>;
-    /**
-     * The `action` it names.
-     */
-    get action(): string;
-    /**
-     * Whether it is a write.
-     */
-    get isWrite(): boolean;
-    /**
-     * Whether its answer may be served from a cache.
-     */
-    get cacheable(): boolean;
-}
-export declare namespace MockRequest {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => MockRequest;
-    }
-}
-/**
- * A transport that answers from [handler] instead of a wiki, for what `wiki.call`, `wiki.callPaged`,
- * `wiki.tokens` and `wiki.paramInfo` send on a fake wiki. [handler] sees each request's parameters and
- * answers as a wiki would, in plain JSON or a promise of it. Throwing from it fails the call.
- */
-export declare class MockTransport {
-    private readonly __nominal;
-    constructor(handler: (params: Record<string, string>) => Awaitable<Record<string, JsonValue>>, endpoint?: Nullable<Endpoint>);
-    /**
-     * Every request it was asked to send, in order.
-     */
-    get requests(): Array<MockRequest>;
-}
-export declare namespace MockTransport {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => MockTransport;
-    }
-}
-/**
- * Who a fake wiki says is logged in.
- */
-export declare interface FakeIdentity {
-    /**
-     * The account name.
-     */
-    readonly name: string;
-    /**
-     * The account's id; 1 unless given, and 0 means anonymous.
-     */
-    readonly id?: Nullable<number>;
-    /**
-     * The groups it is in; none unless given.
-     */
-    readonly groups?: Nullable<Array<string>>;
-    /**
-     * The rights it has; none unless given.
-     */
-    readonly rights?: Nullable<Array<string>>;
-}
-/**
- * What a fake wiki is made of.
- */
-export declare interface FakeWikiOptions {
-    /**
-     * Its pages, to read back what was saved; an empty `FakePageService` unless given.
-     */
-    readonly pages?: Nullable<FakePageService>;
-    /**
-     * Its database name; `"testwiki"` unless given.
-     */
-    readonly id?: Nullable<string>;
-    /**
-     * The namespaces titles are parsed against; the canonical English ones unless given.
-     */
-    readonly namespaces?: Nullable<Namespaces>;
-    /**
-     * Who it says is logged in; a bot called `TestBot` unless given.
-     */
-    readonly identity?: Nullable<FakeIdentity>;
-    /**
-     * What `wiki.call`, `wiki.callPaged`, `wiki.tokens` and `wiki.paramInfo` talk to. Unless given, one that
-     * refuses, so a test cannot reach the network by accident.
-     */
-    readonly transport?: Nullable<MockTransport>;
-    /**
-     * A wiki to take `lists`, `revisions`, `users`, `logs`, `render` and `meta` from, such as one opened with
-     * `globalThis.fetch` stubbed. Unless given, using one of them rejects, saying the fake does not implement
-     * it.
-     */
-    readonly services?: Nullable<Wiki>;
-}
 /**
  * What a failure from the wiki or a dump says, or `null` when [error] is something else, a mistaken argument
  * included: a JavaScript program cannot tell this library's errors apart any other way.
@@ -8084,54 +3241,51 @@ export declare function parseExact(text: string, options?: Nullable<ParseOptions
  */
 export declare function roundTrips(text: string, options?: Nullable<ParseOptions>): boolean;
 /**
- * What a run did, in counts, with its refusals and failures.
+ * A bot password from Special:BotPasswords, to log in with.
  */
-export declare class RunReport {
+export declare class BotPassword {
     private readonly __nominal;
-    private constructor();
+    constructor(account: string, botName: string, password: string);
     /**
-     * How many pages were handled.
+     * The account the bot password belongs to.
      */
-    get processed(): number;
+    get account(): string;
     /**
-     * How many edits were saved.
+     * The bot password's name.
      */
-    get saved(): number;
-    /**
-     * How many edits were computed but not saved, which in a dry run is every one.
-     */
-    get pending(): number;
-    /**
-     * How many pages were left alone, deliberately or because they did not exist.
-     */
-    get skipped(): number;
-    /**
-     * How many edits the wiki refused.
-     */
-    get refused(): number;
-    /**
-     * How many pages failed for a reason that was not about the page.
-     */
-    get failed(): number;
-    /**
-     * How many pages were not worked on because the run had stopped.
-     */
-    get notAttempted(): number;
-    /**
-     * Why the run stopped early, such as `"policy"`, which a reached `maxEdits` also says, or `null` when it
-     * did not.
-     */
-    get stopReason(): Nullable<StopReason>;
-    /**
-     * The refusals and failures, up to the first hundred.
-     */
-    get problems(): Array<Problem>;
+    get botName(): string;
 }
-export declare namespace RunReport {
+export declare namespace BotPassword {
     /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
     namespace $metadata$ {
-        const constructor: abstract new () => RunReport;
+        const constructor: abstract new () => BotPassword;
     }
+}
+/**
+ * A bot a fleet can run.
+ */
+export declare interface BotSpec {
+    /**
+     * Stable and lowercase. It names the bot in everything a fleet reports.
+     */
+    readonly id: string;
+    /**
+     * One sentence on what it does.
+     */
+    readonly description?: Nullable<string>;
+    /**
+     * Which account it edits as, by its name in [FleetOptions.accounts], or the default one.
+     */
+    readonly account?: Nullable<string>;
+    /**
+     * When `serve` runs it.
+     */
+    readonly schedule?: Nullable<Schedule>;
+    /**
+     * Does the work, and may return a promise. A rejection fails this run only, and a [DeclinedError] says
+     * somebody answered no.
+     */
+    readonly run: (context: RunContext) => Awaitable<Ignored>;
 }
 /**
  * One page a run changed, or would change.
@@ -8159,28 +3313,338 @@ export declare namespace Change {
     }
 }
 /**
- * One page a run could not do.
+ * One statement of an entity.
  */
-export declare class Problem {
+export declare class Claim {
     private readonly __nominal;
     private constructor();
     /**
-     * The page's title.
+     * The whole statement as Wikibase writes it, qualifiers and references included.
      */
-    get title(): string;
+    toJSON(): Record<string, JsonValue>;
     /**
-     * `"refused"` when the wiki refused the edit, `"failed"` when the wiki could not serve the page.
+     * The qualifiers for [property].
      */
-    get kind(): ProblemKind;
+    qualifiersFor(property: string): Array<Snak>;
     /**
-     * What went wrong.
+     * This statement with what [options] gives in place of what it had.
      */
-    get detail(): string;
+    copy(options: ClaimOptions): Claim;
+    /**
+     * This statement asserting [snak] instead.
+     */
+    withMainSnak(snak: Snak): Claim;
+    /**
+     * The statement's id, or `null` for one not saved yet.
+     */
+    get id(): Nullable<string>;
+    /**
+     * The property it is about, such as `"P31"`.
+     */
+    get property(): string;
+    /**
+     * `"preferred"`, `"normal"` or `"deprecated"`.
+     */
+    get rank(): StatementRank;
+    /**
+     * `"value"`, or `"somevalue"` for an unknown value, or `"novalue"` for a stated absence.
+     */
+    get snakType(): SnakKind;
+    /**
+     * The property's data type, such as `"wikibase-item"`, when the wiki gave it.
+     */
+    get dataType(): Nullable<string>;
+    /**
+     * The value as Wikibase writes it, `{ type, value }`, or `null` for `somevalue` and `novalue`.
+     */
+    get value(): Nullable<Record<string, JsonValue>>;
+    /**
+     * What the statement asserts.
+     */
+    get mainSnak(): Snak;
+    /**
+     * The value as its own type, or `null` for `somevalue` and `novalue`.
+     */
+    get dataValue(): Nullable<DataValue>;
+    /**
+     * The conditions on the assertion.
+     */
+    get qualifiers(): Array<Snak>;
+    /**
+     * The sources cited for it.
+     */
+    get references(): Array<Reference>;
 }
-export declare namespace Problem {
+export declare namespace Claim {
     /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
     namespace $metadata$ {
-        const constructor: abstract new () => Problem;
+        const constructor: abstract new () => Claim;
+    }
+}
+/**
+ * Thrown by a bot whose question was answered no, which ends its run as declined rather than failed.
+ */
+export declare class DeclinedError extends Error {
+    private readonly __nominal;
+    constructor(message: string);
+}
+export declare namespace DeclinedError {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => DeclinedError;
+    }
+}
+/**
+ * How a dump held in a `Blob` is read. Every field may be left out.
+ */
+export declare interface DumpBlobOptions {
+    /**
+     * `"none"`, `"gzip"` or `"bzip2"`; by default, what a `File`'s name ends in, or none.
+     */
+    readonly compression?: Nullable<DumpCompression>;
+    /**
+     * The namespaces wanted, or every one when absent.
+     */
+    readonly namespaces?: Nullable<Array<number>>;
+    /**
+     * `"latest"`, `"first"` or `"all"`: which revisions of each page to read.
+     */
+    readonly revisions?: Nullable<DumpRevisions>;
+    /**
+     * How many Web Workers to decode bzip2 on, when [createWorker] is given; one per core by default.
+     */
+    readonly workers?: Nullable<number>;
+    /**
+     * Starts a Web Worker running `kwikibot/worker.mjs`, such as `() => new Worker(new
+     * URL("kwikibot/worker.mjs", import.meta.url))` with webpack 5, or the `?worker` import with Vite. bzip2
+     * is decoded on several, and gzip on one. Without it, both are decoded on the main thread, a little at a
+     * time.
+     */
+    readonly createWorker?: Nullable<() => KwikibotWorker>;
+}
+/**
+ * One file of a release, as the dump server lists it.
+ */
+export declare class DumpFile {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The file's name, such as `enwiktionary-2026-11-01-p1p9000000.xml.bz2`.
+     */
+    get name(): string;
+    /**
+     * Its size in bytes, or `null` when the server did not say.
+     */
+    get size(): Nullable<number>;
+    /**
+     * Its SHA-256 sum in hex, which a content export gives.
+     */
+    get sha256(): Nullable<string>;
+    /**
+     * Its SHA-1 sum in hex, which a legacy dump gives.
+     */
+    get sha1(): Nullable<string>;
+}
+export declare namespace DumpFile {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => DumpFile;
+    }
+}
+/**
+ * One namespace as a dump's siteinfo lists it.
+ */
+export declare class DumpNamespace {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The namespace's number.
+     */
+    get key(): number;
+    /**
+     * How titles in it are cased, if the dump names a known rule.
+     */
+    get case(): Nullable<TitleCase>;
+    /**
+     * Its name in the wiki's language, empty for the main namespace.
+     */
+    get name(): string;
+}
+export declare namespace DumpNamespace {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => DumpNamespace;
+    }
+}
+/**
+ * How far a fetch or a check of a release has come.
+ */
+export declare class DumpProgress {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The file that last moved on.
+     */
+    get file(): string;
+    /**
+     * How many bytes of the release are done, in every file together.
+     */
+    get bytes(): number;
+    /**
+     * How many bytes the release holds, or `null` when the server did not say for every file.
+     */
+    get totalBytes(): Nullable<number>;
+    /**
+     * How many of its files are done.
+     */
+    get filesDone(): number;
+    /**
+     * How many files it has.
+     */
+    get files(): number;
+}
+export declare namespace DumpProgress {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => DumpProgress;
+    }
+}
+/**
+ * One finished release of a dump, as the dump server has it.
+ */
+export declare class DumpRelease {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The wiki's database name, such as `enwiktionary`.
+     */
+    get wiki(): string;
+    /**
+     * Which dump it is.
+     */
+    get set(): DumpSet;
+    /**
+     * The day it was made, `2026-11-01`.
+     */
+    get date(): string;
+    /**
+     * Its files, in the order their pages come.
+     */
+    get files(): Array<DumpFile>;
+    /**
+     * How many bytes its files hold together, or `null` when the server did not say for every one.
+     */
+    get size(): Nullable<number>;
+}
+export declare namespace DumpRelease {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => DumpRelease;
+    }
+}
+/**
+ * How the wiki answered an edit.
+ */
+export declare class EditResult {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * `"saved"`, `"unchanged"`, or why the wiki refused: `"conflict"`, `"protected"`, `"permission-denied"`,
+     * `"rate-limited"`, `"filtered"`, `"captcha"`, `"page-changed"` or `"rejected"`.
+     */
+    get status(): EditStatus;
+    /**
+     * The revision saved, or the current one when nothing changed and the wiki said which; `null` when
+     * refused.
+     */
+    get revision(): Nullable<number>;
+    /**
+     * The revision the save replaced, or `null`.
+     */
+    get previousRevision(): Nullable<number>;
+    /**
+     * What the wiki said when it refused, or `null`.
+     */
+    get detail(): Nullable<string>;
+    /**
+     * Whether trying again, after reloading or after a wait, could succeed. `false` unless refused.
+     */
+    get isRetryable(): boolean;
+    /**
+     * On a `"conflict"`, the revision the page is on now, when the wiki said.
+     */
+    get currentRevision(): Nullable<number>;
+    /**
+     * On a `"protected"`, the protection level that blocked the edit, when the wiki named one.
+     */
+    get protectionLevel(): Nullable<string>;
+    /**
+     * On a `"protected"`, whether the protection comes from a page transcluding this one.
+     */
+    get isCascadingProtection(): Nullable<boolean>;
+    /**
+     * On a `"filtered"`, the filter name or blacklist entry, when the wiki named one.
+     */
+    get filter(): Nullable<string>;
+    /**
+     * On a `"rate-limited"`, how long the wiki asked to wait, in milliseconds, when it said.
+     */
+    get retryAfter(): Nullable<number>;
+    /**
+     * On a `"captcha"`, the captcha the wiki wants solved, when it said.
+     */
+    get captchaId(): Nullable<string>;
+    /**
+     * On a `"page-changed"`, whether the page was deleted, where `false` covers both a page never created and
+     * one a `createOnly` found existing.
+     */
+    get wasDeleted(): Nullable<boolean>;
+    /**
+     * On a `"rejected"`, the wiki's code for a refusal this library does not model.
+     */
+    get code(): Nullable<string>;
+}
+export declare namespace EditResult {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => EditResult;
+    }
+}
+/**
+ * Where a wiki's API is.
+ */
+export declare class Endpoint {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The URL of the page [title], as it appears in a browser.
+     */
+    articleUrl(title: string): string;
+    /**
+     * The URL of `api.php`.
+     */
+    get apiUrl(): string;
+    /**
+     * The host the wiki is on, such as `"en.wiktionary.org"`.
+     */
+    get server(): string;
+    /**
+     * Where `api.php` is under the server, such as `"/w"`, or `""` when it is at the root.
+     */
+    get scriptPath(): string;
+    /**
+     * Whether it speaks HTTPS.
+     */
+    get secure(): boolean;
+    /**
+     * The URL of `index.php`, for permalinks and links a person follows.
+     */
+    get indexUrl(): string;
+}
+export declare namespace Endpoint {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => Endpoint;
     }
 }
 /**
@@ -8293,72 +3757,2106 @@ export declare namespace Entity {
     }
 }
 /**
- * One statement of an entity.
+ * What [fetchDump] fetches and how. Every field but [contact] may be left out.
  */
-export declare class Claim {
+export declare interface FetchDumpOptions {
+    /**
+     * A URL or email address Wikimedia's operators can reach you at, which their policy asks for.
+     */
+    readonly contact: string;
+    /**
+     * Which dump: `"current"` unless given.
+     */
+    readonly set?: Nullable<DumpSet>;
+    /**
+     * The day of the release, `2026-11-01`; the newest finished one unless given.
+     */
+    readonly date?: Nullable<string>;
+    /**
+     * A mirror to download the files from, such as `https://dumps.wikimedia.your.org`.
+     */
+    readonly mirror?: Nullable<string>;
+    /**
+     * How many files to download at once, from 1 to 3; 2 unless given.
+     */
+    readonly connections?: Nullable<number>;
+    /**
+     * The directory to keep dumps in; `KWIKIBOT_DUMP_CACHE` or the user's cache directory unless given.
+     */
+    readonly cache?: Nullable<string>;
+    /**
+     * Called as the download moves on.
+     */
+    readonly onProgress?: Nullable<(progress: DumpProgress) => void>;
+}
+/**
+ * Something a fleet did: a run said a line, or changed status.
+ */
+export declare class FleetEvent {
     private readonly __nominal;
     private constructor();
     /**
-     * The whole statement as Wikibase writes it, qualifiers and references included.
+     * Which run it is about.
      */
-    toJSON(): Record<string, JsonValue>;
+    get run(): number;
     /**
-     * The qualifiers for [property].
+     * Whose run that is.
      */
-    qualifiersFor(property: string): Array<Snak>;
+    get bot(): string;
     /**
-     * This statement with what [options] gives in place of what it had.
+     * What the run said, or `null` for a change of status.
      */
-    copy(options: ClaimOptions): Claim;
+    get message(): Nullable<string>;
     /**
-     * This statement asserting [snak] instead.
+     * What the run's status became, or `null` for something said.
      */
-    withMainSnak(snak: Snak): Claim;
+    get status(): Nullable<RunStatus>;
     /**
-     * The statement's id, or `null` for one not saved yet.
+     * `"said"` for a line, `"changed"` for a change of status.
      */
-    get id(): Nullable<string>;
+    get kind(): FleetEventKind;
     /**
-     * The property it is about, such as `"P31"`.
+     * The phases the run was in when it said this, outermost first, or `null` for a change of status.
      */
-    get property(): string;
+    get steps(): Nullable<Array<string>>;
     /**
-     * `"preferred"`, `"normal"` or `"deprecated"`.
+     * How much what the run said matters, `"info"`, `"saved"`, `"skipped"` or `"error"`, or `null` for a
+     * change of status.
      */
-    get rank(): StatementRank;
+    get level(): Nullable<RunLevel>;
+}
+export declare namespace FleetEvent {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => FleetEvent;
+    }
+}
+/**
+ * What a fleet is opened with.
+ */
+export declare interface FleetOptions {
     /**
-     * `"value"`, or `"somevalue"` for an unknown value, or `"novalue"` for a stated absence.
+     * The wiki's server, such as `"en.wiktionary.org"`.
      */
-    get snakType(): SnakKind;
+    readonly server: string;
     /**
-     * The property's data type, such as `"wikibase-item"`, when the wiki gave it.
+     * A URL or email address the wiki's operators can reach you at.
+     */
+    readonly contact: string;
+    /**
+     * Where `api.php` is under the server, `"/w"` unless given.
+     */
+    readonly scriptPath?: Nullable<string>;
+    /**
+     * The default account. In Node, without one, it is read from `KWIKIBOT_` in the environment.
+     */
+    readonly login?: Nullable<BotPassword>;
+    /**
+     * Other accounts by name. In Node, a name not here is read from `KWIKIBOT_<NAME>_` in the environment. A
+     * browser has no environment, so there it has to be here.
+     */
+    readonly accounts?: Nullable<Record<string, BotPassword>>;
+    /**
+     * A page of the wiki that has to say `false` for bots to save, read once a minute for all of them.
+     */
+    readonly stopPage?: Nullable<string>;
+    /**
+     * Answers a run's question, and may return a promise. Without it, the answer is no.
+     */
+    readonly onAsk?: Nullable<(bot: string, title: string, summary: string) => Awaitable<boolean>>;
+    /**
+     * Takes each line the bots say, prefixed by the bot's id.
+     */
+    readonly onLine?: Nullable<(line: string) => void>;
+}
+/**
+ * One run, as a fleet sees it.
+ */
+export declare class FleetRun {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * What the fleet calls it.
+     */
+    get id(): number;
+    /**
+     * Whose it is.
+     */
+    get bot(): string;
+    /**
+     * `"queued"`, `"running"`, `"waiting"`, `"done"`, `"failed"`, `"cancelled"` or `"declined"`.
+     */
+    get status(): RunStatus;
+    /**
+     * How many items it said it had to do.
+     */
+    get expected(): number;
+    /**
+     * How many pages it has handled.
+     */
+    get seen(): number;
+    /**
+     * How many of them it saved.
+     */
+    get saved(): number;
+    /**
+     * Why it stopped before doing everything, if it did.
+     */
+    get stoppedBecause(): Nullable<string>;
+    /**
+     * What went wrong, if something did.
+     */
+    get failure(): Nullable<string>;
+    /**
+     * Whether the run is over, however it ended.
+     */
+    get isFinished(): boolean;
+}
+export declare namespace FleetRun {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => FleetRun;
+    }
+}
+/**
+ * How many of a histogram's values fell at or below [upperBound].
+ */
+export declare class HistogramBucket {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The bound, `Infinity` for the last bucket.
+     */
+    get upperBound(): number;
+    /**
+     * How many values fell at or below it.
+     */
+    get count(): number;
+}
+export declare namespace HistogramBucket {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => HistogramBucket;
+    }
+}
+/**
+ * What a Web Worker running `kwikibot/worker.mjs` is to kwikibot: a browser's `Worker` is one. Declared here
+ * so that code type-checked without the DOM's types can still name it.
+ */
+export declare interface KwikibotWorker {
+    /**
+     * Sends [message] to the worker, moving the buffers in [transfer].
+     */
+    postMessage(message: Nullable<any>, transfer: Array<Nullable<any>>): void;
+    /**
+     * Calls [listener] with each event of [type] the worker sends.
+     */
+    addEventListener(type: string, listener: (event: any) => void): void;
+    /**
+     * Stops the worker.
+     */
+    terminate(): void;
+}
+/**
+ * A link to another page of the wiki, `[[target|text]]`.
+ */
+export declare class Link {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The link as wikitext.
+     */
+    toString(): string;
+    /**
+     * The page linked to, as plain text.
+     */
+    get target(): string;
+    /**
+     * What is shown in place of the target when the link is piped, as visible text, or `null`.
+     */
+    get text(): Nullable<string>;
+    /**
+     * The page linked to, as wikitext.
+     */
+    get targetMarkup(): Wikitext;
+    /**
+     * What is shown in place of the target, as wikitext, or `null`.
+     */
+    get textMarkup(): Nullable<Wikitext>;
+    /**
+     * This link as a node, to give to `Wikitext.replace` and the like.
+     */
+    get node(): Node;
+}
+export declare namespace Link {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => Link;
+    }
+}
+/**
+ * One series of a registry.
+ */
+export declare class MetricSample {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * What the series is called.
+     */
+    get name(): string;
+    /**
+     * What tells it apart from the other series of its name.
+     */
+    get labels(): Record<string, string>;
+    /**
+     * `"counter"`, `"gauge"` or `"histogram"`.
+     */
+    get kind(): MetricKind;
+    /**
+     * A counter's count, a gauge's value, or what a histogram's values add up to.
+     */
+    get value(): number;
+    /**
+     * On a histogram, how many values were recorded; `null` otherwise.
+     */
+    get count(): Nullable<number>;
+    /**
+     * On a histogram, how many values fell at or below each bound, the last being `Infinity`; `null`
+     * otherwise.
+     */
+    get buckets(): Nullable<Array<HistogramBucket>>;
+}
+export declare namespace MetricSample {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => MetricSample;
+    }
+}
+/**
+ * Every series of a registry at one moment.
+ */
+export declare class MetricsSnapshot {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The value of the counter or gauge [name] with exactly [labels], none unless given, or 0 when it has
+     * none.
+     */
+    value(name: string, labels?: Nullable<Record<string, string>>): number;
+    /**
+     * What the counter or gauge [name] adds up to over every set of labels it has.
+     */
+    total(name: string): number;
+    /**
+     * The series, ordered by name and then labels.
+     */
+    get samples(): Array<MetricSample>;
+}
+export declare namespace MetricsSnapshot {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => MetricsSnapshot;
+    }
+}
+/**
+ * A cell for a new row or table: its content, its attributes, and whether it is a header cell.
+ */
+export declare class NewTableCell {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The content as wikitext.
+     */
+    toString(): string;
+    /**
+     * The cell's attributes.
+     */
+    get attributes(): string;
+    /**
+     * Whether it is a header cell.
+     */
+    get isHeader(): boolean;
+    /**
+     * What the cell holds, before any escaping.
+     */
+    get content(): Wikitext;
+}
+export declare namespace NewTableCell {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => NewTableCell;
+    }
+}
+/**
+ * A page's current text and the revision it is.
+ */
+export declare class Page {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The text, parsed.
+     */
+    wikitext(): Wikitext;
+    /**
+     * The page's title, prefix included.
+     */
+    get title(): string;
+    /**
+     * The text.
+     */
+    get text(): string;
+    /**
+     * The revision this text is, to pass back to `edit` as its base revision.
+     */
+    get revision(): number;
+    /**
+     * When the revision was saved, or `null` when the wiki did not say.
+     */
+    get timestamp(): Nullable<Date>;
+    /**
+     * Who saved the revision, or `null` when the wiki did not say or revision deletion hid it.
+     */
+    get user(): Nullable<string>;
+    /**
+     * Whether the page is a redirect.
+     */
+    get isRedirect(): boolean;
+    /**
+     * Where the page redirects, which may be on another wiki, or `null` when it is not a redirect.
+     */
+    get redirectTarget(): Nullable<string>;
+    /**
+     * What kind of content the text is, such as `"wikitext"`, `"json"` or `"Scribunto"`.
+     */
+    get contentModel(): string;
+    /**
+     * The wiki's own id for the page, or `null` when the wiki did not say.
+     */
+    get pageId(): Nullable<number>;
+}
+export declare namespace Page {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => Page;
+    }
+}
+/**
+ * One parameter of a template.
+ */
+export declare class Parameter {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The parameter as wikitext.
+     */
+    toString(): string;
+    /**
+     * The name as MediaWiki reads it, or for a positional parameter its number.
+     */
+    get name(): string;
+    /**
+     * Whether the name was written, as in `name=value`, rather than implied by position.
+     */
+    get named(): boolean;
+    /**
+     * The value as visible text, trimmed.
+     */
+    get value(): string;
+    /**
+     * The value as written, whitespace, comments and markup included.
+     */
+    get rawValue(): string;
+    /**
+     * The name as written, or `null` for a positional parameter, which has none written.
+     */
+    get rawName(): Nullable<string>;
+    /**
+     * The name as wikitext, which for a positional parameter is its number.
+     */
+    get nameMarkup(): Wikitext;
+    /**
+     * The value as wikitext.
+     */
+    get valueMarkup(): Wikitext;
+}
+export declare namespace Parameter {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => Parameter;
+    }
+}
+/**
+ * One page a run could not do.
+ */
+export declare class Problem {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The page's title.
+     */
+    get title(): string;
+    /**
+     * `"refused"` when the wiki refused the edit, `"failed"` when the wiki could not serve the page.
+     */
+    get kind(): ProblemKind;
+    /**
+     * What went wrong.
+     */
+    get detail(): string;
+}
+export declare namespace Problem {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => Problem;
+    }
+}
+/**
+ * What [pruneDumps] removes. Every field may be left out.
+ */
+export declare interface PruneDumpsOptions {
+    /**
+     * How many of the newest releases of each wiki and set to keep; 1 unless given.
+     */
+    readonly keep?: Nullable<number>;
+    /**
+     * How many bytes the releases kept may take together, removing the oldest first.
+     */
+    readonly maxBytes?: Nullable<number>;
+    /**
+     * Whether to only say what would be removed.
+     */
+    readonly dryRun?: Nullable<boolean>;
+    /**
+     * The directory dumps are kept in; `KWIKIBOT_DUMP_CACHE` or the user's cache directory unless given.
+     */
+    readonly cache?: Nullable<string>;
+}
+/**
+ * One revision of a page.
+ */
+export declare class Revision {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The revision's id.
+     */
+    get id(): number;
+    /**
+     * The revision before it, or `null` for a page's first.
+     */
+    get parentId(): Nullable<number>;
+    /**
+     * When it was saved.
+     */
+    get timestamp(): Date;
+    /**
+     * Who saved it, or `null` when that is hidden.
+     */
+    get user(): Nullable<string>;
+    /**
+     * Its edit summary, or `null` when that is hidden.
+     */
+    get comment(): Nullable<string>;
+    /**
+     * The page's size after it, in bytes.
+     */
+    get size(): number;
+    /**
+     * Whether it was marked minor.
+     */
+    get minor(): boolean;
+    /**
+     * Whether it was marked as a bot's.
+     */
+    get bot(): boolean;
+    /**
+     * The change tags on it.
+     */
+    get tags(): Array<string>;
+    /**
+     * The hash of its content, which tells two revisions apart without reading them, or `null`.
+     */
+    get sha1(): Nullable<string>;
+    /**
+     * Whether who saved it is hidden.
+     */
+    get isUserHidden(): boolean;
+    /**
+     * Whether its edit summary is hidden.
+     */
+    get isCommentHidden(): boolean;
+}
+export declare namespace Revision {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => Revision;
+    }
+}
+/**
+ * What a run has of its fleet, and how it talks back.
+ */
+export declare class RunContext {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * Another wiki, as the same account, by language and family name, such as `"en"`, `"wiktionary"`. Its
+     * session is shared and the fleet's to close, so its `close` does nothing, and the run goes on.
+     */
+    open(language: string, family: string): Promise<Wiki>;
+    /**
+     * Says one line about what the run is doing.
+     */
+    say(message: string): void;
+    /**
+     * Says how much more work there is.
+     */
+    expect(items: number): void;
+    /**
+     * Says the run stopped before doing all it set out to. The first reason given is the one kept.
+     */
+    stopped(reason: string): void;
+    /**
+     * Runs [work] as a named phase of this run.
+     */
+    step<T>(name: string, work: (context: RunContext) => Awaitable<T>): Promise<T>;
+    /**
+     * Parks this lane and asks a person, while other bots keep going.
+     */
+    ask(title: string, summary?: string): Promise<boolean>;
+    /**
+     * Parks this lane and asks a person [question], which can show a diff, while other bots keep going.
+     */
+    askQuestion(question: Question): Promise<boolean>;
+    /**
+     * Says one line about what the run is doing, with how much it matters: `"info"`, `"saved"`, `"skipped"`
+     * or `"error"`.
+     */
+    sayAt(message: string, level: RunLevel): void;
+    /**
+     * Another wiki, as the same account, in [language] of [family], which may be one of your own. As with
+     * `open`, its `close` does nothing, since the session is the fleet's.
+     */
+    openFamily(language: string, family: Family): Promise<Wiki>;
+    /**
+     * Whether the run may go on. A stop page that cannot be read answers `false`.
+     */
+    mayContinue(): Promise<boolean>;
+    /**
+     * Runs over [titles], as `Wiki.run` does, under this fleet's stop page and counted against this run.
+     * 
+     * @param titles - the pages.
+     * @param summary - the edit summary.
+     * @param transform - takes a page's text and title, and returns its new text, or `null` to leave it alone.
+     * @param maxEdits - how many edits to save at most.
+     */
+    run(titles: Array<string>, summary: string, transform: (text: string, title: string) => Awaitable<Nullable<string>>, maxEdits?: Nullable<number>): Promise<RunReport>;
+    /**
+     * Aborted the moment the run is cancelled or its fleet closed, for handing to `fetch` and the like, with
+     * an `AbortError` as its `reason`. The run does not wait for a bot that ignores it: it ends `"cancelled"`
+     * at once and its lane takes the next run, since a promise may never settle, while what the bot is still
+     * doing goes on beside that, and every call it makes on this context rejects.
+     */
+    get signal(): AbortSignal;
+    /**
+     * The wiki this bot's account edits, shared with every bot on the account. It is the fleet's to close, so
+     * its `close` does nothing.
+     */
+    get wiki(): Wiki;
+    /**
+     * What the run was started with, after the flags.
+     */
+    get arguments(): Array<string>;
+    /**
+     * Whether the run was told to save.
+     */
+    get save(): boolean;
+    /**
+     * Where this run may write files, or `null` where there is no filesystem.
+     */
+    get directory(): Nullable<string>;
+    /**
+     * The fleet's stop page, to give a run as its `stopPolicy`.
+     */
+    get stopPolicy(): StopPolicy;
+    /**
+     * The common flags this run was started with.
+     */
+    get options(): CommonOptions;
+    /**
+     * Hand this to a run's `onOutcome`, which counts each page and keeps the heartbeat going.
+     */
+    get outcomes(): (outcome: PageOutcome) => void;
+}
+export declare namespace RunContext {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => RunContext;
+    }
+}
+/**
+ * What a run did, in counts, with its refusals and failures.
+ */
+export declare class RunReport {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * How many pages were handled.
+     */
+    get processed(): number;
+    /**
+     * How many edits were saved.
+     */
+    get saved(): number;
+    /**
+     * How many edits were computed but not saved, which in a dry run is every one.
+     */
+    get pending(): number;
+    /**
+     * How many pages were left alone, deliberately or because they did not exist.
+     */
+    get skipped(): number;
+    /**
+     * How many edits the wiki refused.
+     */
+    get refused(): number;
+    /**
+     * How many pages failed for a reason that was not about the page.
+     */
+    get failed(): number;
+    /**
+     * How many pages were not worked on because the run had stopped.
+     */
+    get notAttempted(): number;
+    /**
+     * Why the run stopped early, such as `"policy"`, which a reached `maxEdits` also says, or `null` when it
+     * did not.
+     */
+    get stopReason(): Nullable<StopReason>;
+    /**
+     * The refusals and failures, up to the first hundred.
+     */
+    get problems(): Array<Problem>;
+}
+export declare namespace RunReport {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => RunReport;
+    }
+}
+/**
+ * When `serve` runs a bot.
+ */
+export declare class Schedule {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The first firing after [after].
+     */
+    next(after: Date): Date;
+}
+export declare namespace Schedule {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => Schedule;
+    }
+}
+/**
+ * A section: its heading, what is directly under it, and the sections nested under it.
+ */
+export declare class Section {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The first section under this one, at any depth, headed [title], and at [level] when one is given.
+     */
+    find(title: string, level?: Nullable<number>): Nullable<Section>;
+    /**
+     * This section with what is directly under its heading replaced by [content].
+     */
+    withContent(content: Wikitext): Section;
+    /**
+     * This section and every section nested inside it, depth first.
+     */
+    all(): Array<Section>;
+    /**
+     * The sections directly under this one headed [title].
+     */
+    children(title: string): Array<Section>;
+    /**
+     * This section with [subsection] added at the end.
+     */
+    withSubsection(subsection: Section): Section;
+    /**
+     * This section with [subsection] added at [index] among its direct children. Throws outside them.
+     */
+    withSubsectionAt(index: number, subsection: Section): Section;
+    /**
+     * This section with [target] replaced by [replacement] wherever it is nested.
+     */
+    replace(target: Section, replacement: Section): Section;
+    /**
+     * The section as wikitext, heading and subsections included.
+     */
+    toString(): string;
+    /**
+     * The heading text, trimmed, or `null` for the lead.
+     */
+    get title(): Nullable<string>;
+    /**
+     * The heading level, from 1 to 6, or 0 for the lead.
+     */
+    get level(): number;
+    /**
+     * What is directly under the heading, before any subsection.
+     */
+    get content(): Wikitext;
+    /**
+     * The sections nested directly under this one.
+     */
+    get subsections(): Array<Section>;
+    /**
+     * The heading that opened this section, or `null` for the lead.
+     */
+    get heading(): Nullable<Heading>;
+    /**
+     * The nodes directly under the heading, before any subsection.
+     */
+    get nodes(): Array<Node>;
+}
+export declare namespace Section {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => Section;
+    }
+}
+/**
+ * The time of one signature, and where it is in the text.
+ */
+export declare class SignatureTime {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * When it was signed.
+     */
+    get date(): Date;
+    /**
+     * The timestamp as written.
+     */
+    get text(): string;
+    /**
+     * Where the timestamp starts in the text, counted in UTF-16 code units as JavaScript counts them.
+     */
+    get start(): number;
+    /**
+     * Where the timestamp ends, just past its last code unit.
+     */
+    get end(): number;
+    /**
+     * The language whose format matched.
+     */
+    get language(): string;
+}
+export declare namespace SignatureTime {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => SignatureTime;
+    }
+}
+/**
+ * One row of a SPARQL result.
+ */
+export declare class SparqlRow {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * What variable [name], without its `?`, is bound to, or `null` when it is unbound in this row.
+     */
+    get(name: string): Nullable<SparqlValue>;
+    /**
+     * The variables bound in this row.
+     */
+    get names(): Array<string>;
+}
+export declare namespace SparqlRow {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => SparqlRow;
+    }
+}
+/**
+ * What a variable is bound to.
+ */
+export declare class SparqlValue {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * `"uri"`, `"literal"` or `"bnode"`, or what else the service calls it, as older ones `"typed-literal"`.
+     */
+    get type(): SparqlValueType;
+    /**
+     * The URI, the literal's text, or the blank node's label.
+     */
+    get value(): string;
+    /**
+     * The literal's language, or `null`.
+     */
+    get language(): Nullable<string>;
+    /**
+     * The literal's data type, or `null`.
      */
     get dataType(): Nullable<string>;
     /**
-     * The value as Wikibase writes it, `{ type, value }`, or `null` for `somevalue` and `novalue`.
+     * The Wikibase entity id when the value is one's URI, such as `"Q42"`, or `null`.
      */
-    get value(): Nullable<Record<string, JsonValue>>;
-    /**
-     * What the statement asserts.
-     */
-    get mainSnak(): Snak;
-    /**
-     * The value as its own type, or `null` for `somevalue` and `novalue`.
-     */
-    get dataValue(): Nullable<DataValue>;
-    /**
-     * The conditions on the assertion.
-     */
-    get qualifiers(): Array<Snak>;
-    /**
-     * The sources cited for it.
-     */
-    get references(): Array<Reference>;
+    get entityId(): Nullable<string>;
 }
-export declare namespace Claim {
+export declare namespace SparqlValue {
     /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
     namespace $metadata$ {
-        const constructor: abstract new () => Claim;
+        const constructor: abstract new () => SparqlValue;
+    }
+}
+/**
+ * A wikitext table, `{| … |}`, as MediaWiki reads it. Each change returns the whole page it was found in,
+ * with nothing outside the change touched, and is refused when it would change the table some other way.
+ */
+export declare class Table {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The value of the attribute [name] on the `{|` line, or `null`.
+     */
+    attribute(name: string): Nullable<string>;
+    /**
+     * The cell covering [row] and [column] of the grid, or `null`.
+     */
+    cell(row: number, column: number): Nullable<TableCell>;
+    /**
+     * The cells under the header [header] in each row after the header row.
+     */
+    column(header: string): Array<Nullable<TableCell>>;
+    /**
+     * The page with the attributes on the `{|` line replaced by [attributes].
+     */
+    withAttributes(attributes: string): Wikitext;
+    /**
+     * The page with a row of data cells holding [cells] added last, written as the table writes rows.
+     */
+    withRow(cells: Array<string>): Wikitext;
+    /**
+     * The page with a row of [cells] added last.
+     */
+    withRowOf(cells: Array<NewTableCell>): Wikitext;
+    /**
+     * The page with a row of data cells holding [cells] put at [index] among the rows.
+     */
+    withRowAt(index: number, cells: Array<string>): Wikitext;
+    /**
+     * The page with a row of [cells] put at [index] among the rows.
+     */
+    withRowOfAt(index: number, cells: Array<NewTableCell>): Wikitext;
+    /**
+     * The page without the row at [index].
+     */
+    withoutRow(index: number): Wikitext;
+    /**
+     * The page with a column added at the right, one of [cells] for each row, each of its row's last kind.
+     */
+    withColumn(cells: Array<string>): Wikitext;
+    /**
+     * The page with a column of [cells] added at the right, one for each row.
+     */
+    withColumnOf(cells: Array<NewTableCell>): Wikitext;
+    /**
+     * The table as wikitext.
+     */
+    toString(): string;
+    /**
+     * The attributes on the `{|` line, comments left out and trimmed.
+     */
+    get attributes(): string;
+    /**
+     * How many `:` the table is indented by.
+     */
+    get indent(): number;
+    /**
+     * Whether a `|}` closes the table.
+     */
+    get isClosed(): boolean;
+    /**
+     * The caption, `|+ …`, or `null`.
+     */
+    get caption(): Nullable<TableCell>;
+    /**
+     * The rows, in order.
+     */
+    get rows(): Array<TableRow>;
+    /**
+     * The first row when every cell in it is a header cell, or `null`.
+     */
+    get headerRow(): Nullable<TableRow>;
+    /**
+     * The text of the header row's cell over each column, or none without a header row.
+     */
+    get headers(): Array<string>;
+    /**
+     * The cells by row and column, spans taken into account; `null` where no cell covers a place.
+     */
+    get grid(): Array<Array<Nullable<TableCell>>>;
+    /**
+     * How many columns the grid has.
+     */
+    get columnCount(): number;
+    /**
+     * The table as wikitext, from its `{|` to its `|}`.
+     */
+    get markup(): Wikitext;
+}
+export declare namespace Table {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => Table;
+    }
+}
+/**
+ * Writes a new table: `class="wikitable"` unless made plain, one cell to a line unless made inline.
+ */
+export declare class TableBuilder {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * Leaves out `class="wikitable"`.
+     */
+    plain(): TableBuilder;
+    /**
+     * Makes the table sortable, or not.
+     */
+    sortable(sortable?: boolean): TableBuilder;
+    /**
+     * Writes [attributes] on the `{|` line after the class.
+     */
+    attributes(attributes: string): TableBuilder;
+    /**
+     * Writes each row's cells on one line, or each on its own.
+     */
+    inline(inline?: boolean): TableBuilder;
+    /**
+     * Gives the table the caption [caption], escaped as a cell's text is.
+     */
+    caption(caption: string): TableBuilder;
+    /**
+     * Gives the table the caption [caption], written as it is.
+     */
+    captionOf(caption: Wikitext): TableBuilder;
+    /**
+     * Adds a row of header cells holding [cells].
+     */
+    header(cells: Array<string>): TableBuilder;
+    /**
+     * Adds a row of data cells holding [cells].
+     */
+    row(cells: Array<string>): TableBuilder;
+    /**
+     * Adds a row of [cells].
+     */
+    rowOf(cells: Array<NewTableCell>): TableBuilder;
+    /**
+     * The table as wikitext. Throws when a cell cannot be written.
+     */
+    build(): string;
+    /**
+     * The table as parsed wikitext.
+     */
+    toWikitext(): Wikitext;
+}
+export declare namespace TableBuilder {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => TableBuilder;
+    }
+}
+/**
+ * One cell of a table, `| …` or `! …`, or its caption, `|+ …`.
+ */
+export declare class TableCell {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The value of the attribute [name], or `null`.
+     */
+    attribute(name: string): Nullable<string>;
+    /**
+     * The tables nested in the cell, in order.
+     */
+    tables(): Array<Table>;
+    /**
+     * The page with this cell's content replaced by the wikitext [content], escaped where the table would
+     * read it; its marker, attributes and whitespace kept.
+     */
+    withContent(content: string): Wikitext;
+    /**
+     * The page with this cell's content replaced by [content], written as it is.
+     */
+    withContentOf(content: Wikitext): Wikitext;
+    /**
+     * The page with this cell's attributes replaced by [attributes]; blank ones take them off.
+     */
+    withAttributes(attributes: string): Wikitext;
+    /**
+     * The cell as wikitext.
+     */
+    toString(): string;
+    /**
+     * Whether it is a header cell, `!`.
+     */
+    get isHeader(): boolean;
+    /**
+     * Whether it is the caption, `|+`.
+     */
+    get isCaption(): boolean;
+    /**
+     * The attributes before the cell's first `|`, or `""`.
+     */
+    get attributes(): string;
+    /**
+     * What the cell holds as written, its whitespace included.
+     */
+    get content(): Wikitext;
+    /**
+     * The cell's visible text, trimmed.
+     */
+    get text(): string;
+    /**
+     * How many rows it spans; 0 for one reaching the last row.
+     */
+    get rowspan(): number;
+    /**
+     * How many columns it spans.
+     */
+    get colspan(): number;
+    /**
+     * The cell as wikitext, its marker included.
+     */
+    get markup(): Wikitext;
+}
+export declare namespace TableCell {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => TableCell;
+    }
+}
+/**
+ * One row of a table: its `|-` line, when it has one, and its cells.
+ */
+export declare class TableRow {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The value of the attribute [name] on the row's `|-` line, or `null`.
+     */
+    attribute(name: string): Nullable<string>;
+    /**
+     * The page with the attributes on this row's `|-` line replaced by [attributes].
+     */
+    withAttributes(attributes: string): Wikitext;
+    /**
+     * The row as wikitext.
+     */
+    toString(): string;
+    /**
+     * Where the row is among the table's rows.
+     */
+    get index(): number;
+    /**
+     * The attributes on the row's `|-` line, or `""`.
+     */
+    get attributes(): string;
+    /**
+     * The row's cells, in order.
+     */
+    get cells(): Array<TableCell>;
+    /**
+     * Whether every cell in the row is a header cell.
+     */
+    get isHeader(): boolean;
+    /**
+     * The row as wikitext.
+     */
+    get markup(): Wikitext;
+}
+export declare namespace TableRow {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => TableRow;
+    }
+}
+/**
+ * A template, or a parser function, and the parameters it was given.
+ */
+export declare class Template {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The value of parameter [name] as visible text, trimmed, or `null` when it is not given.
+     */
+    get(name: string): Nullable<string>;
+    /**
+     * The value of parameter [name] as written, or `null` when it is not given.
+     */
+    getRaw(name: string): Nullable<string>;
+    /**
+     * Whether parameter [name] is given.
+     */
+    has(name: string): boolean;
+    /**
+     * This template with parameter [name] set to [value], in place when it was given and last when not.
+     */
+    withParameter(name: string, value: string): Template;
+    /**
+     * This template without parameter [name].
+     */
+    withoutParameter(name: string): Template;
+    /**
+     * The parameter [name], or `null` when it is not given.
+     */
+    parameter(name: string): Nullable<Parameter>;
+    /**
+     * Whether this is a parser function or a variable under [rules].
+     */
+    isParserFunctionIn(rules: TitleRules): boolean;
+    /**
+     * The parser function or variable this calls, under [rules].
+     */
+    functionNameIn(rules: TitleRules): Nullable<string>;
+    /**
+     * What a parser function is given after its colon, under [rules].
+     */
+    functionArgumentIn(rules: TitleRules): Nullable<string>;
+    /**
+     * The page this transcludes, normalised under [rules], or `null` when it transcludes none.
+     */
+    keyIn(rules: TitleRules): Nullable<string>;
+    /**
+     * The template as wikitext.
+     */
+    toString(): string;
+    /**
+     * The name as MediaWiki reads it: comments removed and whitespace trimmed, the first letter as written.
+     */
+    get name(): string;
+    /**
+     * The name normalised the way MediaWiki resolves it, for comparing: `{{foo_bar}}` and `{{Template:Foo
+     * bar}}` are both `"Foo bar"`, and a template from another namespace keeps its prefix, `":Foo"` for the
+     * main one. `null` for a parser function or a variable.
+     */
+    get key(): Nullable<string>;
+    /**
+     * The parameters, in the order written.
+     */
+    get parameters(): Array<Parameter>;
+    /**
+     * The name as written, comments and whitespace included.
+     */
+    get rawName(): string;
+    /**
+     * The name as wikitext, which may itself contain markup.
+     */
+    get nameMarkup(): Wikitext;
+    /**
+     * Whether this is a parser function or a variable, such as `{{#if:...}}` or `{{PAGENAME}}`.
+     */
+    get isParserFunction(): boolean;
+    /**
+     * The parser function or variable this calls, such as `#switch` or `PAGENAME`; `null` for a template.
+     */
+    get functionName(): Nullable<string>;
+    /**
+     * What a parser function is given after its colon, such as `sa-decl` in `{{#invoke:sa-decl|show}}`.
+     */
+    get functionArgument(): Nullable<string>;
+    /**
+     * This template as a node, to give to `Wikitext.replace` and the like.
+     */
+    get node(): Node;
+}
+export declare namespace Template {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => Template;
+    }
+}
+/**
+ * A page title, read the way MediaWiki reads one.
+ */
+export declare class Title {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The wikitext of a link to this page, showing [text] when one is given, or `null` unless it is local.
+     * [forced] writes the leading colon a category or file needs to be linked to rather than used.
+     */
+    render(text?: Nullable<string>, forced?: boolean): Nullable<string>;
+    /**
+     * The wikitext of a link showing only the part of the title before a comma or bracket, as the pipe trick
+     * does, or `null` unless it is local.
+     */
+    renderPiped(): Nullable<string>;
+    /**
+     * The title in full, its fragment included: namespace prefix and text, or the interwiki prefix and the
+     * rest, or as given when it is invalid.
+     */
+    toString(): string;
+    /**
+     * `"local"` for a page of this wiki, `"interwiki"` for one on another, `"invalid"` for no page at all.
+     */
+    get kind(): TitleKind;
+    /**
+     * The namespace number, or `null` unless the title is local.
+     */
+    get namespace(): Nullable<number>;
+    /**
+     * The title without its namespace prefix, normalised, or `null` unless it is local.
+     */
+    get text(): Nullable<string>;
+    /**
+     * The interwiki prefix, or `null` unless the title is an interwiki one.
+     */
+    get interwiki(): Nullable<string>;
+    /**
+     * What follows `#`, or `null`.
+     */
+    get fragment(): Nullable<string>;
+    /**
+     * Why the title is invalid, such as `"illegal-character"`, or `null` when it is valid.
+     */
+    get invalidReason(): Nullable<TitleProblem>;
+    /**
+     * The text after an interwiki prefix, which is the other wiki's title, or `null` unless interwiki.
+     */
+    get rest(): Nullable<string>;
+    /**
+     * The text as it was given, before any normalising, or `null` unless the title is invalid.
+     */
+    get raw(): Nullable<string>;
+}
+export declare namespace Title {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => Title;
+    }
+}
+/**
+ * An account, or an anonymous user.
+ */
+export declare class User {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The account name, or the address an anonymous user edits from.
+     */
+    get name(): string;
+    /**
+     * The groups the account is in, `"*"` included.
+     */
+    get groups(): Array<string>;
+    /**
+     * The rights the account has.
+     */
+    get rights(): Array<string>;
+    /**
+     * Whether the user is not logged in.
+     */
+    get isAnonymous(): boolean;
+}
+export declare namespace User {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => User;
+    }
+}
+/**
+ * One abuse filter: what was asked for, and what this account may see.
+ */
+export declare class AbuseFilter {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The filter's number.
+     */
+    get id(): number;
+    /**
+     * The public description, or `null`.
+     */
+    get description(): Nullable<string>;
+    /**
+     * What it does when it matches, such as `"warn"` or `"disallow"`.
+     */
+    get actions(): Array<string>;
+    /**
+     * The rules it matches against, or `null`.
+     */
+    get pattern(): Nullable<string>;
+    /**
+     * Notes left by its editors, or `null`.
+     */
+    get comments(): Nullable<string>;
+    /**
+     * How often it has matched, or `null`.
+     */
+    get hits(): Nullable<number>;
+    /**
+     * Who last changed it, or `null`.
+     */
+    get lastEditor(): Nullable<string>;
+    /**
+     * When it was last changed, or `null`.
+     */
+    get lastEdited(): Nullable<Date>;
+    /**
+     * Its state, when `"flags"` was asked for.
+     */
+    get flags(): Nullable<AbuseFilterFlags>;
+    /**
+     * The properties asked for that the wiki withheld from this account, as `properties` names them.
+     */
+    get redacted(): Array<AbuseFilterProperty>;
+}
+export declare namespace AbuseFilter {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => AbuseFilter;
+    }
+}
+/**
+ * The state of an abuse filter.
+ */
+export declare class AbuseFilterFlags {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * Whether it checks edits at all.
+     */
+    get isEnabled(): boolean;
+    /**
+     * Whether it has been deleted, which leaves it listed but inert.
+     */
+    get isDeleted(): boolean;
+    /**
+     * Whether its rules are hidden from the public.
+     */
+    get isPrivate(): boolean;
+    /**
+     * Whether it reads protected variables, which hides its rules from more people still.
+     */
+    get isProtected(): boolean;
+    /**
+     * Whether it is hidden even from administrators. Always `false` before MediaWiki 1.47.
+     */
+    get isSuppressed(): boolean;
+}
+export declare namespace AbuseFilterFlags {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => AbuseFilterFlags;
+    }
+}
+/**
+ * The options of `abuseFilters`.
+ */
+export declare interface AbuseFiltersOptions {
+    /**
+     * Which filters, by state: each of `"enabled"`, `"deleted"`, `"private"`, `"protected"` and
+     * `"suppressed"` that has to hold, or with a leading `!` that must not.
+     */
+    readonly show?: Nullable<Array<Negatable<AbuseFilterState>>>;
+    /**
+     * What to read about each, from `"id"`, always read, `"description"`, `"pattern"`, `"actions"`, `"hits"`,
+     * `"comments"`, `"last-editor"`, `"last-edit-time"`, `"flags"` and the deprecated `"status"`,
+     * `"private"`, `"protected"` and `"suppressed"`. The id, description, actions and flags unless given.
+     */
+    readonly properties?: Nullable<Array<AbuseFilterProperty>>;
+    /**
+     * `"lowest-id-first"`, the default, or `"highest-id-first"`.
+     */
+    readonly order?: Nullable<AbuseFilterOrder>;
+    /**
+     * How many to give before stopping.
+     */
+    readonly limit?: Nullable<number>;
+}
+/**
+ * One action an abuse filter matched: what was asked for, and what this account may see.
+ */
+export declare class AbuseLogEntry {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The entry's own number.
+     */
+    get id(): number;
+    /**
+     * The filter that matched, such as `"12"` or `"global-12"`, or `null`.
+     */
+    get filterId(): Nullable<string>;
+    /**
+     * The public description of that filter, or `null`.
+     */
+    get filter(): Nullable<string>;
+    /**
+     * Who took the action, an account or an IP address, or `null`.
+     */
+    get user(): Nullable<string>;
+    /**
+     * The title of the page the action was on, or `null`.
+     */
+    get page(): Nullable<string>;
+    /**
+     * What was attempted, such as `"edit"` or `"move"`, or `null`.
+     */
+    get action(): Nullable<string>;
+    /**
+     * What the filter did, such as `"warn"` or `"disallow"`, empty when it only logged.
+     */
+    get result(): Array<string>;
+    /**
+     * When the action was attempted, or `null`.
+     */
+    get timestamp(): Nullable<Date>;
+    /**
+     * The revision the action saved, or `null`.
+     */
+    get revision(): Nullable<number>;
+    /**
+     * Every variable the filter saw, by name, when `"details"` was asked for and may be seen, or `null`.
+     */
+    get details(): Nullable<Record<string, JsonValue>>;
+    /**
+     * Whether the entry has been hidden, when `"hidden"` was asked for, or `null`.
+     */
+    get hidden(): Nullable<boolean>;
+    /**
+     * The database name of the wiki the action was on, which only a central wiki reports, or `null`.
+     */
+    get wiki(): Nullable<string>;
+}
+export declare namespace AbuseLogEntry {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => AbuseLogEntry;
+    }
+}
+/**
+ * The options of `abuseLog`.
+ */
+export declare interface AbuseLogOptions {
+    /**
+     * Only entries of these filters, by id: `"12"`, or `"global-12"` for a filter the central wiki defines
+     * for every wiki. Every filter unless given.
+     */
+    readonly filters?: Nullable<Array<string>>;
+    /**
+     * Only entries of this account or IP address.
+     */
+    readonly user?: Nullable<string>;
+    /**
+     * Only entries about this page.
+     */
+    readonly page?: Nullable<string>;
+    /**
+     * `"newest-first"`, the default, or `"oldest-first"`.
+     */
+    readonly order?: Nullable<TimeOrder>;
+    /**
+     * Where in time to begin.
+     */
+    readonly start?: Nullable<Date>;
+    /**
+     * Where in time to stop.
+     */
+    readonly end?: Nullable<Date>;
+    /**
+     * What to read about each, from `"ids"`, always read, `"filter"`, `"user"`, `"page"`, `"action"`,
+     * `"details"`, `"result"`, `"timestamp"`, `"hidden"` and `"revision"`. All but `"details"` unless given,
+     * which needs the `abusefilter-log-detail` right.
+     */
+    readonly properties?: Nullable<Array<AbuseLogProperty>>;
+    /**
+     * How many to give before stopping.
+     */
+    readonly limit?: Nullable<number>;
+}
+/**
+ * The wikis a fleet edits through, one session per account and wiki, so bots on one account share one login
+ * and one budget. A wrong password shows up when a session opens, so it fails the bot pointed at it, not the
+ * fleet. Close it when done.
+ */
+export declare class Accounts {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The wiki at [endpoint], as [account], or the default one, logging in if this is the first time it is
+     * wanted. Closing the accounts closes it.
+     */
+    wiki(endpoint: Endpoint, account?: Nullable<string>): Promise<Wiki>;
+    /**
+     * Closes every session.
+     */
+    close(): void;
+}
+export declare namespace Accounts {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => Accounts;
+    }
+}
+/**
+ * The options of `addForm`.
+ */
+export declare interface AddFormOptions {
+    /**
+     * The items that make it this form, such as plural or genitive. None unless given.
+     */
+    readonly grammaticalFeatures?: Nullable<Array<string>>;
+    /**
+     * Statements about the form, by property, none of them with an id. None unless given.
+     */
+    readonly statements?: Nullable<Record<string, Array<Claim>>>;
+    /**
+     * The revision of the lexeme the form was computed from, so the repository can detect a conflict.
+     */
+    readonly baseRevision?: Nullable<number>;
+}
+/**
+ * The options of `addSense`.
+ */
+export declare interface AddSenseOptions {
+    /**
+     * Statements about the sense, by property, none of them with an id. None unless given.
+     */
+    readonly statements?: Nullable<Record<string, Array<Claim>>>;
+    /**
+     * The revision of the lexeme the sense was computed from, so the repository can detect a conflict.
+     */
+    readonly baseRevision?: Nullable<number>;
+}
+/**
+ * The options of `allCategories`.
+ */
+export declare interface AllCategoriesOptions {
+    /**
+     * The category to start at, inclusive.
+     */
+    readonly from?: Nullable<string>;
+    /**
+     * The category to stop at, inclusive.
+     */
+    readonly to?: Nullable<string>;
+    /**
+     * Only categories beginning with this.
+     */
+    readonly prefix?: Nullable<string>;
+    /**
+     * Only categories with at least this many members.
+     */
+    readonly min?: Nullable<number>;
+    /**
+     * Only categories with at most this many members.
+     */
+    readonly max?: Nullable<number>;
+    /**
+     * How many to give before stopping.
+     */
+    readonly limit?: Nullable<number>;
+}
+/**
+ * The options of `allFileUsages`, whose targets are all files.
+ */
+export declare interface AllFileUsagesOptions {
+    /**
+     * The file to start at, inclusive.
+     */
+    readonly from?: Nullable<string>;
+    /**
+     * The file to stop at, inclusive.
+     */
+    readonly to?: Nullable<string>;
+    /**
+     * Only files beginning with this.
+     */
+    readonly prefix?: Nullable<string>;
+    /**
+     * Whether to give each file once, `true` unless given.
+     */
+    readonly unique?: Nullable<boolean>;
+    /**
+     * How many to give before stopping.
+     */
+    readonly limit?: Nullable<number>;
+}
+/**
+ * The options of `allPages`.
+ */
+export declare interface AllPagesOptions {
+    /**
+     * Which namespace to walk, by number, the main one unless given.
+     */
+    readonly namespace?: Nullable<number>;
+    /**
+     * The title to start at, inclusive.
+     */
+    readonly from?: Nullable<string>;
+    /**
+     * The title to stop at, inclusive. Without it the walk runs to the end of the namespace.
+     */
+    readonly to?: Nullable<string>;
+    /**
+     * Only titles beginning with this.
+     */
+    readonly prefix?: Nullable<string>;
+    /**
+     * Whether to walk backwards, in which case [from] is the later title and [to] the earlier one.
+     */
+    readonly descending?: Nullable<boolean>;
+    /**
+     * `"all"`, the default, `"only-redirects"` or `"no-redirects"`.
+     */
+    readonly redirects?: Nullable<RedirectFilter>;
+    /**
+     * How many to give before stopping.
+     */
+    readonly limit?: Nullable<number>;
+}
+/**
+ * The options of `allRevisions` and `allDeletedRevisions`.
+ */
+export declare interface AllRevisionsOptions {
+    /**
+     * Only revisions in these namespaces, by number. Every namespace unless given.
+     */
+    readonly namespaces?: Nullable<Array<number>>;
+    /**
+     * Only this account's revisions.
+     */
+    readonly user?: Nullable<string>;
+    /**
+     * `"newest-first"`, the default, or `"oldest-first"`.
+     */
+    readonly order?: Nullable<TimeOrder>;
+    /**
+     * Where in time to begin.
+     */
+    readonly start?: Nullable<Date>;
+    /**
+     * Where in time to stop.
+     */
+    readonly end?: Nullable<Date>;
+    /**
+     * How many to give before stopping.
+     */
+    readonly limit?: Nullable<number>;
+}
+/**
+ * The options of `allLinkTargets`, `allRedirectTargets` and `allTransclusionTargets`.
+ */
+export declare interface AllTargetsOptions {
+    /**
+     * Which namespace to walk, by number. The main one unless given, or the template one for
+     * `allTransclusionTargets`.
+     */
+    readonly namespace?: Nullable<number>;
+    /**
+     * The title to start at, inclusive.
+     */
+    readonly from?: Nullable<string>;
+    /**
+     * The title to stop at, inclusive.
+     */
+    readonly to?: Nullable<string>;
+    /**
+     * Only titles beginning with this.
+     */
+    readonly prefix?: Nullable<string>;
+    /**
+     * Whether to give each target once, `true` unless given. Otherwise a title linked a thousand times
+     * arrives a thousand times.
+     */
+    readonly unique?: Nullable<boolean>;
+    /**
+     * How many to give before stopping.
+     */
+    readonly limit?: Nullable<number>;
+}
+/**
+ * The options of `allUsers`.
+ */
+export declare interface AllUsersOptions {
+    /**
+     * The account name to start at.
+     */
+    readonly from?: Nullable<string>;
+    /**
+     * The account name to stop at.
+     */
+    readonly to?: Nullable<string>;
+    /**
+     * Only accounts beginning with this.
+     */
+    readonly prefix?: Nullable<string>;
+    /**
+     * Only accounts in these groups.
+     */
+    readonly group?: Nullable<Array<string>>;
+    /**
+     * Whether to skip accounts that have never edited, which on a large wiki is most of them.
+     */
+    readonly withEditsOnly?: Nullable<boolean>;
+    /**
+     * Whether to skip the accounts a wiki auto-creates for logged-out editors.
+     */
+    readonly excludeTemporary?: Nullable<boolean>;
+    /**
+     * How many to give before stopping.
+     */
+    readonly limit?: Nullable<number>;
+}
+/**
+ * A warning a wiki attached to an answer.
+ */
+export declare class ApiWarning {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The warning as a line of text.
+     */
+    toString(): string;
+    /**
+     * The module that raised it.
+     */
+    get module(): string;
+    /**
+     * What it says.
+     */
+    get text(): string;
+    /**
+     * The wiki's code for it, or `null` when it gave none.
+     */
+    get code(): Nullable<string>;
+    /**
+     * Whether it says something the request used is deprecated.
+     */
+    get isDeprecation(): boolean;
+}
+export declare namespace ApiWarning {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => ApiWarning;
+    }
+}
+/**
+ * The options of `applyTags`, which needs a tag to add or remove and something to put it on.
+ */
+export declare interface ApplyTagsOptions {
+    /**
+     * The tags to apply.
+     */
+    readonly add?: Nullable<Array<string>>;
+    /**
+     * The tags to take off.
+     */
+    readonly remove?: Nullable<Array<string>>;
+    /**
+     * Revision ids to tag.
+     */
+    readonly revisions?: Nullable<Array<number>>;
+    /**
+     * Recent-changes ids to tag.
+     */
+    readonly recentChanges?: Nullable<Array<number>>;
+    /**
+     * Log ids to tag.
+     */
+    readonly logEntries?: Nullable<Array<number>>;
+    /**
+     * Why, which is recorded in the tag log.
+     */
+    readonly reason?: Nullable<string>;
+}
+/**
+ * A template's argument, `{{{name|default}}}`.
+ */
+export declare class Argument {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * This argument as wikitext.
+     */
+    toString(): string;
+    /**
+     * The argument's name, as written between the braces.
+     */
+    get name(): Wikitext;
+    /**
+     * What to use when the argument is not supplied, or `null` when the markup names nothing.
+     */
+    get defaultValue(): Nullable<Wikitext>;
+    /**
+     * This argument as a node.
+     */
+    get node(): Node;
+}
+export declare namespace Argument {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => Argument;
+    }
+}
+/**
+ * One attribute of a tag, with the whitespace that surrounded it.
+ */
+export declare class Attribute {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * This attribute as it was written.
+     */
+    toString(): string;
+    /**
+     * The attribute's name as written.
+     */
+    get name(): Wikitext;
+    /**
+     * Its value, or `null` for a bare attribute such as `nowrap`.
+     */
+    get value(): Nullable<Wikitext>;
+    /**
+     * The quote character used, or `null` where the value was unquoted.
+     */
+    get quote(): Nullable<QuoteMark>;
+    /**
+     * The whitespace before the name.
+     */
+    get padFirst(): string;
+    /**
+     * The whitespace before the equals sign.
+     */
+    get padBeforeEq(): string;
+    /**
+     * The whitespace after the equals sign.
+     */
+    get padAfterEq(): string;
+}
+export declare namespace Attribute {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => Attribute;
+    }
+}
+/**
+ * The options of `backlinks`.
+ */
+export declare interface BacklinksOptions {
+    /**
+     * Only pages in these namespaces, by number. Every namespace unless given.
+     */
+    readonly namespaces?: Nullable<Array<number>>;
+    /**
+     * Whether to read pages that link through a redirect too, as well as the redirect, `true` unless given.
+     */
+    readonly includeRedirects?: Nullable<boolean>;
+    /**
+     * How many to give before stopping.
+     */
+    readonly limit?: Nullable<number>;
+}
+/**
+ * A block in force.
+ */
+export declare class BlockInfo {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The block's own id, or `null` when the wiki did not say.
+     */
+    get id(): Nullable<number>;
+    /**
+     * Who imposed it, or `null` when the wiki did not say.
+     */
+    get by(): Nullable<string>;
+    /**
+     * The reason given, or `null` when the wiki did not say.
+     */
+    get reason(): Nullable<string>;
+    /**
+     * When it started, or `null` when the wiki did not say.
+     */
+    get since(): Nullable<Date>;
+    /**
+     * When it ends, or `null` if it does not.
+     */
+    get expiry(): Nullable<Date>;
+    /**
+     * Whether it covers only some pages or actions rather than the whole wiki.
+     */
+    get isPartial(): boolean;
+    /**
+     * Whether it never expires.
+     */
+    get isInfinite(): boolean;
+}
+export declare namespace BlockInfo {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => BlockInfo;
+    }
+}
+/**
+ * The options of `block`.
+ */
+export declare interface BlockOptions {
+    /**
+     * When the block ends. It does not unless given.
+     */
+    readonly expiry?: Nullable<Date>;
+    /**
+     * Whether to block only logged-out edits from this address, which leaves it usable by account holders.
+     */
+    readonly anonymousOnly?: Nullable<boolean>;
+    /**
+     * Whether to stop new accounts being made from it, `true` unless given.
+     */
+    readonly preventAccountCreation?: Nullable<boolean>;
+    /**
+     * Whether to extend the block to addresses the account then uses, `true` unless given.
+     */
+    readonly autoBlock?: Nullable<boolean>;
+}
+/**
+ * One entry in a wiki's block list, which names what is blocked.
+ */
+export declare class BlockRecord {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The block itself.
+     */
+    get info(): BlockInfo;
+    /**
+     * The account, address or range blocked, or `null` when that is hidden.
+     */
+    get target(): Nullable<string>;
+    /**
+     * Whether the wiki applied this itself, following an address used by a blocked account.
+     */
+    get isAutomatic(): boolean;
+    /**
+     * Whether the target is an address range.
+     */
+    get isRange(): boolean;
+}
+export declare namespace BlockRecord {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => BlockRecord;
+    }
+}
+/**
+ * The options of `blocks`.
+ */
+export declare interface BlocksOptions {
+    /**
+     * Only these targets, which is cheaper than listing and filtering.
+     */
+    readonly users?: Nullable<Array<string>>;
+    /**
+     * Which kinds to include, from `"account"`, `"ip"`, `"range"` and `"temp"`: each is required, or left out
+     * with a leading `!`, such as `["!temp"]`.
+     */
+    readonly show?: Nullable<Array<BlockFilter>>;
+    /**
+     * Where in time to begin.
+     */
+    readonly start?: Nullable<Date>;
+    /**
+     * Where in time to stop.
+     */
+    readonly end?: Nullable<Date>;
+    /**
+     * How many to give before stopping.
+     */
+    readonly limit?: Nullable<number>;
+}
+/**
+ * What a configuration is made of, as `createBotConfig` takes it.
+ */
+export declare interface BotConfigInit {
+    /**
+     * How the bot identifies itself.
+     */
+    readonly bot: BotIdentity;
+    /**
+     * Which wiki to work on unless a command says otherwise.
+     */
+    readonly wiki?: Nullable<WikiSelection>;
+    /**
+     * How fast requests may go out.
+     */
+    readonly throttle?: Nullable<ThrottleSettings>;
+    /**
+     * A bot-password login.
+     */
+    readonly login?: Nullable<LoginSettings>;
+    /**
+     * Where read responses are remembered; nowhere unless given.
+     */
+    readonly cache?: Nullable<CacheSettings>;
+    /**
+     * The replication lag above which a wiki should defer requests, in seconds; 5 unless given.
+     */
+    readonly maxlag?: Nullable<number>;
+    /**
+     * An OAuth 2.0 login.
+     */
+    readonly oauth?: Nullable<OAuthSettings>;
+    /**
+     * An OAuth 1.0a login.
+     */
+    readonly oauth1?: Nullable<OAuth1Settings>;
+    /**
+     * How a bot run reads and writes.
+     */
+    readonly run?: Nullable<RunSettings>;
+    /**
+     * How many connections the client keeps to the wiki, and how long a request may take.
+     */
+    readonly http?: Nullable<HttpSection>;
+    /**
+     * How failed requests and lost sessions are retried.
+     */
+    readonly retry?: Nullable<RetrySettings>;
+}
+/**
+ * How the bot identifies itself. Required by the Wikimedia user-agent policy.
+ */
+export declare class BotIdentity {
+    private readonly __nominal;
+    constructor(name: string, contact: string, version?: string);
+    /**
+     * The bot's name, which goes in the user agent.
+     */
+    get name(): string;
+    /**
+     * A URL or address an operator can be reached at.
+     */
+    get contact(): string;
+    /**
+     * Its version, so an operator can tell two runs apart; `"1.0"` unless given.
+     */
+    get version(): string;
+}
+export declare namespace BotIdentity {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => BotIdentity;
     }
 }
 /**
@@ -8384,25 +5882,264 @@ export declare namespace BotPolicy {
     }
 }
 /**
- * Why a page may or may not be edited by a bot.
+ * The bots a fleet runs, by id. Throws when two of them have the same id.
  */
-export declare class EditPermission {
+export declare class BotRegistry {
+    private readonly __nominal;
+    constructor(bots: Array<BotSpec>);
+    /**
+     * The bot called [id], or `null`.
+     */
+    find(id: string): Nullable<BotSpec>;
+    /**
+     * The bot called [id], or a failure naming those there are.
+     */
+    get(id: string): BotSpec;
+    /**
+     * Every bot, in the order given.
+     */
+    get all(): Array<BotSpec>;
+}
+export declare namespace BotRegistry {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => BotRegistry;
+    }
+}
+/**
+ * What a run did. A caller that wants every page takes `onOutcome`.
+ */
+export declare class BotReport {
     private readonly __nominal;
     private constructor();
     /**
-     * Whether editing is allowed.
+     * The counts as a line of text.
      */
-    get isAllowed(): boolean;
+    toString(): string;
     /**
-     * Which exclusion applied, or `null` when nothing on the page objects.
+     * How many pages were handled.
      */
-    get reason(): Nullable<string>;
+    get processed(): number;
+    /**
+     * How many edits were saved.
+     */
+    get saved(): number;
+    /**
+     * How many edits were computed but not sent, which is every edit in a dry run.
+     */
+    get pending(): number;
+    /**
+     * How many were left alone, whether deliberately or because they did not exist.
+     */
+    get skipped(): number;
+    /**
+     * How many the wiki refused.
+     */
+    get refused(): number;
+    /**
+     * How many failed for a reason that was not about the page.
+     */
+    get failed(): number;
+    /**
+     * The refusals and failures, up to `BOT_REPORT_PROBLEM_LIMIT` of them.
+     */
+    get problems(): Array<PageOutcome>;
+    /**
+     * Whether there were more refusals and failures than [problems] holds.
+     */
+    get problemsTruncated(): boolean;
+    /**
+     * Whether the run ended early.
+     */
+    get stopped(): boolean;
+    /**
+     * How many pages taken from the source were not worked on because the run had stopped.
+     */
+    get notAttempted(): number;
+    /**
+     * How many pages from the source were left out because a run into the same state had already finished
+     * them, when `resume` is set. They are not in [processed].
+     */
+    get resumed(): number;
+    /**
+     * Why the run stopped, or `null` if it did not: `"policy"`, `"policy-unreachable"`, `"auth"`,
+     * `"read-only"`, `"configuration"` or `"refused"`.
+     */
+    get stopReason(): Nullable<StopReason>;
+    /**
+     * Whether every page was handled without a refusal or a failure.
+     */
+    get clean(): boolean;
 }
-export declare namespace EditPermission {
+export declare namespace BotReport {
     /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
     namespace $metadata$ {
-        const constructor: abstract new () => EditPermission;
+        const constructor: abstract new () => BotReport;
     }
+}
+/**
+ * Everything a run can be told, as `Wiki.botRun` takes it.
+ */
+export declare interface BotRunOptions {
+    /**
+     * The pages to work through.
+     */
+    readonly source: PageSource;
+    /**
+     * Computes the edit for one page, or returns `null` to leave it alone, and may return a promise of
+     * either. `skipPage` leaves it alone with a reason, which the outcome records. Throwing anything else
+     * stops the run, which rejects with that error.
+     */
+    readonly transform: (page: Page) => Awaitable<Nullable<PageEdit>>;
+    /**
+     * Computes the page to create where the source names one that does not exist, or returns `null` to leave
+     * it missing, and may return a promise of either. A missing page is reported as `"missing"` unless given.
+     */
+    readonly createMissing?: Nullable<(title: string) => Awaitable<Nullable<PageEdit>>>;
+    /**
+     * Whether to compute edits without sending them; `true` unless given.
+     */
+    readonly dryRun?: Nullable<boolean>;
+    /**
+     * How many pages, or batches of [readBatch] pages, to work on at once; 4 unless given.
+     */
+    readonly readConcurrency?: Nullable<number>;
+    /**
+     * How many pages to read per request; 1 unless given.
+     */
+    readonly readBatch?: Nullable<number>;
+    /**
+     * How many edits to have in flight at once; 1 unless given.
+     */
+    readonly writeConcurrency?: Nullable<number>;
+    /**
+     * Stops after this many pages, read from the source only as far as that.
+     */
+    readonly limit?: Nullable<number>;
+    /**
+     * How many edits to save at most. The run stops with `"policy"` on reaching it. A save the wiki refuses
+     * still counts.
+     */
+    readonly maxEdits?: Nullable<number>;
+    /**
+     * How many times to try a page again when its save meets an edit conflict, reading it again and running
+     * the exclusion check and the transform on what it says now, so the transform can run more than once for
+     * a page. Two unless given; `0` reports the conflict as a refusal.
+     */
+    readonly conflictRetries?: Nullable<number>;
+    /**
+     * Checked before every save and before a saving run starts. Unless given, the wiki cannot stop the run,
+     * and one that saves logs a warning saying so.
+     */
+    readonly stopPolicy?: Nullable<StopPolicy>;
+    /**
+     * Whether to honour `{{nobots}}` and `{{bots}}`, and as which bot. As this account unless given; `null`
+     * opts out.
+     */
+    readonly exclusionPolicy?: Nullable<BotPolicy>;
+    /**
+     * Called as each page finishes, and two calls never overlap. What it returns is not waited for: the run
+     * goes on at once, so a promise it returns runs beside the run. Throwing stops the run.
+     */
+    readonly onOutcome?: Nullable<(outcome: PageOutcome) => void>;
+    /**
+     * Called once with the report when the run ends, a run stopped before it read anything included. What it
+     * returns is not waited for. Throwing rejects the run's promise.
+     */
+    readonly onFinished?: Nullable<(report: BotReport) => void>;
+    /**
+     * Where the run records each outcome as it happens, so it can be resumed.
+     */
+    readonly state?: Nullable<RunState>;
+    /**
+     * Whether to carry on from where a run into the same [state] stopped; not unless given.
+     */
+    readonly resume?: Nullable<boolean>;
+    /**
+     * The version of the bot's logic [state] is for. A state written under another version is put aside,
+     * never deleted, and the run starts from nothing. Needs [state].
+     */
+    readonly stateVersion?: Nullable<string>;
+    /**
+     * Whether to work through only the pages whose last outcome in a run into [state] was a failure or a
+     * refusal; not unless given. Those are the run's pages, and [source] is not read, so `EMPTY_PAGE_SOURCE`
+     * will do. Needs [state].
+     */
+    readonly retryFailures?: Nullable<boolean>;
+    /**
+     * Flags that set whether the run saves, how far it goes, its stop page and its state. What this object
+     * sets itself comes after them, and wins.
+     */
+    readonly common?: Nullable<CommonOptions>;
+    /**
+     * A configuration whose `[run]` section sets the run's concurrency and batch. What this object sets
+     * itself comes after it, and wins.
+     */
+    readonly config?: Nullable<BotConfig>;
+}
+/**
+ * What `botMain` hands to a bot.
+ */
+export declare class BotStart {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The wiki `kwikibot.toml` names, opened as its account. `botMain` closes it, so its `close` does
+     * nothing.
+     */
+    get wiki(): Wiki;
+    /**
+     * The common flags.
+     */
+    get options(): CommonOptions;
+    /**
+     * What the common flags did not take, in order, for the bot to read itself.
+     */
+    get arguments(): Array<string>;
+    /**
+     * The configuration the bot started from.
+     */
+    get config(): BotConfig;
+}
+export declare namespace BotStart {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => BotStart;
+    }
+}
+/**
+ * Where read responses are remembered.
+ */
+export declare class CacheSettings {
+    private readonly __nominal;
+    constructor(path?: string, ttl?: string);
+    /**
+     * Where on disk to keep them; `"apicache"` unless given.
+     */
+    get path(): string;
+    /**
+     * How long an entry stays usable, as a Kotlin duration; `"12h"` unless given.
+     */
+    get ttl(): string;
+}
+export declare namespace CacheSettings {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => CacheSettings;
+    }
+}
+/**
+ * How `wiki.call` sends a request.
+ */
+export declare interface CallOptions {
+    /**
+     * Whether this changes the wiki, which sends it by POST and paces it as a write. `false` unless given.
+     */
+    readonly write?: Nullable<boolean>;
+    /**
+     * Whether a response cache may answer it, `true` unless given.
+     */
+    readonly cacheable?: Nullable<boolean>;
 }
 /**
  * The HTTP a test sends and the answers it got, kept in a JSON file, so that a test recorded once against a
@@ -8473,24 +6210,971 @@ export declare namespace Cassette {
     }
 }
 /**
- * Text in one language, as labels, descriptions and lemmas are stored.
+ * How much one category holds, as the wiki counts it.
  */
-export declare class LanguageValue {
+export declare class CategoryInfo {
     private readonly __nominal;
-    constructor(language: string, value: string);
+    private constructor();
     /**
-     * The language code, or `"mul"` for a value that applies to all.
+     * The category, prefix included.
      */
-    get language(): string;
+    get title(): string;
     /**
-     * The text.
+     * Everything in it: pages, files and subcategories together.
      */
-    get value(): string;
+    get size(): number;
+    /**
+     * Ordinary pages.
+     */
+    get pages(): number;
+    /**
+     * Files.
+     */
+    get files(): number;
+    /**
+     * Subcategories.
+     */
+    get subcategories(): number;
+    /**
+     * Whether it is hidden from the box at the foot of its members.
+     */
+    get hidden(): boolean;
 }
-export declare namespace LanguageValue {
+export declare namespace CategoryInfo {
     /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
     namespace $metadata$ {
-        const constructor: abstract new () => LanguageValue;
+        const constructor: abstract new () => CategoryInfo;
+    }
+}
+/**
+ * The options of `categoryMembers`.
+ */
+export declare interface CategoryMembersOptions {
+    /**
+     * What to list: `"page"`, the default, `"subcategory"` or `"file"`.
+     */
+    readonly type?: Nullable<CategoryMemberType>;
+    /**
+     * Only members in these namespaces, by number. Every namespace unless given.
+     */
+    readonly namespaces?: Nullable<Array<number>>;
+    /**
+     * The order: `"sortkey"`, the default, which is what a reader sees, or `"timestamp"`, by when each joined
+     * the category, newest last.
+     */
+    readonly sort?: Nullable<CategorySort>;
+    /**
+     * The sort key to begin at.
+     */
+    readonly startSortKey?: Nullable<string>;
+    /**
+     * How many to give before stopping.
+     */
+    readonly limit?: Nullable<number>;
+}
+/**
+ * The options of `changeRights`, which needs [add] or [remove] to have something in it.
+ */
+export declare interface ChangeRightsOptions {
+    /**
+     * The groups to add.
+     */
+    readonly add?: Nullable<Array<string>>;
+    /**
+     * The groups to take away.
+     */
+    readonly remove?: Nullable<Array<string>>;
+    /**
+     * The log summary.
+     */
+    readonly reason?: Nullable<string>;
+    /**
+     * How long the added memberships last, as MediaWiki spells durations. Permanent unless given.
+     */
+    readonly expiry?: Nullable<string>;
+}
+/**
+ * The options of `checkConstraints` and `checkStatementConstraints`.
+ */
+export declare interface CheckConstraintsOptions {
+    /**
+     * What to report, `["violation", "warning", "suggestion", "bad-parameters"]` unless given, which is what
+     * is wrong. An empty list, or `"unknown"`, rejects before anything is sent.
+     */
+    readonly statuses?: Nullable<Array<ConstraintStatus>>;
+}
+/**
+ * One choice offered to a person.
+ */
+export declare interface Choice {
+    /**
+     * The single character that selects it, matched case-insensitively.
+     */
+    readonly key: string;
+    /**
+     * What it does, shown in the prompt.
+     */
+    readonly label: string;
+    /**
+     * What selecting it yields.
+     */
+    readonly value: string;
+}
+/**
+ * What a statement says beyond its main snak.
+ */
+export declare interface ClaimOptions {
+    /**
+     * Wikibase's id for the statement, which makes saving it replace the one with that id. In `Claim.copy`,
+     * `null` here, or on [qualifiers] or [references], clears it, and leaving it out keeps it.
+     */
+    readonly id?: Nullable<string>;
+    /**
+     * `"preferred"`, `"normal"` or `"deprecated"`; `"normal"` for a new statement unless given.
+     */
+    readonly rank?: Nullable<StatementRank>;
+    /**
+     * Conditions on the assertion: a point in time, a place.
+     */
+    readonly qualifiers?: Nullable<Array<Snak>>;
+    /**
+     * The sources cited for it.
+     */
+    readonly references?: Nullable<Array<Reference>>;
+}
+/**
+ * A comment, `<!-- ... -->`.
+ */
+export declare class Comment {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * This comment as wikitext.
+     */
+    toString(): string;
+    /**
+     * What sits between the markers.
+     */
+    get contents(): string;
+    /**
+     * Whether it ends with `-->`. One that does not runs to the end of the page.
+     */
+    get closed(): boolean;
+    /**
+     * This comment as a node.
+     */
+    get node(): Node;
+}
+export declare namespace Comment {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => Comment;
+    }
+}
+/**
+ * The flags most bots take, as a TypeScript author sets them.
+ */
+export declare interface CommonOptionsInit {
+    /**
+     * Whether to save edits. A run is a dry run without it.
+     */
+    readonly save?: Nullable<boolean>;
+    /**
+     * How many pages to work through at most.
+     */
+    readonly limit?: Nullable<number>;
+    /**
+     * Where to write diffs.
+     */
+    readonly diffLog?: Nullable<string>;
+    /**
+     * Where to write the pages left alone.
+     */
+    readonly skipLog?: Nullable<string>;
+    /**
+     * The page that stops the bot when it says anything but `false`.
+     */
+    readonly stopPage?: Nullable<string>;
+    /**
+     * The least time between reads, in milliseconds.
+     */
+    readonly readDelay?: Nullable<number>;
+    /**
+     * The least time between writes, in milliseconds.
+     */
+    readonly writeDelay?: Nullable<number>;
+    /**
+     * How many requests may be in flight at once.
+     */
+    readonly httpConnections?: Nullable<number>;
+    /**
+     * Where an operator can be reached, for the user agent.
+     */
+    readonly contact?: Nullable<string>;
+    /**
+     * Where the run records what it has done.
+     */
+    readonly state?: Nullable<string>;
+    /**
+     * Whether to carry on from where a run into [state] stopped. Needs [state].
+     */
+    readonly resume?: Nullable<boolean>;
+    /**
+     * Whether to save as an account outside the bot group, for a trial. Needs [save] and [limit].
+     */
+    readonly trial?: Nullable<boolean>;
+    /**
+     * The version of the bot's logic [state] is for; a state written under another starts afresh.
+     */
+    readonly stateVersion?: Nullable<string>;
+    /**
+     * Whether to work through only the pages that failed in runs into [state]. Needs [state].
+     */
+    readonly retryFailures?: Nullable<boolean>;
+    /**
+     * Where to write a report of the run when it finishes, in the format [reportFormat] names, or else the
+     * one its extension does: `.wiki` or `.txt`, `.md`, `.html` or `.htm`. Node only.
+     */
+    readonly report?: Nullable<string>;
+    /**
+     * The format to write [report] in, whatever its name. Needs [report]. Making the flags throws an
+     * `IllegalArgumentException` when [report] has neither this nor a name that says its format.
+     */
+    readonly reportFormat?: Nullable<ReportFormat>;
+    /**
+     * Whether to show each edit's diff and ask on the terminal before saving it. Needs [save]. Node only.
+     */
+    readonly ask?: Nullable<boolean>;
+    /**
+     * Whether to stop when the bot's talk page has a message it has not seen.
+     */
+    readonly stopOnMessage?: Nullable<boolean>;
+    /**
+     * Leave alone a page edited less than this many milliseconds ago.
+     */
+    readonly skipEditedWithin?: Nullable<number>;
+    /**
+     * Leave alone a page whose last edit is by one of these accounts.
+     */
+    readonly skipLastEditors?: Nullable<Array<string>>;
+}
+/**
+ * Everything a wiki can be opened with beyond its server.
+ */
+export declare interface ConnectOptions {
+    /**
+     * Who to log in as, a `BotPassword` or an `OAuth2`. Anonymous unless given.
+     */
+    readonly login?: Nullable<BotPassword>;
+    /**
+     * Where `api.php` is under the server, `"/w"` unless given.
+     */
+    readonly scriptPath?: Nullable<string>;
+    /**
+     * Whether to speak HTTPS, `true` unless given. Off only for a local test wiki.
+     */
+    readonly secure?: Nullable<boolean>;
+    /**
+     * Identifies the bot to operators; the library's name with the contact unless given.
+     */
+    readonly userAgent?: Nullable<UserAgent>;
+    /**
+     * How fast requests may go out.
+     */
+    readonly throttle?: Nullable<ThrottleOptions>;
+    /**
+     * How failed requests are retried.
+     */
+    readonly retry?: Nullable<RetryOptions>;
+    /**
+     * The replication lag in seconds above which a wiki should defer requests; 5 unless given, as Wikimedia
+     * asks. `null` leaves the parameter out, which only makes sense for a self-hosted wiki.
+     */
+    readonly maxlag?: Nullable<number>;
+    /**
+     * Where read responses are remembered, such as a `DiskCache`. Nowhere unless given.
+     */
+    readonly cache?: Nullable<ResponseCache>;
+    /**
+     * Hears each warning a wiki attaches to an answer. Unless given, each distinct one is logged once.
+     */
+    readonly onWarning?: Nullable<(warning: ApiWarning) => void>;
+    /**
+     * How many times in ten minutes a dropped session is restored by logging in again; 3 unless given.
+     */
+    readonly relogins?: Nullable<number>;
+    /**
+     * How the client's connections are managed.
+     */
+    readonly http?: Nullable<HttpOptions>;
+    /**
+     * Hears what the client does on the bot's behalf.
+     */
+    readonly listener?: Nullable<ListenerOptions>;
+    /**
+     * Records every request and its answer to a file, or answers them from one, for a test: a `Cassette`.
+     * Straight to the network unless given.
+     */
+    readonly cassette?: Nullable<Cassette>;
+}
+/**
+ * A constraint, as a property's `property constraint` statement defines it.
+ */
+export declare class Constraint {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The id of the statement on the property that defines it, such as `"P31$…"`.
+     */
+    get id(): string;
+    /**
+     * The item for its type, such as `"Q21503250"` for a type constraint.
+     */
+    get type(): string;
+    /**
+     * The type's label in the wiki's language, or `null`.
+     */
+    get typeLabel(): Nullable<string>;
+    /**
+     * Where it is defined, as the repository writes the link, often without a scheme, or `null`.
+     */
+    get link(): Nullable<string>;
+}
+export declare namespace Constraint {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => Constraint;
+    }
+}
+/**
+ * What a check of one constraint on one snak of a statement found.
+ */
+export declare class ConstraintResult {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The statement checked, by its id.
+     */
+    get statementId(): string;
+    /**
+     * The statement's own property.
+     */
+    get property(): string;
+    /**
+     * Where on the statement the snak checked is: `"main"`, `"qualifier"` or `"reference"`.
+     */
+    get place(): ConstraintPlace;
+    /**
+     * The property of the snak checked, whose constraint this is: `property` itself for the main snak.
+     */
+    get snakProperty(): string;
+    /**
+     * What the check found, `"unknown"` for a status this package does not know.
+     */
+    get status(): ConstraintStatus;
+    /**
+     * The constraint checked.
+     */
+    get constraint(): Constraint;
+    /**
+     * What is wrong, as plain text, or `null` when there is nothing to say.
+     */
+    get message(): Nullable<string>;
+}
+export declare namespace ConstraintResult {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => ConstraintResult;
+    }
+}
+/**
+ * One edit by a user.
+ */
+export declare class Contribution {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The title of the page edited.
+     */
+    get page(): string;
+    /**
+     * The wiki's own id for that page, or `null` when the wiki did not say.
+     */
+    get pageId(): Nullable<number>;
+    /**
+     * The revision the edit produced.
+     */
+    get revision(): Revision;
+    /**
+     * Whether this edit created the page.
+     */
+    get isNew(): boolean;
+    /**
+     * Whether it is still the page's newest revision.
+     */
+    get isTop(): boolean;
+    /**
+     * How many bytes the page gained, negative for a removal.
+     */
+    get sizeChange(): number;
+}
+export declare namespace Contribution {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => Contribution;
+    }
+}
+/**
+ * The options of `contributions`.
+ */
+export declare interface ContributionsOptions {
+    /**
+     * Only edits in these namespaces, by number. Every namespace unless given.
+     */
+    readonly namespaces?: Nullable<Array<number>>;
+    /**
+     * Where in time to begin.
+     */
+    readonly start?: Nullable<Date>;
+    /**
+     * Where in time to stop.
+     */
+    readonly end?: Nullable<Date>;
+    /**
+     * Filters the wiki applies, from `"minor"`, `"new"`, `"top"`, `"patrolled"` and `"autopatrolled"`: each
+     * is required, or left out with a leading `!`, such as `["new", "!minor"]`.
+     */
+    readonly show?: Nullable<Array<ContributionFilter>>;
+    /**
+     * Only edits carrying this change tag.
+     */
+    readonly tag?: Nullable<string>;
+    /**
+     * How many to give before stopping.
+     */
+    readonly limit?: Nullable<number>;
+}
+/**
+ * Someone who has edited a page.
+ */
+export declare class Contributor {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The account name.
+     */
+    get name(): string;
+    /**
+     * The account's id, `0` when the wiki did not report one.
+     */
+    get id(): number;
+}
+export declare namespace Contributor {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => Contributor;
+    }
+}
+/**
+ * A point on the globe, as GeoData records it for a page.
+ */
+export declare class Coordinate {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * Degrees north, negative for south.
+     */
+    get latitude(): number;
+    /**
+     * Degrees east, negative for west.
+     */
+    get longitude(): number;
+    /**
+     * Which globe, `"earth"` unless the wiki says otherwise.
+     */
+    get globe(): string;
+    /**
+     * Whether this is the page's main coordinate rather than one of several it mentions.
+     */
+    get isPrimary(): boolean;
+    /**
+     * What is at the point, such as `"city"` or `"mountain"`, or `null`.
+     */
+    get type(): Nullable<string>;
+}
+export declare namespace Coordinate {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => Coordinate;
+    }
+}
+/**
+ * Tidying passes over a page. None is on by default: many wikis prohibit cosmetic-only edits.
+ */
+export declare class CosmeticChanges {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The page with every pass applied, in order.
+     */
+    apply(code: Wikitext): Wikitext;
+    /**
+     * The text with every pass applied, parsed the way a wiki with [options] reads it, when they are given.
+     */
+    applyText(wikitext: string, options?: Nullable<ParseOptions>): string;
+    /**
+     * Whether any pass would change the text, parsed the way a wiki with [options] reads it.
+     */
+    wouldChange(wikitext: string, options?: Nullable<ParseOptions>): boolean;
+}
+export declare namespace CosmeticChanges {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => CosmeticChanges;
+    }
+}
+/**
+ * One tidying pass over a page. Each is separate and named so a bot can choose, since what counts as tidy
+ * differs between projects.
+ */
+export declare class CosmeticPass {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The page after this pass.
+     */
+    apply(code: Wikitext): Wikitext;
+}
+export declare namespace CosmeticPass {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => CosmeticPass;
+    }
+}
+/**
+ * How one language titles its pages about a calendar day.
+ */
+export declare class DayFormat {
+    private readonly __nominal;
+    constructor(months: Array<string>, pattern: string, firstOrdinal?: Nullable<string>);
+    /**
+     * The month names in this language, January first.
+     */
+    get months(): Array<string>;
+    /**
+     * `$day` and `$month` are replaced; `$ordinal` is the day with its suffix, if any.
+     */
+    get pattern(): string;
+    /**
+     * The suffix on the first of the month, where a language uses one, such as `"er"` in French.
+     */
+    get firstOrdinal(): Nullable<string>;
+}
+export declare namespace DayFormat {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => DayFormat;
+    }
+}
+/**
+ * One entry of a `query` result's `pages`.
+ */
+export declare class DecodedPage {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * `"existing"`, `"missing"`, or `"invalid"` for a title the wiki refused.
+     */
+    get kind(): DecodedPageKind;
+    /**
+     * The page's title, or on an `"invalid"`, the title as it was sent.
+     */
+    get title(): string;
+    /**
+     * On an `"invalid"`, why the wiki refused it.
+     */
+    get reason(): Nullable<string>;
+    /**
+     * On an `"existing"`, what kind of content it holds.
+     */
+    get contentModel(): Nullable<string>;
+    /**
+     * On an `"existing"`, whether it redirects elsewhere.
+     */
+    get isRedirect(): Nullable<boolean>;
+    /**
+     * On an `"existing"`, its newest revision, when the query asked for revisions.
+     */
+    get latestRevision(): Nullable<Revision>;
+    /**
+     * On an `"existing"`, its text, when the query asked for content.
+     */
+    get content(): Nullable<Page>;
+}
+export declare namespace DecodedPage {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => DecodedPage;
+    }
+}
+/**
+ * The options of `delete`.
+ */
+export declare interface DeleteOptions {
+    /**
+     * The deletion summary, which the log records.
+     */
+    readonly reason?: Nullable<string>;
+    /**
+     * Whether to delete the page's talk page with it, `false` unless given.
+     */
+    readonly deleteTalk?: Nullable<boolean>;
+    /**
+     * `"no-change"`, `"preferences"`, the default, `"watch"` or `"unwatch"`.
+     */
+    readonly watchlist?: Nullable<WatchMode>;
+}
+/**
+ * The options of `deletedFiles`.
+ */
+export declare interface DeletedFilesOptions {
+    /**
+     * The name to start at, inclusive.
+     */
+    readonly from?: Nullable<string>;
+    /**
+     * The name to stop at, inclusive.
+     */
+    readonly to?: Nullable<string>;
+    /**
+     * Only names beginning with this.
+     */
+    readonly prefix?: Nullable<string>;
+    /**
+     * How many to give before stopping.
+     */
+    readonly limit?: Nullable<number>;
+}
+/**
+ * A response cache on disk, one file per request, under the directory [root], for developing a bot rather
+ * than running one. An entry older than [ttl] milliseconds, 12 hours unless given, is ignored and deleted.
+ * Writes and anything carrying a credential are never stored.
+ * 
+ * Works in Node only: in a browser, which has no filesystem, making one throws.
+ */
+export declare class DiskCache {
+    private readonly __nominal;
+    constructor(root: string, ttl?: Nullable<number>);
+    /**
+     * The stored response for the request with [params], or `null` when there is none or it has expired.
+     */
+    get(params: Record<string, string>): Promise<Nullable<Record<string, JsonValue>>>;
+    /**
+     * Stores [response] for the request with [params], unless it is one that is never stored.
+     */
+    put(params: Record<string, string>, response: Record<string, JsonValue>): Promise<void>;
+    /**
+     * Removes every entry.
+     */
+    clear(): void;
+    /**
+     * The directory the entries go under.
+     */
+    get root(): string;
+}
+export declare namespace DiskCache {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => DiskCache;
+    }
+}
+/**
+ * The options of `editForm`. What is left out is left alone.
+ */
+export declare interface EditFormOptions {
+    /**
+     * Spellings to set, by language code.
+     */
+    readonly representations?: Nullable<Record<string, string>>;
+    /**
+     * The form's grammatical features in full, replacing its own.
+     */
+    readonly grammaticalFeatures?: Nullable<Array<string>>;
+    /**
+     * The languages whose spelling to remove.
+     */
+    readonly removeRepresentations?: Nullable<Array<string>>;
+    /**
+     * The revision of the lexeme the change was computed from, so the repository can detect a conflict.
+     */
+    readonly baseRevision?: Nullable<number>;
+}
+/**
+ * What one edit says. Exactly one of [text], [appendText] and [prependText] is required, and a contradictory
+ * edit rejects before anything is sent.
+ */
+export declare interface EditOptions {
+    /**
+     * The full new wikitext.
+     */
+    readonly text?: Nullable<string>;
+    /**
+     * Text to add at the end of the page instead of replacing it.
+     */
+    readonly appendText?: Nullable<string>;
+    /**
+     * Text to add at the start of the page instead of replacing it.
+     */
+    readonly prependText?: Nullable<string>;
+    /**
+     * The edit summary.
+     */
+    readonly summary?: Nullable<string>;
+    /**
+     * Whether to mark the edit minor, `false` unless given.
+     */
+    readonly minor?: Nullable<boolean>;
+    /**
+     * Whether to flag the edit as a bot's, hiding it from default recent-changes views, `true` unless given.
+     */
+    readonly bot?: Nullable<boolean>;
+    /**
+     * The revision the edit was computed from, a page's `revision`, so that the wiki can detect a conflict.
+     */
+    readonly baseRevision?: Nullable<number>;
+    /**
+     * Whether to refuse to create the page if it does not exist.
+     */
+    readonly noCreate?: Nullable<boolean>;
+    /**
+     * Whether to refuse to edit the page if it already exists.
+     */
+    readonly createOnly?: Nullable<boolean>;
+    /**
+     * Change tags to attach to the edit.
+     */
+    readonly tags?: Nullable<Array<string>>;
+    /**
+     * Which section to edit: a section's `index` from `wiki.render.sections`, or `"new"` to start one.
+     */
+    readonly section?: Nullable<string>;
+    /**
+     * The heading of a `section: "new"` edit. Meaningless on any other section.
+     */
+    readonly sectionTitle?: Nullable<string>;
+    /**
+     * What the edit does to the account's watchlist: `"no-change"`, `"preferences"`, the default, `"watch"`
+     * or `"unwatch"`.
+     */
+    readonly watchlist?: Nullable<WatchMode>;
+    /**
+     * How long to watch the page for, as MediaWiki spells durations: `"1 month"`. Forever unless given.
+     */
+    readonly watchlistExpiry?: Nullable<string>;
+}
+/**
+ * Why a page may or may not be edited by a bot.
+ */
+export declare class EditPermission {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * Whether editing is allowed.
+     */
+    get isAllowed(): boolean;
+    /**
+     * Which exclusion applied, or `null` when nothing on the page objects.
+     */
+    get reason(): Nullable<string>;
+}
+export declare namespace EditPermission {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => EditPermission;
+    }
+}
+/**
+ * Whether an edit is damaging, or was made in good faith, as a revscoring model judges it.
+ */
+export declare class EditQualityScore {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The model, such as `"enwiki-damaging"`.
+     */
+    get model(): string;
+    /**
+     * What the model predicts at its own threshold.
+     */
+    get prediction(): boolean;
+    /**
+     * How likely the model thinks the answer is yes, from 0 to 1.
+     */
+    get trueProbability(): number;
+    /**
+     * How likely it thinks the answer is no.
+     */
+    get falseProbability(): number;
+    /**
+     * The model's version, such as `"0.5.1"`.
+     */
+    get modelVersion(): string;
+}
+export declare namespace EditQualityScore {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => EditQualityScore;
+    }
+}
+/**
+ * The options of `editSense`. What is left out is left alone.
+ */
+export declare interface EditSenseOptions {
+    /**
+     * Glosses to set, by language code.
+     */
+    readonly glosses?: Nullable<Record<string, string>>;
+    /**
+     * The languages whose gloss to remove.
+     */
+    readonly removeGlosses?: Nullable<Array<string>>;
+    /**
+     * The revision of the lexeme the change was computed from, so the repository can detect a conflict.
+     */
+    readonly baseRevision?: Nullable<number>;
+}
+/**
+ * The options of `email`.
+ */
+export declare interface EmailOptions {
+    /**
+     * Whether to send this account a copy as well, `false` unless given.
+     */
+    readonly ccMe?: Nullable<boolean>;
+}
+/**
+ * How the wiki answered `email`.
+ */
+export declare class EmailResult {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * `"sent"`, or why nothing was: `"no-such-user"`, `"no-address"` or `"not-accepted"`.
+     */
+    get kind(): EmailStatus;
+    /**
+     * When nothing was sent, the wiki's code for why.
+     */
+    get code(): Nullable<string>;
+    /**
+     * When nothing was sent, its text for a person.
+     */
+    get detail(): Nullable<string>;
+}
+export declare namespace EmailResult {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => EmailResult;
+    }
+}
+/**
+ * The parts of an entity an edit sets. Everything is optional and what is left out is left alone, because
+ * `wbeditentity` merges, unless [clear] says otherwise.
+ */
+export declare interface EntityEditOptions {
+    /**
+     * Labels to set, by language code.
+     */
+    readonly labels?: Nullable<Record<string, string>>;
+    /**
+     * Descriptions to set, by language code.
+     */
+    readonly descriptions?: Nullable<Record<string, string>>;
+    /**
+     * Aliases to set, by language code. Replaces the language entirely.
+     */
+    readonly aliases?: Nullable<Record<string, Array<string>>>;
+    /**
+     * Sitelinks to set, by wiki database name.
+     */
+    readonly siteLinks?: Nullable<Record<string, EntitySiteLink>>;
+    /**
+     * Statements to add or replace, by property.
+     */
+    readonly statements?: Nullable<Record<string, Array<Claim>>>;
+    /**
+     * The edit summary. Wikibase prepends its own to it.
+     */
+    readonly summary?: Nullable<string>;
+    /**
+     * Whether to flag the edit as a bot's; `true` unless given.
+     */
+    readonly bot?: Nullable<boolean>;
+    /**
+     * The revision the edit was computed from, so the repository can detect a conflict.
+     */
+    readonly baseRevision?: Nullable<number>;
+    /**
+     * Replace the entity with what this edit sets, deleting everything else on it. `false` unless given.
+     */
+    readonly clear?: Nullable<boolean>;
+    /**
+     * A lexeme's lemmas to set, by language code. Only a lexeme has them, and a blank one rejects.
+     */
+    readonly lemmas?: Nullable<Record<string, string>>;
+    /**
+     * The item for the language a lexeme's word belongs to, such as `"Q1860"`. Only a lexeme has one.
+     */
+    readonly lexemeLanguage?: Nullable<string>;
+    /**
+     * The item for a lexeme's part of speech, such as `"Q1084"`. Only a lexeme has one.
+     */
+    readonly lexicalCategory?: Nullable<string>;
+}
+/**
+ * One hit from an entity search: enough to choose between candidates.
+ */
+export declare class EntityMatch {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The entity found.
+     */
+    get id(): string;
+    /**
+     * Its label in the language searched, or `null`.
+     */
+    get label(): Nullable<string>;
+    /**
+     * Its description, which is what usually separates two candidates, or `null`.
+     */
+    get description(): Nullable<string>;
+}
+export declare namespace EntityMatch {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => EntityMatch;
+    }
+}
+/**
+ * One entity found for a page, with the title it was asked for.
+ */
+export declare class EntityOfPage {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The title as it was asked for.
+     */
+    get title(): string;
+    /**
+     * The entity about it.
+     */
+    get entity(): Entity;
+}
+export declare namespace EntityOfPage {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => EntityOfPage;
     }
 }
 /**
@@ -8519,184 +7203,102 @@ export declare namespace EntitySiteLink {
     }
 }
 /**
- * One inflected form of a lexeme.
+ * The live feed of changes across Wikimedia's wikis, over server-sent events.
+ * 
+ * A walk of one of these does not end on its own: leave it with `break` or `return` to stop it. The server
+ * closes every connection after about fifteen minutes, so the walk reconnects from the last event it read,
+ * and an event around a reconnect can arrive twice. A connection that keeps failing rejects the walk once the
+ * retries are spent, and a refusal does at once.
+ * 
+ * Node reads the stream as it arrives. In a browser this goes through `fetch`, and what the stream's server
+ * allows a page's origin decides whether it can be read.
  */
-export declare class LexemeForm {
+export declare class EventStreams {
     private readonly __nominal;
     private constructor();
     /**
-     * The form's id, such as `"L1-F2"`.
+     * Recent changes, as they happen. [since] is where to resume from: a previous event's `offset`, or an ISO
+     * 8601 timestamp. Without it, from now.
      */
-    get id(): string;
+    recentChanges(since?: Nullable<string>): AsyncIterable<WikiEvent>;
     /**
-     * How the form is spelled, by language.
+     * Page creations, as they happen, from [since] as `recentChanges` reads it.
      */
-    get representations(): Record<string, LanguageValue>;
+    pageCreations(since?: Nullable<string>): AsyncIterable<WikiEvent>;
     /**
-     * What makes it this form, each an item id: plural, genitive, past participle.
+     * The events of the stream called [stream], from [since] as `recentChanges` reads it.
      */
-    get grammaticalFeatures(): Array<string>;
+    events(stream: string, since?: Nullable<string>): AsyncIterable<WikiEvent>;
     /**
-     * Statements about the form itself rather than about the word, by property.
+     * Ends every walk, which finishes as a loop does rather than rejecting, and releases the connections.
      */
-    get statements(): Record<string, Array<Claim>>;
+    close(): void;
 }
-export declare namespace LexemeForm {
+export declare namespace EventStreams {
     /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
     namespace $metadata$ {
-        const constructor: abstract new () => LexemeForm;
+        const constructor: abstract new () => EventStreams;
     }
 }
 /**
- * One sense of a lexeme.
+ * What an event stream client is made with.
  */
-export declare class LexemeSense {
+export declare interface EventStreamsOptions {
+    /**
+     * Where the streams are served, Wikimedia's unless given.
+     */
+    readonly baseUrl?: Nullable<string>;
+    /**
+     * How often to try again, and how long to wait, when a connection fails.
+     */
+    readonly retry?: Nullable<RetryOptions>;
+    /**
+     * Who to say is asking; the library's name with the contact unless given.
+     */
+    readonly userAgent?: Nullable<UserAgent>;
+}
+/**
+ * The options of `expandTexts`.
+ */
+export declare interface ExpandTextsOptions {
+    /**
+     * The page to expand them as, which decides what `{{PAGENAME}}` and relative transclusions mean.
+     */
+    readonly title?: Nullable<string>;
+    /**
+     * Whether to report the categories each text would put a page in, `false` unless given. Each text is then
+     * sent alone.
+     */
+    readonly categories?: Nullable<boolean>;
+    /**
+     * Unsaved templates or modules to expand with.
+     */
+    readonly sandbox?: Nullable<TemplateSandboxOptions>;
+    /**
+     * The revision to expand as, which `{{REVISIONID}}` reads. As a preview unless given.
+     */
+    readonly revision?: Nullable<number>;
+}
+/**
+ * What `expandTexts` made of one text.
+ */
+export declare class ExpandedText {
     private readonly __nominal;
     private constructor();
     /**
-     * The sense's id, such as `"L1-S1"`.
+     * The expanded wikitext.
      */
-    get id(): string;
+    get text(): string;
     /**
-     * What the sense means, by language.
+     * The categories it would put a page in, without their prefix; none when they were not asked for.
      */
-    get glosses(): Record<string, LanguageValue>;
-    /**
-     * Statements about this meaning rather than about the word, by property.
-     */
-    get statements(): Record<string, Array<Claim>>;
+    get categories(): Array<string>;
 }
-export declare namespace LexemeSense {
+export declare namespace ExpandedText {
     /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
     namespace $metadata$ {
-        const constructor: abstract new () => LexemeSense;
+        const constructor: abstract new () => ExpandedText;
     }
-}
-/**
- * The options of `abuseFilters`.
- */
-export declare interface AbuseFiltersOptions {
-    /**
-     * Which filters, by state: each of `"enabled"`, `"deleted"`, `"private"`, `"protected"` and
-     * `"suppressed"` that has to hold, or with a leading `!` that must not.
-     */
-    readonly show?: Nullable<Array<Negatable<AbuseFilterState>>>;
-    /**
-     * What to read about each, from `"id"`, always read, `"description"`, `"pattern"`, `"actions"`, `"hits"`,
-     * `"comments"`, `"last-editor"`, `"last-edit-time"`, `"flags"` and the deprecated `"status"`,
-     * `"private"`, `"protected"` and `"suppressed"`. The id, description, actions and flags unless given.
-     */
-    readonly properties?: Nullable<Array<AbuseFilterProperty>>;
-    /**
-     * `"lowest-id-first"`, the default, or `"highest-id-first"`.
-     */
-    readonly order?: Nullable<AbuseFilterOrder>;
-    /**
-     * How many to give before stopping.
-     */
-    readonly limit?: Nullable<number>;
-}
-/**
- * The options of `abuseLog`.
- */
-export declare interface AbuseLogOptions {
-    /**
-     * Only entries of these filters, by id: `"12"`, or `"global-12"` for a filter the central wiki defines
-     * for every wiki. Every filter unless given.
-     */
-    readonly filters?: Nullable<Array<string>>;
-    /**
-     * Only entries of this account or IP address.
-     */
-    readonly user?: Nullable<string>;
-    /**
-     * Only entries about this page.
-     */
-    readonly page?: Nullable<string>;
-    /**
-     * `"newest-first"`, the default, or `"oldest-first"`.
-     */
-    readonly order?: Nullable<TimeOrder>;
-    /**
-     * Where in time to begin.
-     */
-    readonly start?: Nullable<Date>;
-    /**
-     * Where in time to stop.
-     */
-    readonly end?: Nullable<Date>;
-    /**
-     * What to read about each, from `"ids"`, always read, `"filter"`, `"user"`, `"page"`, `"action"`,
-     * `"details"`, `"result"`, `"timestamp"`, `"hidden"` and `"revision"`. All but `"details"` unless given,
-     * which needs the `abusefilter-log-detail` right.
-     */
-    readonly properties?: Nullable<Array<AbuseLogProperty>>;
-    /**
-     * How many to give before stopping.
-     */
-    readonly limit?: Nullable<number>;
-}
-/**
- * The options of `globalUser`.
- */
-export declare interface GlobalUserOptions {
-    /**
-     * What to read beyond the id, home wiki and registration, from `"groups"`, `"rights"`, `"edit-count"`,
-     * `"merged"` and `"unattached"`. The groups and the edit count unless given: `"merged"` and
-     * `"unattached"` list every local account, hundreds for an account that has been around for years.
-     */
-    readonly properties?: Nullable<Array<GlobalUserProperty>>;
-}
-/**
- * The options of `newPages`.
- */
-export declare interface NewPagesOptions {
-    /**
-     * Which namespace's new pages, by number, the main one unless given.
-     */
-    readonly namespace?: Nullable<number>;
-    /**
-     * `"unreviewed"`, the default, `"reviewed"` or `"all"`.
-     */
-    readonly reviewed?: Nullable<NewPagesReviewed>;
-    /**
-     * Whether to include redirects, `false` unless given.
-     */
-    readonly redirects?: Nullable<boolean>;
-    /**
-     * Only pages created by these accounts, at most `maxCreators`.
-     */
-    readonly creators?: Nullable<Array<string>>;
-    /**
-     * Whether to leave out pages this account created, `false` unless given.
-     */
-    readonly hideOwnPages?: Nullable<boolean>;
-    /**
-     * `"newest-first"`, the default, `"oldest-first"`, or, each stopping after one batch of at most 200
-     * pages, `"newest-review-first"` or `"oldest-review-first"`.
-     */
-    readonly order?: Nullable<NewPagesOrder>;
-    /**
-     * How many to give before stopping.
-     */
-    readonly limit?: Nullable<number>;
-}
-/**
- * The options of `newPageStats`.
- */
-export declare interface NewPageStatsOptions {
-    /**
-     * Which namespace's backlog, by number, the main one unless given.
-     */
-    readonly namespace?: Nullable<number>;
-    /**
-     * Count only pages created by these accounts in `matching`, at most `maxCreators`.
-     */
-    readonly creators?: Nullable<Array<string>>;
-    /**
-     * Whether to leave this account's own pages out of `matching`, `false` unless given.
-     */
-    readonly hideOwnPages?: Nullable<boolean>;
 }
 /**
  * What a wiki can do only because an extension is installed, reached as `wiki.extensions`. Every method
@@ -8848,610 +7450,399 @@ export declare namespace ExtensionService {
     }
 }
 /**
- * One page, and one thing an extension says about it.
+ * A link off the wiki, `[url title]`, or a bare URL in running text.
  */
-export declare class PageValue {
+export declare class ExternalLink {
     private readonly __nominal;
     private constructor();
     /**
-     * The page.
+     * This link as wikitext.
      */
-    get title(): string;
+    toString(): string;
     /**
-     * What the extension says.
+     * The URL, which may hold a template its expansion completes.
      */
-    get value(): string;
+    get url(): Wikitext;
+    /**
+     * The label after the URL, or `null`.
+     */
+    get title(): Nullable<Wikitext>;
+    /**
+     * Whether it was bracketed. A bare URL in running text was not.
+     */
+    get brackets(): boolean;
+    /**
+     * What is written between the URL and a label, `" "` when there is none to separate.
+     */
+    get separator(): string;
+    /**
+     * This link as a node.
+     */
+    get node(): Node;
 }
-export declare namespace PageValue {
+export declare namespace ExternalLink {
     /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
     namespace $metadata$ {
-        const constructor: abstract new () => PageValue;
+        const constructor: abstract new () => ExternalLink;
     }
 }
 /**
- * A point on the globe, as GeoData records it for a page.
+ * The options of `externalLinkUsage`.
  */
-export declare class Coordinate {
-    private readonly __nominal;
-    private constructor();
+export declare interface ExternalLinkUsageOptions {
     /**
-     * Degrees north, negative for south.
+     * The protocol, such as `"https"`, which the wiki indexes apart: a page linking to `http://example.org`
+     * is not found by a search for the `https` form.
      */
-    get latitude(): number;
+    readonly protocol?: Nullable<string>;
     /**
-     * Degrees east, negative for west.
+     * Only pages in these namespaces, by number. Every namespace unless given.
      */
-    get longitude(): number;
-    /**
-     * Which globe, `"earth"` unless the wiki says otherwise.
-     */
-    get globe(): string;
-    /**
-     * Whether this is the page's main coordinate rather than one of several it mentions.
-     */
-    get isPrimary(): boolean;
-    /**
-     * What is at the point, such as `"city"` or `"mountain"`, or `null`.
-     */
-    get type(): Nullable<string>;
-}
-export declare namespace Coordinate {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => Coordinate;
-    }
-}
-/**
- * The coordinates of one page.
- */
-export declare class PageCoordinates {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * The page.
-     */
-    get title(): string;
-    /**
-     * Its coordinates.
-     */
-    get coordinates(): Array<Coordinate>;
-}
-export declare namespace PageCoordinates {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => PageCoordinates;
-    }
-}
-/**
- * One problem the Linter extension found on a page.
- */
-export declare class LintError {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * The error's own id, stable while the problem is still on the page.
-     */
-    get id(): number;
-    /**
-     * Its category, such as `"obsolete-tag"` or `"missing-end-tag"`.
-     */
-    get category(): string;
-    /**
-     * The page it was found on, or `null`.
-     */
-    get page(): Nullable<string>;
-    /**
-     * Where in the wikitext it starts, as a byte offset, or `null`.
-     */
-    get rangeStart(): Nullable<number>;
-    /**
-     * Where in the wikitext it ends, as a byte offset, or `null`.
-     */
-    get rangeEnd(): Nullable<number>;
-    /**
-     * Whatever else Linter recorded about it, which varies by category.
-     */
-    get details(): Record<string, string>;
-}
-export declare namespace LintError {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => LintError;
-    }
-}
-/**
- * One notification from Echo.
- */
-export declare class Notification {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * Its own id.
-     */
-    get id(): number;
-    /**
-     * Its type, such as `"edit-user-talk"`, `"mention"` or `"reverted"`.
-     */
-    get type(): string;
-    /**
-     * The page it is about, or `null`.
-     */
-    get title(): Nullable<string>;
-    /**
-     * Who caused it, or `null` when the wiki did not say.
-     */
-    get agent(): Nullable<string>;
-    /**
-     * When it happened, or `null`.
-     */
-    get timestamp(): Nullable<Date>;
-    /**
-     * Whether it has already been seen.
-     */
-    get isRead(): boolean;
-}
-export declare namespace Notification {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => Notification;
-    }
-}
-/**
- * What a wiki running FlaggedRevs says about a page's reviewed state.
- */
-export declare class FlaggedInfo {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * The page.
-     */
-    get title(): string;
-    /**
-     * The revision readers are shown, which lags the newest while changes are pending.
-     */
-    get stableRevisionId(): number;
-    /**
-     * The review level, as the wiki configures them.
-     */
-    get level(): number;
-    /**
-     * The level as the wiki names it, such as `"stable"`, or `null`.
-     */
-    get levelText(): Nullable<string>;
-    /**
-     * When the oldest unreviewed edit was made, or `null` when nothing is pending.
-     */
-    get pendingSince(): Nullable<Date>;
-    /**
-     * Whether edits are waiting for review, so that the newest revision is not the one shown.
-     */
-    get hasPendingChanges(): boolean;
-}
-export declare namespace FlaggedInfo {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => FlaggedInfo;
-    }
-}
-/**
- * The state of an abuse filter.
- */
-export declare class AbuseFilterFlags {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * Whether it checks edits at all.
-     */
-    get isEnabled(): boolean;
-    /**
-     * Whether it has been deleted, which leaves it listed but inert.
-     */
-    get isDeleted(): boolean;
-    /**
-     * Whether its rules are hidden from the public.
-     */
-    get isPrivate(): boolean;
-    /**
-     * Whether it reads protected variables, which hides its rules from more people still.
-     */
-    get isProtected(): boolean;
-    /**
-     * Whether it is hidden even from administrators. Always `false` before MediaWiki 1.47.
-     */
-    get isSuppressed(): boolean;
-}
-export declare namespace AbuseFilterFlags {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => AbuseFilterFlags;
-    }
-}
-/**
- * One abuse filter: what was asked for, and what this account may see.
- */
-export declare class AbuseFilter {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * The filter's number.
-     */
-    get id(): number;
-    /**
-     * The public description, or `null`.
-     */
-    get description(): Nullable<string>;
-    /**
-     * What it does when it matches, such as `"warn"` or `"disallow"`.
-     */
-    get actions(): Array<string>;
-    /**
-     * The rules it matches against, or `null`.
-     */
-    get pattern(): Nullable<string>;
-    /**
-     * Notes left by its editors, or `null`.
-     */
-    get comments(): Nullable<string>;
-    /**
-     * How often it has matched, or `null`.
-     */
-    get hits(): Nullable<number>;
-    /**
-     * Who last changed it, or `null`.
-     */
-    get lastEditor(): Nullable<string>;
-    /**
-     * When it was last changed, or `null`.
-     */
-    get lastEdited(): Nullable<Date>;
-    /**
-     * Its state, when `"flags"` was asked for.
-     */
-    get flags(): Nullable<AbuseFilterFlags>;
-    /**
-     * The properties asked for that the wiki withheld from this account, as `properties` names them.
-     */
-    get redacted(): Array<AbuseFilterProperty>;
-}
-export declare namespace AbuseFilter {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => AbuseFilter;
-    }
-}
-/**
- * One action an abuse filter matched: what was asked for, and what this account may see.
- */
-export declare class AbuseLogEntry {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * The entry's own number.
-     */
-    get id(): number;
-    /**
-     * The filter that matched, such as `"12"` or `"global-12"`, or `null`.
-     */
-    get filterId(): Nullable<string>;
-    /**
-     * The public description of that filter, or `null`.
-     */
-    get filter(): Nullable<string>;
-    /**
-     * Who took the action, an account or an IP address, or `null`.
-     */
-    get user(): Nullable<string>;
-    /**
-     * The title of the page the action was on, or `null`.
-     */
-    get page(): Nullable<string>;
-    /**
-     * What was attempted, such as `"edit"` or `"move"`, or `null`.
-     */
-    get action(): Nullable<string>;
-    /**
-     * What the filter did, such as `"warn"` or `"disallow"`, empty when it only logged.
-     */
-    get result(): Array<string>;
-    /**
-     * When the action was attempted, or `null`.
-     */
-    get timestamp(): Nullable<Date>;
-    /**
-     * The revision the action saved, or `null`.
-     */
-    get revision(): Nullable<number>;
-    /**
-     * Every variable the filter saw, by name, when `"details"` was asked for and may be seen, or `null`.
-     */
-    get details(): Nullable<Record<string, JsonValue>>;
-    /**
-     * Whether the entry has been hidden, when `"hidden"` was asked for, or `null`.
-     */
-    get hidden(): Nullable<boolean>;
-    /**
-     * The database name of the wiki the action was on, which only a central wiki reports, or `null`.
-     */
-    get wiki(): Nullable<string>;
-}
-export declare namespace AbuseLogEntry {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => AbuseLogEntry;
-    }
-}
-/**
- * One page in the new pages feed.
- */
-export declare class TriagePage {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * The page's title.
-     */
-    get title(): string;
-    /**
-     * When it was created, or `null`.
-     */
-    get created(): Nullable<Date>;
-    /**
-     * Who created it, or `null` when the account has been hidden.
-     */
-    get creator(): Nullable<string>;
-    /**
-     * Whether the creator is a temporary account.
-     */
-    get creatorIsTemporary(): boolean;
-    /**
-     * How far it has got through review: `"unreviewed"`, `"reviewed"`, `"patrolled"` or `"autopatrolled"`, or
-     * `null` for a state this library does not know.
-     */
-    get status(): Nullable<TriageStatus>;
-    /**
-     * Who last reviewed it, or `null` when nobody has or the reviewer has been hidden.
-     */
-    get reviewer(): Nullable<string>;
-    /**
-     * When its review state last changed, or `null`.
-     */
-    get reviewUpdated(): Nullable<Date>;
-    /**
-     * Whether it is a redirect.
-     */
-    get isRedirect(): boolean;
-    /**
-     * Whether nothing links to it, as PageTriage last counted.
-     */
-    get isOrphan(): boolean;
-}
-export declare namespace TriagePage {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => TriagePage;
-    }
-}
-/**
- * A queue in the new pages feed.
- */
-export declare class TriageBacklog {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * How many pages are in it.
-     */
-    get count(): number;
-    /**
-     * When the longest-waiting entered the queue or last changed review state, or `null` when it is empty.
-     */
-    get oldest(): Nullable<Date>;
-}
-export declare namespace TriageBacklog {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => TriageBacklog;
-    }
-}
-/**
- * How long the new pages backlog is.
- */
-export declare class TriageStats {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * Articles waiting for review.
-     */
-    get unreviewedArticles(): TriageBacklog;
-    /**
-     * Redirects waiting for review.
-     */
-    get unreviewedRedirects(): TriageBacklog;
-    /**
-     * Drafts waiting for review, or `null` where the wiki does not review drafts in the feed.
-     */
-    get unreviewedDrafts(): Nullable<TriageBacklog>;
-    /**
-     * Articles reviewed in the past week.
-     */
-    get reviewedArticles(): number;
-    /**
-     * Redirects reviewed in the past week.
-     */
-    get reviewedRedirects(): number;
-    /**
-     * Articles, reviewed or not, created by the accounts the stats were asked about.
-     */
-    get matching(): number;
-}
-export declare namespace TriageStats {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => TriageStats;
-    }
-}
-/**
- * One account across a family of wikis, from CentralAuth. What was not asked for is empty, or `null`.
- */
-export declare class GlobalUserInfo {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * The account name.
-     */
-    get name(): string;
-    /**
-     * The global account's own id.
-     */
-    get id(): number;
-    /**
-     * The database name of the wiki the account was made on, or `null` when CentralAuth does not know.
-     */
-    get home(): Nullable<string>;
-    /**
-     * When the global account was made, or `null`.
-     */
-    get registration(): Nullable<Date>;
-    /**
-     * Whether it is locked, so it can log in nowhere.
-     */
-    get isLocked(): boolean;
-    /**
-     * Whether it is hidden, which only a session that may see hidden accounts is told.
-     */
-    get isHidden(): boolean;
-    /**
-     * The global groups, when `"groups"` was asked for.
-     */
-    get groups(): Array<string>;
-    /**
-     * What the global groups allow, when `"rights"` was asked for.
-     */
-    get rights(): Array<string>;
-    /**
-     * The edits made on every wiki together, when `"edit-count"` was asked for.
-     */
-    get editCount(): Nullable<number>;
-    /**
-     * The local accounts attached to it, when `"merged"` was asked for.
-     */
-    get merged(): Array<LocalAccount>;
-    /**
-     * The local accounts of the same name not attached to it, when `"unattached"` was asked for.
-     */
-    get unattached(): Array<LocalAccount>;
-}
-export declare namespace GlobalUserInfo {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => GlobalUserInfo;
-    }
-}
-/**
- * An account on one wiki, as a `GlobalUserInfo` lists them.
- */
-export declare class LocalAccount {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * The wiki, by database name.
-     */
-    get wiki(): string;
-    /**
-     * How many edits it has made there.
-     */
-    get editCount(): number;
-    /**
-     * When it was made there, or `null`.
-     */
-    get registration(): Nullable<Date>;
-    /**
-     * The groups it is in there.
-     */
-    get groups(): Array<string>;
-    /**
-     * The block on it there, or `null`.
-     */
-    get block(): Nullable<BlockInfo>;
-    /**
-     * The wiki's address, for an attached account.
-     */
-    get url(): Nullable<string>;
-    /**
-     * Its id on that wiki, for an attached account.
-     */
-    get id(): Nullable<number>;
-    /**
-     * When it was attached to the global account, for an attached account.
-     */
-    get attached(): Nullable<Date>;
-    /**
-     * How it came to be attached, such as `"login"` or `"password"`, for an attached account.
-     */
-    get attachMethod(): Nullable<string>;
-}
-export declare namespace LocalAccount {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => LocalAccount;
-    }
-}
-/**
- * The options of `deletedFiles`.
- */
-export declare interface DeletedFilesOptions {
-    /**
-     * The name to start at, inclusive.
-     */
-    readonly from?: Nullable<string>;
-    /**
-     * The name to stop at, inclusive.
-     */
-    readonly to?: Nullable<string>;
-    /**
-     * Only names beginning with this.
-     */
-    readonly prefix?: Nullable<string>;
+    readonly namespaces?: Nullable<Array<number>>;
     /**
      * How many to give before stopping.
      */
     readonly limit?: Nullable<number>;
 }
 /**
- * The options of `upload`.
+ * One edit a `FakePageService` applied, with everything the bot said of it.
  */
-export declare interface UploadOptions {
+export declare class FakeEdit {
+    private readonly __nominal;
+    private constructor();
     /**
-     * The upload summary.
+     * The page edited, prefix included in English.
      */
-    readonly comment?: Nullable<string>;
+    get title(): string;
     /**
-     * The description page to create. Left to the wiki unless given.
+     * The new text, or `null` for an edit that only added some.
      */
-    readonly text?: Nullable<string>;
+    get text(): Nullable<string>;
     /**
-     * Whether to acknowledge every warning in advance, `false` unless given.
+     * The edit summary.
      */
-    readonly ignoreWarnings?: Nullable<boolean>;
+    get summary(): string;
     /**
-     * How many bytes go in one request, `defaultChunk` unless given.
+     * The text put before the page's.
      */
-    readonly chunkSize?: Nullable<number>;
+    get prependText(): Nullable<string>;
+    /**
+     * The text put after the page's.
+     */
+    get appendText(): Nullable<string>;
+    /**
+     * Whether it was marked minor.
+     */
+    get minor(): boolean;
+    /**
+     * Whether it was marked as a bot's.
+     */
+    get bot(): boolean;
+    /**
+     * The change tags on it.
+     */
+    get tags(): Array<string>;
+    /**
+     * The section it replaces, or `"new"`, or `null` for the whole page.
+     */
+    get section(): Nullable<string>;
+    /**
+     * The heading of a new section.
+     */
+    get sectionTitle(): Nullable<string>;
+    /**
+     * The revision the text was computed from.
+     */
+    get baseRevision(): Nullable<number>;
+    /**
+     * Whether the page had to not exist yet.
+     */
+    get createOnly(): boolean;
+    /**
+     * Whether the page had to exist already.
+     */
+    get noCreate(): boolean;
+    /**
+     * What it does to the watchlist, as `EditOptions` spells it.
+     */
+    get watchlist(): WatchMode;
+    /**
+     * How long the page is watched for.
+     */
+    get watchlistExpiry(): Nullable<string>;
+}
+export declare namespace FakeEdit {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => FakeEdit;
+    }
 }
 /**
- * The options of `uploadFromUrl`.
+ * The error every edit of a fake wiki fails with, as a wiki would say it in its answer.
  */
-export declare interface UrlUploadOptions {
+export declare interface FakeFailure {
     /**
-     * The upload summary.
+     * The wiki's code, which decides the error, such as `"readonly"`, `"blocked"` or `"internal_api_error"`.
      */
-    readonly comment?: Nullable<string>;
+    readonly code: string;
     /**
-     * The description page to create. Left to the wiki unless given.
+     * What the wiki says.
      */
-    readonly text?: Nullable<string>;
+    readonly info?: Nullable<string>;
+}
+/**
+ * Who a fake wiki says is logged in.
+ */
+export declare interface FakeIdentity {
     /**
-     * Whether to acknowledge every warning in advance, `false` unless given.
+     * The account name.
      */
-    readonly ignoreWarnings?: Nullable<boolean>;
+    readonly name: string;
+    /**
+     * The account's id; 1 unless given, and 0 means anonymous.
+     */
+    readonly id?: Nullable<number>;
+    /**
+     * The groups it is in; none unless given.
+     */
+    readonly groups?: Nullable<Array<string>>;
+    /**
+     * The rights it has; none unless given.
+     */
+    readonly rights?: Nullable<Array<string>>;
+}
+/**
+ * A wiki's pages held in memory, for testing a bot with no wiki. Give it to `createFakeWiki`. Edits are
+ * applied to the text it holds and recorded, so a test can check both what the bot decided and what the page
+ * ended up saying. A stale `baseRevision` is a conflict, `createOnly` on a page that exists and `noCreate` on
+ * one that does not are refused. It does not edit numbered sections, and an edit of one rejects saying so.
+ */
+export declare class FakePageService {
+    private readonly __nominal;
+    constructor(options?: Nullable<FakePageServiceOptions>);
+    /**
+     * The current text of the page [title], or `null` if it does not exist.
+     */
+    text(title: string): Nullable<string>;
+    /**
+     * The revision the page [title] is at, or `null` if it does not exist.
+     */
+    revision(title: string): Nullable<number>;
+    /**
+     * Whether the page [title] is on the fake watchlist.
+     */
+    isWatched(title: string): boolean;
+    /**
+     * Every edit that was applied, in order. Each read gives those so far, and does not change after.
+     */
+    get edits(): Array<FakeEdit>;
+}
+export declare namespace FakePageService {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => FakePageService;
+    }
+}
+/**
+ * What a fake wiki's pages start as, and how they answer.
+ */
+export declare interface FakePageServiceOptions {
+    /**
+     * The pages it starts with, by title, prefix included. None unless given.
+     */
+    readonly pages?: Nullable<Record<string, string>>;
+    /**
+     * The database name of the wiki its pages belong to; `"testwiki"` unless given.
+     */
+    readonly wiki?: Nullable<string>;
+    /**
+     * A refusal to give instead of applying an edit to the page [title], or `null` to apply it.
+     */
+    readonly refuse?: Nullable<(title: string) => Nullable<FakeRefusal>>;
+    /**
+     * The error to fail every edit with, for testing a bot's failure path.
+     */
+    readonly failWith?: Nullable<() => FakeFailure>;
+    /**
+     * What expanding wikitext makes of it, with the page it is expanded on. The text itself unless given.
+     */
+    readonly expand?: Nullable<(wikitext: string, title: Nullable<string>) => string>;
+}
+/**
+ * What a fake wiki says instead of applying an edit.
+ */
+export declare interface FakeRefusal {
+    /**
+     * Why, as `EditResult.status` spells it: `"conflict"`, `"protected"`, `"permission-denied"`,
+     * `"rate-limited"`, `"filtered"`, `"captcha"`, `"page-changed"` or `"rejected"`.
+     */
+    readonly status: EditRefusal;
+    /**
+     * What the wiki says.
+     */
+    readonly detail?: Nullable<string>;
+    /**
+     * On a `"conflict"`, the revision the page is on now.
+     */
+    readonly currentRevision?: Nullable<number>;
+    /**
+     * On a `"protected"`, the protection level that blocked the edit.
+     */
+    readonly protectionLevel?: Nullable<string>;
+    /**
+     * On a `"protected"`, whether the protection comes from a page transcluding this one.
+     */
+    readonly isCascadingProtection?: Nullable<boolean>;
+    /**
+     * On a `"filtered"`, the filter name or blacklist entry.
+     */
+    readonly filter?: Nullable<string>;
+    /**
+     * On a `"rate-limited"`, how long the wiki asks to wait, in milliseconds.
+     */
+    readonly retryAfter?: Nullable<number>;
+    /**
+     * On a `"captcha"`, the captcha the wiki wants solved.
+     */
+    readonly captchaId?: Nullable<string>;
+    /**
+     * On a `"page-changed"`, whether the page was deleted.
+     */
+    readonly wasDeleted?: Nullable<boolean>;
+    /**
+     * On a `"rejected"`, the wiki's code for it.
+     */
+    readonly code?: Nullable<string>;
+}
+/**
+ * What a fake wiki is made of.
+ */
+export declare interface FakeWikiOptions {
+    /**
+     * Its pages, to read back what was saved; an empty `FakePageService` unless given.
+     */
+    readonly pages?: Nullable<FakePageService>;
+    /**
+     * Its database name; `"testwiki"` unless given.
+     */
+    readonly id?: Nullable<string>;
+    /**
+     * The namespaces titles are parsed against; the canonical English ones unless given.
+     */
+    readonly namespaces?: Nullable<Namespaces>;
+    /**
+     * Who it says is logged in; a bot called `TestBot` unless given.
+     */
+    readonly identity?: Nullable<FakeIdentity>;
+    /**
+     * What `wiki.call`, `wiki.callPaged`, `wiki.tokens` and `wiki.paramInfo` talk to. Unless given, one that
+     * refuses, so a test cannot reach the network by accident.
+     */
+    readonly transport?: Nullable<MockTransport>;
+    /**
+     * A wiki to take `lists`, `revisions`, `users`, `logs`, `render` and `meta` from, such as one opened with
+     * `globalThis.fetch` stubbed. Unless given, using one of them rejects, saying the fake does not implement
+     * it.
+     */
+    readonly services?: Nullable<Wiki>;
+}
+/**
+ * One version of a file.
+ */
+export declare class FileInfo {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * Where the file itself can be fetched, `""` on a version hidden from this account.
+     */
+    get url(): string;
+    /**
+     * The wiki page describing it, or `null`.
+     */
+    get descriptionUrl(): Nullable<string>;
+    /**
+     * Its size in bytes.
+     */
+    get size(): number;
+    /**
+     * Its width in pixels, `0` for one with no dimensions, such as audio.
+     */
+    get width(): number;
+    /**
+     * Its height in pixels, `0` for one with no dimensions.
+     */
+    get height(): number;
+    /**
+     * Whether it has pixel dimensions.
+     */
+    get hasDimensions(): boolean;
+    /**
+     * The MIME type, such as `"image/jpeg"`, or `null`.
+     */
+    get mimeType(): Nullable<string>;
+    /**
+     * How MediaWiki classifies it, such as `"BITMAP"` or `"AUDIO"`, or `null`.
+     */
+    get mediaType(): Nullable<string>;
+    /**
+     * The content hash, or `null`.
+     */
+    get sha1(): Nullable<string>;
+    /**
+     * When this version was uploaded, or `null`.
+     */
+    get timestamp(): Nullable<Date>;
+    /**
+     * Who uploaded it, or `null`.
+     */
+    get user(): Nullable<string>;
+    /**
+     * The upload summary, or `null`.
+     */
+    get comment(): Nullable<string>;
+}
+export declare namespace FileInfo {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => FileInfo;
+    }
+}
+/**
+ * Where a wiki's files come from.
+ */
+export declare class FileRepository {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The internal name, such as `"local"` or `"shared"`.
+     */
+    get name(): string;
+    /**
+     * The name meant for a reader, such as `"Wikimedia Commons"`.
+     */
+    get displayName(): string;
+    /**
+     * Whether the files live on this wiki.
+     */
+    get isLocal(): boolean;
+    /**
+     * Where a file's own page lives, or `null`.
+     */
+    get url(): Nullable<string>;
+    /**
+     * Where the files themselves are served from, or `null`.
+     */
+    get rootUrl(): Nullable<string>;
+    /**
+     * Whether this session may upload here.
+     */
+    get canUpload(): boolean;
+}
+export declare namespace FileRepository {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => FileRepository;
+    }
 }
 /**
  * Files, reached as `wiki.files`. A file's title needs no `File:` prefix.
@@ -9551,65 +7942,120 @@ export declare namespace FileVersions {
     }
 }
 /**
- * One version of a file.
+ * A named bundle of replacements.
  */
-export declare class FileInfo {
+export declare class Fix {
     private readonly __nominal;
     private constructor();
     /**
-     * Where the file itself can be fetched, `""` on a version hidden from this account.
+     * [wikitext] with this fix applied, parsed as a wiki with [options] parses it, when given.
      */
-    get url(): string;
+    apply(wikitext: string, options?: Nullable<ParseOptions>): string;
     /**
-     * The wiki page describing it, or `null`.
+     * The page, already parsed, with this fix applied.
      */
-    get descriptionUrl(): Nullable<string>;
+    applyParsed(code: Wikitext): Wikitext;
     /**
-     * Its size in bytes.
+     * Whether this fix would change [wikitext], parsed as a wiki with [options] parses it, when given.
      */
-    get size(): number;
+    wouldChange(wikitext: string, options?: Nullable<ParseOptions>): boolean;
     /**
-     * Its width in pixels, `0` for one with no dimensions, such as audio.
+     * How the fix is named on a command line.
      */
-    get width(): number;
+    get name(): string;
     /**
-     * Its height in pixels, `0` for one with no dimensions.
+     * What it does, shown when the fixes are listed.
      */
-    get height(): number;
+    get description(): string;
     /**
-     * Whether it has pixel dimensions.
+     * The substitutions it makes, applied in order.
      */
-    get hasDimensions(): boolean;
+    get replacements(): Array<Replacement>;
     /**
-     * The MIME type, such as `"image/jpeg"`, or `null`.
+     * Which text the replacements may touch.
      */
-    get mimeType(): Nullable<string>;
-    /**
-     * How MediaWiki classifies it, such as `"BITMAP"` or `"AUDIO"`, or `null`.
-     */
-    get mediaType(): Nullable<string>;
-    /**
-     * The content hash, or `null`.
-     */
-    get sha1(): Nullable<string>;
-    /**
-     * When this version was uploaded, or `null`.
-     */
-    get timestamp(): Nullable<Date>;
-    /**
-     * Who uploaded it, or `null`.
-     */
-    get user(): Nullable<string>;
-    /**
-     * The upload summary, or `null`.
-     */
-    get comment(): Nullable<string>;
+    get scope(): TextScopeOptions;
 }
-export declare namespace FileInfo {
+export declare namespace Fix {
     /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
     namespace $metadata$ {
-        const constructor: abstract new () => FileInfo;
+        const constructor: abstract new () => Fix;
     }
+}
+/**
+ * What a wiki running FlaggedRevs says about a page's reviewed state.
+ */
+export declare class FlaggedInfo {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The page.
+     */
+    get title(): string;
+    /**
+     * The revision readers are shown, which lags the newest while changes are pending.
+     */
+    get stableRevisionId(): number;
+    /**
+     * The review level, as the wiki configures them.
+     */
+    get level(): number;
+    /**
+     * The level as the wiki names it, such as `"stable"`, or `null`.
+     */
+    get levelText(): Nullable<string>;
+    /**
+     * When the oldest unreviewed edit was made, or `null` when nothing is pending.
+     */
+    get pendingSince(): Nullable<Date>;
+    /**
+     * Whether edits are waiting for review, so that the newest revision is not the one shown.
+     */
+    get hasPendingChanges(): boolean;
+}
+export declare namespace FlaggedInfo {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => FlaggedInfo;
+    }
+}
+/**
+ * What a fleet is opened with by `createFleetWith`, which is everything a fleet can be told.
+ */
+export declare interface FleetHostOptions {
+    /**
+     * Where the bots' wikis come from. Closing the fleet leaves them open.
+     */
+    readonly accounts: Accounts;
+    /**
+     * Which wiki they edit.
+     */
+    readonly endpoint: Endpoint;
+    /**
+     * What every run answers to; nothing unless given.
+     */
+    readonly stop?: Nullable<StopPolicy>;
+    /**
+     * Where runs may write files, each under `<bot>/<run>`. Nowhere unless given. Node only.
+     */
+    readonly directory?: Nullable<string>;
+    /**
+     * Who answers a run's question, and may return a promise. Without it, the answer is no.
+     */
+    readonly onQuestion?: Nullable<(bot: string, question: Question) => Awaitable<boolean>>;
+    /**
+     * What the time is, for schedules; the system's clock unless given.
+     */
+    readonly now?: Nullable<() => Date>;
+    /**
+     * Takes each line the bots say, prefixed by the bot's id.
+     */
+    readonly onLine?: Nullable<(line: string) => void>;
+    /**
+     * How often a run that hands pages to `outcomes` says how far it has got, in milliseconds; 30 seconds
+     * unless given.
+     */
+    readonly heartbeat?: Nullable<number>;
 }
 /**
  * Where a file on a shared repository is used, on another wiki.
@@ -9637,86 +8083,605 @@ export declare namespace GlobalUsage {
     }
 }
 /**
- * Where a wiki's files come from.
+ * One account across a family of wikis, from CentralAuth. What was not asked for is empty, or `null`.
  */
-export declare class FileRepository {
+export declare class GlobalUserInfo {
     private readonly __nominal;
     private constructor();
     /**
-     * The internal name, such as `"local"` or `"shared"`.
+     * The account name.
      */
     get name(): string;
     /**
-     * The name meant for a reader, such as `"Wikimedia Commons"`.
+     * The global account's own id.
      */
-    get displayName(): string;
+    get id(): number;
     /**
-     * Whether the files live on this wiki.
+     * The database name of the wiki the account was made on, or `null` when CentralAuth does not know.
      */
-    get isLocal(): boolean;
+    get home(): Nullable<string>;
     /**
-     * Where a file's own page lives, or `null`.
+     * When the global account was made, or `null`.
      */
-    get url(): Nullable<string>;
+    get registration(): Nullable<Date>;
     /**
-     * Where the files themselves are served from, or `null`.
+     * Whether it is locked, so it can log in nowhere.
      */
-    get rootUrl(): Nullable<string>;
+    get isLocked(): boolean;
     /**
-     * Whether this session may upload here.
+     * Whether it is hidden, which only a session that may see hidden accounts is told.
      */
-    get canUpload(): boolean;
+    get isHidden(): boolean;
+    /**
+     * The global groups, when `"groups"` was asked for.
+     */
+    get groups(): Array<string>;
+    /**
+     * What the global groups allow, when `"rights"` was asked for.
+     */
+    get rights(): Array<string>;
+    /**
+     * The edits made on every wiki together, when `"edit-count"` was asked for.
+     */
+    get editCount(): Nullable<number>;
+    /**
+     * The local accounts attached to it, when `"merged"` was asked for.
+     */
+    get merged(): Array<LocalAccount>;
+    /**
+     * The local accounts of the same name not attached to it, when `"unattached"` was asked for.
+     */
+    get unattached(): Array<LocalAccount>;
 }
-export declare namespace FileRepository {
+export declare namespace GlobalUserInfo {
     /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
     namespace $metadata$ {
-        const constructor: abstract new () => FileRepository;
+        const constructor: abstract new () => GlobalUserInfo;
     }
 }
 /**
- * What became of an upload.
+ * The options of `globalUser`.
  */
-export declare class UploadResult {
+export declare interface GlobalUserOptions {
+    /**
+     * What to read beyond the id, home wiki and registration, from `"groups"`, `"rights"`, `"edit-count"`,
+     * `"merged"` and `"unattached"`. The groups and the edit count unless given: `"merged"` and
+     * `"unattached"` list every local account, hundreds for an account that has been around for years.
+     */
+    readonly properties?: Nullable<Array<GlobalUserProperty>>;
+}
+/**
+ * A heading, `== Heading ==`.
+ */
+export declare class Heading {
     private readonly __nominal;
     private constructor();
     /**
-     * `"uploaded"`, `"warned"`, when the wiki holds the bytes but wants its warnings acknowledged, or
-     * `"refused"`.
+     * This heading as wikitext.
      */
-    get kind(): UploadKind;
+    toString(): string;
     /**
-     * On `"uploaded"`, the title the file now has.
+     * The text between the equals signs.
      */
-    get title(): Nullable<string>;
+    get title(): Wikitext;
     /**
-     * On `"uploaded"`, what the wiki knows about the stored file, when it said.
+     * How many equals signs are on each side: 2 for a top-level section.
      */
-    get info(): Nullable<FileInfo>;
+    get level(): number;
     /**
-     * On `"warned"`, the warnings by kind, such as `"duplicate"` or `"exists"`.
+     * This heading as a node.
      */
-    get warnings(): Nullable<Record<string, string>>;
-    /**
-     * On `"warned"`, what `publishStashed` takes, when the wiki gave one.
-     */
-    get fileKey(): Nullable<string>;
-    /**
-     * On `"warned"`, whether the only complaint is that an identical file is already here.
-     */
-    get isDuplicateOnly(): Nullable<boolean>;
-    /**
-     * On `"refused"`, the wiki's code for the refusal.
-     */
-    get code(): Nullable<string>;
-    /**
-     * On `"refused"`, its text for a person.
-     */
-    get detail(): Nullable<string>;
+    get node(): Node;
 }
-export declare namespace UploadResult {
+export declare namespace Heading {
     /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
     namespace $metadata$ {
-        const constructor: abstract new () => UploadResult;
+        const constructor: abstract new () => Heading;
+    }
+}
+/**
+ * The options of `history`.
+ */
+export declare interface HistoryOptions {
+    /**
+     * `"newest-first"`, the default, or `"oldest-first"`.
+     */
+    readonly order?: Nullable<TimeOrder>;
+    /**
+     * Where in time to begin.
+     */
+    readonly start?: Nullable<Date>;
+    /**
+     * Where in time to stop.
+     */
+    readonly end?: Nullable<Date>;
+    /**
+     * Only this account's revisions.
+     */
+    readonly user?: Nullable<string>;
+    /**
+     * Leave out this account's revisions.
+     */
+    readonly excludeUser?: Nullable<string>;
+    /**
+     * How many to give before stopping.
+     */
+    readonly limit?: Nullable<number>;
+}
+/**
+ * An entity, `&amp;`, `&#65;` or `&#x41;`.
+ */
+export declare class HtmlEntity {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * This entity as wikitext.
+     */
+    toString(): string;
+    /**
+     * The entity's body: a name, or the digits of a numeric one.
+     */
+    get value(): string;
+    /**
+     * Whether it was written as a number rather than as a name.
+     */
+    get numeric(): boolean;
+    /**
+     * The `x` or `X` as written in a hexadecimal one, or `null`.
+     */
+    get hexChar(): Nullable<HexMarker>;
+    /**
+     * This entity as a node.
+     */
+    get node(): Node;
+}
+export declare namespace HtmlEntity {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => HtmlEntity;
+    }
+}
+/**
+ * How a client's connections are managed.
+ */
+export declare interface HttpOptions {
+    /**
+     * How many requests may be in flight at once, to every wiki the client opens; 3 unless given.
+     */
+    readonly maxConcurrentRequests?: Nullable<number>;
+    /**
+     * How many idle connections are kept open for reuse; 32 unless given. fetch manages its own.
+     */
+    readonly maxIdleConnections?: Nullable<number>;
+    /**
+     * How long a request may take before giving up, in milliseconds; 60000 unless given.
+     */
+    readonly timeout?: Nullable<number>;
+}
+/**
+ * How many requests the client has in flight, and how long a request may take.
+ */
+export declare class HttpSection {
+    private readonly __nominal;
+    constructor(maxConcurrentRequests?: number, maxIdleConnections?: number, timeout?: string);
+    /**
+     * How many requests may be in flight at once, to every wiki together; 3 unless given.
+     */
+    get maxConcurrentRequests(): number;
+    /**
+     * How many idle connections are kept for reuse.
+     */
+    get maxIdleConnections(): number;
+    /**
+     * How long connecting, a request and a silent socket may each take; `"60s"` unless given.
+     */
+    get timeout(): string;
+}
+export declare namespace HttpSection {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => HttpSection;
+    }
+}
+/**
+ * The account a wiki sees, or an anonymous session.
+ */
+export declare class Identity {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * Whether the account holds [right].
+     */
+    has(right: string): boolean;
+    /**
+     * The account name as the wiki spells it, or the address of an anonymous session.
+     */
+    get name(): string;
+    /**
+     * The account's id, `0` for an anonymous session.
+     */
+    get id(): number;
+    /**
+     * The groups the account is in, sorted.
+     */
+    get groups(): Array<string>;
+    /**
+     * What the account may do, sorted.
+     */
+    get rights(): Array<string>;
+    /**
+     * Whether the wiki has flagged the account as a bot.
+     */
+    get isBot(): boolean;
+    /**
+     * Whether the session is anonymous.
+     */
+    get isAnonymous(): boolean;
+    /**
+     * How many titles, page ids, revision ids or usernames one query may name for this account.
+     */
+    get batchLimit(): number;
+}
+export declare namespace Identity {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => Identity;
+    }
+}
+/**
+ * The options of `importPage`.
+ */
+export declare interface ImportPageOptions {
+    /**
+     * Whether to bring every revision rather than only the latest, `true` unless given.
+     */
+    readonly fullHistory?: Nullable<boolean>;
+    /**
+     * Whether to bring the templates the page uses as well, `false` unless given.
+     */
+    readonly includeTemplates?: Nullable<boolean>;
+    /**
+     * Import beneath this title instead of at the page's own.
+     */
+    readonly rootPage?: Nullable<string>;
+    /**
+     * The log summary.
+     */
+    readonly summary?: Nullable<string>;
+}
+/**
+ * The interwiki prefixes a wiki recognises, such as `w`, `wikt` or `de`.
+ */
+export declare class Interwiki {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * Whether [prefix] is an interwiki prefix on this wiki rather than page text.
+     */
+    has(prefix: string): boolean;
+    /**
+     * Whether [prefix] names this same wiki, and so resolves to a local page.
+     */
+    isSelf(prefix: string): boolean;
+}
+export declare namespace Interwiki {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => Interwiki;
+    }
+}
+/**
+ * A link to another wiki through the interwiki map.
+ */
+export declare class InterwikiLink {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The interwiki prefix, `"w"` for Wikipedia.
+     */
+    get prefix(): string;
+    /**
+     * The title on the other wiki.
+     */
+    get title(): string;
+    /**
+     * The full URL, or `null` when the wiki did not say.
+     */
+    get url(): Nullable<string>;
+}
+export declare namespace InterwikiLink {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => InterwikiLink;
+    }
+}
+/**
+ * An ISBN whose check digit adds up.
+ */
+export declare class Isbn {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * This ISBN as thirteen digits.
+     */
+    toIsbn13(): Isbn;
+    /**
+     * The digits.
+     */
+    toString(): string;
+    /**
+     * The digits, without hyphens or spaces, with any check character in upper case.
+     */
+    get normalised(): string;
+    /**
+     * Whether this is the thirteen-digit form.
+     */
+    get isIsbn13(): boolean;
+}
+export declare namespace Isbn {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => Isbn;
+    }
+}
+/**
+ * What a wiki knows about a language.
+ */
+export declare class LanguageInfo {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The wiki's own code for it.
+     */
+    get code(): string;
+    /**
+     * The name in the wiki's content language, such as `"French"`.
+     */
+    get name(): string;
+    /**
+     * The name in the language itself, such as `"français"`.
+     */
+    get autonym(): string;
+    /**
+     * Which way it is written: `"left-to-right"` or `"right-to-left"`.
+     */
+    get direction(): TextDirection;
+    /**
+     * The languages the wiki falls back to when this one has no translation, in order.
+     */
+    get fallbacks(): Array<string>;
+    /**
+     * The IETF tag, which is not always the wiki's own code, or `null`.
+     */
+    get bcp47(): Nullable<string>;
+}
+export declare namespace LanguageInfo {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => LanguageInfo;
+    }
+}
+/**
+ * A link from a page to the same subject on another language's wiki. The title is that wiki's, which may
+ * differ from this one's.
+ */
+export declare class LanguageLink {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The language code, as the wiki's interwiki map spells it.
+     */
+    get code(): string;
+    /**
+     * The title on the other wiki.
+     */
+    get title(): string;
+    /**
+     * The full URL, or `null` when the wiki did not say.
+     */
+    get url(): Nullable<string>;
+    /**
+     * The language's name in its own language, or `null` when the wiki did not say.
+     */
+    get autonym(): Nullable<string>;
+    /**
+     * The language's name in the wiki's content language, or `null` when the wiki did not say.
+     */
+    get name(): Nullable<string>;
+}
+export declare namespace LanguageLink {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => LanguageLink;
+    }
+}
+/**
+ * Text in one language, as labels, descriptions and lemmas are stored.
+ */
+export declare class LanguageValue {
+    private readonly __nominal;
+    constructor(language: string, value: string);
+    /**
+     * The language code, or `"mul"` for a value that applies to all.
+     */
+    get language(): string;
+    /**
+     * The text.
+     */
+    get value(): string;
+}
+export declare namespace LanguageValue {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => LanguageValue;
+    }
+}
+/**
+ * One inflected form of a lexeme.
+ */
+export declare class LexemeForm {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The form's id, such as `"L1-F2"`.
+     */
+    get id(): string;
+    /**
+     * How the form is spelled, by language.
+     */
+    get representations(): Record<string, LanguageValue>;
+    /**
+     * What makes it this form, each an item id: plural, genitive, past participle.
+     */
+    get grammaticalFeatures(): Array<string>;
+    /**
+     * Statements about the form itself rather than about the word, by property.
+     */
+    get statements(): Record<string, Array<Claim>>;
+}
+export declare namespace LexemeForm {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => LexemeForm;
+    }
+}
+/**
+ * One sense of a lexeme.
+ */
+export declare class LexemeSense {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The sense's id, such as `"L1-S1"`.
+     */
+    get id(): string;
+    /**
+     * What the sense means, by language.
+     */
+    get glosses(): Record<string, LanguageValue>;
+    /**
+     * Statements about this meaning rather than about the word, by property.
+     */
+    get statements(): Record<string, Array<Claim>>;
+}
+export declare namespace LexemeSense {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => LexemeSense;
+    }
+}
+/**
+ * What a LiftWing client is made with.
+ */
+export declare interface LiftWingOptions {
+    /**
+     * Where the models are served, Wikimedia's gateway unless given.
+     */
+    readonly baseUrl?: Nullable<string>;
+    /**
+     * How often to ask again, and how long to wait, while LiftWing is busy or failing.
+     */
+    readonly retry?: Nullable<RetryOptions>;
+    /**
+     * Who to say is asking; the library's name with the contact unless given.
+     */
+    readonly userAgent?: Nullable<UserAgent>;
+    /**
+     * An OAuth 2.0 access token, sent as `Authorization: Bearer` with every request, which raises the rate
+     * limit from 50,000 requests an hour to 100,000. None unless given.
+     */
+    readonly accessToken?: Nullable<string>;
+}
+/**
+ * What LiftWing answered for one revision: its score, or why it has none.
+ */
+export declare class LiftWingResult<out T> {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The revision asked about.
+     */
+    get revision(): number;
+    /**
+     * The score, or `null` when the revision could not be scored.
+     */
+    get score(): Nullable<T>;
+    /**
+     * Why the revision could not be scored, or `null` when it was.
+     */
+    get unscorable(): Nullable<Unscorable>;
+}
+export declare namespace LiftWingResult {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new <T>() => LiftWingResult<T>;
+    }
+}
+/**
+ * How much of each parser limit a parse used.
+ */
+export declare class LimitReport {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * Every row of the report by name, such as `limitreport-expensivefunctioncount`, each with its values in
+     * order: for a limit, what the parse used and then the limit.
+     */
+    get entries(): Record<string, Array<string>>;
+    /**
+     * How long Lua ran, in milliseconds, or `null` when no module did.
+     */
+    get luaTime(): Nullable<number>;
+    /**
+     * How much memory Lua took at most, in bytes, or `null` when no module ran.
+     */
+    get luaMemory(): Nullable<number>;
+    /**
+     * How many expensive parser functions the parse called, or `null`.
+     */
+    get expensiveFunctions(): Nullable<number>;
+}
+export declare namespace LimitReport {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => LimitReport;
+    }
+}
+/**
+ * One problem the Linter extension found on a page.
+ */
+export declare class LintError {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The error's own id, stable while the problem is still on the page.
+     */
+    get id(): number;
+    /**
+     * Its category, such as `"obsolete-tag"` or `"missing-end-tag"`.
+     */
+    get category(): string;
+    /**
+     * The page it was found on, or `null`.
+     */
+    get page(): Nullable<string>;
+    /**
+     * Where in the wikitext it starts, as a byte offset, or `null`.
+     */
+    get rangeStart(): Nullable<number>;
+    /**
+     * Where in the wikitext it ends, as a byte offset, or `null`.
+     */
+    get rangeEnd(): Nullable<number>;
+    /**
+     * Whatever else Linter recorded about it, which varies by category.
+     */
+    get details(): Record<string, string>;
+}
+export declare namespace LintError {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => LintError;
     }
 }
 /**
@@ -9725,207 +8690,6 @@ export declare namespace UploadResult {
 export declare interface ListOptions {
     /**
      * Only pages in these namespaces, by number. The listing says what it reads without them.
-     */
-    readonly namespaces?: Nullable<Array<number>>;
-    /**
-     * How many to give before stopping.
-     */
-    readonly limit?: Nullable<number>;
-}
-/**
- * The options of `categoryMembers`.
- */
-export declare interface CategoryMembersOptions {
-    /**
-     * What to list: `"page"`, the default, `"subcategory"` or `"file"`.
-     */
-    readonly type?: Nullable<CategoryMemberType>;
-    /**
-     * Only members in these namespaces, by number. Every namespace unless given.
-     */
-    readonly namespaces?: Nullable<Array<number>>;
-    /**
-     * The order: `"sortkey"`, the default, which is what a reader sees, or `"timestamp"`, by when each joined
-     * the category, newest last.
-     */
-    readonly sort?: Nullable<CategorySort>;
-    /**
-     * The sort key to begin at.
-     */
-    readonly startSortKey?: Nullable<string>;
-    /**
-     * How many to give before stopping.
-     */
-    readonly limit?: Nullable<number>;
-}
-/**
- * The options of `backlinks`.
- */
-export declare interface BacklinksOptions {
-    /**
-     * Only pages in these namespaces, by number. Every namespace unless given.
-     */
-    readonly namespaces?: Nullable<Array<number>>;
-    /**
-     * Whether to read pages that link through a redirect too, as well as the redirect, `true` unless given.
-     */
-    readonly includeRedirects?: Nullable<boolean>;
-    /**
-     * How many to give before stopping.
-     */
-    readonly limit?: Nullable<number>;
-}
-/**
- * The options of `allPages`.
- */
-export declare interface AllPagesOptions {
-    /**
-     * Which namespace to walk, by number, the main one unless given.
-     */
-    readonly namespace?: Nullable<number>;
-    /**
-     * The title to start at, inclusive.
-     */
-    readonly from?: Nullable<string>;
-    /**
-     * The title to stop at, inclusive. Without it the walk runs to the end of the namespace.
-     */
-    readonly to?: Nullable<string>;
-    /**
-     * Only titles beginning with this.
-     */
-    readonly prefix?: Nullable<string>;
-    /**
-     * Whether to walk backwards, in which case [from] is the later title and [to] the earlier one.
-     */
-    readonly descending?: Nullable<boolean>;
-    /**
-     * `"all"`, the default, `"only-redirects"` or `"no-redirects"`.
-     */
-    readonly redirects?: Nullable<RedirectFilter>;
-    /**
-     * How many to give before stopping.
-     */
-    readonly limit?: Nullable<number>;
-}
-/**
- * The options of `allCategories`.
- */
-export declare interface AllCategoriesOptions {
-    /**
-     * The category to start at, inclusive.
-     */
-    readonly from?: Nullable<string>;
-    /**
-     * The category to stop at, inclusive.
-     */
-    readonly to?: Nullable<string>;
-    /**
-     * Only categories beginning with this.
-     */
-    readonly prefix?: Nullable<string>;
-    /**
-     * Only categories with at least this many members.
-     */
-    readonly min?: Nullable<number>;
-    /**
-     * Only categories with at most this many members.
-     */
-    readonly max?: Nullable<number>;
-    /**
-     * How many to give before stopping.
-     */
-    readonly limit?: Nullable<number>;
-}
-/**
- * The options of `allLinkTargets`, `allRedirectTargets` and `allTransclusionTargets`.
- */
-export declare interface AllTargetsOptions {
-    /**
-     * Which namespace to walk, by number. The main one unless given, or the template one for
-     * `allTransclusionTargets`.
-     */
-    readonly namespace?: Nullable<number>;
-    /**
-     * The title to start at, inclusive.
-     */
-    readonly from?: Nullable<string>;
-    /**
-     * The title to stop at, inclusive.
-     */
-    readonly to?: Nullable<string>;
-    /**
-     * Only titles beginning with this.
-     */
-    readonly prefix?: Nullable<string>;
-    /**
-     * Whether to give each target once, `true` unless given. Otherwise a title linked a thousand times
-     * arrives a thousand times.
-     */
-    readonly unique?: Nullable<boolean>;
-    /**
-     * How many to give before stopping.
-     */
-    readonly limit?: Nullable<number>;
-}
-/**
- * The options of `allFileUsages`, whose targets are all files.
- */
-export declare interface AllFileUsagesOptions {
-    /**
-     * The file to start at, inclusive.
-     */
-    readonly from?: Nullable<string>;
-    /**
-     * The file to stop at, inclusive.
-     */
-    readonly to?: Nullable<string>;
-    /**
-     * Only files beginning with this.
-     */
-    readonly prefix?: Nullable<string>;
-    /**
-     * Whether to give each file once, `true` unless given.
-     */
-    readonly unique?: Nullable<boolean>;
-    /**
-     * How many to give before stopping.
-     */
-    readonly limit?: Nullable<number>;
-}
-/**
- * The options of `search`.
- */
-export declare interface SearchOptions {
-    /**
-     * Which namespaces to search, by number, the main one unless given.
-     */
-    readonly namespaces?: Nullable<Array<number>>;
-    /**
-     * Which part of a page to look at: `"text"`, the default, `"title"` or `"near-match"`.
-     */
-    readonly scope?: Nullable<SearchScope>;
-    /**
-     * The order: `"relevance"`, the default, `"last-edit-descending"`, `"last-edit-ascending"`,
-     * `"created-descending"`, `"created-ascending"` or `"title"`.
-     */
-    readonly sort?: Nullable<SearchSort>;
-    /**
-     * How many to give before stopping.
-     */
-    readonly limit?: Nullable<number>;
-}
-/**
- * The options of `externalLinkUsage`.
- */
-export declare interface ExternalLinkUsageOptions {
-    /**
-     * The protocol, such as `"https"`, which the wiki indexes apart: a page linking to `http://example.org`
-     * is not found by a search for the `https` form.
-     */
-    readonly protocol?: Nullable<string>;
-    /**
-     * Only pages in these namespaces, by number. Every namespace unless given.
      */
     readonly namespaces?: Nullable<Array<number>>;
     /**
@@ -10056,272 +8820,75 @@ export declare namespace ListService {
     }
 }
 /**
- * A link from a page to the same subject on another language's wiki. The title is that wiki's, which may
- * differ from this one's.
+ * Hears what a client does on a bot's behalf. Every function is optional. One that throws fails the request.
+ * What it is given never holds a password, a token or an auth header: the value of any parameter or field
+ * named so is `"[redacted]"` instead, whatever was sent.
  */
-export declare class LanguageLink {
+export declare interface ListenerOptions {
+    /**
+     * Hears each answer the wiki sent, with the request's parameters. Not one served from a cache.
+     */
+    readonly onResponse?: Nullable<(params: Record<string, string>, response: Record<string, JsonValue>) => void>;
+    /**
+     * Hears each retry: its parameters, which retry it is, the wait in milliseconds, and why.
+     */
+    readonly onRetry?: Nullable<(params: Record<string, string>, attempt: number, wait: number, reason: string) => void>;
+    /**
+     * Hears a wiki asking the whole client to hold back, for this many milliseconds.
+     */
+    readonly onPenalty?: Nullable<(wait: number) => void>;
+    /**
+     * Hears a dropped session being restored by logging in again.
+     */
+    readonly onRelogin?: Nullable<(identity: Identity) => void>;
+}
+/**
+ * An account on one wiki, as a `GlobalUserInfo` lists them.
+ */
+export declare class LocalAccount {
     private readonly __nominal;
     private constructor();
     /**
-     * The language code, as the wiki's interwiki map spells it.
+     * The wiki, by database name.
      */
-    get code(): string;
+    get wiki(): string;
     /**
-     * The title on the other wiki.
+     * How many edits it has made there.
      */
-    get title(): string;
+    get editCount(): number;
     /**
-     * The full URL, or `null` when the wiki did not say.
+     * When it was made there, or `null`.
+     */
+    get registration(): Nullable<Date>;
+    /**
+     * The groups it is in there.
+     */
+    get groups(): Array<string>;
+    /**
+     * The block on it there, or `null`.
+     */
+    get block(): Nullable<BlockInfo>;
+    /**
+     * The wiki's address, for an attached account.
      */
     get url(): Nullable<string>;
     /**
-     * The language's name in its own language, or `null` when the wiki did not say.
+     * Its id on that wiki, for an attached account.
      */
-    get autonym(): Nullable<string>;
+    get id(): Nullable<number>;
     /**
-     * The language's name in the wiki's content language, or `null` when the wiki did not say.
+     * When it was attached to the global account, for an attached account.
      */
-    get name(): Nullable<string>;
+    get attached(): Nullable<Date>;
+    /**
+     * How it came to be attached, such as `"login"` or `"password"`, for an attached account.
+     */
+    get attachMethod(): Nullable<string>;
 }
-export declare namespace LanguageLink {
+export declare namespace LocalAccount {
     /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
     namespace $metadata$ {
-        const constructor: abstract new () => LanguageLink;
-    }
-}
-/**
- * A link to another wiki through the interwiki map.
- */
-export declare class InterwikiLink {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * The interwiki prefix, `"w"` for Wikipedia.
-     */
-    get prefix(): string;
-    /**
-     * The title on the other wiki.
-     */
-    get title(): string;
-    /**
-     * The full URL, or `null` when the wiki did not say.
-     */
-    get url(): Nullable<string>;
-}
-export declare namespace InterwikiLink {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => InterwikiLink;
-    }
-}
-/**
- * The options of `events`.
- */
-export declare interface LogEventsOptions {
-    /**
-     * The log to read, such as `"block"`, `"move"`, `"delete"`, `"upload"` or `"newusers"`. Every log unless
-     * given.
-     */
-    readonly type?: Nullable<string>;
-    /**
-     * A specific action, such as `"move/move_redir"`. It already names its log, so it wins over [type].
-     */
-    readonly action?: Nullable<string>;
-    /**
-     * Only this account's entries.
-     */
-    readonly user?: Nullable<string>;
-    /**
-     * Only entries about this page.
-     */
-    readonly page?: Nullable<string>;
-    /**
-     * Only entries about pages in these namespaces, by number. Every namespace unless given.
-     */
-    readonly namespaces?: Nullable<Array<number>>;
-    /**
-     * `"newest-first"`, the default, or `"oldest-first"`.
-     */
-    readonly order?: Nullable<TimeOrder>;
-    /**
-     * Where in time to begin.
-     */
-    readonly start?: Nullable<Date>;
-    /**
-     * Where in time to stop.
-     */
-    readonly end?: Nullable<Date>;
-    /**
-     * How many to give before stopping.
-     */
-    readonly limit?: Nullable<number>;
-}
-/**
- * The options of `recentChanges`.
- */
-export declare interface RecentChangesOptions {
-    /**
-     * Which namespaces to watch, by number. Every namespace unless given.
-     */
-    readonly namespaces?: Nullable<Array<number>>;
-    /**
-     * Which kinds to include, from `"edit"`, `"new"`, `"log"`, `"categorize"` and `"external"`. Every kind
-     * unless given.
-     */
-    readonly types?: Nullable<Array<ChangeType>>;
-    /**
-     * Only this account's changes.
-     */
-    readonly user?: Nullable<string>;
-    /**
-     * Constrains the flags: each is required, or left out with a leading `!`. `["!bot"]` leaves out edits
-     * flagged as a bot's, which is usually what a bot watching for human activity wants.
-     */
-    readonly show?: Nullable<Array<RecentChangeFilter>>;
-    /**
-     * Only changes carrying this change tag.
-     */
-    readonly tag?: Nullable<string>;
-    /**
-     * Whether to give only changes that are still the newest revision of their page.
-     */
-    readonly topOnly?: Nullable<boolean>;
-    /**
-     * `"newest-first"`, the default, or `"oldest-first"`.
-     */
-    readonly order?: Nullable<TimeOrder>;
-    /**
-     * Where in time to begin.
-     */
-    readonly start?: Nullable<Date>;
-    /**
-     * Where in time to stop.
-     */
-    readonly end?: Nullable<Date>;
-    /**
-     * How many to give before stopping.
-     */
-    readonly limit?: Nullable<number>;
-}
-/**
- * The options of `watchlistChanges`.
- */
-export declare interface WatchlistChangesOptions {
-    /**
-     * Which namespaces to watch, by number. Every namespace unless given.
-     */
-    readonly namespaces?: Nullable<Array<number>>;
-    /**
-     * Which kinds to include, from `"edit"`, `"new"`, `"log"`, `"categorize"` and `"external"`. Every kind
-     * unless given.
-     */
-    readonly types?: Nullable<Array<ChangeType>>;
-    /**
-     * Constrains the flags: each is required, or left out with a leading `!`, such as `["!bot"]`.
-     */
-    readonly show?: Nullable<Array<WatchlistFilter>>;
-    /**
-     * Whether to give every revision in the window rather than only the latest per page.
-     */
-    readonly allRevisions?: Nullable<boolean>;
-    /**
-     * `"newest-first"`, the default, or `"oldest-first"`.
-     */
-    readonly order?: Nullable<TimeOrder>;
-    /**
-     * Where in time to begin.
-     */
-    readonly start?: Nullable<Date>;
-    /**
-     * Where in time to stop.
-     */
-    readonly end?: Nullable<Date>;
-    /**
-     * How many to give before stopping.
-     */
-    readonly limit?: Nullable<number>;
-}
-/**
- * What has happened on a wiki, reached as `wiki.logs`. Each listing pages as it is walked, and an option that
- * names none of its values throws `IllegalArgumentException` when the listing is asked for.
- */
-export declare class LogService {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * Entries from the wiki's logs, every log unless told.
-     */
-    events(options?: Nullable<LogEventsOptions>): AsyncIterable<LogEvent>;
-    /**
-     * Recent changes, which mixes edits, page creations and log actions in one stream.
-     */
-    recentChanges(options?: Nullable<RecentChangesOptions>): AsyncIterable<RecentChange>;
-    /**
-     * Changes to the pages on the watchlist of the account logged in.
-     */
-    watchlistChanges(options?: Nullable<WatchlistChangesOptions>): AsyncIterable<RecentChange>;
-}
-export declare namespace LogService {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => LogService;
-    }
-}
-/**
- * One entry from a wiki log: a block, a move, a deletion, an upload.
- */
-export declare class LogEvent {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * The entry's own id, which orders the log and never repeats.
-     */
-    get id(): number;
-    /**
-     * The log it belongs to, such as `"block"`, `"move"`, `"delete"`, `"upload"` or `"newusers"`.
-     */
-    get type(): string;
-    /**
-     * What was done, such as `"block"`, `"reblock"`, `"move_redir"`, `"revision"` or `"overwrite"`.
-     */
-    get action(): string;
-    /**
-     * The title of the page it is about, or `null` when that is hidden.
-     */
-    get page(): Nullable<string>;
-    /**
-     * The wiki's own id for that page, or `null` when the wiki did not say.
-     */
-    get pageId(): Nullable<number>;
-    /**
-     * Who did it, or `null` when that is hidden.
-     */
-    get user(): Nullable<string>;
-    /**
-     * When it was done.
-     */
-    get timestamp(): Date;
-    /**
-     * The reason given, or `null` when that is hidden.
-     */
-    get comment(): Nullable<string>;
-    /**
-     * The change tags on it.
-     */
-    get tags(): Array<string>;
-    /**
-     * The fields particular to this kind of entry.
-     */
-    get details(): LogDetails;
-    /**
-     * Whether any part of it is hidden.
-     */
-    get isSuppressed(): boolean;
-}
-export declare namespace LogEvent {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => LogEvent;
+        const constructor: abstract new () => LocalAccount;
     }
 }
 /**
@@ -10411,54 +8978,25 @@ export declare namespace LogDetails {
     }
 }
 /**
- * One restriction on a page: an action, who may still do it, and until when.
+ * One entry from a wiki log: a block, a move, a deletion, an upload.
  */
-export declare class Protection {
+export declare class LogEvent {
     private readonly __nominal;
     private constructor();
     /**
-     * Whether it is still in force at [now].
-     */
-    isActiveAt(now: Date): boolean;
-    /**
-     * The restricted action, such as `"edit"` or `"move"`.
-     */
-    get action(): string;
-    /**
-     * The group that may still do it, such as `"sysop"` or `"autoconfirmed"`.
-     */
-    get level(): string;
-    /**
-     * When the restriction lapses, or `null` if it does not.
-     */
-    get expiry(): Nullable<Date>;
-    /**
-     * Whether it propagates to transcluded pages.
-     */
-    get cascading(): boolean;
-}
-export declare namespace Protection {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => Protection;
-    }
-}
-/**
- * One entry from recent changes or a watchlist: an edit, a page creation or a log action.
- */
-export declare class RecentChange {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * The recent-changes id, which orders the stream.
+     * The entry's own id, which orders the log and never repeats.
      */
     get id(): number;
     /**
-     * `"edit"`, `"new"`, `"log"`, `"categorize"` or `"external"`.
+     * The log it belongs to, such as `"block"`, `"move"`, `"delete"`, `"upload"` or `"newusers"`.
      */
-    get type(): ChangeType;
+    get type(): string;
     /**
-     * The title of the page changed, or `null` when that is hidden.
+     * What was done, such as `"block"`, `"reblock"`, `"move_redir"`, `"revision"` or `"overwrite"`.
+     */
+    get action(): string;
+    /**
+     * The title of the page it is about, or `null` when that is hidden.
      */
     get page(): Nullable<string>;
     /**
@@ -10466,97 +9004,242 @@ export declare class RecentChange {
      */
     get pageId(): Nullable<number>;
     /**
-     * Who changed it, or `null` when that is hidden.
+     * Who did it, or `null` when that is hidden.
      */
     get user(): Nullable<string>;
     /**
-     * When it happened.
+     * When it was done.
      */
     get timestamp(): Date;
     /**
-     * The edit summary or log reason, or `null` when that is hidden.
+     * The reason given, or `null` when that is hidden.
      */
     get comment(): Nullable<string>;
-    /**
-     * The revision it produced, or `null` on a log entry.
-     */
-    get revision(): Nullable<number>;
-    /**
-     * The revision it was made from, or `null` on a page creation and on a log entry.
-     */
-    get previousRevision(): Nullable<number>;
-    /**
-     * How many bytes the page gained, negative for a removal.
-     */
-    get sizeChange(): number;
-    /**
-     * Whether the editor marked it minor.
-     */
-    get minor(): boolean;
-    /**
-     * Whether it was flagged a bot edit.
-     */
-    get bot(): boolean;
-    /**
-     * Whether the edit created the page.
-     */
-    get isNew(): boolean;
-    /**
-     * Whether somebody has reviewed it, also `false` where that is not known, which [patrolled] tells apart.
-     */
-    get isPatrolled(): boolean;
-    /**
-     * The log entry, when this is a log action rather than an edit.
-     */
-    get logEvent(): Nullable<LogEvent>;
     /**
      * The change tags on it.
      */
     get tags(): Array<string>;
     /**
-     * Whether somebody has reviewed it, or `null` where the wiki did not say: it tells only a session with
-     * the `patrol` or `patrolmarks` right, on a wiki that patrols.
+     * The fields particular to this kind of entry.
      */
-    get patrolled(): Nullable<boolean>;
+    get details(): LogDetails;
     /**
-     * Whether this is a log action rather than an edit.
+     * Whether any part of it is hidden.
      */
-    get isLogEntry(): boolean;
+    get isSuppressed(): boolean;
 }
-export declare namespace RecentChange {
+export declare namespace LogEvent {
     /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
     namespace $metadata$ {
-        const constructor: abstract new () => RecentChange;
+        const constructor: abstract new () => LogEvent;
     }
 }
 /**
- * The options of `applyTags`, which needs a tag to add or remove and something to put it on.
+ * The options of `events`.
  */
-export declare interface ApplyTagsOptions {
+export declare interface LogEventsOptions {
     /**
-     * The tags to apply.
+     * The log to read, such as `"block"`, `"move"`, `"delete"`, `"upload"` or `"newusers"`. Every log unless
+     * given.
      */
-    readonly add?: Nullable<Array<string>>;
+    readonly type?: Nullable<string>;
     /**
-     * The tags to take off.
+     * A specific action, such as `"move/move_redir"`. It already names its log, so it wins over [type].
      */
-    readonly remove?: Nullable<Array<string>>;
+    readonly action?: Nullable<string>;
     /**
-     * Revision ids to tag.
+     * Only this account's entries.
      */
-    readonly revisions?: Nullable<Array<number>>;
+    readonly user?: Nullable<string>;
     /**
-     * Recent-changes ids to tag.
+     * Only entries about this page.
      */
-    readonly recentChanges?: Nullable<Array<number>>;
+    readonly page?: Nullable<string>;
     /**
-     * Log ids to tag.
+     * Only entries about pages in these namespaces, by number. Every namespace unless given.
      */
-    readonly logEntries?: Nullable<Array<number>>;
+    readonly namespaces?: Nullable<Array<number>>;
     /**
-     * Why, which is recorded in the tag log.
+     * `"newest-first"`, the default, or `"oldest-first"`.
+     */
+    readonly order?: Nullable<TimeOrder>;
+    /**
+     * Where in time to begin.
+     */
+    readonly start?: Nullable<Date>;
+    /**
+     * Where in time to stop.
+     */
+    readonly end?: Nullable<Date>;
+    /**
+     * How many to give before stopping.
+     */
+    readonly limit?: Nullable<number>;
+}
+/**
+ * What has happened on a wiki, reached as `wiki.logs`. Each listing pages as it is walked, and an option that
+ * names none of its values throws `IllegalArgumentException` when the listing is asked for.
+ */
+export declare class LogService {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * Entries from the wiki's logs, every log unless told.
+     */
+    events(options?: Nullable<LogEventsOptions>): AsyncIterable<LogEvent>;
+    /**
+     * Recent changes, which mixes edits, page creations and log actions in one stream.
+     */
+    recentChanges(options?: Nullable<RecentChangesOptions>): AsyncIterable<RecentChange>;
+    /**
+     * Changes to the pages on the watchlist of the account logged in.
+     */
+    watchlistChanges(options?: Nullable<WatchlistChangesOptions>): AsyncIterable<RecentChange>;
+}
+export declare namespace LogService {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => LogService;
+    }
+}
+/**
+ * Where the account name lives, and where its password does not.
+ */
+export declare class LoginSettings {
+    private readonly __nominal;
+    constructor(account: string, botName: string, passwordEnv?: string, optional?: boolean);
+    /**
+     * The account name, without the bot-password suffix.
+     */
+    get account(): string;
+    /**
+     * The bot password's own name.
+     */
+    get botName(): string;
+    /**
+     * The name of an environment variable holding the bot password; `"KWIKIBOT_PASSWORD"` unless given.
+     */
+    get passwordEnv(): string;
+    /**
+     * Whether a run may go on anonymously when [passwordEnv] is not set; not unless given.
+     */
+    get optional(): boolean;
+}
+export declare namespace LoginSettings {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => LoginSettings;
+    }
+}
+/**
+ * Names a wiki recognises in `{{...}}`, each compared exactly or ignoring case.
+ */
+export declare class MagicWords {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * Whether [name] is one of them.
+     */
+    has(name: string): boolean;
+    /**
+     * The names compared exactly.
+     */
+    get caseSensitive(): Array<string>;
+    /**
+     * The names compared ignoring case.
+     */
+    get caseInsensitive(): Array<string>;
+}
+export declare namespace MagicWords {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => MagicWords;
+    }
+}
+/**
+ * One wiki in the Wikimedia site matrix.
+ */
+export declare class MatrixWiki {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The wiki's database name.
+     */
+    get id(): string;
+    /**
+     * Its canonical URL.
+     */
+    get url(): string;
+    /**
+     * The language code, or `null` for a wiki with no language of its own.
+     */
+    get language(): Nullable<string>;
+    /**
+     * The project, such as `"wiktionary"`, `"wikipedia"` or `"commons"`.
+     */
+    get project(): Nullable<string>;
+    /**
+     * Whether it is closed to editing but still readable.
+     */
+    get isClosed(): boolean;
+    /**
+     * Whether it is private, so that a bot without an account cannot read it.
+     */
+    get isPrivate(): boolean;
+    /**
+     * Where its API is, assuming Wikimedia's layout.
+     */
+    get endpoint(): Endpoint;
+}
+export declare namespace MatrixWiki {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => MatrixWiki;
+    }
+}
+/**
+ * The options of `mergeHistory`.
+ */
+export declare interface MergeHistoryOptions {
+    /**
+     * Merge only revisions at or before this moment. The whole history unless given.
+     */
+    readonly upTo?: Nullable<Date>;
+    /**
+     * The log summary.
      */
     readonly reason?: Nullable<string>;
+}
+/**
+ * Edit summaries and other text in the language of the wiki being edited. Bundles are keyed by language and
+ * support `$1` placeholders and `{{PLURAL:}}`, by the language's CLDR rule. A key missing in the language
+ * falls back through its chain and then to English; one missing everywhere comes back as the key itself.
+ */
+export declare class Messages {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The message for [key] in [language], with `$1`, `$2`… replaced by [values] in order.
+     */
+    get(key: string, language: string, values?: Array<MessageValue>): string;
+    /**
+     * Whether [key] exists in [language] or anything it falls back to.
+     */
+    has(key: string, language: string): boolean;
+    /**
+     * The languages tried for [language], in order, ending in English.
+     */
+    chain(language: string): Array<string>;
+    /**
+     * The languages this holds messages for.
+     */
+    get languages(): Array<string>;
+}
+export declare namespace Messages {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => Messages;
+    }
 }
 /**
  * What a wiki says about itself beyond its site information, reached as `wiki.meta`: fetched when first asked
@@ -10617,104 +9300,139 @@ export declare namespace MetaService {
     }
 }
 /**
- * What a wiki knows about a language.
+ * A request a `MockTransport` was asked to send.
  */
-export declare class LanguageInfo {
+export declare class MockRequest {
     private readonly __nominal;
     private constructor();
     /**
-     * The wiki's own code for it.
+     * Its parameters.
      */
-    get code(): string;
+    get params(): Record<string, string>;
     /**
-     * The name in the wiki's content language, such as `"French"`.
+     * The `action` it names.
      */
-    get name(): string;
+    get action(): string;
     /**
-     * The name in the language itself, such as `"français"`.
+     * Whether it is a write.
      */
-    get autonym(): string;
+    get isWrite(): boolean;
     /**
-     * Which way it is written: `"left-to-right"` or `"right-to-left"`.
+     * Whether its answer may be served from a cache.
      */
-    get direction(): TextDirection;
-    /**
-     * The languages the wiki falls back to when this one has no translation, in order.
-     */
-    get fallbacks(): Array<string>;
-    /**
-     * The IETF tag, which is not always the wiki's own code, or `null`.
-     */
-    get bcp47(): Nullable<string>;
+    get cacheable(): boolean;
 }
-export declare namespace LanguageInfo {
+export declare namespace MockRequest {
     /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
     namespace $metadata$ {
-        const constructor: abstract new () => LanguageInfo;
+        const constructor: abstract new () => MockRequest;
     }
 }
 /**
- * What one edit says. Exactly one of [text], [appendText] and [prependText] is required, and a contradictory
- * edit rejects before anything is sent.
+ * A transport that answers from [handler] instead of a wiki, for what `wiki.call`, `wiki.callPaged`,
+ * `wiki.tokens` and `wiki.paramInfo` send on a fake wiki. [handler] sees each request's parameters and
+ * answers as a wiki would, in plain JSON or a promise of it. Throwing from it fails the call.
  */
-export declare interface EditOptions {
+export declare class MockTransport {
+    private readonly __nominal;
+    constructor(handler: (params: Record<string, string>) => Awaitable<Record<string, JsonValue>>, endpoint?: Nullable<Endpoint>);
     /**
-     * The full new wikitext.
+     * Every request it was asked to send, in order.
      */
-    readonly text?: Nullable<string>;
+    get requests(): Array<MockRequest>;
+}
+export declare namespace MockTransport {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => MockTransport;
+    }
+}
+/**
+ * One API module, as the wiki describes it.
+ */
+export declare class ModuleDescription {
+    private readonly __nominal;
+    private constructor();
     /**
-     * Text to add at the end of the page instead of replacing it.
+     * Whether it takes a parameter called [parameter] on this wiki.
      */
-    readonly appendText?: Nullable<string>;
+    has(parameter: string): boolean;
     /**
-     * Text to add at the start of the page instead of replacing it.
+     * The parameter called [parameter], or `null` when this wiki's version of it has none.
      */
-    readonly prependText?: Nullable<string>;
+    get(parameter: string): Nullable<ParamDescription>;
     /**
-     * The edit summary.
+     * Its own name, such as `"usercontribs"`.
      */
-    readonly summary?: Nullable<string>;
+    get name(): string;
     /**
-     * Whether to mark the edit minor, `false` unless given.
+     * Its full path, such as `"query+usercontribs"`, which is how it is asked for.
      */
-    readonly minor?: Nullable<boolean>;
+    get path(): string;
     /**
-     * Whether to flag the edit as a bot's, hiding it from default recent-changes views, `true` unless given.
+     * Its parameters, by name.
      */
-    readonly bot?: Nullable<boolean>;
+    get parameters(): Record<string, ParamDescription>;
     /**
-     * The revision the edit was computed from, a page's `revision`, so that the wiki can detect a conflict.
+     * Whether it changes the wiki.
      */
-    readonly baseRevision?: Nullable<number>;
+    get isWrite(): boolean;
     /**
-     * Whether to refuse to create the page if it does not exist.
+     * Whether it must be POSTed.
      */
-    readonly noCreate?: Nullable<boolean>;
+    get mustBePosted(): boolean;
     /**
-     * Whether to refuse to edit the page if it already exists.
+     * What provides it: `"MediaWiki"` for core, otherwise the extension's name.
      */
-    readonly createOnly?: Nullable<boolean>;
+    get source(): Nullable<string>;
     /**
-     * Change tags to attach to the edit.
+     * The extension's display name, which differs from [source] for some extensions.
      */
-    readonly tags?: Nullable<Array<string>>;
+    get sourceName(): Nullable<string>;
     /**
-     * Which section to edit: a section's `index` from `wiki.render.sections`, or `"new"` to start one.
+     * Which of its parent's groups it is in, as the wiki says it: `"action"`, `"format"`, for a submodule of
+     * `query` `"list"`, `"prop"` or `"meta"`, or what an extension calls its own, such as `"submodule"`.
      */
-    readonly section?: Nullable<string>;
+    get group(): Nullable<ModuleGroup>;
     /**
-     * The heading of a `section: "new"` edit. Meaningless on any other section.
+     * The prefix its own parameters carry, such as `"uc"`.
      */
-    readonly sectionTitle?: Nullable<string>;
+    get prefix(): string;
     /**
-     * What the edit does to the account's watchlist: `"no-change"`, `"preferences"`, the default, `"watch"`
-     * or `"unwatch"`.
+     * Whether the wiki has announced it is going away.
      */
-    readonly watchlist?: Nullable<WatchMode>;
+    get deprecated(): boolean;
     /**
-     * How long to watch the page for, as MediaWiki spells durations: `"1 month"`. Forever unless given.
+     * Whether it is for MediaWiki's own use, with no compatibility promise.
      */
-    readonly watchlistExpiry?: Nullable<string>;
+    get internal(): boolean;
+}
+export declare namespace ModuleDescription {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => ModuleDescription;
+    }
+}
+/**
+ * A calendar day, without a year.
+ */
+export declare class MonthDay {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The month, from 1 to 12.
+     */
+    get month(): number;
+    /**
+     * The day of the month.
+     */
+    get day(): number;
+}
+export declare namespace MonthDay {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => MonthDay;
+    }
 }
 /**
  * The options of `move`.
@@ -10742,162 +9460,669 @@ export declare interface MoveOptions {
     readonly watchlist?: Nullable<WatchMode>;
 }
 /**
- * The options of `delete`.
+ * A namespace by its number, which is what identifies it on every wiki.
  */
-export declare interface DeleteOptions {
+export declare class Namespace {
+    private readonly __nominal;
+    constructor(id: number);
     /**
-     * The deletion summary, which the log records.
+     * The number with a marker, `ns:14`.
      */
-    readonly reason?: Nullable<string>;
+    toString(): string;
     /**
-     * Whether to delete the page's talk page with it, `false` unless given.
+     * The number.
      */
-    readonly deleteTalk?: Nullable<boolean>;
+    get id(): number;
     /**
-     * `"no-change"`, `"preferences"`, the default, `"watch"` or `"unwatch"`.
+     * Whether this is a talk namespace, which are the odd-numbered ones.
      */
-    readonly watchlist?: Nullable<WatchMode>;
+    get isTalk(): boolean;
+    /**
+     * Whether it has no pages of its own in the database: `Media` and `Special`.
+     */
+    get isVirtual(): boolean;
+    /**
+     * The number of its talk namespace, this one's when it is one, or `null` when it is virtual.
+     */
+    get talkSpace(): Nullable<number>;
+    /**
+     * The number of its subject namespace, this one's when it is one, or `null` when it is virtual.
+     */
+    get subjectSpace(): Nullable<number>;
+}
+export declare namespace Namespace {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => Namespace;
+    }
 }
 /**
- * The options of `undelete`.
+ * One namespace as a wiki describes it.
  */
-export declare interface UndeleteOptions {
+export declare class NamespaceInfo {
+    private readonly __nominal;
+    private constructor();
     /**
-     * The log summary.
+     * Its number, which is its identity across wikis.
      */
-    readonly reason?: Nullable<string>;
+    get id(): number;
     /**
-     * Whether to restore the page's talk page with it, `false` unless given.
+     * The English canonical name, such as `"Category"`, or `null` or `""` for the main namespace.
      */
-    readonly undeleteTalk?: Nullable<boolean>;
+    get canonicalName(): Nullable<string>;
     /**
-     * `"no-change"`, `"preferences"`, the default, `"watch"` or `"unwatch"`.
+     * The wiki's own name for it, such as `"Kategoria"`.
      */
-    readonly watchlist?: Nullable<WatchMode>;
+    get localName(): Nullable<string>;
+    /**
+     * Other accepted prefixes, such as `"WP"` for `"Wikipedia"`.
+     */
+    get aliases(): Array<string>;
+    /**
+     * How the first letter of a title here is treated: `"first-letter"` or `"case-sensitive"`.
+     */
+    get case(): TitleCase;
+    /**
+     * Whether a slash in a title makes a subpage here.
+     */
+    get subpages(): boolean;
+    /**
+     * Every prefix that resolves to this namespace.
+     */
+    get prefixes(): Array<string>;
+}
+export declare namespace NamespaceInfo {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => NamespaceInfo;
+    }
 }
 /**
- * One restriction to put on a page with `protect`.
+ * One namespace to give to `createNamespaces`.
  */
-export declare interface ProtectionRequest {
+export declare interface NamespaceOptions {
     /**
-     * The action to restrict, such as `"edit"` or `"move"`.
+     * Its number.
      */
-    readonly action: string;
+    readonly id: number;
     /**
-     * The group that may still do it, such as `"sysop"` or `"autoconfirmed"`.
+     * The English canonical name, such as `"Category"`; absent for the main namespace.
      */
-    readonly level: string;
+    readonly canonicalName?: Nullable<string>;
     /**
-     * When the restriction lapses. It does not unless given.
+     * The wiki's own name for it, such as `"Kategoria"`.
      */
-    readonly expiry?: Nullable<Date>;
+    readonly localName?: Nullable<string>;
     /**
-     * Whether it propagates to transcluded pages, `false` unless given.
+     * Other accepted prefixes, such as `"WP"` for `"Wikipedia"`.
      */
-    readonly cascading?: Nullable<boolean>;
+    readonly aliases?: Nullable<Array<string>>;
+    /**
+     * How the first letter of a title here is treated: `"first-letter"`, the default, or `"case-sensitive"`.
+     */
+    readonly case?: Nullable<TitleCase>;
+    /**
+     * Whether a slash in a title makes a subpage here; `false` unless given.
+     */
+    readonly subpages?: Nullable<boolean>;
 }
 /**
- * The options of `protect`.
+ * The namespaces of one wiki.
  */
-export declare interface ProtectOptions {
+export declare class Namespaces {
+    private readonly __nominal;
+    private constructor();
     /**
-     * The log summary.
+     * The namespace numbered [id], or `null` when the wiki has none.
      */
-    readonly reason?: Nullable<string>;
+    get(id: number): Nullable<NamespaceInfo>;
     /**
-     * Whether to protect the pages this one transcludes too, `false` unless given.
+     * The namespace [prefix] refers to, compared as MediaWiki does, or `null` when it names none.
      */
-    readonly cascade?: Nullable<boolean>;
+    byPrefix(prefix: string): Nullable<NamespaceInfo>;
     /**
-     * `"no-change"`, `"preferences"`, the default, `"watch"` or `"unwatch"`.
+     * The local [title] with its namespace's name on this wiki, as MediaWiki displays it.
+     * 
+     * @throws IllegalArgumentException when [title] is not local.
      */
-    readonly watchlist?: Nullable<WatchMode>;
+    format(title: Title): string;
+    /**
+     * All of them, ordered by number.
+     */
+    get all(): Array<NamespaceInfo>;
+}
+export declare namespace Namespaces {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => Namespaces;
+    }
 }
 /**
- * The options of `rollback`.
+ * The options of `newPageStats`.
  */
-export declare interface RollbackOptions {
+export declare interface NewPageStatsOptions {
     /**
-     * The edit summary, the wiki's own unless given.
+     * Which namespace's backlog, by number, the main one unless given.
      */
-    readonly summary?: Nullable<string>;
+    readonly namespace?: Nullable<number>;
     /**
-     * Whether to mark the reverted edits and the revert as a bot's, `true` unless given.
+     * Count only pages created by these accounts in `matching`, at most `maxCreators`.
      */
-    readonly markBot?: Nullable<boolean>;
+    readonly creators?: Nullable<Array<string>>;
     /**
-     * `"no-change"`, `"preferences"`, the default, `"watch"` or `"unwatch"`.
+     * Whether to leave this account's own pages out of `matching`, `false` unless given.
      */
-    readonly watchlist?: Nullable<WatchMode>;
+    readonly hideOwnPages?: Nullable<boolean>;
 }
 /**
- * The options of `undo`.
+ * The options of `newPages`.
  */
-export declare interface UndoOptions {
+export declare interface NewPagesOptions {
     /**
-     * The edit summary.
+     * Which namespace's new pages, by number, the main one unless given.
      */
-    readonly summary?: Nullable<string>;
+    readonly namespace?: Nullable<number>;
     /**
-     * The older end of the range to undo. Only the one revision unless given.
+     * `"unreviewed"`, the default, `"reviewed"` or `"all"`.
      */
-    readonly through?: Nullable<number>;
+    readonly reviewed?: Nullable<NewPagesReviewed>;
+    /**
+     * Whether to include redirects, `false` unless given.
+     */
+    readonly redirects?: Nullable<boolean>;
+    /**
+     * Only pages created by these accounts, at most `maxCreators`.
+     */
+    readonly creators?: Nullable<Array<string>>;
+    /**
+     * Whether to leave out pages this account created, `false` unless given.
+     */
+    readonly hideOwnPages?: Nullable<boolean>;
+    /**
+     * `"newest-first"`, the default, `"oldest-first"`, or, each stopping after one batch of at most 200
+     * pages, `"newest-review-first"` or `"oldest-review-first"`.
+     */
+    readonly order?: Nullable<NewPagesOrder>;
+    /**
+     * How many to give before stopping.
+     */
+    readonly limit?: Nullable<number>;
 }
 /**
- * The options of `mergeHistory`.
+ * One piece of parsed wikitext. [kind] says which it is, and so which field is set; every node writes itself
+ * back exactly as it was read.
  */
-export declare interface MergeHistoryOptions {
+export declare class Node {
+    private readonly __nominal;
+    private constructor();
     /**
-     * Merge only revisions at or before this moment. The whole history unless given.
+     * This node as wikitext.
      */
-    readonly upTo?: Nullable<Date>;
+    toString(): string;
     /**
-     * The log summary.
+     * `"text"`, `"comment"`, `"template"`, `"argument"`, `"wiki-link"`, `"external-link"`, `"heading"`,
+     * `"html-entity"` or `"tag"`.
      */
-    readonly reason?: Nullable<string>;
+    get kind(): NodeKind;
+    /**
+     * A `"text"`'s text.
+     */
+    get text(): Nullable<string>;
+    /**
+     * A `"comment"`.
+     */
+    get comment(): Nullable<Comment>;
+    /**
+     * A `"template"`.
+     */
+    get template(): Nullable<Template>;
+    /**
+     * An `"argument"`.
+     */
+    get argument(): Nullable<Argument>;
+    /**
+     * A `"wiki-link"`.
+     */
+    get link(): Nullable<Link>;
+    /**
+     * An `"external-link"`.
+     */
+    get externalLink(): Nullable<ExternalLink>;
+    /**
+     * A `"heading"`.
+     */
+    get heading(): Nullable<Heading>;
+    /**
+     * An `"html-entity"`.
+     */
+    get htmlEntity(): Nullable<HtmlEntity>;
+    /**
+     * A `"tag"`.
+     */
+    get tag(): Nullable<Tag>;
+}
+export declare namespace Node {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => Node;
+    }
 }
 /**
- * The options of `importPage`.
+ * A prompt with no person behind it: every question is answered with the configured default and counted, so a
+ * bot can say in its report how many decisions it made on the operator's behalf. Of a list of choices, it
+ * takes the first.
  */
-export declare interface ImportPageOptions {
+export declare class NonInteractive extends Prompt.$metadata$.constructor {
+    constructor(answer?: boolean, textAnswer?: string);
     /**
-     * Whether to bring every revision rather than only the latest, `true` unless given.
+     * How many questions were answered without anybody being asked.
      */
-    readonly fullHistory?: Nullable<boolean>;
-    /**
-     * Whether to bring the templates the page uses as well, `false` unless given.
-     */
-    readonly includeTemplates?: Nullable<boolean>;
-    /**
-     * Import beneath this title instead of at the page's own.
-     */
-    readonly rootPage?: Nullable<string>;
-    /**
-     * The log summary.
-     */
-    readonly summary?: Nullable<string>;
+    get asked(): number;
+}
+export declare namespace NonInteractive {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => NonInteractive;
+    }
 }
 /**
- * The options of `expandTexts`.
+ * One notification from Echo.
  */
-export declare interface ExpandTextsOptions {
+export declare class Notification {
+    private readonly __nominal;
+    private constructor();
     /**
-     * The page to expand them as, which decides what `{{PAGENAME}}` and relative transclusions mean.
+     * Its own id.
      */
-    readonly title?: Nullable<string>;
+    get id(): number;
     /**
-     * Whether to report the categories each text would put a page in, `false` unless given. Each text is then
-     * sent alone.
+     * Its type, such as `"edit-user-talk"`, `"mention"` or `"reverted"`.
      */
-    readonly categories?: Nullable<boolean>;
+    get type(): string;
     /**
-     * Unsaved templates or modules to expand with.
+     * The page it is about, or `null`.
      */
-    readonly sandbox?: Nullable<TemplateSandboxOptions>;
+    get title(): Nullable<string>;
     /**
-     * The revision to expand as, which `{{REVISIONID}}` reads. As a preview unless given.
+     * Who caused it, or `null` when the wiki did not say.
      */
-    readonly revision?: Nullable<number>;
+    get agent(): Nullable<string>;
+    /**
+     * When it happened, or `null`.
+     */
+    get timestamp(): Nullable<Date>;
+    /**
+     * Whether it has already been seen.
+     */
+    get isRead(): boolean;
+}
+export declare namespace Notification {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => Notification;
+    }
+}
+/**
+ * An OAuth 1.0a owner-only consumer, to log in with: its key and secret, and the access token and secret the
+ * wiki issued with it. It is a kind of `BotPassword`, so it goes wherever one does: `connect`, `connectWith`,
+ * a fleet's `login` and `accounts`, and what `createAccounts` is given.
+ * 
+ * Every request is signed with HMAC-SHA1, with no login round trip, and the signature goes in an
+ * `Authorization: OAuth` header. All four values are kept where nothing that looks at this object finds them.
+ * Its [account] is its [username], or `""` when none was given, and its [botName] is `""`.
+ */
+export declare class OAuth1 extends BotPassword.$metadata$.constructor {
+    constructor(consumerKey: string, consumerSecret: string, accessToken: string, accessSecret: string, username?: Nullable<string>);
+    /**
+     * The account the consumer belongs to, for the logs.
+     */
+    get username(): Nullable<string>;
+}
+export declare namespace OAuth1 {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => OAuth1;
+    }
+}
+/**
+ * An OAuth 1.0a login: an owner-only consumer's key and secret and its access token and secret, each read
+ * from an environment variable named here, so that none is in the file. Every request is signed.
+ */
+export declare class OAuth1Settings {
+    private readonly __nominal;
+    constructor(consumerKeyEnv?: string, consumerSecretEnv?: string, accessTokenEnv?: string, accessSecretEnv?: string, username?: Nullable<string>, optional?: boolean);
+    /**
+     * The variable holding the consumer key; `"KWIKIBOT_OAUTH_CONSUMER_KEY"` unless given.
+     */
+    get consumerKeyEnv(): string;
+    /**
+     * The variable holding the consumer secret; `"KWIKIBOT_OAUTH_CONSUMER_SECRET"` unless given.
+     */
+    get consumerSecretEnv(): string;
+    /**
+     * The variable holding the access token; `"KWIKIBOT_OAUTH_ACCESS_TOKEN"` unless given.
+     */
+    get accessTokenEnv(): string;
+    /**
+     * The variable holding the access secret; `"KWIKIBOT_OAUTH_ACCESS_SECRET"` unless given.
+     */
+    get accessSecretEnv(): string;
+    /**
+     * The account the consumer belongs to, for the logs.
+     */
+    get username(): Nullable<string>;
+    /**
+     * Whether a run may go on without it when none of the four is set; not unless given.
+     */
+    get optional(): boolean;
+}
+export declare namespace OAuth1Settings {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => OAuth1Settings;
+    }
+}
+/**
+ * An OAuth 2.0 owner-only access token, to log in with. It is a kind of `BotPassword`, so it goes wherever
+ * one does: `connect`, `connectWith`, a fleet's `login` and `accounts`.
+ * 
+ * It is sent as a bearer header on every request, with no login round trip. Its [account] is its [username],
+ * or `""` when none was given, and its [botName] is `""`.
+ */
+export declare class OAuth2 extends BotPassword.$metadata$.constructor {
+    constructor(accessToken: string, username?: Nullable<string>);
+    /**
+     * The account the token belongs to, which keeps the answers it is given apart in a cache.
+     */
+    get username(): Nullable<string>;
+}
+export declare namespace OAuth2 {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => OAuth2;
+    }
+}
+/**
+ * An OAuth 2.0 login: an owner-only consumer's access token, which needs no login round trip.
+ */
+export declare class OAuthSettings {
+    private readonly __nominal;
+    constructor(tokenEnv?: string, username?: Nullable<string>, optional?: boolean);
+    /**
+     * The name of an environment variable holding the access token; `"KWIKIBOT_OAUTH_TOKEN"` unless given.
+     */
+    get tokenEnv(): string;
+    /**
+     * The account the token belongs to, for the user agent and the logs.
+     */
+    get username(): Nullable<string>;
+    /**
+     * Whether a run may go on without it when [tokenEnv] is not set; not unless given.
+     */
+    get optional(): boolean;
+}
+export declare namespace OAuthSettings {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => OAuthSettings;
+    }
+}
+/**
+ * What the logged-in account may do to one page.
+ */
+export declare class PageActions {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * Whether [action] is permitted. `false` for an action that was not tested.
+     */
+    allows(action: string): boolean;
+    /**
+     * Why [action] was refused, or nothing if it is permitted or was not tested.
+     */
+    reasons(action: string): Array<string>;
+    /**
+     * The page.
+     */
+    get title(): string;
+    /**
+     * Each action that was tested, with the error codes refusing it: none when it is permitted.
+     */
+    get refusals(): Record<string, Array<string>>;
+}
+export declare namespace PageActions {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => PageActions;
+    }
+}
+/**
+ * Pages with their text. Each narrowing makes a new stream and leaves this one as it was.
+ */
+export declare class PageContents {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The pages, fetched as the walk asks.
+     */
+    pages(): AsyncIterable<Page>;
+    /**
+     * Only pages whose text matches [pattern].
+     */
+    textMatching(pattern: RegExp): PageContents;
+    /**
+     * Only pages whose text does not match [pattern].
+     */
+    textNotMatching(pattern: RegExp): PageContents;
+    /**
+     * Only pages that are redirects, or with [keep] `false`, only pages that are not.
+     */
+    redirects(keep?: boolean): PageContents;
+}
+export declare namespace PageContents {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => PageContents;
+    }
+}
+/**
+ * Who has edited one page.
+ */
+export declare class PageContributors {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The page.
+     */
+    get title(): string;
+    /**
+     * How many edits came from addresses rather than accounts.
+     */
+    get anonymous(): number;
+    /**
+     * The named accounts that have edited it.
+     */
+    get users(): Array<Contributor>;
+}
+export declare namespace PageContributors {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => PageContributors;
+    }
+}
+/**
+ * The coordinates of one page.
+ */
+export declare class PageCoordinates {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The page.
+     */
+    get title(): string;
+    /**
+     * Its coordinates.
+     */
+    get coordinates(): Array<Coordinate>;
+}
+export declare namespace PageCoordinates {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => PageCoordinates;
+    }
+}
+/**
+ * The edit a bot decided to make to one page.
+ */
+export declare interface PageEdit {
+    /**
+     * The new text: of the whole page, or of [section] when one is named.
+     */
+    readonly text: string;
+    /**
+     * The edit summary, which is what a watchlist reader sees.
+     */
+    readonly summary: string;
+    /**
+     * Whether to mark it minor; not unless given.
+     */
+    readonly minor?: Nullable<boolean>;
+    /**
+     * Change tags to mark the edit with, each one the wiki has defined for manual use.
+     */
+    readonly tags?: Nullable<Array<string>>;
+    /**
+     * The section [text] replaces, by the index `RenderService.sections` reports, or `"new"` to add one with
+     * the summary as its heading. The whole page unless given.
+     */
+    readonly section?: Nullable<string>;
+    /**
+     * Whether the page must not exist yet, so the edit is refused rather than overwriting one created in the
+     * meantime. Set on every edit `createMissing` makes.
+     */
+    readonly createOnly?: Nullable<boolean>;
+}
+/**
+ * What became of one page in a run.
+ */
+export declare class PageOutcome {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * `"missing"`, `"skipped"`, `"unchanged"`, `"pending"` for an edit a dry run computed, `"saved"`,
+     * `"refused"`, `"failed"`, or `"not-attempted"` for a page in hand when the run stopped.
+     */
+    get kind(): PageOutcomeKind;
+    /**
+     * The page's title, prefix included.
+     */
+    get title(): string;
+    /**
+     * On a `"skipped"`, why. On a `"not-attempted"`, why the run stopped, as `BotReport.stopReason` spells
+     * it.
+     */
+    get reason(): Nullable<string>;
+    /**
+     * On a `"pending"` or a `"saved"`, the edit.
+     */
+    get edit(): Nullable<PageEdit>;
+    /**
+     * On a `"pending"` or a `"saved"`, the text as it stood. Empty for a page not yet created.
+     */
+    get before(): Nullable<string>;
+    /**
+     * On a `"pending"`, the revision the edit was computed from, `null` for a page not yet created.
+     */
+    get baseRevision(): Nullable<number>;
+    /**
+     * On a `"saved"`, the revision the edit produced.
+     */
+    get revision(): Nullable<number>;
+    /**
+     * On a `"saved"`, the revision it replaced, `null` for a page the edit created.
+     */
+    get previousRevision(): Nullable<number>;
+    /**
+     * On a `"refused"`, what the wiki said, which tells a conflict from a filter.
+     */
+    get refusal(): Nullable<EditResult>;
+    /**
+     * On a `"failed"`, what went wrong, which `describeError` reads.
+     */
+    get error(): Nullable<Error>;
+}
+export declare namespace PageOutcome {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => PageOutcome;
+    }
+}
+/**
+ * The views of one page of a wiki.
+ */
+export declare class PagePageviews {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The page, prefix included.
+     */
+    get title(): string;
+    /**
+     * Its counts, oldest first; none when the API has no data for it.
+     */
+    get counts(): Array<PageviewCount>;
+}
+export declare namespace PagePageviews {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => PagePageviews;
+    }
+}
+/**
+ * The protections in force on one page.
+ */
+export declare class PageProtections {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The page.
+     */
+    get title(): string;
+    /**
+     * Its protections.
+     */
+    get protections(): Array<Protection>;
+}
+export declare namespace PageProtections {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => PageProtections;
+    }
+}
+/**
+ * How far one scanned page has got through proofreading.
+ */
+export declare class PageQuality {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The page.
+     */
+    get title(): string;
+    /**
+     * `"without-text"`, `"not-proofread"`, `"problematic"`, `"proofread"` or `"validated"`.
+     */
+    get quality(): ProofreadQuality;
+    /**
+     * The number ProofreadPage stores, from 0 to 4, in the order of progress.
+     */
+    get level(): number;
+}
+export declare namespace PageQuality {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => PageQuality;
+    }
 }
 /**
  * Reading and writing pages, reached as `wiki.pagesService`. Every fetch is one explicit call. A title has
@@ -11042,9 +10267,9 @@ export declare namespace PageService {
     }
 }
 /**
- * The protections in force on one page.
+ * One page, and one thing an extension says about it.
  */
-export declare class PageProtections {
+export declare class PageValue {
     private readonly __nominal;
     private constructor();
     /**
@@ -11052,192 +10277,286 @@ export declare class PageProtections {
      */
     get title(): string;
     /**
-     * Its protections.
+     * What the extension says.
      */
-    get protections(): Array<Protection>;
+    get value(): string;
 }
-export declare namespace PageProtections {
+export declare namespace PageValue {
     /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
     namespace $metadata$ {
-        const constructor: abstract new () => PageProtections;
+        const constructor: abstract new () => PageValue;
     }
 }
 /**
- * What the logged-in account may do to one page.
+ * The views of one page, or of a whole project, over one hour, day or month.
  */
-export declare class PageActions {
+export declare class PageviewCount {
     private readonly __nominal;
     private constructor();
     /**
-     * Whether [action] is permitted. `false` for an action that was not tested.
+     * When the hour, day or month counted starts.
      */
-    allows(action: string): boolean;
+    get timestamp(): Date;
     /**
-     * Why [action] was refused, or nothing if it is permitted or was not tested.
+     * How many times it was viewed.
      */
-    reasons(action: string): Array<string>;
+    get views(): number;
     /**
-     * The page.
+     * The project, as the API names it, such as `"en.wikipedia"`.
      */
-    get title(): string;
+    get project(): string;
     /**
-     * Each action that was tested, with the error codes refusing it: none when it is permitted.
+     * How the readers reached it.
      */
-    get refusals(): Record<string, Array<string>>;
+    get access(): PageviewAccess;
+    /**
+     * Who the readers were.
+     */
+    get agent(): PageviewAgent;
+    /**
+     * How long the count covers.
+     */
+    get granularity(): PageviewGranularity;
+    /**
+     * The page's full title, or `null` for a count of a whole project.
+     */
+    get title(): Nullable<string>;
 }
-export declare namespace PageActions {
+export declare namespace PageviewCount {
     /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
     namespace $metadata$ {
-        const constructor: abstract new () => PageActions;
+        const constructor: abstract new () => PageviewCount;
     }
 }
 /**
- * Someone who has edited a page.
+ * What a pageviews client is made with.
  */
-export declare class Contributor {
+export declare interface PageviewsOptions {
+    /**
+     * Where the API is served, Wikimedia's unless given.
+     */
+    readonly baseUrl?: Nullable<string>;
+    /**
+     * How often to ask again, and how long to wait, while the API is busy or failing.
+     */
+    readonly retry?: Nullable<RetryOptions>;
+    /**
+     * Who to say is asking; the library's name with the contact unless given.
+     */
+    readonly userAgent?: Nullable<UserAgent>;
+}
+/**
+ * What is counted: by how long, how readers came, and who they were.
+ */
+export declare interface PageviewsQuery {
+    /**
+     * `"daily"` unless given; `"hourly"` counts a whole project only.
+     */
+    readonly granularity?: Nullable<PageviewGranularity>;
+    /**
+     * `"all-access"` unless given.
+     */
+    readonly access?: Nullable<PageviewAccess>;
+    /**
+     * `"user"`, people, unless given.
+     */
+    readonly agent?: Nullable<PageviewAgent>;
+}
+/**
+ * One parameter of an API module, as the wiki describes it.
+ */
+export declare class ParamDescription {
     private readonly __nominal;
     private constructor();
     /**
-     * The account name.
+     * Its name, without the module's prefix.
      */
     get name(): string;
     /**
-     * The account's id, `0` when the wiki did not report one.
+     * Its type, such as `"string"`, or `null` when it takes a fixed set instead.
      */
-    get id(): number;
+    get type(): Nullable<string>;
+    /**
+     * The values it accepts, when it takes a fixed set.
+     */
+    get values(): Array<string>;
+    /**
+     * For a parameter taking a count, the most results a request returns without `apihighlimits`.
+     */
+    get limit(): Nullable<number>;
+    /**
+     * The most an account with `apihighlimits` may ask for.
+     */
+    get highLimit(): Nullable<number>;
+    /**
+     * Whether the module refuses a request without it.
+     */
+    get required(): boolean;
+    /**
+     * Whether it accepts several values joined by a pipe.
+     */
+    get multiValued(): boolean;
+    /**
+     * What the wiki uses when it is not sent.
+     */
+    get default(): Nullable<string>;
+    /**
+     * Whether the wiki has announced it is going away.
+     */
+    get deprecated(): boolean;
+    /**
+     * Values still accepted but announced as going away.
+     */
+    get deprecatedValues(): Array<string>;
+    /**
+     * Whether the value is a credential, which must never reach a URL or a log.
+     */
+    get sensitive(): boolean;
+    /**
+     * For a multivalued parameter, the most values this account may join in one request.
+     */
+    get valueLimit(): Nullable<number>;
+    /**
+     * For a multivalued parameter, the most values an account with `apihighlimits` may join.
+     */
+    get highValueLimit(): Nullable<number>;
+    /**
+     * Values accepted but marked internal or unstable, which may change without notice.
+     */
+    get internalValues(): Array<string>;
 }
-export declare namespace Contributor {
+export declare namespace ParamDescription {
     /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
     namespace $metadata$ {
-        const constructor: abstract new () => Contributor;
+        const constructor: abstract new () => ParamDescription;
     }
 }
 /**
- * Who has edited one page.
+ * What a wiki says its own API accepts, reached as `wiki.paramInfo`. Answers are kept for as long as the wiki
+ * is open.
  */
-export declare class PageContributors {
+export declare class ParamInfo {
     private readonly __nominal;
     private constructor();
     /**
-     * The page.
+     * The description of [module], named as `paraminfo` names it, such as `"query+categorymembers"`, or
+     * `null` when this wiki has no such module.
      */
-    get title(): string;
+    module(module: string): Promise<Nullable<ModuleDescription>>;
     /**
-     * How many edits came from addresses rather than accounts.
+     * The most results [module] returns in one request through [parameter], for an account with
+     * `apihighlimits` when [highLimits] is `true`. `null` when it has no such limit, or the wiki did not say.
      */
-    get anonymous(): number;
+    limit(module: string, parameter: string, highLimits: boolean): Promise<Nullable<number>>;
     /**
-     * The named accounts that have edited it.
+     * Whether [module] takes [parameter] on this wiki.
      */
-    get users(): Array<Contributor>;
+    supports(module: string, parameter: string): Promise<boolean>;
+    /**
+     * The values [parameter] of [module] accepts on this wiki, or `null` when there is no such parameter, or
+     * it takes free text.
+     */
+    values(module: string, parameter: string): Promise<Nullable<Array<string>>>;
+    /**
+     * Whether this wiki has announced that [value] of [parameter] is going away.
+     */
+    isDeprecated(module: string, parameter: string, value: string): Promise<boolean>;
+    /**
+     * Fetches each of [modules] not already known, in as few requests as it can.
+     */
+    prefetch(modules: Array<string>): Promise<void>;
+    /**
+     * Every module matching [patterns], which may use the `*` the API accepts, such as `"query+*"`.
+     */
+    modules(patterns: Array<string>): Promise<Array<ModuleDescription>>;
+    /**
+     * How many modules one request may name.
+     */
+    get maxModules(): number;
 }
-export declare namespace PageContributors {
+export declare namespace ParamInfo {
     /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
     namespace $metadata$ {
-        const constructor: abstract new () => PageContributors;
+        const constructor: abstract new () => ParamInfo;
     }
 }
 /**
- * How much one category holds, as the wiki counts it.
+ * What a wiki's configuration changes about how its wikitext parses, from `wiki.parseOptions()`.
  */
-export declare class CategoryInfo {
+export declare class ParseOptions {
     private readonly __nominal;
     private constructor();
     /**
-     * The category, prefix included.
+     * Parses [text] the way the wiki these options came from reads it.
      */
-    get title(): string;
+    parse(text: string): Wikitext;
     /**
-     * Everything in it: pages, files and subcategories together.
+     * The tags whose bodies the preprocessor steps over, without their brackets.
      */
-    get size(): number;
+    get extensionTags(): Array<string>;
     /**
-     * Ordinary pages.
+     * The extension tags whose body is itself wikitext, such as `ref`.
      */
-    get pages(): number;
+    get parsedTags(): Array<string>;
     /**
-     * Files.
+     * The extension tags whose body has only its templates expanded, such as `inputbox`.
      */
-    get files(): number;
+    get preprocessedTags(): Array<string>;
     /**
-     * Subcategories.
+     * The HTML elements the wiki allows.
      */
-    get subcategories(): number;
+    get htmlTags(): Array<string>;
     /**
-     * Whether it is hidden from the box at the foot of its members.
+     * The URL schemes that make a link.
      */
-    get hidden(): boolean;
+    get protocols(): Array<string>;
+    /**
+     * Whether `-{ }-` is markup.
+     */
+    get languageConversion(): boolean;
+    /**
+     * The names of the File namespace.
+     */
+    get fileNamespaces(): Array<string>;
 }
-export declare namespace CategoryInfo {
+export declare namespace ParseOptions {
     /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
     namespace $metadata$ {
-        const constructor: abstract new () => CategoryInfo;
+        const constructor: abstract new () => ParseOptions;
     }
 }
 /**
- * One page, and the pages that point at it.
+ * What a wiki's configuration changes about how its wikitext parses. What is left out is Wikimedia's.
  */
-export declare class RelatedPages {
-    private readonly __nominal;
-    private constructor();
+export declare interface ParseOptionsInit {
     /**
-     * The page.
+     * The tags whose bodies the preprocessor steps over, without their brackets.
      */
-    get title(): string;
+    readonly extensionTags?: Nullable<Array<string>>;
     /**
-     * The titles pointing at it.
+     * The extension tags whose body is itself wikitext, such as `ref`.
      */
-    get pages(): Array<string>;
-}
-export declare namespace RelatedPages {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => RelatedPages;
-    }
-}
-/**
- * What `expandTexts` made of one text.
- */
-export declare class ExpandedText {
-    private readonly __nominal;
-    private constructor();
+    readonly parsedTags?: Nullable<Array<string>>;
     /**
-     * The expanded wikitext.
+     * The extension tags whose body has only its templates expanded, such as `inputbox`.
      */
-    get text(): string;
+    readonly preprocessedTags?: Nullable<Array<string>>;
     /**
-     * The categories it would put a page in, without their prefix; none when they were not asked for.
+     * The HTML elements the wiki allows.
      */
-    get categories(): Array<string>;
-}
-export declare namespace ExpandedText {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => ExpandedText;
-    }
-}
-/**
- * Unsaved templates and modules to parse with, through the TemplateSandbox extension. Needs [prefixes] or a
- * [title] with its [text].
- */
-export declare interface TemplateSandboxOptions {
+    readonly htmlTags?: Nullable<Array<string>>;
     /**
-     * Pages under which sandboxed versions live. With `User:Me/sandbox`, a transclusion of `Template:Foo`
-     * uses `User:Me/sandbox/Template:Foo` where that page exists.
+     * The URL schemes that make a link.
      */
-    readonly prefixes?: Nullable<Array<string>>;
+    readonly protocols?: Nullable<Array<string>>;
     /**
-     * One page to stand in for with [text], such as `Module:foo`, for this parse only.
+     * Whether `-{ }-` is markup.
      */
-    readonly title?: Nullable<string>;
+    readonly languageConversion?: Nullable<boolean>;
     /**
-     * What [title] says for this parse.
+     * The names of the File namespace.
      */
-    readonly text?: Nullable<string>;
-    /**
-     * The content model of [text], `Scribunto` for a module. The wiki goes by the title unless given.
-     */
-    readonly contentModel?: Nullable<string>;
+    readonly fileNamespaces?: Nullable<Array<string>>;
 }
 /**
  * What to parse with `wiki.render.parse`, how, and which parts of the result to report: a saved [page], or
@@ -11274,6 +10593,564 @@ export declare interface ParseRequest {
      * Which of the wiki's parsers to use, `"legacy"` or `"parsoid"`. Left to the wiki unless given.
      */
     readonly parser?: Nullable<ParserName>;
+}
+/**
+ * The common flags read off a command line, and what they left.
+ */
+export declare class ParsedCommandLine {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The common flags.
+     */
+    get options(): CommonOptions;
+    /**
+     * Everything else, in the order it came, for the bot to read itself.
+     */
+    get rest(): Array<string>;
+}
+export declare namespace ParsedCommandLine {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => ParsedCommandLine;
+    }
+}
+/**
+ * What a page or a draft turns into once the wiki has parsed it: what was asked for, the rest empty.
+ */
+export declare class ParsedPage {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The rendered HTML, when it was asked for.
+     */
+    get html(): Nullable<string>;
+    /**
+     * The headings, each carrying the `index` an edit takes.
+     */
+    get sections(): Array<RenderedSection>;
+    /**
+     * Every page the text links to, red links included.
+     */
+    get links(): Array<ResolvedLink>;
+    /**
+     * Every template it transcludes, after expansion rather than as written.
+     */
+    get templates(): Array<ResolvedLink>;
+    /**
+     * The titles of the categories it files itself under, in the order the wiki lists them.
+     */
+    get categories(): Array<string>;
+    /**
+     * The titles of the files it uses.
+     */
+    get images(): Array<string>;
+    /**
+     * The external URLs it links to.
+     */
+    get externalLinks(): Array<string>;
+    /**
+     * The revision parsed, or `null` when unsaved wikitext was.
+     */
+    get revision(): Nullable<number>;
+    /**
+     * How much of each parser limit the parse used, when that was asked for.
+     */
+    get limitReport(): Nullable<LimitReport>;
+}
+export declare namespace ParsedPage {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => ParsedPage;
+    }
+}
+/**
+ * A one-line progress display, rewritten in place, on standard error so a run's diffs can be piped somewhere
+ * while it stays on the terminal. Redrawn at most five times a second. Hand each outcome to [record], and
+ * call [finish] when the run is over.
+ */
+export declare class Progress {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * Counts [outcome], and redraws the line if it has not been drawn for a moment.
+     */
+    record(outcome: PageOutcome): void;
+    /**
+     * Writes the final line and moves to the next, so later output starts cleanly.
+     */
+    finish(): void;
+    /**
+     * Writes the final line with what only [report] knows, the pages a resumed run left out as already done,
+     * and moves to the next. In place of [finish], as a run's `onFinished`.
+     */
+    finishWith(report: BotReport): void;
+}
+export declare namespace Progress {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => Progress;
+    }
+}
+/**
+ * What a progress display shows, and where.
+ */
+export declare interface ProgressOptions {
+    /**
+     * How many pages the run will see, when known, for a bar and the time left.
+     */
+    readonly total?: Nullable<number>;
+    /**
+     * Takes the line as it is drawn; standard error, or the console in a browser, unless given.
+     */
+    readonly write?: Nullable<(text: string) => void>;
+    /**
+     * Whether to draw anything. Unless given: on standard error, only while it is a terminal, so that a run
+     * whose standard error goes to a file draws nothing there; with [write], always.
+     */
+    readonly enabled?: Nullable<boolean>;
+    /**
+     * The widest the line may be; unless given, the terminal's width as it is resized, or 100 away from one.
+     */
+    readonly width?: Nullable<number>;
+    /**
+     * How many edits the run may make at most, at which it stops; the time left counts on it.
+     */
+    readonly maxEdits?: Nullable<number>;
+    /**
+     * What the time is, in milliseconds, for the rate and the redraws; the system's clock unless given.
+     */
+    readonly now?: Nullable<() => number>;
+}
+/**
+ * A prompt written in JavaScript. Each function may return a promise.
+ */
+export declare interface PromptHandlers {
+    /**
+     * Whether there is a person to ask; `true` unless given.
+     */
+    readonly isInteractive?: Nullable<boolean>;
+    /**
+     * Asks a yes-or-no question.
+     */
+    readonly confirm: (question: string, fallback: boolean) => Awaitable<boolean>;
+    /**
+     * Asks for one of [choices], and answers with its value.
+     */
+    readonly choose: (question: string, choices: Array<Choice>) => Awaitable<string>;
+    /**
+     * Asks for a line of text.
+     */
+    readonly text: (question: string, fallback: string) => Awaitable<string>;
+}
+/**
+ * A page in the `Page:` namespace, split into the parts a bot edits separately.
+ * 
+ */
+export declare class ProofreadText {
+    private readonly __nominal;
+    /**
+     * @param header - everything inside the opening `<noinclude>`, after the quality marker.
+     * @param body - the transcribed text, which is what a reader of the book sees.
+     * @param footer - everything inside the closing `<noinclude>`.
+     * @param quality - `"without-text"`, `"not-proofread"`, `"problematic"`, `"proofread"` or `"validated"`, absent
+     * where the wiki did not say.
+     * @param proofreader - who last set the quality.
+     */
+    constructor(header: string, body: string, footer: string, quality?: Nullable<ProofreadQuality>, proofreader?: Nullable<string>);
+    /**
+     * This page with a different body and everything else untouched.
+     */
+    withBody(body: string): ProofreadText;
+    /**
+     * The wikitext. A page read and not changed comes back exactly as it was.
+     */
+    serialize(): string;
+    /**
+     * Everything inside the opening `<noinclude>`, after the quality marker.
+     */
+    get header(): string;
+    /**
+     * The transcribed text, which is what a reader of the book sees.
+     */
+    get body(): string;
+    /**
+     * Everything inside the closing `<noinclude>`.
+     */
+    get footer(): string;
+    /**
+     * How far the page has been proofread, as the constructor takes it, or `null`.
+     */
+    get quality(): Nullable<ProofreadQuality>;
+    /**
+     * The number ProofreadPage stores for the quality, or `null`.
+     */
+    get qualityLevel(): Nullable<number>;
+    /**
+     * Who last set the quality. A bot should not rewrite it: it is a claim about a person.
+     */
+    get proofreader(): Nullable<string>;
+}
+export declare namespace ProofreadText {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => ProofreadText;
+    }
+}
+/**
+ * The options of `protect`.
+ */
+export declare interface ProtectOptions {
+    /**
+     * The log summary.
+     */
+    readonly reason?: Nullable<string>;
+    /**
+     * Whether to protect the pages this one transcludes too, `false` unless given.
+     */
+    readonly cascade?: Nullable<boolean>;
+    /**
+     * `"no-change"`, `"preferences"`, the default, `"watch"` or `"unwatch"`.
+     */
+    readonly watchlist?: Nullable<WatchMode>;
+}
+/**
+ * One restriction on a page: an action, who may still do it, and until when.
+ */
+export declare class Protection {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * Whether it is still in force at [now].
+     */
+    isActiveAt(now: Date): boolean;
+    /**
+     * The restricted action, such as `"edit"` or `"move"`.
+     */
+    get action(): string;
+    /**
+     * The group that may still do it, such as `"sysop"` or `"autoconfirmed"`.
+     */
+    get level(): string;
+    /**
+     * When the restriction lapses, or `null` if it does not.
+     */
+    get expiry(): Nullable<Date>;
+    /**
+     * Whether it propagates to transcluded pages.
+     */
+    get cascading(): boolean;
+}
+export declare namespace Protection {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => Protection;
+    }
+}
+/**
+ * One restriction to put on a page with `protect`.
+ */
+export declare interface ProtectionRequest {
+    /**
+     * The action to restrict, such as `"edit"` or `"move"`.
+     */
+    readonly action: string;
+    /**
+     * The group that may still do it, such as `"sysop"` or `"autoconfirmed"`.
+     */
+    readonly level: string;
+    /**
+     * When the restriction lapses. It does not unless given.
+     */
+    readonly expiry?: Nullable<Date>;
+    /**
+     * Whether it propagates to transcluded pages, `false` unless given.
+     */
+    readonly cascading?: Nullable<boolean>;
+}
+/**
+ * The quality of an article, or of a new page as a draft, at a revision.
+ */
+export declare class QualityScore {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The model, such as `"enwiki-articlequality"`.
+     */
+    get model(): string;
+    /**
+     * The class the model thinks most likely, such as `"FA"`.
+     */
+    get prediction(): string;
+    /**
+     * How likely it thinks each class is, from 0 to 1.
+     */
+    get probabilities(): Record<string, number>;
+    /**
+     * The model's version, such as `"0.9.2"`.
+     */
+    get modelVersion(): string;
+}
+export declare namespace QualityScore {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => QualityScore;
+    }
+}
+/**
+ * Something a run stopped to ask a person.
+ */
+export declare interface Question {
+    /**
+     * The question itself.
+     */
+    readonly title: string;
+    /**
+     * What saying yes does, and what saying no does.
+     */
+    readonly summary?: Nullable<string>;
+    /**
+     * What is about to change, as a unified diff, when there is one to show.
+     */
+    readonly diff?: Nullable<string>;
+}
+/**
+ * One entry from recent changes or a watchlist: an edit, a page creation or a log action.
+ */
+export declare class RecentChange {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The recent-changes id, which orders the stream.
+     */
+    get id(): number;
+    /**
+     * `"edit"`, `"new"`, `"log"`, `"categorize"` or `"external"`.
+     */
+    get type(): ChangeType;
+    /**
+     * The title of the page changed, or `null` when that is hidden.
+     */
+    get page(): Nullable<string>;
+    /**
+     * The wiki's own id for that page, or `null` when the wiki did not say.
+     */
+    get pageId(): Nullable<number>;
+    /**
+     * Who changed it, or `null` when that is hidden.
+     */
+    get user(): Nullable<string>;
+    /**
+     * When it happened.
+     */
+    get timestamp(): Date;
+    /**
+     * The edit summary or log reason, or `null` when that is hidden.
+     */
+    get comment(): Nullable<string>;
+    /**
+     * The revision it produced, or `null` on a log entry.
+     */
+    get revision(): Nullable<number>;
+    /**
+     * The revision it was made from, or `null` on a page creation and on a log entry.
+     */
+    get previousRevision(): Nullable<number>;
+    /**
+     * How many bytes the page gained, negative for a removal.
+     */
+    get sizeChange(): number;
+    /**
+     * Whether the editor marked it minor.
+     */
+    get minor(): boolean;
+    /**
+     * Whether it was flagged a bot edit.
+     */
+    get bot(): boolean;
+    /**
+     * Whether the edit created the page.
+     */
+    get isNew(): boolean;
+    /**
+     * Whether somebody has reviewed it, also `false` where that is not known, which [patrolled] tells apart.
+     */
+    get isPatrolled(): boolean;
+    /**
+     * The log entry, when this is a log action rather than an edit.
+     */
+    get logEvent(): Nullable<LogEvent>;
+    /**
+     * The change tags on it.
+     */
+    get tags(): Array<string>;
+    /**
+     * Whether somebody has reviewed it, or `null` where the wiki did not say: it tells only a session with
+     * the `patrol` or `patrolmarks` right, on a wiki that patrols.
+     */
+    get patrolled(): Nullable<boolean>;
+    /**
+     * Whether this is a log action rather than an edit.
+     */
+    get isLogEntry(): boolean;
+}
+export declare namespace RecentChange {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => RecentChange;
+    }
+}
+/**
+ * The options of `recentChanges`.
+ */
+export declare interface RecentChangesOptions {
+    /**
+     * Which namespaces to watch, by number. Every namespace unless given.
+     */
+    readonly namespaces?: Nullable<Array<number>>;
+    /**
+     * Which kinds to include, from `"edit"`, `"new"`, `"log"`, `"categorize"` and `"external"`. Every kind
+     * unless given.
+     */
+    readonly types?: Nullable<Array<ChangeType>>;
+    /**
+     * Only this account's changes.
+     */
+    readonly user?: Nullable<string>;
+    /**
+     * Constrains the flags: each is required, or left out with a leading `!`. `["!bot"]` leaves out edits
+     * flagged as a bot's, which is usually what a bot watching for human activity wants.
+     */
+    readonly show?: Nullable<Array<RecentChangeFilter>>;
+    /**
+     * Only changes carrying this change tag.
+     */
+    readonly tag?: Nullable<string>;
+    /**
+     * Whether to give only changes that are still the newest revision of their page.
+     */
+    readonly topOnly?: Nullable<boolean>;
+    /**
+     * `"newest-first"`, the default, or `"oldest-first"`.
+     */
+    readonly order?: Nullable<TimeOrder>;
+    /**
+     * Where in time to begin.
+     */
+    readonly start?: Nullable<Date>;
+    /**
+     * Where in time to stop.
+     */
+    readonly end?: Nullable<Date>;
+    /**
+     * How many to give before stopping.
+     */
+    readonly limit?: Nullable<number>;
+}
+/**
+ * A `RunContext` for testing a bot with no fleet behind it: it writes down what the bot says, and answers as
+ * told. `open` gives back another handle on the same wiki, and `step` runs in the same context.
+ */
+export declare class RecordingContext {
+    private readonly __nominal;
+    constructor(wiki: Wiki, options?: Nullable<RecordingOptions>);
+    /**
+     * What to hand the bot.
+     */
+    get context(): RunContext;
+    /**
+     * Everything said, in order.
+     */
+    get said(): Array<string>;
+    /**
+     * Everything asked, in order.
+     */
+    get asked(): Array<Question>;
+    /**
+     * Every page handed to `outcomes`, in order.
+     */
+    get pages(): Array<PageOutcome>;
+    /**
+     * The total of what was passed to `expect`.
+     */
+    get expected(): number;
+    /**
+     * The first reason passed to `stopped`.
+     */
+    get stoppedBecause(): Nullable<string>;
+}
+export declare namespace RecordingContext {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => RecordingContext;
+    }
+}
+/**
+ * How a recording context behaves.
+ */
+export declare interface RecordingOptions {
+    /**
+     * What the bot answers to; nothing unless given.
+     */
+    readonly stopPolicy?: Nullable<StopPolicy>;
+    /**
+     * The common flags to give it.
+     */
+    readonly options?: Nullable<CommonOptions>;
+    /**
+     * The rest of its command line.
+     */
+    readonly arguments?: Nullable<Array<string>>;
+    /**
+     * Where it may write files.
+     */
+    readonly directory?: Nullable<string>;
+    /**
+     * What to say to a question; no unless given.
+     */
+    readonly answer?: Nullable<(question: Question) => boolean>;
+}
+/**
+ * A source cited for a statement.
+ */
+export declare class Reference {
+    private readonly __nominal;
+    constructor(snaks: Array<Snak>);
+    /**
+     * The snaks for [property] in this reference.
+     */
+    get(property: string): Array<Snak>;
+    /**
+     * The snaks that make up the citation, such as a URL and a retrieval date.
+     */
+    get snaks(): Array<Snak>;
+}
+export declare namespace Reference {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => Reference;
+    }
+}
+/**
+ * One page, and the pages that point at it.
+ */
+export declare class RelatedPages {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The page.
+     */
+    get title(): string;
+    /**
+     * The titles pointing at it.
+     */
+    get pages(): Array<string>;
+}
+export declare namespace RelatedPages {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => RelatedPages;
+    }
 }
 /**
  * The wiki's own view of a page, reached as `wiki.render`: what it renders, and what it resolves to,
@@ -11364,6 +11241,19 @@ export declare namespace RenderedSection {
     }
 }
 /**
+ * One search and replace within a fix.
+ */
+export declare interface Replacement {
+    /**
+     * What to look for. Its `i` and `m` flags apply; `s` and `y` are refused.
+     */
+    readonly pattern: RegExp;
+    /**
+     * What to put in its place, taken as it is: `$1` in it is a dollar sign and a one.
+     */
+    readonly replacement: string;
+}
+/**
  * A link a page resolves to once its templates have expanded.
  */
 export declare class ResolvedLink {
@@ -11385,141 +11275,97 @@ export declare namespace ResolvedLink {
     }
 }
 /**
- * How much of each parser limit a parse used.
+ * Remembers responses so a repeated read does not repeat the request. `DiskCache` is one; any object with
+ * these two functions is another. Each may return a promise.
  */
-export declare class LimitReport {
-    private readonly __nominal;
-    private constructor();
+export declare interface ResponseCache {
     /**
-     * Every row of the report by name, such as `limitreport-expensivefunctioncount`, each with its values in
-     * order: for a limit, what the parse used and then the limit.
+     * The stored response for the request with [params], or `null` when there is none.
      */
-    get entries(): Record<string, Array<string>>;
+    get(params: Record<string, string>): Awaitable<Nullable<Record<string, JsonValue>>>;
     /**
-     * How long Lua ran, in milliseconds, or `null` when no module did.
+     * Stores [response] for the request with [params].
      */
-    get luaTime(): Nullable<number>;
-    /**
-     * How much memory Lua took at most, in bytes, or `null` when no module ran.
-     */
-    get luaMemory(): Nullable<number>;
-    /**
-     * How many expensive parser functions the parse called, or `null`.
-     */
-    get expensiveFunctions(): Nullable<number>;
+    put(params: Record<string, string>, response: Record<string, JsonValue>): Awaitable<Ignored>;
 }
-export declare namespace LimitReport {
+/**
+ * How failed requests are retried.
+ */
+export declare interface RetryOptions {
+    /**
+     * How many times a request may be retried before the failure is raised; 5 unless given.
+     */
+    readonly maxRetries?: Nullable<number>;
+    /**
+     * The wait before the first retry, in milliseconds; 1000 unless given.
+     */
+    readonly initialDelay?: Nullable<number>;
+    /**
+     * The ceiling each doubling of the wait is capped at, in milliseconds; 120000 unless given.
+     */
+    readonly maxDelay?: Nullable<number>;
+}
+/**
+ * How failed requests and lost sessions are retried. Anything left out keeps the client's default.
+ */
+export declare class RetrySettings {
+    private readonly __nominal;
+    constructor(maxRetries?: Nullable<number>, initialDelay?: Nullable<string>, maxDelay?: Nullable<string>, relogins?: number);
+    /**
+     * How many times a request may be retried before its failure is raised.
+     */
+    get maxRetries(): Nullable<number>;
+    /**
+     * The wait before the first retry, such as `"1s"`. It doubles each time.
+     */
+    get initialDelay(): Nullable<string>;
+    /**
+     * The longest any wait may be.
+     */
+    get maxDelay(): Nullable<string>;
+    /**
+     * How many times in ten minutes a lost session is logged back into; 0 for never.
+     */
+    get relogins(): number;
+}
+export declare namespace RetrySettings {
     /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
     namespace $metadata$ {
-        const constructor: abstract new () => LimitReport;
+        const constructor: abstract new () => RetrySettings;
     }
 }
 /**
- * What a page or a draft turns into once the wiki has parsed it: what was asked for, the rest empty.
+ * How likely an edit to a Wikipedia article is to be reverted.
  */
-export declare class ParsedPage {
+export declare class RevertRiskScore {
     private readonly __nominal;
     private constructor();
     /**
-     * The rendered HTML, when it was asked for.
+     * `"language-agnostic"` or `"multilingual"`.
      */
-    get html(): Nullable<string>;
+    get model(): RevertRiskModel;
     /**
-     * The headings, each carrying the `index` an edit takes.
+     * The database name of the wiki it is on, such as `"enwiki"`.
      */
-    get sections(): Array<RenderedSection>;
+    get wiki(): string;
     /**
-     * Every page the text links to, red links included.
+     * Whether the model predicts a revert.
      */
-    get links(): Array<ResolvedLink>;
+    get prediction(): boolean;
     /**
-     * Every template it transcludes, after expansion rather than as written.
+     * How likely it thinks a revert is, from 0 to 1.
      */
-    get templates(): Array<ResolvedLink>;
+    get probability(): number;
     /**
-     * The titles of the categories it files itself under, in the order the wiki lists them.
+     * The model's version, such as `"3"`.
      */
-    get categories(): Array<string>;
-    /**
-     * The titles of the files it uses.
-     */
-    get images(): Array<string>;
-    /**
-     * The external URLs it links to.
-     */
-    get externalLinks(): Array<string>;
-    /**
-     * The revision parsed, or `null` when unsaved wikitext was.
-     */
-    get revision(): Nullable<number>;
-    /**
-     * How much of each parser limit the parse used, when that was asked for.
-     */
-    get limitReport(): Nullable<LimitReport>;
+    get modelVersion(): string;
 }
-export declare namespace ParsedPage {
+export declare namespace RevertRiskScore {
     /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
     namespace $metadata$ {
-        const constructor: abstract new () => ParsedPage;
+        const constructor: abstract new () => RevertRiskScore;
     }
-}
-/**
- * The options of `history`.
- */
-export declare interface HistoryOptions {
-    /**
-     * `"newest-first"`, the default, or `"oldest-first"`.
-     */
-    readonly order?: Nullable<TimeOrder>;
-    /**
-     * Where in time to begin.
-     */
-    readonly start?: Nullable<Date>;
-    /**
-     * Where in time to stop.
-     */
-    readonly end?: Nullable<Date>;
-    /**
-     * Only this account's revisions.
-     */
-    readonly user?: Nullable<string>;
-    /**
-     * Leave out this account's revisions.
-     */
-    readonly excludeUser?: Nullable<string>;
-    /**
-     * How many to give before stopping.
-     */
-    readonly limit?: Nullable<number>;
-}
-/**
- * The options of `allRevisions` and `allDeletedRevisions`.
- */
-export declare interface AllRevisionsOptions {
-    /**
-     * Only revisions in these namespaces, by number. Every namespace unless given.
-     */
-    readonly namespaces?: Nullable<Array<number>>;
-    /**
-     * Only this account's revisions.
-     */
-    readonly user?: Nullable<string>;
-    /**
-     * `"newest-first"`, the default, or `"oldest-first"`.
-     */
-    readonly order?: Nullable<TimeOrder>;
-    /**
-     * Where in time to begin.
-     */
-    readonly start?: Nullable<Date>;
-    /**
-     * Where in time to stop.
-     */
-    readonly end?: Nullable<Date>;
-    /**
-     * How many to give before stopping.
-     */
-    readonly limit?: Nullable<number>;
 }
 /**
  * The options of `revisionDelete`, which needs [hide] or [show] to have something in it.
@@ -11601,6 +11447,822 @@ export declare namespace RevisionService {
     }
 }
 /**
+ * The options of `rollback`.
+ */
+export declare interface RollbackOptions {
+    /**
+     * The edit summary, the wiki's own unless given.
+     */
+    readonly summary?: Nullable<string>;
+    /**
+     * Whether to mark the reverted edits and the revert as a bot's, `true` unless given.
+     */
+    readonly markBot?: Nullable<boolean>;
+    /**
+     * `"no-change"`, `"preferences"`, the default, `"watch"` or `"unwatch"`.
+     */
+    readonly watchlist?: Nullable<WatchMode>;
+}
+/**
+ * Writes what a run did as it happens: the diffs, to see what the bot changed or would change, and the skips,
+ * to see what it left alone and why. Flushed as they are written, so a run that is interrupted still leaves a
+ * usable record.
+ */
+export declare class RunLog {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * Writes what [outcome] calls for: a diff for an edit, a record for a page left alone.
+     */
+    record(outcome: PageOutcome): void;
+}
+export declare namespace RunLog {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => RunLog;
+    }
+}
+/**
+ * Where a run's log goes. Each may be a file, a function or neither, which writes none of that record.
+ */
+export declare interface RunLogOptions {
+    /**
+     * The file to add unified diffs to, for edits computed in a dry run and edits saved. Node only.
+     */
+    readonly diffFile?: Nullable<string>;
+    /**
+     * The file to add skip records to, one JSON object per line. Node only.
+     */
+    readonly skipFile?: Nullable<string>;
+    /**
+     * Takes the diffs as they are written, in place of [diffFile].
+     */
+    readonly onDiff?: Nullable<(text: string) => void>;
+    /**
+     * Takes the skip records as they are written, in place of [skipFile].
+     */
+    readonly onSkip?: Nullable<(text: string) => void>;
+    /**
+     * How many unchanged lines to show either side of a change in a diff; 3 unless given.
+     */
+    readonly context?: Nullable<number>;
+    /**
+     * The wiki's namespaces, for naming pages the way it does; the canonical English ones unless given.
+     */
+    readonly namespaces?: Nullable<Namespaces>;
+}
+/**
+ * What a report of a run is written in, and how much of it shows.
+ */
+export declare interface RunReportOptions {
+    /**
+     * The markup to write: `"wikitext"` to save on a wiki page, `"markdown"` for an issue or a pull request,
+     * `"html"` for one file to open in a browser.
+     */
+    readonly format: ReportFormat;
+    /**
+     * How many pages to show a diff for at most, the rest listed by title; 50 unless given.
+     */
+    readonly maxDiffs?: Nullable<number>;
+    /**
+     * How many unchanged lines to show either side of a change in a diff; 3 unless given.
+     */
+    readonly context?: Nullable<number>;
+    /**
+     * The report's heading, as plain text; `"Run report"` unless given.
+     */
+    readonly title?: Nullable<string>;
+    /**
+     * The wiki's namespaces, for naming pages the way it does; the canonical English ones unless given.
+     */
+    readonly namespaces?: Nullable<Namespaces>;
+}
+/**
+ * A report of what a run did or would do, for people to read before they let a bot save, as a bot-approval
+ * request asks for its trial edits: the run's counts, the pages edited or to be edited with their summaries,
+ * a diff of each up to `maxDiffs`, and the pages left alone, refused and failed with why.
+ * 
+ * Pages are in the order of their titles, so two runs over the same pages give the same report. Every title,
+ * summary and reason is shown as plain text in each format. Hand each outcome to [record] and the report to
+ * [finish]; [text] renders it and [write] saves it. Nothing is ever posted to a wiki.
+ */
+export declare class RunReporter {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * Adds [outcome] to the report.
+     */
+    record(outcome: PageOutcome): void;
+    /**
+     * Takes the counts from [report], which knows what the outcomes do not, as a run's `onFinished`.
+     */
+    finish(report: BotReport): void;
+    /**
+     * The report as it stands, in its format.
+     */
+    text(): string;
+    /**
+     * Writes the report as it stands to the file at [path], replacing what it holds. Node only.
+     */
+    write(path: string): void;
+}
+export declare namespace RunReporter {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => RunReporter;
+    }
+}
+/**
+ * How a run reads and writes. Anything left out keeps the run's own default.
+ */
+export declare class RunSettings {
+    private readonly __nominal;
+    constructor(readConcurrency?: Nullable<number>, writeConcurrency?: Nullable<number>, readBatch?: Nullable<number>);
+    /**
+     * How many pages, or batches, a run works on at once.
+     */
+    get readConcurrency(): Nullable<number>;
+    /**
+     * How many edits it has in flight at once.
+     */
+    get writeConcurrency(): Nullable<number>;
+    /**
+     * How many pages it reads per request.
+     */
+    get readBatch(): Nullable<number>;
+}
+export declare namespace RunSettings {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => RunSettings;
+    }
+}
+/**
+ * What a run has done, kept on disk as it happens, so a run that stops halfway can carry on where it left
+ * off. Three files in [directory], `finished.tsv`, `pins.tsv` and `saves.jsonl`, each flushed as each page
+ * finishes. Set on a run with `state`, and read back by setting `resume`. Pages are keyed by title, so one
+ * directory belongs to one wiki.
+ * 
+ * A fourth, `failures.tsv`, keeps the pages that failed or were refused, for `retryFailures` to work through
+ * again. `state.json` names the wiki the first run into the directory was on, and a run on another is
+ * refused. A run's `stateVersion` puts the files aside when they were written under another version.
+ * 
+ * Works in Node only: in a browser, which has no filesystem, making one throws.
+ */
+export declare class RunState {
+    private readonly __nominal;
+    constructor(directory: string);
+    /**
+     * How many pages earlier runs into this directory finished.
+     */
+    finishedCount(): Promise<number>;
+    /**
+     * Whether a run into this directory already finished page [title] of [wiki].
+     */
+    isFinished(wiki: Wiki, title: string): Promise<boolean>;
+    /**
+     * The revision the outcome of page [title] of [wiki] was last decided on, or `null` if it never was.
+     */
+    pin(wiki: Wiki, title: string): Promise<Nullable<number>>;
+    /**
+     * The titles of the pages of [wiki] whose last outcome in a run into this directory was a failure or a
+     * refusal, oldest first, as `retryFailures` works through them.
+     */
+    failedPages(wiki: Wiki): Promise<Array<string>>;
+    /**
+     * Records [outcome], decided on [revision] of the page. Saved edits pin the revision they made. A run
+     * does this itself; this is for a bot with a loop of its own.
+     * 
+     * Throws for a page on another wiki than the one this directory belongs to.
+     */
+    record(outcome: PageOutcome, revision?: Nullable<number>): Promise<void>;
+    /**
+     * Closes the files, once the run that records into them is over.
+     */
+    close(): void;
+    /**
+     * Where the files are kept. Created if it does not exist.
+     */
+    get directory(): string;
+}
+export declare namespace RunState {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => RunState;
+    }
+}
+/**
+ * A lexeme's form as a write saved it, with the revision the write made.
+ */
+export declare class SavedForm {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The form as the repository has it now, its id included.
+     */
+    get form(): LexemeForm;
+    /**
+     * The lexeme's revision after the write, for the next write's `baseRevision`.
+     */
+    get revision(): number;
+}
+export declare namespace SavedForm {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => SavedForm;
+    }
+}
+/**
+ * A lexeme's sense as a write saved it, with the revision the write made.
+ */
+export declare class SavedSense {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The sense as the repository has it now, its id included.
+     */
+    get sense(): LexemeSense;
+    /**
+     * The lexeme's revision after the write, for the next write's `baseRevision`.
+     */
+    get revision(): number;
+}
+export declare namespace SavedSense {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => SavedSense;
+    }
+}
+/**
+ * A prompt with the answers written down in advance, for tests and for a run that knows what it wants. An
+ * empty answer is the Enter key. Running out of answers falls back to [fallback], a `NonInteractive` unless
+ * given.
+ */
+export declare class ScriptedPrompt extends Prompt.$metadata$.constructor {
+    constructor(answers: Array<string>, fallback?: Nullable<Prompt>);
+}
+export declare namespace ScriptedPrompt {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => ScriptedPrompt;
+    }
+}
+/**
+ * The options of `search`.
+ */
+export declare interface SearchOptions {
+    /**
+     * Which namespaces to search, by number, the main one unless given.
+     */
+    readonly namespaces?: Nullable<Array<number>>;
+    /**
+     * Which part of a page to look at: `"text"`, the default, `"title"` or `"near-match"`.
+     */
+    readonly scope?: Nullable<SearchScope>;
+    /**
+     * The order: `"relevance"`, the default, `"last-edit-descending"`, `"last-edit-ascending"`,
+     * `"created-descending"`, `"created-ascending"` or `"title"`.
+     */
+    readonly sort?: Nullable<SearchSort>;
+    /**
+     * How many to give before stopping.
+     */
+    readonly limit?: Nullable<number>;
+}
+/**
+ * How a shared stop reads.
+ */
+export declare interface SharedStopOptions {
+    /**
+     * How often to look, in milliseconds; a minute unless given.
+     */
+    readonly every?: Nullable<number>;
+    /**
+     * How long an answer stays good once it can no longer be refreshed, in milliseconds; 5 minutes.
+     */
+    readonly staleAfter?: Nullable<number>;
+    /**
+     * What the time is, so a test can say rather than wait; the system's clock unless given.
+     */
+    readonly now?: Nullable<() => Date>;
+}
+/**
+ * One wiki's signature format.
+ */
+export declare class SignatureFormat {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * Every timestamp in [wikitext] this format matches. Comments are left out.
+     */
+    findAll(wikitext: string): Array<SignatureTime>;
+    /**
+     * The pattern this format matches.
+     */
+    get pattern(): RegExp;
+}
+export declare namespace SignatureFormat {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => SignatureFormat;
+    }
+}
+/**
+ * What a wiki says about itself, read once when it is opened.
+ */
+export declare class SiteInfo {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * Whether [extension] is installed, compared ignoring case.
+     */
+    hasExtension(extension: string): boolean;
+    /**
+     * The wiki's database name, such as `"enwiktionary"`.
+     */
+    get id(): string;
+    /**
+     * The name the wiki calls itself, such as `"Wiktionary"`.
+     */
+    get siteName(): string;
+    /**
+     * Its content language, which is not always the language of its titles.
+     */
+    get language(): string;
+    /**
+     * Its host, without a scheme.
+     */
+    get server(): string;
+    /**
+     * The path pattern articles are served under, carrying a `$1` for the title.
+     */
+    get articlePath(): string;
+    /**
+     * The title of its main page.
+     */
+    get mainPage(): string;
+    /**
+     * The MediaWiki version string, such as `"MediaWiki 1.47.0-wmf.17"`.
+     */
+    get generator(): string;
+    /**
+     * The MediaWiki version alone, such as `"1.47.0-wmf.17"`.
+     */
+    get version(): string;
+    /**
+     * Its namespaces.
+     */
+    get namespaces(): Namespaces;
+    /**
+     * Its interwiki prefixes.
+     */
+    get interwiki(): Interwiki;
+    /**
+     * The zone the wiki writes local times in, such as `"Europe/Berlin"`.
+     */
+    get timezone(): string;
+    /**
+     * Minutes that zone is ahead of UTC at the moment the site information was read.
+     */
+    get timeOffsetMinutes(): number;
+    /**
+     * Whether this wiki creates temporary accounts, and the shape of their names.
+     */
+    get tempAccounts(): TempAccountConfig;
+    /**
+     * The extensions installed, by name.
+     */
+    get extensions(): Array<string>;
+}
+export declare namespace SiteInfo {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => SiteInfo;
+    }
+}
+/**
+ * A link to a page on another wiki, such as `[[fr:Volcan]]`, to build rather than to parse.
+ */
+export declare class SiteLink {
+    private readonly __nominal;
+    constructor(prefix: string, title: string, text?: Nullable<string>);
+    /**
+     * The wikitext of this link. [forced] writes the leading colon that makes it a link in the sentence
+     * rather than an interlanguage link filed at the bottom of the page.
+     */
+    render(forced?: boolean): string;
+    /**
+     * The wikitext of this link, unforced.
+     */
+    toString(): string;
+    /**
+     * The interwiki prefix, such as `"fr"`, `"w"` or `"commons"`.
+     */
+    get prefix(): string;
+    /**
+     * The title on that wiki, with its own namespace prefix when it has one.
+     */
+    get title(): string;
+    /**
+     * The text to show, or `null` to show the target.
+     */
+    get text(): Nullable<string>;
+}
+export declare namespace SiteLink {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => SiteLink;
+    }
+}
+/**
+ * Thrown by `skipPage` to abandon one page with a reason.
+ */
+export declare class SkipPageError extends Error {
+    private readonly __nominal;
+    constructor(reason: string);
+    /**
+     * Why the page was left alone, which the outcome records.
+     */
+    get reason(): string;
+}
+export declare namespace SkipPageError {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => SkipPageError;
+    }
+}
+/**
+ * One property-value assertion: that [property] has a value, that it has none, or that it has one not known.
+ */
+export declare class Snak {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The snak as Wikibase writes it.
+     */
+    toJSON(): Record<string, JsonValue>;
+    /**
+     * `"value"`, `"somevalue"` for an unknown value, or `"novalue"` for a stated absence.
+     */
+    get kind(): SnakKind;
+    /**
+     * The property it is about, such as `"P31"`.
+     */
+    get property(): string;
+    /**
+     * What the property is asserted to be, or `null` unless a `"value"`.
+     */
+    get value(): Nullable<DataValue>;
+    /**
+     * The property's declared data type, on a `"value"` when the response carried it.
+     */
+    get dataType(): Nullable<string>;
+}
+export declare namespace Snak {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => Snak;
+    }
+}
+/**
+ * Where a piece of wikitext sits in the text it writes back as: from [start] up to just before [end].
+ */
+export declare class SourceRange {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * Where it starts, counted in UTF-16 code units as JavaScript counts them.
+     */
+    get start(): number;
+    /**
+     * Where it ends, just past its last code unit.
+     */
+    get end(): number;
+}
+export declare namespace SourceRange {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => SourceRange;
+    }
+}
+/**
+ * Where the pieces of parsed wikitext sit in its text, from `Wikitext.ranges`.
+ */
+export declare class SourceRanges {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * Where [node] was written, or `null` when it is not part of the wikitext these came from.
+     */
+    ofNode(node: Node): Nullable<SourceRange>;
+    /**
+     * Where [parameter] was written, its name and `=` included for a named one.
+     */
+    ofParameter(parameter: Parameter): Nullable<SourceRange>;
+    /**
+     * Where [attribute] was written, the whitespace before it included.
+     */
+    ofAttribute(attribute: Attribute): Nullable<SourceRange>;
+    /**
+     * Where [wikitext], such as a parameter's value, was written.
+     */
+    ofWikitext(wikitext: Wikitext): Nullable<SourceRange>;
+}
+export declare namespace SourceRanges {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => SourceRanges;
+    }
+}
+/**
+ * How a query service is told who is asking.
+ */
+export declare class SparqlAuth {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * `"none"`, what a public endpoint wants, or `"cookie"`.
+     */
+    get kind(): SparqlAuthKind;
+    /**
+     * The cookie's name, or `null` unless a `"cookie"`.
+     */
+    get name(): Nullable<string>;
+    /**
+     * The token the cookie holds, or `null` unless a `"cookie"`.
+     */
+    get value(): Nullable<string>;
+}
+export declare namespace SparqlAuth {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => SparqlAuth;
+    }
+}
+/**
+ * Runs SPARQL queries against a query service.
+ */
+export declare class SparqlClient {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The rows a `SELECT` [query] gives. Rejects with what the service said when it refuses the query.
+     */
+    select(query: string): Promise<Array<SparqlRow>>;
+    /**
+     * The entity ids, such as `"Q42"`, the [variable] of a `SELECT` [query] is bound to.
+     */
+    entityIds(query: string, variable?: string): Promise<Array<string>>;
+    /**
+     * The rows a `SELECT` [query] gives, one at a time, read from a table of tab-separated values kept until
+     * the walk ends rather than parsed whole. In a browser and in Node it is kept in memory.
+     */
+    selectStreamed(query: string): AsyncIterable<SparqlRow>;
+    /**
+     * Ends what is still being fetched and releases the connections. A walk of `selectStreamed` still going
+     * rejects, as does a query, since a table cut short is not the answer.
+     */
+    close(): void;
+}
+export declare namespace SparqlClient {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => SparqlClient;
+    }
+}
+/**
+ * What a query service client is made with.
+ */
+export declare interface SparqlClientOptions {
+    /**
+     * The query service, Wikidata's unless given.
+     */
+    readonly endpoint?: Nullable<string>;
+    /**
+     * How the service is told who is asking; nothing unless given.
+     */
+    readonly auth?: Nullable<SparqlAuth>;
+    /**
+     * How often to ask again, and how long to wait, while the service says it is busy.
+     */
+    readonly retry?: Nullable<RetryOptions>;
+    /**
+     * Who to say is asking; the library's name with the contact unless given.
+     */
+    readonly userAgent?: Nullable<UserAgent>;
+}
+/**
+ * A tag: `<ref>...</ref>`, `<br />`, or the wiki markup that stands in for one.
+ */
+export declare class Tag {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * This tag as wikitext.
+     */
+    toString(): string;
+    /**
+     * The tag's name as written; MediaWiki compares it ignoring case.
+     */
+    get name(): string;
+    /**
+     * What sits between the opening and closing tags, or `null`.
+     */
+    get contents(): Nullable<Wikitext>;
+    /**
+     * Its attributes, in the order written.
+     */
+    get attributes(): Array<Attribute>;
+    /**
+     * Whether it was written as `<br />` rather than as a pair.
+     */
+    get selfClosing(): boolean;
+    /**
+     * The markup that made the tag when it was not written as HTML: `'''` for bold, `*` for a list item.
+     */
+    get wikiMarkup(): Nullable<string>;
+    /**
+     * The whitespace before the closing `>`.
+     */
+    get padding(): string;
+    /**
+     * Whether the closing tag was absent: a `<br>`, or an opening tag MediaWiki ends somewhere else.
+     */
+    get implicitClose(): boolean;
+    /**
+     * The closing tag as written when it differs from `</name>`, or `null`.
+     */
+    get closing(): Nullable<string>;
+    /**
+     * Whether [contents] is the body as written rather than parsed, as in `<nowiki>` or `<pre>`.
+     */
+    get verbatim(): boolean;
+    /**
+     * This tag as a node.
+     */
+    get node(): Node;
+}
+export declare namespace Tag {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => Tag;
+    }
+}
+/**
+ * Whether a wiki creates temporary accounts, and the shape of their names.
+ */
+export declare class TempAccountConfig {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * Whether [name] is a temporary account on this wiki.
+     */
+    matches(name: string): boolean;
+    /**
+     * Whether the wiki creates them.
+     */
+    get enabled(): boolean;
+    /**
+     * The name patterns, each with `$1` where the generated part goes.
+     */
+    get matchPatterns(): Array<string>;
+}
+export declare namespace TempAccountConfig {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => TempAccountConfig;
+    }
+}
+/**
+ * Unsaved templates and modules to parse with, through the TemplateSandbox extension. Needs [prefixes] or a
+ * [title] with its [text].
+ */
+export declare interface TemplateSandboxOptions {
+    /**
+     * Pages under which sandboxed versions live. With `User:Me/sandbox`, a transclusion of `Template:Foo`
+     * uses `User:Me/sandbox/Template:Foo` where that page exists.
+     */
+    readonly prefixes?: Nullable<Array<string>>;
+    /**
+     * One page to stand in for with [text], such as `Module:foo`, for this parse only.
+     */
+    readonly title?: Nullable<string>;
+    /**
+     * What [title] says for this parse.
+     */
+    readonly text?: Nullable<string>;
+    /**
+     * The content model of [text], `Scribunto` for a module. The wiki goes by the title unless given.
+     */
+    readonly contentModel?: Nullable<string>;
+}
+/**
+ * A prompt that reads the terminal. If standard input reaches its end, the default is taken.
+ * 
+ */
+export declare class TerminalPrompt extends Prompt.$metadata$.constructor {
+    /**
+     * @param output - what the question is written with; standard output unless given.
+     * @param input - gives the next line typed, or `null` once input has ended, and may return a promise; standard
+     * input unless given, which needs Node.
+     */
+    constructor(output?: Nullable<(text: string) => void>, input?: Nullable<() => Awaitable<Nullable<string>>>);
+}
+export declare namespace TerminalPrompt {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => TerminalPrompt;
+    }
+}
+/**
+ * One match of a regular expression in the text, as a replacement is given it.
+ */
+export declare class TextMatch {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The text matched.
+     */
+    get value(): string;
+    /**
+     * Each group's text, the whole match first; `""` for a group that took no part.
+     */
+    get groups(): Array<string>;
+    /**
+     * Where the match starts in the piece of text it was found in.
+     */
+    get index(): number;
+}
+export declare namespace TextMatch {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => TextMatch;
+    }
+}
+/**
+ * Which text a replacement may touch. Prose's is what is left out: only headings are in unless opened up.
+ */
+export declare interface TextScopeOptions {
+    /**
+     * Text inside `{{template}}` names and parameters, and the names of `{{{arguments}}}`.
+     */
+    readonly templates?: Nullable<boolean>;
+    /**
+     * The target of a `[[link|text]]`, as opposed to its display text.
+     */
+    readonly linkTargets?: Nullable<boolean>;
+    /**
+     * Text inside `<!-- comments -->`.
+     */
+    readonly comments?: Nullable<boolean>;
+    /**
+     * Text inside `<nowiki>`, `<pre>` and other tags MediaWiki does not parse.
+     */
+    readonly rawTags?: Nullable<boolean>;
+    /**
+     * Text in `== headings ==`; in unless this says otherwise.
+     */
+    readonly headings?: Nullable<boolean>;
+    /**
+     * Text inside tag attributes.
+     */
+    readonly tagAttributes?: Nullable<boolean>;
+}
+/**
+ * How fast requests may go out, in milliseconds between the starts of two.
+ */
+export declare interface ThrottleOptions {
+    /**
+     * The least time between two reads; 100 unless given.
+     */
+    readonly read?: Nullable<number>;
+    /**
+     * The least time between two writes; 10000 unless given.
+     */
+    readonly write?: Nullable<number>;
+}
+/**
+ * How fast requests may go out.
+ */
+export declare class ThrottleSettings {
+    private readonly __nominal;
+    constructor(read?: string, write?: string);
+    /**
+     * Between reads, as a Kotlin duration such as `"100ms"`, which is the default.
+     */
+    get read(): string;
+    /**
+     * Between writes, `"10s"` unless given, the conventional bot pace on Wikimedia wikis.
+     */
+    get write(): string;
+}
+export declare namespace ThrottleSettings {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => ThrottleSettings;
+    }
+}
+/**
  * What a callback threw or rejected with when that was not an `Error`, such as a string, `undefined` or a
  * plain object: a run or a walk rejects with one of these, and [value] is what was thrown.
  */
@@ -11619,244 +12281,516 @@ export declare namespace ThrownValue {
     }
 }
 /**
- * The options of `contributions`.
+ * What a title is read against.
  */
-export declare interface ContributionsOptions {
+export declare interface TitleOptions {
     /**
-     * Only edits in these namespaces, by number. Every namespace unless given.
+     * The wiki's namespaces; those every MediaWiki has, in English, unless given.
      */
-    readonly namespaces?: Nullable<Array<number>>;
+    readonly namespaces?: Nullable<Namespaces>;
     /**
-     * Where in time to begin.
+     * The wiki's interwiki prefixes; none unless given.
      */
-    readonly start?: Nullable<Date>;
+    readonly interwiki?: Nullable<Interwiki>;
     /**
-     * Where in time to stop.
+     * The number of the namespace a title with no prefix is in; the main one unless given.
      */
-    readonly end?: Nullable<Date>;
-    /**
-     * Filters the wiki applies, from `"minor"`, `"new"`, `"top"`, `"patrolled"` and `"autopatrolled"`: each
-     * is required, or left out with a leading `!`, such as `["new", "!minor"]`.
-     */
-    readonly show?: Nullable<Array<ContributionFilter>>;
-    /**
-     * Only edits carrying this change tag.
-     */
-    readonly tag?: Nullable<string>;
-    /**
-     * How many to give before stopping.
-     */
-    readonly limit?: Nullable<number>;
+    readonly defaultNamespace?: Nullable<number>;
 }
 /**
- * The options of `block`.
+ * How a wiki names pages, as far as telling which page a `{{...}}` transcludes needs.
  */
-export declare interface BlockOptions {
+export declare class TitleRules {
+    private readonly __nominal;
+    private constructor();
     /**
-     * When the block ends. It does not unless given.
+     * Whether a template named [title] is a parser function or a variable rather than a page. [hasArguments]
+     * says whether it is given any parameters: `{{PAGENAME|x}}` transcludes a page.
      */
-    readonly expiry?: Nullable<Date>;
+    isParserFunction(title: string, hasArguments?: boolean): boolean;
     /**
-     * Whether to block only logged-out edits from this address, which leaves it usable by account holders.
+     * The page a template named [title] transcludes, normalised, or `null` for a parser function or a
+     * variable. [hasArguments] says whether it is given any parameters.
      */
-    readonly anonymousOnly?: Nullable<boolean>;
+    key(title: string, hasArguments?: boolean): Nullable<string>;
     /**
-     * Whether to stop new accounts being made from it, `true` unless given.
+     * The page [template] transcludes on this wiki, normalised, or `null` for a parser function.
      */
-    readonly preventAccountCreation?: Nullable<boolean>;
+    keyOf(template: Template): Nullable<string>;
     /**
-     * Whether to extend the block to addresses the account then uses, `true` unless given.
+     * The templates of [wikitext] that transclude any of [names], however each is written.
      */
-    readonly autoBlock?: Nullable<boolean>;
+    templatesIn(wikitext: Wikitext, names: Array<string>): Array<Template>;
+    /**
+     * Every namespace name and alias, with the namespace's number.
+     */
+    get namespaces(): Record<string, number>;
+    /**
+     * The name each namespace, by number, is written with in a key.
+     */
+    get canonicalNames(): Record<string, string>;
+    /**
+     * The namespaces whose titles keep their first letter as written.
+     */
+    get caseSensitive(): Array<number>;
+    /**
+     * The parser functions written without a `#`, such as `lc`.
+     */
+    get functions(): MagicWords;
+    /**
+     * The variables, such as `PAGENAME`.
+     */
+    get variables(): MagicWords;
+    /**
+     * The prefixes that save a template's expansion instead of the template, such as `subst`.
+     */
+    get substitutions(): Array<string>;
+    /**
+     * The other prefixes that change how a template is transcluded, such as `msg`.
+     */
+    get modifiers(): Array<string>;
+}
+export declare namespace TitleRules {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => TitleRules;
+    }
 }
 /**
- * The options of `blocks`.
+ * How a wiki names pages. What is left out is what every MediaWiki has.
  */
-export declare interface BlocksOptions {
+export declare interface TitleRulesInit {
     /**
-     * Only these targets, which is cheaper than listing and filtering.
+     * Every namespace name and alias, with the namespace's number.
      */
-    readonly users?: Nullable<Array<string>>;
+    readonly namespaces?: Nullable<Record<string, number>>;
     /**
-     * Which kinds to include, from `"account"`, `"ip"`, `"range"` and `"temp"`: each is required, or left out
-     * with a leading `!`, such as `["!temp"]`.
+     * The name each namespace, by number, is written with in a key.
      */
-    readonly show?: Nullable<Array<BlockFilter>>;
+    readonly canonicalNames?: Nullable<Record<string, string>>;
     /**
-     * Where in time to begin.
+     * The namespaces whose titles keep their first letter as written.
      */
-    readonly start?: Nullable<Date>;
+    readonly caseSensitive?: Nullable<Array<number>>;
     /**
-     * Where in time to stop.
+     * The parser functions written without a `#`.
      */
-    readonly end?: Nullable<Date>;
+    readonly functions?: Nullable<MagicWords>;
     /**
-     * How many to give before stopping.
+     * The variables, such as `PAGENAME`.
      */
-    readonly limit?: Nullable<number>;
+    readonly variables?: Nullable<MagicWords>;
+    /**
+     * The prefixes that save a template's expansion instead of the template, such as `subst`.
+     */
+    readonly substitutions?: Nullable<Array<string>>;
+    /**
+     * The other prefixes that change how a template is transcluded, such as `msg`.
+     */
+    readonly modifiers?: Nullable<Array<string>>;
 }
 /**
- * The options of `allUsers`.
+ * The tokens writes need, reached as `wiki.tokens`: fetched on first use and kept. [type] is one of the
+ * wiki's token types, `"csrf"`, what an ordinary write needs, unless given.
  */
-export declare interface AllUsersOptions {
+export declare class TokenStore {
+    private readonly __nominal;
+    private constructor();
     /**
-     * The account name to start at.
+     * The token of [type]. Rejects in an anonymous session, which has no real one.
      */
-    readonly from?: Nullable<string>;
+    token(type?: Nullable<string>): Promise<string>;
     /**
-     * The account name to stop at.
+     * Drops the kept token of [type], so that the next use fetches a new one.
      */
-    readonly to?: Nullable<string>;
+    invalidate(type?: Nullable<string>): Promise<void>;
     /**
-     * Only accounts beginning with this.
+     * Drops every kept token.
      */
-    readonly prefix?: Nullable<string>;
+    clear(): Promise<void>;
     /**
-     * Only accounts in these groups.
+     * Calls [block] with a token and answers with what it returns, which may be a promise. When that is a
+     * response saying the wiki rejected the token, as `wiki.call` gives one, [block] is called once more with
+     * a fresh token; a second such answer rejects.
      */
-    readonly group?: Nullable<Array<string>>;
+    withFreshToken<T>(block: (token: string) => Awaitable<T>, type?: Nullable<string>): Promise<T>;
     /**
-     * Whether to skip accounts that have never edited, which on a large wiki is most of them.
+     * The token every ordinary write needs.
      */
-    readonly withEditsOnly?: Nullable<boolean>;
+    get csrf(): string;
     /**
-     * Whether to skip the accounts a wiki auto-creates for logged-out editors.
+     * The token needed to start a login.
      */
-    readonly excludeTemporary?: Nullable<boolean>;
+    get login(): string;
     /**
-     * How many to give before stopping.
+     * The token needed to patrol a revision.
      */
-    readonly limit?: Nullable<number>;
+    get patrol(): string;
+    /**
+     * The token needed to roll a page back.
+     */
+    get rollback(): string;
+    /**
+     * The token for changing group membership.
+     */
+    get userRights(): string;
+    /**
+     * The token needed to add or remove watchlist entries.
+     */
+    get watch(): string;
+}
+export declare namespace TokenStore {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => TokenStore;
+    }
 }
 /**
- * The options of `changeRights`, which needs [add] or [remove] to have something in it.
+ * One of a project's most viewed pages.
  */
-export declare interface ChangeRightsOptions {
+export declare class TopPage {
+    private readonly __nominal;
+    private constructor();
     /**
-     * The groups to add.
+     * The page's full title.
      */
-    readonly add?: Nullable<Array<string>>;
+    get title(): string;
     /**
-     * The groups to take away.
+     * How many times it was viewed.
      */
-    readonly remove?: Nullable<Array<string>>;
+    get views(): number;
+    /**
+     * Its place in the ranking, from 1.
+     */
+    get rank(): number;
+}
+export declare namespace TopPage {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => TopPage;
+    }
+}
+/**
+ * Which ranking of the most viewed pages.
+ */
+export declare interface TopPagesOptions {
+    /**
+     * `"all-access"` unless given.
+     */
+    readonly access?: Nullable<PageviewAccess>;
+    /**
+     * `"daily"` for the day, unless given; `"monthly"` for the month it falls in.
+     */
+    readonly granularity?: Nullable<PageviewGranularity>;
+}
+/**
+ * A queue in the new pages feed.
+ */
+export declare class TriageBacklog {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * How many pages are in it.
+     */
+    get count(): number;
+    /**
+     * When the longest-waiting entered the queue or last changed review state, or `null` when it is empty.
+     */
+    get oldest(): Nullable<Date>;
+}
+export declare namespace TriageBacklog {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => TriageBacklog;
+    }
+}
+/**
+ * One page in the new pages feed.
+ */
+export declare class TriagePage {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * The page's title.
+     */
+    get title(): string;
+    /**
+     * When it was created, or `null`.
+     */
+    get created(): Nullable<Date>;
+    /**
+     * Who created it, or `null` when the account has been hidden.
+     */
+    get creator(): Nullable<string>;
+    /**
+     * Whether the creator is a temporary account.
+     */
+    get creatorIsTemporary(): boolean;
+    /**
+     * How far it has got through review: `"unreviewed"`, `"reviewed"`, `"patrolled"` or `"autopatrolled"`, or
+     * `null` for a state this library does not know.
+     */
+    get status(): Nullable<TriageStatus>;
+    /**
+     * Who last reviewed it, or `null` when nobody has or the reviewer has been hidden.
+     */
+    get reviewer(): Nullable<string>;
+    /**
+     * When its review state last changed, or `null`.
+     */
+    get reviewUpdated(): Nullable<Date>;
+    /**
+     * Whether it is a redirect.
+     */
+    get isRedirect(): boolean;
+    /**
+     * Whether nothing links to it, as PageTriage last counted.
+     */
+    get isOrphan(): boolean;
+}
+export declare namespace TriagePage {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => TriagePage;
+    }
+}
+/**
+ * How long the new pages backlog is.
+ */
+export declare class TriageStats {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * Articles waiting for review.
+     */
+    get unreviewedArticles(): TriageBacklog;
+    /**
+     * Redirects waiting for review.
+     */
+    get unreviewedRedirects(): TriageBacklog;
+    /**
+     * Drafts waiting for review, or `null` where the wiki does not review drafts in the feed.
+     */
+    get unreviewedDrafts(): Nullable<TriageBacklog>;
+    /**
+     * Articles reviewed in the past week.
+     */
+    get reviewedArticles(): number;
+    /**
+     * Redirects reviewed in the past week.
+     */
+    get reviewedRedirects(): number;
+    /**
+     * Articles, reviewed or not, created by the accounts the stats were asked about.
+     */
+    get matching(): number;
+}
+export declare namespace TriageStats {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => TriageStats;
+    }
+}
+/**
+ * The options of `undelete`.
+ */
+export declare interface UndeleteOptions {
     /**
      * The log summary.
      */
     readonly reason?: Nullable<string>;
     /**
-     * How long the added memberships last, as MediaWiki spells durations. Permanent unless given.
+     * Whether to restore the page's talk page with it, `false` unless given.
      */
-    readonly expiry?: Nullable<string>;
-}
-/**
- * The options of `email`.
- */
-export declare interface EmailOptions {
+    readonly undeleteTalk?: Nullable<boolean>;
     /**
-     * Whether to send this account a copy as well, `false` unless given.
+     * `"no-change"`, `"preferences"`, the default, `"watch"` or `"unwatch"`.
      */
-    readonly ccMe?: Nullable<boolean>;
+    readonly watchlist?: Nullable<WatchMode>;
 }
 /**
- * The people editing a wiki, reached as `wiki.users`.
+ * The options of `undo`.
  */
-export declare class UserService {
+export declare interface UndoOptions {
+    /**
+     * The edit summary.
+     */
+    readonly summary?: Nullable<string>;
+    /**
+     * The older end of the range to undo. Only the one revision unless given.
+     */
+    readonly through?: Nullable<number>;
+}
+/**
+ * Removes links to one page, keeping the words that were linked, as before a page is deleted. `[[volcano]]`
+ * becomes `volcano` and `[[volcano|volcanoes]]` becomes `volcanoes`, at any depth.
+ */
+export declare class Unlinker {
     private readonly __nominal;
-    private constructor();
+    constructor(capitalLinks?: boolean);
     /**
-     * What the wiki knows about the accounts [names], by the name asked for. A name with no account behind it
-     * comes back with `isMissing` set.
+     * [wikitext] with every link to [target] replaced by the words it was showing.
      */
-    info(names: Array<string>): Promise<Record<string, UserInfo>>;
+    unlink(wikitext: string, target: Title): string;
     /**
-     * The account this session is logged in as, with the rights the session has.
+     * The page, already parsed, with every link to [target] replaced by the words it was showing.
      */
-    current(): Promise<UserInfo>;
+    unlinkParsed(code: Wikitext, target: Title): Wikitext;
     /**
-     * The edits [user], an account or address, has made, newest first.
+     * Whether [wikitext] links to [target].
      */
-    contributions(user: string, options?: Nullable<ContributionsOptions>): AsyncIterable<Contribution>;
+    linksTo(wikitext: string, target: Title): boolean;
     /**
-     * Blocks [user], an account or address, with [reason], which they will see. Needs the `block` right.
-     * Rejects with what the wiki said when it refuses.
+     * Whether the page, already parsed, links to [target].
      */
-    block(user: string, reason: string, options?: Nullable<BlockOptions>): Promise<void>;
-    /**
-     * Lifts the block on [user]. Needs the `block` right.
-     */
-    unblock(user: string, reason?: string): Promise<void>;
-    /**
-     * The blocks in force, newest first.
-     */
-    blocks(options?: Nullable<BlocksOptions>): AsyncIterable<BlockRecord>;
-    /**
-     * Every account on the wiki, in name order.
-     */
-    allUsers(options?: Nullable<AllUsersOptions>): AsyncIterable<UserInfo>;
-    /**
-     * Adds [user] to groups, takes them from others, or both. Needs the `userrights` right.
-     * 
-     * Rejects when nothing is added or taken away, or when one group is both.
-     */
-    changeRights(user: string, options?: Nullable<ChangeRightsOptions>): Promise<void>;
-    /**
-     * This account's preferences, by name, every value as text: a box as `"1"` or `"0"`. Read anew each time,
-     * so a read after `setPreferences` sees what it saved.
-     */
-    preferences(): Promise<Record<string, string>>;
-    /**
-     * Changes this account's preferences, each by name, `null` putting one back to the wiki's default. Needs
-     * the `editmyoptions` right. A value may hold `|`. Resolves to the ones the wiki refused, by name, with
-     * what it said about each, and saves the rest; empty when it took them all. Rejects a name that is empty
-     * or holds `=`.
-     */
-    setPreferences(changes: Record<string, Nullable<string>>): Promise<Record<string, string>>;
-    /**
-     * Puts this account's preferences back to the wiki's defaults: those of [kinds], from `"registered"`,
-     * `"registered-multiselect"`, `"registered-checkmatrix"`, `"userjs"`, `"special"` and `"unused"`, or
-     * every kind unless given.
-     */
-    resetPreferences(kinds?: Nullable<Array<PreferenceKind>>): Promise<void>;
-    /**
-     * Emails [target] through the wiki, from this account, with [subject] and the plain text [text].
-     * 
-     * This sends a real email to a real person, and it cannot be taken back. Wikis rate-limit it, MediaWiki's
-     * default being twenty a day, and it is paced as a write. Resolves to `"sent"`, or to why the account
-     * cannot be emailed: `"no-such-user"`, `"no-address"` or `"not-accepted"`. Rejects when this account may
-     * not send email, has no confirmed address, or has reached the limit.
-     */
-    email(target: string, subject: string, text: string, options?: Nullable<EmailOptions>): Promise<EmailResult>;
+    linksToParsed(code: Wikitext, target: Title): boolean;
 }
-export declare namespace UserService {
+export declare namespace Unlinker {
     /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
     namespace $metadata$ {
-        const constructor: abstract new () => UserService;
+        const constructor: abstract new () => Unlinker;
     }
 }
 /**
- * How the wiki answered `email`.
+ * Why LiftWing could not score a revision.
  */
-export declare class EmailResult {
+export declare class Unscorable {
     private readonly __nominal;
     private constructor();
     /**
-     * `"sent"`, or why nothing was: `"no-such-user"`, `"no-address"` or `"not-accepted"`.
+     * The model asked, such as `"enwiki-damaging"`.
      */
-    get kind(): EmailStatus;
+    get model(): string;
     /**
-     * When nothing was sent, the wiki's code for why.
+     * `"missing"`, `"hidden"`, `"first-revision"` or `"other"`.
+     */
+    get reason(): UnscorableReason;
+    /**
+     * LiftWing's own explanation.
+     */
+    get detail(): string;
+}
+export declare namespace Unscorable {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => Unscorable;
+    }
+}
+/**
+ * The options of `upload`.
+ */
+export declare interface UploadOptions {
+    /**
+     * The upload summary.
+     */
+    readonly comment?: Nullable<string>;
+    /**
+     * The description page to create. Left to the wiki unless given.
+     */
+    readonly text?: Nullable<string>;
+    /**
+     * Whether to acknowledge every warning in advance, `false` unless given.
+     */
+    readonly ignoreWarnings?: Nullable<boolean>;
+    /**
+     * How many bytes go in one request, `defaultChunk` unless given.
+     */
+    readonly chunkSize?: Nullable<number>;
+}
+/**
+ * What became of an upload.
+ */
+export declare class UploadResult {
+    private readonly __nominal;
+    private constructor();
+    /**
+     * `"uploaded"`, `"warned"`, when the wiki holds the bytes but wants its warnings acknowledged, or
+     * `"refused"`.
+     */
+    get kind(): UploadKind;
+    /**
+     * On `"uploaded"`, the title the file now has.
+     */
+    get title(): Nullable<string>;
+    /**
+     * On `"uploaded"`, what the wiki knows about the stored file, when it said.
+     */
+    get info(): Nullable<FileInfo>;
+    /**
+     * On `"warned"`, the warnings by kind, such as `"duplicate"` or `"exists"`.
+     */
+    get warnings(): Nullable<Record<string, string>>;
+    /**
+     * On `"warned"`, what `publishStashed` takes, when the wiki gave one.
+     */
+    get fileKey(): Nullable<string>;
+    /**
+     * On `"warned"`, whether the only complaint is that an identical file is already here.
+     */
+    get isDuplicateOnly(): Nullable<boolean>;
+    /**
+     * On `"refused"`, the wiki's code for the refusal.
      */
     get code(): Nullable<string>;
     /**
-     * When nothing was sent, its text for a person.
+     * On `"refused"`, its text for a person.
      */
     get detail(): Nullable<string>;
 }
-export declare namespace EmailResult {
+export declare namespace UploadResult {
     /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
     namespace $metadata$ {
-        const constructor: abstract new () => EmailResult;
+        const constructor: abstract new () => UploadResult;
+    }
+}
+/**
+ * The options of `uploadFromUrl`.
+ */
+export declare interface UrlUploadOptions {
+    /**
+     * The upload summary.
+     */
+    readonly comment?: Nullable<string>;
+    /**
+     * The description page to create. Left to the wiki unless given.
+     */
+    readonly text?: Nullable<string>;
+    /**
+     * Whether to acknowledge every warning in advance, `false` unless given.
+     */
+    readonly ignoreWarnings?: Nullable<boolean>;
+}
+/**
+ * The `User-Agent` a bot sends: Wikimedia's policy asks for a name and a way to reach its operator.
+ */
+export declare class UserAgent {
+    private readonly __nominal;
+    constructor(tool: string, version: string, contact: string);
+    /**
+     * The header's value.
+     */
+    toString(): string;
+    /**
+     * The bot or tool name, such as `"FenaBot"`.
+     */
+    get tool(): string;
+    /**
+     * The tool's version, such as `"1.0"`.
+     */
+    get version(): string;
+    /**
+     * A URL or email address an operator can be reached at.
+     */
+    get contact(): string;
+    /**
+     * The header's value, in the form Wikimedia's policy asks for.
+     */
+    get headerValue(): string;
+}
+export declare namespace UserAgent {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => UserAgent;
     }
 }
 /**
@@ -11938,1146 +12872,212 @@ export declare namespace UserInfo {
     }
 }
 /**
- * A block in force.
+ * The people editing a wiki, reached as `wiki.users`.
  */
-export declare class BlockInfo {
+export declare class UserService {
     private readonly __nominal;
     private constructor();
     /**
-     * The block's own id, or `null` when the wiki did not say.
+     * What the wiki knows about the accounts [names], by the name asked for. A name with no account behind it
+     * comes back with `isMissing` set.
      */
-    get id(): Nullable<number>;
+    info(names: Array<string>): Promise<Record<string, UserInfo>>;
     /**
-     * Who imposed it, or `null` when the wiki did not say.
+     * The account this session is logged in as, with the rights the session has.
      */
-    get by(): Nullable<string>;
+    current(): Promise<UserInfo>;
     /**
-     * The reason given, or `null` when the wiki did not say.
+     * The edits [user], an account or address, has made, newest first.
      */
-    get reason(): Nullable<string>;
+    contributions(user: string, options?: Nullable<ContributionsOptions>): AsyncIterable<Contribution>;
     /**
-     * When it started, or `null` when the wiki did not say.
+     * Blocks [user], an account or address, with [reason], which they will see. Needs the `block` right.
+     * Rejects with what the wiki said when it refuses.
      */
-    get since(): Nullable<Date>;
+    block(user: string, reason: string, options?: Nullable<BlockOptions>): Promise<void>;
     /**
-     * When it ends, or `null` if it does not.
+     * Lifts the block on [user]. Needs the `block` right.
      */
-    get expiry(): Nullable<Date>;
+    unblock(user: string, reason?: string): Promise<void>;
     /**
-     * Whether it covers only some pages or actions rather than the whole wiki.
+     * The blocks in force, newest first.
      */
-    get isPartial(): boolean;
+    blocks(options?: Nullable<BlocksOptions>): AsyncIterable<BlockRecord>;
     /**
-     * Whether it never expires.
+     * Every account on the wiki, in name order.
      */
-    get isInfinite(): boolean;
+    allUsers(options?: Nullable<AllUsersOptions>): AsyncIterable<UserInfo>;
+    /**
+     * Adds [user] to groups, takes them from others, or both. Needs the `userrights` right.
+     * 
+     * Rejects when nothing is added or taken away, or when one group is both.
+     */
+    changeRights(user: string, options?: Nullable<ChangeRightsOptions>): Promise<void>;
+    /**
+     * This account's preferences, by name, every value as text: a box as `"1"` or `"0"`. Read anew each time,
+     * so a read after `setPreferences` sees what it saved.
+     */
+    preferences(): Promise<Record<string, string>>;
+    /**
+     * Changes this account's preferences, each by name, `null` putting one back to the wiki's default. Needs
+     * the `editmyoptions` right. A value may hold `|`. Resolves to the ones the wiki refused, by name, with
+     * what it said about each, and saves the rest; empty when it took them all. Rejects a name that is empty
+     * or holds `=`.
+     */
+    setPreferences(changes: Record<string, Nullable<string>>): Promise<Record<string, string>>;
+    /**
+     * Puts this account's preferences back to the wiki's defaults: those of [kinds], from `"registered"`,
+     * `"registered-multiselect"`, `"registered-checkmatrix"`, `"userjs"`, `"special"` and `"unused"`, or
+     * every kind unless given.
+     */
+    resetPreferences(kinds?: Nullable<Array<PreferenceKind>>): Promise<void>;
+    /**
+     * Emails [target] through the wiki, from this account, with [subject] and the plain text [text].
+     * 
+     * This sends a real email to a real person, and it cannot be taken back. Wikis rate-limit it, MediaWiki's
+     * default being twenty a day, and it is paced as a write. Resolves to `"sent"`, or to why the account
+     * cannot be emailed: `"no-such-user"`, `"no-address"` or `"not-accepted"`. Rejects when this account may
+     * not send email, has no confirmed address, or has reached the limit.
+     */
+    email(target: string, subject: string, text: string, options?: Nullable<EmailOptions>): Promise<EmailResult>;
 }
-export declare namespace BlockInfo {
+export declare namespace UserService {
     /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
     namespace $metadata$ {
-        const constructor: abstract new () => BlockInfo;
+        const constructor: abstract new () => UserService;
     }
 }
 /**
- * One entry in a wiki's block list, which names what is blocked.
+ * The options of `watchlistChanges`.
  */
-export declare class BlockRecord {
+export declare interface WatchlistChangesOptions {
+    /**
+     * Which namespaces to watch, by number. Every namespace unless given.
+     */
+    readonly namespaces?: Nullable<Array<number>>;
+    /**
+     * Which kinds to include, from `"edit"`, `"new"`, `"log"`, `"categorize"` and `"external"`. Every kind
+     * unless given.
+     */
+    readonly types?: Nullable<Array<ChangeType>>;
+    /**
+     * Constrains the flags: each is required, or left out with a leading `!`, such as `["!bot"]`.
+     */
+    readonly show?: Nullable<Array<WatchlistFilter>>;
+    /**
+     * Whether to give every revision in the window rather than only the latest per page.
+     */
+    readonly allRevisions?: Nullable<boolean>;
+    /**
+     * `"newest-first"`, the default, or `"oldest-first"`.
+     */
+    readonly order?: Nullable<TimeOrder>;
+    /**
+     * Where in time to begin.
+     */
+    readonly start?: Nullable<Date>;
+    /**
+     * Where in time to stop.
+     */
+    readonly end?: Nullable<Date>;
+    /**
+     * How many to give before stopping.
+     */
+    readonly limit?: Nullable<number>;
+}
+/**
+ * One change, as an event stream reports it. Every wiki is on a stream at once, so filter on [wiki].
+ */
+export declare class WikiEvent {
     private readonly __nominal;
     private constructor();
     /**
-     * The block itself.
+     * Whether the event is from [wiki] and in one of [namespaces], any namespace when none are given.
      */
-    get info(): BlockInfo;
+    matches(wiki: string, namespaces?: Nullable<Array<number>>): boolean;
     /**
-     * The account, address or range blocked, or `null` when that is hidden.
+     * The database name of the wiki it happened on, such as `"enwiktionary"`.
      */
-    get target(): Nullable<string>;
+    get wiki(): string;
     /**
-     * Whether the wiki applied this itself, following an address used by a blocked account.
+     * `"edit"`, `"new"`, `"log"` or `"categorize"` on recent changes; what its stream calls it, or `""`, on
+     * another.
      */
-    get isAutomatic(): boolean;
+    get type(): EventType;
     /**
-     * Whether the target is an address range.
+     * The full title, with its namespace prefix.
      */
-    get isRange(): boolean;
-}
-export declare namespace BlockRecord {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => BlockRecord;
-    }
-}
-/**
- * One edit by a user.
- */
-export declare class Contribution {
-    private readonly __nominal;
-    private constructor();
+    get title(): string;
     /**
-     * The title of the page edited.
+     * The namespace number.
      */
-    get page(): string;
+    get namespace(): number;
     /**
-     * The wiki's own id for that page, or `null` when the wiki did not say.
+     * Who made the change, or `null` where the stream withheld it.
      */
-    get pageId(): Nullable<number>;
+    get user(): Nullable<string>;
     /**
-     * The revision the edit produced.
+     * The edit summary or log reason.
      */
-    get revision(): Revision;
+    get comment(): Nullable<string>;
     /**
-     * Whether this edit created the page.
+     * When it happened, as the stream reported it.
      */
-    get isNew(): boolean;
+    get timestamp(): Nullable<Date>;
     /**
-     * Whether it is still the page's newest revision.
+     * The revision the change produced, or `null` on a log event.
      */
-    get isTop(): boolean;
+    get revisionId(): Nullable<number>;
     /**
-     * How many bytes the page gained, negative for a removal.
+     * The revision it was made from, or `null` on a page creation.
      */
-    get sizeChange(): number;
-}
-export declare namespace Contribution {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => Contribution;
-    }
-}
-/**
- * How `wiki.call` sends a request.
- */
-export declare interface CallOptions {
+    get previousRevisionId(): Nullable<number>;
     /**
-     * Whether this changes the wiki, which sends it by POST and paces it as a write. `false` unless given.
-     */
-    readonly write?: Nullable<boolean>;
-    /**
-     * Whether a response cache may answer it, `true` unless given.
-     */
-    readonly cacheable?: Nullable<boolean>;
-}
-/**
- * What a wiki says about itself, read once when it is opened.
- */
-export declare class SiteInfo {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * Whether [extension] is installed, compared ignoring case.
-     */
-    hasExtension(extension: string): boolean;
-    /**
-     * The wiki's database name, such as `"enwiktionary"`.
-     */
-    get id(): string;
-    /**
-     * The name the wiki calls itself, such as `"Wiktionary"`.
-     */
-    get siteName(): string;
-    /**
-     * Its content language, which is not always the language of its titles.
-     */
-    get language(): string;
-    /**
-     * Its host, without a scheme.
-     */
-    get server(): string;
-    /**
-     * The path pattern articles are served under, carrying a `$1` for the title.
-     */
-    get articlePath(): string;
-    /**
-     * The title of its main page.
-     */
-    get mainPage(): string;
-    /**
-     * The MediaWiki version string, such as `"MediaWiki 1.47.0-wmf.17"`.
-     */
-    get generator(): string;
-    /**
-     * The MediaWiki version alone, such as `"1.47.0-wmf.17"`.
-     */
-    get version(): string;
-    /**
-     * Its namespaces.
-     */
-    get namespaces(): Namespaces;
-    /**
-     * Its interwiki prefixes.
-     */
-    get interwiki(): Interwiki;
-    /**
-     * The zone the wiki writes local times in, such as `"Europe/Berlin"`.
-     */
-    get timezone(): string;
-    /**
-     * Minutes that zone is ahead of UTC at the moment the site information was read.
-     */
-    get timeOffsetMinutes(): number;
-    /**
-     * Whether this wiki creates temporary accounts, and the shape of their names.
-     */
-    get tempAccounts(): TempAccountConfig;
-    /**
-     * The extensions installed, by name.
-     */
-    get extensions(): Array<string>;
-}
-export declare namespace SiteInfo {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => SiteInfo;
-    }
-}
-/**
- * Whether a wiki creates temporary accounts, and the shape of their names.
- */
-export declare class TempAccountConfig {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * Whether [name] is a temporary account on this wiki.
-     */
-    matches(name: string): boolean;
-    /**
-     * Whether the wiki creates them.
-     */
-    get enabled(): boolean;
-    /**
-     * The name patterns, each with `$1` where the generated part goes.
-     */
-    get matchPatterns(): Array<string>;
-}
-export declare namespace TempAccountConfig {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => TempAccountConfig;
-    }
-}
-/**
- * The account a wiki sees, or an anonymous session.
- */
-export declare class Identity {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * Whether the account holds [right].
-     */
-    has(right: string): boolean;
-    /**
-     * The account name as the wiki spells it, or the address of an anonymous session.
-     */
-    get name(): string;
-    /**
-     * The account's id, `0` for an anonymous session.
-     */
-    get id(): number;
-    /**
-     * The groups the account is in, sorted.
-     */
-    get groups(): Array<string>;
-    /**
-     * What the account may do, sorted.
-     */
-    get rights(): Array<string>;
-    /**
-     * Whether the wiki has flagged the account as a bot.
+     * Whether it was flagged a bot's.
      */
     get isBot(): boolean;
     /**
-     * Whether the session is anonymous.
+     * Whether the editor marked it minor.
      */
-    get isAnonymous(): boolean;
+    get isMinor(): boolean;
     /**
-     * How many titles, page ids, revision ids or usernames one query may name for this account.
+     * Where in the stream this event was, to resume from.
      */
-    get batchLimit(): number;
+    get offset(): Nullable<string>;
 }
-export declare namespace Identity {
+export declare namespace WikiEvent {
     /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
     namespace $metadata$ {
-        const constructor: abstract new () => Identity;
+        const constructor: abstract new () => WikiEvent;
     }
 }
 /**
- * One namespace as a wiki describes it.
+ * Which wiki to work on unless a command says otherwise.
  */
-export declare class NamespaceInfo {
+export declare class WikiSelection {
     private readonly __nominal;
-    private constructor();
+    constructor(lang?: string, family?: string, server?: Nullable<string>, scriptPath?: string);
     /**
-     * Its number, which is its identity across wikis.
+     * The language code of the wiki to work on; `"en"` unless given.
      */
-    get id(): number;
+    get lang(): string;
     /**
-     * The English canonical name, such as `"Category"`, or `null` or `""` for the main namespace.
+     * Its project family; `"wiktionary"` unless given.
      */
-    get canonicalName(): Nullable<string>;
+    get family(): string;
     /**
-     * The wiki's own name for it, such as `"Kategoria"`.
+     * The host of a wiki outside Wikimedia's families, which [lang] and [family] then do not find.
      */
-    get localName(): Nullable<string>;
+    get server(): Nullable<string>;
     /**
-     * Other accepted prefixes, such as `"WP"` for `"Wikipedia"`.
+     * Where [server] keeps `api.php`; `"/w"` unless given.
      */
-    get aliases(): Array<string>;
-    /**
-     * How the first letter of a title here is treated: `"first-letter"` or `"case-sensitive"`.
-     */
-    get case(): TitleCase;
-    /**
-     * Whether a slash in a title makes a subpage here.
-     */
-    get subpages(): boolean;
-    /**
-     * Every prefix that resolves to this namespace.
-     */
-    get prefixes(): Array<string>;
+    get scriptPath(): string;
 }
-export declare namespace NamespaceInfo {
+export declare namespace WikiSelection {
     /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
     namespace $metadata$ {
-        const constructor: abstract new () => NamespaceInfo;
-    }
-}
-/**
- * The namespaces of one wiki.
- */
-export declare class Namespaces {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * The namespace numbered [id], or `null` when the wiki has none.
-     */
-    get(id: number): Nullable<NamespaceInfo>;
-    /**
-     * The namespace [prefix] refers to, compared as MediaWiki does, or `null` when it names none.
-     */
-    byPrefix(prefix: string): Nullable<NamespaceInfo>;
-    /**
-     * The local [title] with its namespace's name on this wiki, as MediaWiki displays it.
-     * 
-     * @throws IllegalArgumentException when [title] is not local.
-     */
-    format(title: Title): string;
-    /**
-     * All of them, ordered by number.
-     */
-    get all(): Array<NamespaceInfo>;
-}
-export declare namespace Namespaces {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => Namespaces;
-    }
-}
-/**
- * The interwiki prefixes a wiki recognises, such as `w`, `wikt` or `de`.
- */
-export declare class Interwiki {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * Whether [prefix] is an interwiki prefix on this wiki rather than page text.
-     */
-    has(prefix: string): boolean;
-    /**
-     * Whether [prefix] names this same wiki, and so resolves to a local page.
-     */
-    isSelf(prefix: string): boolean;
-}
-export declare namespace Interwiki {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => Interwiki;
-    }
-}
-/**
- * One parameter of an API module, as the wiki describes it.
- */
-export declare class ParamDescription {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * Its name, without the module's prefix.
-     */
-    get name(): string;
-    /**
-     * Its type, such as `"string"`, or `null` when it takes a fixed set instead.
-     */
-    get type(): Nullable<string>;
-    /**
-     * The values it accepts, when it takes a fixed set.
-     */
-    get values(): Array<string>;
-    /**
-     * For a parameter taking a count, the most results a request returns without `apihighlimits`.
-     */
-    get limit(): Nullable<number>;
-    /**
-     * The most an account with `apihighlimits` may ask for.
-     */
-    get highLimit(): Nullable<number>;
-    /**
-     * Whether the module refuses a request without it.
-     */
-    get required(): boolean;
-    /**
-     * Whether it accepts several values joined by a pipe.
-     */
-    get multiValued(): boolean;
-    /**
-     * What the wiki uses when it is not sent.
-     */
-    get default(): Nullable<string>;
-    /**
-     * Whether the wiki has announced it is going away.
-     */
-    get deprecated(): boolean;
-    /**
-     * Values still accepted but announced as going away.
-     */
-    get deprecatedValues(): Array<string>;
-    /**
-     * Whether the value is a credential, which must never reach a URL or a log.
-     */
-    get sensitive(): boolean;
-    /**
-     * For a multivalued parameter, the most values this account may join in one request.
-     */
-    get valueLimit(): Nullable<number>;
-    /**
-     * For a multivalued parameter, the most values an account with `apihighlimits` may join.
-     */
-    get highValueLimit(): Nullable<number>;
-    /**
-     * Values accepted but marked internal or unstable, which may change without notice.
-     */
-    get internalValues(): Array<string>;
-}
-export declare namespace ParamDescription {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => ParamDescription;
-    }
-}
-/**
- * One API module, as the wiki describes it.
- */
-export declare class ModuleDescription {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * Whether it takes a parameter called [parameter] on this wiki.
-     */
-    has(parameter: string): boolean;
-    /**
-     * The parameter called [parameter], or `null` when this wiki's version of it has none.
-     */
-    get(parameter: string): Nullable<ParamDescription>;
-    /**
-     * Its own name, such as `"usercontribs"`.
-     */
-    get name(): string;
-    /**
-     * Its full path, such as `"query+usercontribs"`, which is how it is asked for.
-     */
-    get path(): string;
-    /**
-     * Its parameters, by name.
-     */
-    get parameters(): Record<string, ParamDescription>;
-    /**
-     * Whether it changes the wiki.
-     */
-    get isWrite(): boolean;
-    /**
-     * Whether it must be POSTed.
-     */
-    get mustBePosted(): boolean;
-    /**
-     * What provides it: `"MediaWiki"` for core, otherwise the extension's name.
-     */
-    get source(): Nullable<string>;
-    /**
-     * The extension's display name, which differs from [source] for some extensions.
-     */
-    get sourceName(): Nullable<string>;
-    /**
-     * Which of its parent's groups it is in, as the wiki says it: `"action"`, `"format"`, for a submodule of
-     * `query` `"list"`, `"prop"` or `"meta"`, or what an extension calls its own, such as `"submodule"`.
-     */
-    get group(): Nullable<ModuleGroup>;
-    /**
-     * The prefix its own parameters carry, such as `"uc"`.
-     */
-    get prefix(): string;
-    /**
-     * Whether the wiki has announced it is going away.
-     */
-    get deprecated(): boolean;
-    /**
-     * Whether it is for MediaWiki's own use, with no compatibility promise.
-     */
-    get internal(): boolean;
-}
-export declare namespace ModuleDescription {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => ModuleDescription;
-    }
-}
-/**
- * What a wiki says its own API accepts, reached as `wiki.paramInfo`. Answers are kept for as long as the wiki
- * is open.
- */
-export declare class ParamInfo {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * The description of [module], named as `paraminfo` names it, such as `"query+categorymembers"`, or
-     * `null` when this wiki has no such module.
-     */
-    module(module: string): Promise<Nullable<ModuleDescription>>;
-    /**
-     * The most results [module] returns in one request through [parameter], for an account with
-     * `apihighlimits` when [highLimits] is `true`. `null` when it has no such limit, or the wiki did not say.
-     */
-    limit(module: string, parameter: string, highLimits: boolean): Promise<Nullable<number>>;
-    /**
-     * Whether [module] takes [parameter] on this wiki.
-     */
-    supports(module: string, parameter: string): Promise<boolean>;
-    /**
-     * The values [parameter] of [module] accepts on this wiki, or `null` when there is no such parameter, or
-     * it takes free text.
-     */
-    values(module: string, parameter: string): Promise<Nullable<Array<string>>>;
-    /**
-     * Whether this wiki has announced that [value] of [parameter] is going away.
-     */
-    isDeprecated(module: string, parameter: string, value: string): Promise<boolean>;
-    /**
-     * Fetches each of [modules] not already known, in as few requests as it can.
-     */
-    prefetch(modules: Array<string>): Promise<void>;
-    /**
-     * Every module matching [patterns], which may use the `*` the API accepts, such as `"query+*"`.
-     */
-    modules(patterns: Array<string>): Promise<Array<ModuleDescription>>;
-    /**
-     * How many modules one request may name.
-     */
-    get maxModules(): number;
-}
-export declare namespace ParamInfo {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => ParamInfo;
-    }
-}
-/**
- * The tokens writes need, reached as `wiki.tokens`: fetched on first use and kept. [type] is one of the
- * wiki's token types, `"csrf"`, what an ordinary write needs, unless given.
- */
-export declare class TokenStore {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * The token of [type]. Rejects in an anonymous session, which has no real one.
-     */
-    token(type?: Nullable<string>): Promise<string>;
-    /**
-     * Drops the kept token of [type], so that the next use fetches a new one.
-     */
-    invalidate(type?: Nullable<string>): Promise<void>;
-    /**
-     * Drops every kept token.
-     */
-    clear(): Promise<void>;
-    /**
-     * Calls [block] with a token and answers with what it returns, which may be a promise. When that is a
-     * response saying the wiki rejected the token, as `wiki.call` gives one, [block] is called once more with
-     * a fresh token; a second such answer rejects.
-     */
-    withFreshToken<T>(block: (token: string) => Awaitable<T>, type?: Nullable<string>): Promise<T>;
-    /**
-     * The token every ordinary write needs.
-     */
-    get csrf(): string;
-    /**
-     * The token needed to start a login.
-     */
-    get login(): string;
-    /**
-     * The token needed to patrol a revision.
-     */
-    get patrol(): string;
-    /**
-     * The token needed to roll a page back.
-     */
-    get rollback(): string;
-    /**
-     * The token for changing group membership.
-     */
-    get userRights(): string;
-    /**
-     * The token needed to add or remove watchlist entries.
-     */
-    get watch(): string;
-}
-export declare namespace TokenStore {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => TokenStore;
-    }
-}
-/**
- * What a wiki's configuration changes about how its wikitext parses, from `wiki.parseOptions()`.
- */
-export declare class ParseOptions {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * Parses [text] the way the wiki these options came from reads it.
-     */
-    parse(text: string): Wikitext;
-    /**
-     * The tags whose bodies the preprocessor steps over, without their brackets.
-     */
-    get extensionTags(): Array<string>;
-    /**
-     * The extension tags whose body is itself wikitext, such as `ref`.
-     */
-    get parsedTags(): Array<string>;
-    /**
-     * The extension tags whose body has only its templates expanded, such as `inputbox`.
-     */
-    get preprocessedTags(): Array<string>;
-    /**
-     * The HTML elements the wiki allows.
-     */
-    get htmlTags(): Array<string>;
-    /**
-     * The URL schemes that make a link.
-     */
-    get protocols(): Array<string>;
-    /**
-     * Whether `-{ }-` is markup.
-     */
-    get languageConversion(): boolean;
-    /**
-     * The names of the File namespace.
-     */
-    get fileNamespaces(): Array<string>;
-}
-export declare namespace ParseOptions {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => ParseOptions;
-    }
-}
-/**
- * Names a wiki recognises in `{{...}}`, each compared exactly or ignoring case.
- */
-export declare class MagicWords {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * Whether [name] is one of them.
-     */
-    has(name: string): boolean;
-    /**
-     * The names compared exactly.
-     */
-    get caseSensitive(): Array<string>;
-    /**
-     * The names compared ignoring case.
-     */
-    get caseInsensitive(): Array<string>;
-}
-export declare namespace MagicWords {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => MagicWords;
-    }
-}
-/**
- * How a wiki names pages, as far as telling which page a `{{...}}` transcludes needs.
- */
-export declare class TitleRules {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * Whether a template named [title] is a parser function or a variable rather than a page. [hasArguments]
-     * says whether it is given any parameters: `{{PAGENAME|x}}` transcludes a page.
-     */
-    isParserFunction(title: string, hasArguments?: boolean): boolean;
-    /**
-     * The page a template named [title] transcludes, normalised, or `null` for a parser function or a
-     * variable. [hasArguments] says whether it is given any parameters.
-     */
-    key(title: string, hasArguments?: boolean): Nullable<string>;
-    /**
-     * The page [template] transcludes on this wiki, normalised, or `null` for a parser function.
-     */
-    keyOf(template: Template): Nullable<string>;
-    /**
-     * The templates of [wikitext] that transclude any of [names], however each is written.
-     */
-    templatesIn(wikitext: Wikitext, names: Array<string>): Array<Template>;
-    /**
-     * Every namespace name and alias, with the namespace's number.
-     */
-    get namespaces(): Record<string, number>;
-    /**
-     * The name each namespace, by number, is written with in a key.
-     */
-    get canonicalNames(): Record<string, string>;
-    /**
-     * The namespaces whose titles keep their first letter as written.
-     */
-    get caseSensitive(): Array<number>;
-    /**
-     * The parser functions written without a `#`, such as `lc`.
-     */
-    get functions(): MagicWords;
-    /**
-     * The variables, such as `PAGENAME`.
-     */
-    get variables(): MagicWords;
-    /**
-     * The prefixes that save a template's expansion instead of the template, such as `subst`.
-     */
-    get substitutions(): Array<string>;
-    /**
-     * The other prefixes that change how a template is transcluded, such as `msg`.
-     */
-    get modifiers(): Array<string>;
-}
-export declare namespace TitleRules {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => TitleRules;
-    }
-}
-/**
- * Which text a replacement may touch. Prose's is what is left out: only headings are in unless opened up.
- */
-export declare interface TextScopeOptions {
-    /**
-     * Text inside `{{template}}` names and parameters, and the names of `{{{arguments}}}`.
-     */
-    readonly templates?: Nullable<boolean>;
-    /**
-     * The target of a `[[link|text]]`, as opposed to its display text.
-     */
-    readonly linkTargets?: Nullable<boolean>;
-    /**
-     * Text inside `<!-- comments -->`.
-     */
-    readonly comments?: Nullable<boolean>;
-    /**
-     * Text inside `<nowiki>`, `<pre>` and other tags MediaWiki does not parse.
-     */
-    readonly rawTags?: Nullable<boolean>;
-    /**
-     * Text in `== headings ==`; in unless this says otherwise.
-     */
-    readonly headings?: Nullable<boolean>;
-    /**
-     * Text inside tag attributes.
-     */
-    readonly tagAttributes?: Nullable<boolean>;
-}
-/**
- * One match of a regular expression in the text, as a replacement is given it.
- */
-export declare class TextMatch {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * The text matched.
-     */
-    get value(): string;
-    /**
-     * Each group's text, the whole match first; `""` for a group that took no part.
-     */
-    get groups(): Array<string>;
-    /**
-     * Where the match starts in the piece of text it was found in.
-     */
-    get index(): number;
-}
-export declare namespace TextMatch {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => TextMatch;
-    }
-}
-/**
- * One piece of parsed wikitext. [kind] says which it is, and so which field is set; every node writes itself
- * back exactly as it was read.
- */
-export declare class Node {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * This node as wikitext.
-     */
-    toString(): string;
-    /**
-     * `"text"`, `"comment"`, `"template"`, `"argument"`, `"wiki-link"`, `"external-link"`, `"heading"`,
-     * `"html-entity"` or `"tag"`.
-     */
-    get kind(): NodeKind;
-    /**
-     * A `"text"`'s text.
-     */
-    get text(): Nullable<string>;
-    /**
-     * A `"comment"`.
-     */
-    get comment(): Nullable<Comment>;
-    /**
-     * A `"template"`.
-     */
-    get template(): Nullable<Template>;
-    /**
-     * An `"argument"`.
-     */
-    get argument(): Nullable<Argument>;
-    /**
-     * A `"wiki-link"`.
-     */
-    get link(): Nullable<Link>;
-    /**
-     * An `"external-link"`.
-     */
-    get externalLink(): Nullable<ExternalLink>;
-    /**
-     * A `"heading"`.
-     */
-    get heading(): Nullable<Heading>;
-    /**
-     * An `"html-entity"`.
-     */
-    get htmlEntity(): Nullable<HtmlEntity>;
-    /**
-     * A `"tag"`.
-     */
-    get tag(): Nullable<Tag>;
-}
-export declare namespace Node {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => Node;
-    }
-}
-/**
- * A comment, `<!-- ... -->`.
- */
-export declare class Comment {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * This comment as wikitext.
-     */
-    toString(): string;
-    /**
-     * What sits between the markers.
-     */
-    get contents(): string;
-    /**
-     * Whether it ends with `-->`. One that does not runs to the end of the page.
-     */
-    get closed(): boolean;
-    /**
-     * This comment as a node.
-     */
-    get node(): Node;
-}
-export declare namespace Comment {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => Comment;
-    }
-}
-/**
- * A template's argument, `{{{name|default}}}`.
- */
-export declare class Argument {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * This argument as wikitext.
-     */
-    toString(): string;
-    /**
-     * The argument's name, as written between the braces.
-     */
-    get name(): Wikitext;
-    /**
-     * What to use when the argument is not supplied, or `null` when the markup names nothing.
-     */
-    get defaultValue(): Nullable<Wikitext>;
-    /**
-     * This argument as a node.
-     */
-    get node(): Node;
-}
-export declare namespace Argument {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => Argument;
-    }
-}
-/**
- * A link off the wiki, `[url title]`, or a bare URL in running text.
- */
-export declare class ExternalLink {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * This link as wikitext.
-     */
-    toString(): string;
-    /**
-     * The URL, which may hold a template its expansion completes.
-     */
-    get url(): Wikitext;
-    /**
-     * The label after the URL, or `null`.
-     */
-    get title(): Nullable<Wikitext>;
-    /**
-     * Whether it was bracketed. A bare URL in running text was not.
-     */
-    get brackets(): boolean;
-    /**
-     * What is written between the URL and a label, `" "` when there is none to separate.
-     */
-    get separator(): string;
-    /**
-     * This link as a node.
-     */
-    get node(): Node;
-}
-export declare namespace ExternalLink {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => ExternalLink;
-    }
-}
-/**
- * A heading, `== Heading ==`.
- */
-export declare class Heading {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * This heading as wikitext.
-     */
-    toString(): string;
-    /**
-     * The text between the equals signs.
-     */
-    get title(): Wikitext;
-    /**
-     * How many equals signs are on each side: 2 for a top-level section.
-     */
-    get level(): number;
-    /**
-     * This heading as a node.
-     */
-    get node(): Node;
-}
-export declare namespace Heading {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => Heading;
-    }
-}
-/**
- * An entity, `&amp;`, `&#65;` or `&#x41;`.
- */
-export declare class HtmlEntity {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * This entity as wikitext.
-     */
-    toString(): string;
-    /**
-     * The entity's body: a name, or the digits of a numeric one.
-     */
-    get value(): string;
-    /**
-     * Whether it was written as a number rather than as a name.
-     */
-    get numeric(): boolean;
-    /**
-     * The `x` or `X` as written in a hexadecimal one, or `null`.
-     */
-    get hexChar(): Nullable<HexMarker>;
-    /**
-     * This entity as a node.
-     */
-    get node(): Node;
-}
-export declare namespace HtmlEntity {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => HtmlEntity;
-    }
-}
-/**
- * One attribute of a tag, with the whitespace that surrounded it.
- */
-export declare class Attribute {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * This attribute as it was written.
-     */
-    toString(): string;
-    /**
-     * The attribute's name as written.
-     */
-    get name(): Wikitext;
-    /**
-     * Its value, or `null` for a bare attribute such as `nowrap`.
-     */
-    get value(): Nullable<Wikitext>;
-    /**
-     * The quote character used, or `null` where the value was unquoted.
-     */
-    get quote(): Nullable<QuoteMark>;
-    /**
-     * The whitespace before the name.
-     */
-    get padFirst(): string;
-    /**
-     * The whitespace before the equals sign.
-     */
-    get padBeforeEq(): string;
-    /**
-     * The whitespace after the equals sign.
-     */
-    get padAfterEq(): string;
-}
-export declare namespace Attribute {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => Attribute;
-    }
-}
-/**
- * A tag: `<ref>...</ref>`, `<br />`, or the wiki markup that stands in for one.
- */
-export declare class Tag {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * This tag as wikitext.
-     */
-    toString(): string;
-    /**
-     * The tag's name as written; MediaWiki compares it ignoring case.
-     */
-    get name(): string;
-    /**
-     * What sits between the opening and closing tags, or `null`.
-     */
-    get contents(): Nullable<Wikitext>;
-    /**
-     * Its attributes, in the order written.
-     */
-    get attributes(): Array<Attribute>;
-    /**
-     * Whether it was written as `<br />` rather than as a pair.
-     */
-    get selfClosing(): boolean;
-    /**
-     * The markup that made the tag when it was not written as HTML: `'''` for bold, `*` for a list item.
-     */
-    get wikiMarkup(): Nullable<string>;
-    /**
-     * The whitespace before the closing `>`.
-     */
-    get padding(): string;
-    /**
-     * Whether the closing tag was absent: a `<br>`, or an opening tag MediaWiki ends somewhere else.
-     */
-    get implicitClose(): boolean;
-    /**
-     * The closing tag as written when it differs from `</name>`, or `null`.
-     */
-    get closing(): Nullable<string>;
-    /**
-     * Whether [contents] is the body as written rather than parsed, as in `<nowiki>` or `<pre>`.
-     */
-    get verbatim(): boolean;
-    /**
-     * This tag as a node.
-     */
-    get node(): Node;
-}
-export declare namespace Tag {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => Tag;
-    }
-}
-/**
- * Where a piece of wikitext sits in the text it writes back as: from [start] up to just before [end].
- */
-export declare class SourceRange {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * Where it starts, counted in UTF-16 code units as JavaScript counts them.
-     */
-    get start(): number;
-    /**
-     * Where it ends, just past its last code unit.
-     */
-    get end(): number;
-}
-export declare namespace SourceRange {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => SourceRange;
-    }
-}
-/**
- * Where the pieces of parsed wikitext sit in its text, from `Wikitext.ranges`.
- */
-export declare class SourceRanges {
-    private readonly __nominal;
-    private constructor();
-    /**
-     * Where [node] was written, or `null` when it is not part of the wikitext these came from.
-     */
-    ofNode(node: Node): Nullable<SourceRange>;
-    /**
-     * Where [parameter] was written, its name and `=` included for a named one.
-     */
-    ofParameter(parameter: Parameter): Nullable<SourceRange>;
-    /**
-     * Where [attribute] was written, the whitespace before it included.
-     */
-    ofAttribute(attribute: Attribute): Nullable<SourceRange>;
-    /**
-     * Where [wikitext], such as a parameter's value, was written.
-     */
-    ofWikitext(wikitext: Wikitext): Nullable<SourceRange>;
-}
-export declare namespace SourceRanges {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => SourceRanges;
+        const constructor: abstract new () => WikiSelection;
     }
 }
 export type Awaitable<T> = T | PromiseLike<T>;

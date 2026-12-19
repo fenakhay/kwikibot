@@ -1,82 +1,10 @@
 package com.fenakhay.kwikibot.client.service
 
-import com.fenakhay.kwikibot.client.internal.wire.MediaWikiParameter
 import com.fenakhay.kwikibot.model.page.InterwikiLink
 import com.fenakhay.kwikibot.model.page.LanguageLink
 import com.fenakhay.kwikibot.model.page.PageRef
 import com.fenakhay.kwikibot.model.title.Namespace
 import kotlinx.coroutines.flow.Flow
-
-/** What a category query should return. */
-@MediaWikiParameter("query+categorymembers", "cmtype")
-public enum class CategoryMemberType(internal val apiValue: String) {
-    /** Ordinary pages, which is what a category usually means. */
-    PAGE("page"),
-
-    /** Subcategories, for walking a category tree. */
-    SUBCATEGORY("subcat"),
-
-    /** Files filed in the category. */
-    FILE("file"),
-}
-
-/** The order a category's members come back in. */
-@MediaWikiParameter("query+categorymembers", "cmsort")
-public enum class CategorySort(internal val apiValue: String) {
-    /** By the sortkey the page was filed under, which is the order a reader sees. */
-    SORTKEY("sortkey"),
-
-    /** By when the page joined the category, newest last. The way to find recent additions. */
-    TIMESTAMP("timestamp"),
-}
-
-/** Whether an enumeration should include redirects, exclude them, or not care. */
-@MediaWikiParameter("query+allpages", "apfilterredir")
-public enum class RedirectFilter(internal val apiValue: String) {
-    /** Both, which is what the wiki does unasked. */
-    ALL("all"),
-
-    /** Only redirects, for a bot fixing where they point. */
-    ONLY_REDIRECTS("redirects"),
-
-    /** Only real pages, for a bot that would otherwise edit a redirect by mistake. */
-    NO_REDIRECTS("nonredirects"),
-}
-
-/** How search results should be ordered. */
-@MediaWikiParameter("query+search", "srsort")
-public enum class SearchSort(internal val apiValue: String) {
-    /** What the search engine thinks is the best match. */
-    RELEVANCE("relevance"),
-
-    /** Most recently edited first. */
-    LAST_EDIT_DESCENDING("last_edit_desc"),
-
-    /** Oldest edited first. */
-    LAST_EDIT_ASCENDING("last_edit_asc"),
-
-    /** Newest page first. */
-    CREATED_DESCENDING("create_timestamp_desc"),
-
-    /** Oldest page first. */
-    CREATED_ASCENDING("create_timestamp_asc"),
-
-    /** By title, as a reader would sort them. */
-    TITLE("title_natural_asc"),
-}
-
-/** Which part of a page a search should look at. */
-@MediaWikiParameter("query+search", "srwhat")
-public enum class SearchScope(internal val apiValue: String) {
-    /** Full-text search, the default a reader gets. */
-    TEXT("text"),
-
-    /** Titles only. */
-    TITLE("title"),
-
-    /** Titles, treating the query as a prefix — the search box dropdown. */
-    NEAR_MATCH("nearmatch"),
-}
 
 /**
  * Everything a wiki can be asked to list.

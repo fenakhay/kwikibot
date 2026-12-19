@@ -1,30 +1,5 @@
 import com.fenakhay.kwikibot.model.page.DatePages
 
-/** How one language titles its pages about a calendar day. */
-@JsExport
-public class DayFormat(
-    /** The month names in this language, January first. */
-    public val months: Array<String>,
-    /** `$day` and `$month` are replaced; `$ordinal` is the day with its suffix, if any. */
-    public val pattern: String,
-    /** The suffix on the first of the month, where a language uses one, such as `"er"` in French. */
-    public val firstOrdinal: String? = null,
-) {
-    internal constructor(
-        format: DatePages.DayFormat
-    ) : this(format.months.toTypedArray(), format.pattern, format.firstOrdinal)
-}
-
-/** A calendar day, without a year. */
-@JsExport
-public class MonthDay
-internal constructor(
-    /** The month, from 1 to 12. */
-    public val month: Int,
-    /** The day of the month. */
-    public val day: Int,
-)
-
 /** The languages a day title can be built for. */
 @JsExport public fun dayTitleLanguages(): Array<String> = DatePages.languages.toTypedArray()
 

@@ -13,9 +13,6 @@ import com.fenakhay.kwikibot.model.title.Namespace
 import com.fenakhay.kwikibot.model.user.Contributors
 import kotlin.time.Instant
 
-/** Marks the builders in this library, so their scopes cannot be nested by accident. */
-@DslMarker public annotation class KwikibotDsl
-
 /**
  * Reading and writing pages.
  *
@@ -336,12 +333,3 @@ public interface PageService {
     ): Map<PageRef, List<PageRef>> =
         throw UnsupportedOperationException("this PageService cannot list redirects")
 }
-
-/**
- * What [PageService.expandTexts] made of one text.
- *
- * @param text the expanded wikitext.
- * @param categories the categories the text would put a page in, without their namespace prefix; empty when
- *   they were not asked for.
- */
-public data class ExpandedText(val text: String, val categories: List<String> = emptyList())

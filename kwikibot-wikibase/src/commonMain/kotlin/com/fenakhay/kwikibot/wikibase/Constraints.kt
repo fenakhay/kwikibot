@@ -13,102 +13,6 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 
-/**
- * What a check found for one constraint on one snak, as WikibaseQualityConstraints names it.
- *
- * Only some of these say something is wrong: [VIOLATION], [WARNING] and [SUGGESTION] are the same breach of a
- * constraint, told apart by how strongly the property's editors meant the constraint, and [BAD_PARAMETERS]
- * says the constraint itself is broken rather than the data.
- */
-public enum class ConstraintStatus {
-    /** The snak meets the constraint. */
-    COMPLIANCE,
-
-    /** The snak breaks a mandatory constraint. */
-    VIOLATION,
-
-    /** The snak breaks a constraint that is not mandatory. */
-    WARNING,
-
-    /** The snak breaks a constraint that is only a suggestion. */
-    SUGGESTION,
-
-    /** The snak would break the constraint, but its entity is listed as a known exception to it. */
-    EXCEPTION,
-
-    /** The constraint is not checked where the snak is: on a qualifier, say, when it is for main values. */
-    NOT_IN_SCOPE,
-
-    /** The constraint was not checked, because the statement is deprecated. */
-    DEPRECATED,
-
-    /** The constraint's own parameters are broken, so it could not be checked. */
-    BAD_PARAMETERS,
-
-    /** The extension does not implement the constraint's type. */
-    TODO,
-
-    /** A status this library does not know, which a newer version of the extension may give. */
-    UNKNOWN;
-
-    /** The sets of statuses a check is usually asked for. */
-    public companion object {
-        /**
-         * What the repository reports unless asked otherwise: [VIOLATION], [WARNING], [SUGGESTION] and
-         * [BAD_PARAMETERS], which are also the statuses it caches, and so the quickest to ask for.
-         */
-        public val DEFAULT: Set<ConstraintStatus> = setOf(VIOLATION, WARNING, SUGGESTION, BAD_PARAMETERS)
-    }
-}
-
-/** Where on a statement the snak a constraint was checked on is. */
-public enum class ConstraintPlace {
-    /** The statement's main snak. */
-    MAIN,
-
-    /** One of the statement's qualifiers. */
-    QUALIFIER,
-
-    /** A snak in one of the statement's references. */
-    REFERENCE,
-}
-
-/** A constraint, as a property's `property constraint` statement defines it. */
-public data class Constraint(
-    /** The id of the statement on the property that defines the constraint, `P31$…`. */
-    val id: String,
-    /** The item for the constraint's type, `Q21503250` for a type constraint. */
-    val type: EntityId,
-    /** The type's label in the wiki's language, absent when the repository gave none. */
-    val typeLabel: String?,
-    /**
-     * Where the constraint is defined, as the repository writes the link: often without a scheme, as
-     * `//www.wikidata.org/wiki/Property:P31#P31$…`.
-     */
-    val link: String?,
-)
-
-/** What a check of one constraint on one snak of a statement found. */
-public data class ConstraintResult(
-    /** The statement checked, by its GUID. */
-    val statementId: String,
-    /** The statement's own property, the one its main snak has. */
-    val property: EntityId,
-    /** Where on the statement the snak checked is. */
-    val place: ConstraintPlace,
-    /** The property of the snak checked, whose constraint this is: [property] itself for the main snak. */
-    val snakProperty: EntityId,
-    /** What the check found. */
-    val status: ConstraintStatus,
-    /** The constraint checked. */
-    val constraint: Constraint,
-    /**
-     * What is wrong, as plain text: the repository's message with its markup taken out and its entities
-     * decoded. Absent when there is nothing to say, as for [ConstraintStatus.COMPLIANCE].
-     */
-    val message: String?,
-)
-
 /** The [ConstraintStatus] as `wbcheckconstraints` spells it: `BAD_PARAMETERS` is `bad-parameters`. */
 internal val ConstraintStatus.wireName: String
     get() = name.lowercase().replace('_', '-')
@@ -263,8 +167,12 @@ private fun character(digits: String, radix: Int): String? =
         ?.toString()
 
 private val ITEM_OPEN = Regex("""li([\s/][\s\S]*)?""", RegexOption.IGNORE_CASE)
-private val REFERENCE = Regex("""&(#[xX][0-9a-fA-F]{1,8}|#[0-9]{1,10}|[a-zA-Z]{2,8});""")
+
+internal val REFERENCE = Regex("""&(#[xX][0-9a-fA-F]{1,8}|#[0-9]{1,10}|[a-zA-Z]{2,8});""")
+
 private val NAMED =
     mapOf("amp" to "&", "lt" to "<", "gt" to ">", "quot" to "\"", "apos" to "'", "nbsp" to " ")
+
 private const val HEX = 16
+
 private const val DECIMAL = 10

@@ -1,19 +1,7 @@
 import com.fenakhay.kwikibot.wikitext.CosmeticChanges as ClientCosmeticChanges
 import com.fenakhay.kwikibot.wikitext.CosmeticPass as ClientCosmeticPass
 import com.fenakhay.kwikibot.wikitext.Isbn as ClientIsbn
-import com.fenakhay.kwikibot.wikitext.ParseOptions as ClientParseOptions
 import com.fenakhay.kwikibot.wikitext.ReformatIsbns
-
-/**
- * One tidying pass over a page. Each is separate and named so a bot can choose, since what counts as tidy
- * differs between projects.
- */
-@JsExport
-public class CosmeticPass internal constructor(internal val pass: ClientCosmeticPass) {
-
-    /** The page after this pass. */
-    public fun apply(code: Wikitext): Wikitext = Wikitext(pass.apply(code.markup))
-}
 
 /** A pass that is [transform], which returns the page unchanged when it finds nothing. */
 @JsExport
@@ -56,24 +44,6 @@ public val COSMETIC_EMPTY_SECTIONS: CosmeticPass = CosmeticPass(ClientCosmeticCh
 public fun cosmeticReformatIsbns(toIsbn13: Boolean = false): CosmeticPass =
     CosmeticPass(ReformatIsbns(toIsbn13))
 
-/** Tidying passes over a page. None is on by default: many wikis prohibit cosmetic-only edits. */
-@JsExport
-public class CosmeticChanges internal constructor(private val changes: ClientCosmeticChanges) {
-
-    /** The page with every pass applied, in order. */
-    public fun apply(code: Wikitext): Wikitext = Wikitext(changes.apply(code.markup))
-
-    /**
-     * The text with every pass applied, parsed the way a wiki with [options] reads it, when they are given.
-     */
-    public fun applyText(wikitext: String, options: ParseOptions? = null): String =
-        changes.apply(wikitext, options?.options ?: ClientParseOptions.DEFAULT)
-
-    /** Whether any pass would change the text, parsed the way a wiki with [options] reads it. */
-    public fun wouldChange(wikitext: String, options: ParseOptions? = null): Boolean =
-        changes.wouldChange(wikitext, options?.options ?: ClientParseOptions.DEFAULT)
-}
-
 /** A tidier applying [passes], in order. */
 @JsExport
 public fun cosmeticChanges(passes: Array<CosmeticPass>): CosmeticChanges =
@@ -81,25 +51,6 @@ public fun cosmeticChanges(passes: Array<CosmeticPass>): CosmeticChanges =
 
 /** The passes with no project-specific behaviour: whitespace, blank lines, and redundant link text. */
 @JsExport public val COSMETIC_SAFE: CosmeticChanges = CosmeticChanges(ClientCosmeticChanges.SAFE)
-
-/** An ISBN whose check digit adds up. */
-@JsExport
-public class Isbn internal constructor(private val isbn: ClientIsbn) {
-
-    /** The digits, without hyphens or spaces, with any check character in upper case. */
-    public val normalised: String
-        get() = isbn.normalised
-
-    /** Whether this is the thirteen-digit form. */
-    public val isIsbn13: Boolean
-        get() = isbn.isIsbn13
-
-    /** This ISBN as thirteen digits. */
-    public fun toIsbn13(): Isbn = Isbn(isbn.toIsbn13())
-
-    /** The digits. */
-    override fun toString(): String = isbn.toString()
-}
 
 /** Reads an ISBN, or `null` when it is the wrong length or its check digit does not add up. */
 @JsExport public fun parseIsbn(raw: String): Isbn? = ClientIsbn.parse(raw)?.let(::Isbn)

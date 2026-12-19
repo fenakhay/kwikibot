@@ -19,25 +19,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.takeWhile
 
-/**
- * A change to a page that is not an edit, such as a move, a deletion, a protection or an upload, for [act] to
- * make once `--save` allows it.
- *
- * @property description what it does, as a person reads it before letting it happen: `delete Sandbox`.
- * @property perform makes the change. A [WikiError] it throws fails the page, and one that says the account
- *   or the wiki can go no further stops the run.
- */
-public class PageAction(public val description: String, public val perform: suspend () -> Unit)
-
-/** What [act] gives each page's plan, to leave the page alone with a reason. */
-public class ActionScope internal constructor() {
-
-    /** Leaves the page alone, saying why. */
-    public fun skip(reason: String): Nothing = throw ActionSkipped(reason)
-}
-
 /** Thrown by [ActionScope.skip]. */
-private class ActionSkipped(val reason: String) : Exception(reason)
+internal class ActionSkipped(val reason: String) : Exception(reason)
 
 /**
  * Works through [pages] making the [PageAction] [plan] gives for each, with the common flags: what [sweep] is

@@ -1,10 +1,8 @@
 import com.fenakhay.kwikibot.bot.run.finished
 import com.fenakhay.kwikibot.bot.run.outcomes
 import com.fenakhay.kwikibot.fleet.observe
-import com.fenakhay.kwikibot.net.metrics.MetricSample as ClientMetricSample
 import com.fenakhay.kwikibot.net.metrics.Metrics as ClientMetrics
 import com.fenakhay.kwikibot.net.metrics.MetricsListener
-import com.fenakhay.kwikibot.net.metrics.MetricsSnapshot as ClientMetricsSnapshot
 import com.fenakhay.kwikibot.net.transport.TransportListener
 
 /**
@@ -62,81 +60,6 @@ public class Metrics internal constructor() {
 
 /** A registry to count what a bot does into. */
 @JsExport public fun createMetrics(): Metrics = Metrics()
-
-/** Every series of a registry at one moment. */
-@JsExport
-public class MetricsSnapshot internal constructor(private val snapshot: ClientMetricsSnapshot) {
-
-    /** The series, ordered by name and then labels. */
-    public val samples: Array<MetricSample>
-        get() = snapshot.samples.map(::MetricSample).toTypedArray()
-
-    /**
-     * The value of the counter or gauge [name] with exactly [labels], none unless given, or 0 when it has
-     * none.
-     */
-    public fun value(name: String, labels: Record<String, String>? = null): Double =
-        snapshot.value(name, *labels?.toMap().orEmpty().toList().toTypedArray())
-
-    /** What the counter or gauge [name] adds up to over every set of labels it has. */
-    public fun total(name: String): Double = snapshot.total(name)
-}
-
-/** One series of a registry. */
-@JsExport
-public class MetricSample internal constructor(private val sample: ClientMetricSample) {
-
-    /** What the series is called. */
-    public val name: String
-        get() = sample.name
-
-    /** What tells it apart from the other series of its name. */
-    public val labels: Record<String, String>
-        get() = sample.labels.toRecord { it }
-
-    /** `"counter"`, `"gauge"` or `"histogram"`. */
-    public val kind: MetricKind
-        get() =
-            when (sample) {
-                is ClientMetricSample.Counter -> "counter"
-                is ClientMetricSample.Gauge -> "gauge"
-                is ClientMetricSample.Histogram -> "histogram"
-            }.unsafeCast<MetricKind>()
-
-    /** A counter's count, a gauge's value, or what a histogram's values add up to. */
-    public val value: Double
-        get() =
-            when (sample) {
-                is ClientMetricSample.Counter -> sample.value
-                is ClientMetricSample.Gauge -> sample.value
-                is ClientMetricSample.Histogram -> sample.sum
-            }
-
-    /** On a histogram, how many values were recorded; `null` otherwise. */
-    public val count: Double?
-        get() = (sample as? ClientMetricSample.Histogram)?.count?.toDouble()
-
-    /**
-     * On a histogram, how many values fell at or below each bound, the last being `Infinity`; `null`
-     * otherwise.
-     */
-    public val buckets: Array<HistogramBucket>?
-        get() =
-            (sample as? ClientMetricSample.Histogram)
-                ?.buckets
-                ?.map { HistogramBucket(it.upperBound, it.count.toDouble()) }
-                ?.toTypedArray()
-}
-
-/** How many of a histogram's values fell at or below [upperBound]. */
-@JsExport
-public class HistogramBucket
-internal constructor(
-    /** The bound, `Infinity` for the last bucket. */
-    public val upperBound: Double,
-    /** How many values fell at or below it. */
-    public val count: Double,
-)
 
 private val nativeListeners: dynamic = js("new WeakMap()")
 

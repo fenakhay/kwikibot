@@ -7,85 +7,12 @@ import com.fenakhay.kwikibot.bindings.dumps.withWikimediaDumps
 import com.fenakhay.kwikibot.bindings.dumps.workersOf
 import com.fenakhay.kwikibot.client.model.dump.CachedDump as ClientCachedDump
 import com.fenakhay.kwikibot.client.model.dump.DumpCache
-import com.fenakhay.kwikibot.client.model.dump.DumpFile as ClientDumpFile
 import com.fenakhay.kwikibot.client.model.dump.DumpProgress as ClientDumpProgress
-import com.fenakhay.kwikibot.client.model.dump.DumpRelease as ClientDumpRelease
 import io.ktor.client.engine.HttpClientEngine
 import kotlin.js.Promise
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.promise
-
-/** One file of a release, as the dump server lists it. */
-@JsExport
-public class DumpFile internal constructor(private val file: ClientDumpFile) {
-
-    /** The file's name, such as `enwiktionary-2026-11-01-p1p9000000.xml.bz2`. */
-    public val name: String
-        get() = file.name
-
-    /** Its size in bytes, or `null` when the server did not say. */
-    public val size: Double?
-        get() = file.size?.toDouble()
-
-    /** Its SHA-256 sum in hex, which a content export gives. */
-    public val sha256: String?
-        get() = file.sha256
-
-    /** Its SHA-1 sum in hex, which a legacy dump gives. */
-    public val sha1: String?
-        get() = file.sha1
-}
-
-/** One finished release of a dump, as the dump server has it. */
-@JsExport
-public class DumpRelease internal constructor(private val release: ClientDumpRelease) {
-
-    /** The wiki's database name, such as `enwiktionary`. */
-    public val wiki: String
-        get() = release.wiki
-
-    /** Which dump it is. */
-    public val set: DumpSet
-        get() = release.set.id.unsafeCast<DumpSet>()
-
-    /** The day it was made, `2026-11-01`. */
-    public val date: String
-        get() = release.date.toString()
-
-    /** Its files, in the order their pages come. */
-    public val files: Array<DumpFile>
-        get() = release.files.map(::DumpFile).toTypedArray()
-
-    /** How many bytes its files hold together, or `null` when the server did not say for every one. */
-    public val size: Double?
-        get() = release.size?.toDouble()
-}
-
-/** How far a fetch or a check of a release has come. */
-@JsExport
-public class DumpProgress internal constructor(private val progress: ClientDumpProgress) {
-
-    /** The file that last moved on. */
-    public val file: String
-        get() = progress.file
-
-    /** How many bytes of the release are done, in every file together. */
-    public val bytes: Double
-        get() = progress.bytes.toDouble()
-
-    /** How many bytes the release holds, or `null` when the server did not say for every file. */
-    public val totalBytes: Double?
-        get() = progress.totalBytes?.toDouble()
-
-    /** How many of its files are done. */
-    public val filesDone: Int
-        get() = progress.filesDone
-
-    /** How many files it has. */
-    public val files: Int
-        get() = progress.files
-}
 
 /** A release of a dump on disk, which may still miss files. Its pages can be read once it is complete. */
 @JsExport
@@ -185,47 +112,6 @@ internal constructor(private val dump: ClientCachedDump, private val cache: Dump
     /** Removes the release's files from the cache, leaving any other file in its directory. */
     @OptIn(DelicateCoroutinesApi::class)
     public fun remove(): Promise<Unit> = GlobalScope.promiseVoid { cache.remove(dump) }
-}
-
-/** What [fetchDump] fetches and how. Every field but [contact] may be left out. */
-@JsExport
-public external interface FetchDumpOptions {
-    /** A URL or email address Wikimedia's operators can reach you at, which their policy asks for. */
-    public val contact: String
-
-    /** Which dump: `"current"` unless given. */
-    public val set: DumpSet?
-
-    /** The day of the release, `2026-11-01`; the newest finished one unless given. */
-    public val date: String?
-
-    /** A mirror to download the files from, such as `https://dumps.wikimedia.your.org`. */
-    public val mirror: String?
-
-    /** How many files to download at once, from 1 to 3; 2 unless given. */
-    public val connections: Int?
-
-    /** The directory to keep dumps in; `KWIKIBOT_DUMP_CACHE` or the user's cache directory unless given. */
-    public val cache: String?
-
-    /** Called as the download moves on. */
-    public val onProgress: ((progress: DumpProgress) -> Unit)?
-}
-
-/** What [pruneDumps] removes. Every field may be left out. */
-@JsExport
-public external interface PruneDumpsOptions {
-    /** How many of the newest releases of each wiki and set to keep; 1 unless given. */
-    public val keep: Int?
-
-    /** How many bytes the releases kept may take together, removing the oldest first. */
-    public val maxBytes: Double?
-
-    /** Whether to only say what would be removed. */
-    public val dryRun: Boolean?
-
-    /** The directory dumps are kept in; `KWIKIBOT_DUMP_CACHE` or the user's cache directory unless given. */
-    public val cache: String?
 }
 
 /**

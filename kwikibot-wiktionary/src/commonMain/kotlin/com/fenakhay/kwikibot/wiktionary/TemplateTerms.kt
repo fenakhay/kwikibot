@@ -14,33 +14,6 @@ public fun Template.modifiedValue(
 ): ModifiedValue? = parameter(key)?.let { InlineModifiers.parse(it.value, split, options) }
 
 /**
- * One of a template's items, a term parameter, with the numbered parameters that give it what an inline
- * modifier would: item 2 of `{{syn|en|a|b|t2=x}}` is `b`, and its `t` is `x`.
- *
- * @property index its number among the items, from 1.
- * @property key the parameter it is in.
- * @property value its value, read for inline modifiers.
- * @property numbered its numbered parameters by prefix, `t` for `t2=`, each as the template has it.
- */
-public class TemplateItem(
-    public val index: Int,
-    public val key: String,
-    public val value: ModifiedValue,
-    public val numbered: Map<String, String>,
-) {
-    /**
-     * What it gives [prefix]: the inline modifier of its term when it has one term that has it, or else its
-     * numbered parameter, or `null`.
-     */
-    public fun effective(prefix: String): String? =
-        value.items.singleOrNull()?.get(prefix) ?: numbered[prefix]
-
-    /** The prefixes it gives both ways, inline in one of its terms and as a numbered parameter. */
-    public val conflicts: Set<String>
-        get() = numbered.keys.filter { prefix -> value.items.any { it.has(prefix) } }.toSet()
-}
-
-/**
  * This template's items: its positional parameters from [first] on, item `n` in parameter `first + n - 1`,
  * each with the numbered parameters of [prefixes] that go with it, `t2=` for item 2's `t`. Which parameters
  * hold items, and which prefixes they take, are the template's own and the caller's to say.
@@ -74,14 +47,6 @@ public fun Template.items(
                     .toMap(),
             )
         }
-
-/**
- * A template after its modifiers were moved between inline modifiers and numbered parameters.
- *
- * @property template the template as it now is.
- * @property skipped what was left where it was, and why, one line each.
- */
-public data class Conversion(val template: Template, val skipped: List<String>)
 
 /**
  * This template with the numbered parameters of [prefixes] moved into its items as inline modifiers:

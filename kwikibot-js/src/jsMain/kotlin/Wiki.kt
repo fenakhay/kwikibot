@@ -1,4 +1,3 @@
-import com.fenakhay.kwikibot.bindings.client.EditAnswer
 import com.fenakhay.kwikibot.bindings.client.answerOf
 import com.fenakhay.kwikibot.bindings.client.refusingRateLimits
 import com.fenakhay.kwikibot.bindings.client.titleOf
@@ -23,10 +22,7 @@ import com.fenakhay.kwikibot.client.signatures
 import com.fenakhay.kwikibot.client.templateNames
 import com.fenakhay.kwikibot.model.RevisionId
 import com.fenakhay.kwikibot.model.edit.EditOutcome
-import com.fenakhay.kwikibot.model.page.PageContent
-import com.fenakhay.kwikibot.model.page.Revision as ClientRevision
 import com.fenakhay.kwikibot.model.title.Namespace
-import com.fenakhay.kwikibot.model.title.NamespaceMap
 import com.fenakhay.kwikibot.model.user.UserInfo
 import com.fenakhay.kwikibot.net.RequestKind
 import com.fenakhay.kwikibot.net.auth.Credentials
@@ -38,7 +34,6 @@ import com.fenakhay.kwikibot.protocol.decode.Continuation
 import io.github.oshai.kotlinlogging.KotlinLoggingConfiguration
 import io.ktor.client.engine.HttpClientEngine
 import kotlin.coroutines.cancellation.CancellationException
-import kotlin.js.Date
 import kotlin.js.Promise
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.DelicateCoroutinesApi
@@ -46,23 +41,6 @@ import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.promise
-
-/** A bot password from Special:BotPasswords, to log in with. */
-@JsExport
-public open class BotPassword(
-    /** The account the bot password belongs to. */
-    public val account: String,
-    /** The bot password's name. */
-    public val botName: String,
-    password: String,
-) {
-    init {
-        keepSecret(this, password)
-    }
-
-    internal open val credentials: Credentials
-        get() = hideCredentials(Credentials.BotPassword(account, botName, secretOf(this)))
-}
 
 /**
  * Opens the wiki at [server], such as `"en.wiktionary.org"`, and reads its site information.
@@ -121,34 +99,6 @@ internal fun detect(url: String, contact: String, engine: HttpClientEngine?): Pr
                 ?.let(::Endpoint)
         }
     }
-
-/** Where a wiki's API is. */
-@JsExport
-public class Endpoint internal constructor(internal val endpoint: ApiEndpoint) {
-
-    /** The URL of `api.php`. */
-    public val apiUrl: String
-        get() = endpoint.apiUrl
-
-    /** The host the wiki is on, such as `"en.wiktionary.org"`. */
-    public val server: String
-        get() = endpoint.server
-
-    /** Where `api.php` is under the server, such as `"/w"`, or `""` when it is at the root. */
-    public val scriptPath: String
-        get() = endpoint.scriptPath
-
-    /** Whether it speaks HTTPS. */
-    public val secure: Boolean
-        get() = endpoint.secure
-
-    /** The URL of `index.php`, for permalinks and links a person follows. */
-    public val indexUrl: String
-        get() = endpoint.indexUrl
-
-    /** The URL of the page [title], as it appears in a browser. */
-    public fun articleUrl(title: String): String = endpoint.articleUrl(title)
-}
 
 /**
  * An open wiki. Close it when done, which ends what it is still fetching: a call or a walk of a listing still
@@ -526,182 +476,7 @@ internal constructor(
     }
 }
 
-/** A page's current text and the revision it is. */
-@JsExport
-public class Page
-internal constructor(private val content: PageContent, private val namespaces: NamespaceMap) {
-
-    /** The page's title, prefix included. */
-    public val title: String
-        get() = namespaces.format(content.ref.title)
-
-    /** The text. */
-    public val text: String
-        get() = content.text
-
-    /** The revision this text is, to pass back to `edit` as its base revision. */
-    public val revision: Double
-        get() = content.revisionId.value.toDouble()
-
-    /** When the revision was saved, or `null` when the wiki did not say. */
-    public val timestamp: Date?
-        get() = content.timestamp?.let { Date(it.toEpochMilliseconds().toDouble()) }
-
-    /** Who saved the revision, or `null` when the wiki did not say or revision deletion hid it. */
-    public val user: String?
-        get() = content.user
-
-    /** Whether the page is a redirect. */
-    public val isRedirect: Boolean
-        get() = content.isRedirect
-
-    /** Where the page redirects, which may be on another wiki, or `null` when it is not a redirect. */
-    public val redirectTarget: String?
-        get() = content.redirectTarget?.let { Title(it, namespaces).toString() }
-
-    /** What kind of content the text is, such as `"wikitext"`, `"json"` or `"Scribunto"`. */
-    public val contentModel: String
-        get() = content.contentModel.id
-
-    /** The wiki's own id for the page, or `null` when the wiki did not say. */
-    public val pageId: Double?
-        get() = content.ref.pageId?.value?.toDouble()
-
-    /** The text, parsed. */
-    public fun wikitext(): Wikitext = parse(content.text)
-}
-
-/** How the wiki answered an edit. */
-@JsExport
-public class EditResult
-internal constructor(
-    /**
-     * `"saved"`, `"unchanged"`, or why the wiki refused: `"conflict"`, `"protected"`, `"permission-denied"`,
-     * `"rate-limited"`, `"filtered"`, `"captcha"`, `"page-changed"` or `"rejected"`.
-     */
-    public val status: EditStatus,
-    /**
-     * The revision saved, or the current one when nothing changed and the wiki said which; `null` when
-     * refused.
-     */
-    public val revision: Double?,
-    /** The revision the save replaced, or `null`. */
-    public val previousRevision: Double?,
-    /** What the wiki said when it refused, or `null`. */
-    public val detail: String?,
-    private val refused: EditOutcome.Refused? = null,
-) {
-    private val refusal: EditAnswer?
-        get() = refused?.let(::answerOf)
-
-    /** Whether trying again, after reloading or after a wait, could succeed. `false` unless refused. */
-    public val isRetryable: Boolean
-        get() = refusal?.isRetryable == true
-
-    /** On a `"conflict"`, the revision the page is on now, when the wiki said. */
-    public val currentRevision: Double?
-        get() = refusal?.currentRevision?.value?.toDouble()
-
-    /** On a `"protected"`, the protection level that blocked the edit, when the wiki named one. */
-    public val protectionLevel: String?
-        get() = refusal?.protectionLevel
-
-    /** On a `"protected"`, whether the protection comes from a page transcluding this one. */
-    public val isCascadingProtection: Boolean?
-        get() = refusal?.isCascadingProtection
-
-    /** On a `"filtered"`, the filter name or blacklist entry, when the wiki named one. */
-    public val filter: String?
-        get() = refusal?.filter
-
-    /** On a `"rate-limited"`, how long the wiki asked to wait, in milliseconds, when it said. */
-    public val retryAfter: Double?
-        get() = refusal?.retryAfter?.inWholeMilliseconds?.toDouble()
-
-    /** On a `"captcha"`, the captcha the wiki wants solved, when it said. */
-    public val captchaId: String?
-        get() = refusal?.captchaId
-
-    /**
-     * On a `"page-changed"`, whether the page was deleted, where `false` covers both a page never created and
-     * one a `createOnly` found existing.
-     */
-    public val wasDeleted: Boolean?
-        get() = refusal?.wasDeleted
-
-    /** On a `"rejected"`, the wiki's code for a refusal this library does not model. */
-    public val code: String?
-        get() = refusal?.code
-}
-
-/** One revision of a page. */
-@JsExport
-public class Revision internal constructor(private val revision: ClientRevision) {
-
-    /** The revision's id. */
-    public val id: Double
-        get() = revision.id.value.toDouble()
-
-    /** The revision before it, or `null` for a page's first. */
-    public val parentId: Double?
-        get() = revision.parentId?.value?.toDouble()
-
-    /** When it was saved. */
-    public val timestamp: Date
-        get() = Date(revision.timestamp.toEpochMilliseconds().toDouble())
-
-    /** Who saved it, or `null` when that is hidden. */
-    public val user: String?
-        get() = revision.user
-
-    /** Its edit summary, or `null` when that is hidden. */
-    public val comment: String?
-        get() = revision.comment
-
-    /** The page's size after it, in bytes. */
-    public val size: Int
-        get() = revision.size
-
-    /** Whether it was marked minor. */
-    public val minor: Boolean
-        get() = revision.isMinor
-
-    /** Whether it was marked as a bot's. */
-    public val bot: Boolean
-        get() = revision.isBot
-
-    /** The change tags on it. */
-    public val tags: Array<String>
-        get() = revision.tags.toTypedArray()
-
-    /** The hash of its content, which tells two revisions apart without reading them, or `null`. */
-    public val sha1: String?
-        get() = revision.sha1
-
-    /** Whether who saved it is hidden. */
-    public val isUserHidden: Boolean
-        get() = revision.isUserHidden
-
-    /** Whether its edit summary is hidden. */
-    public val isCommentHidden: Boolean
-        get() = revision.isCommentHidden
-}
-
-/** An account, or an anonymous user. */
-@JsExport
-public class User
-internal constructor(
-    /** The account name, or the address an anonymous user edits from. */
-    public val name: String,
-    /** The groups the account is in, `"*"` included. */
-    public val groups: Array<String>,
-    /** The rights the account has. */
-    public val rights: Array<String>,
-    /** Whether the user is not logged in. */
-    public val isAnonymous: Boolean,
-)
-
-private fun user(identity: ClientIdentity): User =
+internal fun user(identity: ClientIdentity): User =
     User(
         identity.name,
         identity.groups.sorted().toTypedArray(),
@@ -709,7 +484,7 @@ private fun user(identity: ClientIdentity): User =
         identity.isAnonymous,
     )
 
-private fun user(info: UserInfo): User =
+internal fun user(info: UserInfo): User =
     User(info.name, info.groups.toTypedArray(), info.rights.toTypedArray(), info.isAnonymous)
 
 /** Keeps kotlin-logging from announcing itself on the console, which a JavaScript program did not ask for. */

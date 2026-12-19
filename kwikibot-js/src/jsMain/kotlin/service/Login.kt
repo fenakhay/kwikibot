@@ -1,67 +1,10 @@
 import com.fenakhay.kwikibot.bindings.common.argumentName
 import com.fenakhay.kwikibot.bindings.common.enumArgument
 import com.fenakhay.kwikibot.net.Kwikibot
-import com.fenakhay.kwikibot.net.UserAgent as ClientUserAgent
 import com.fenakhay.kwikibot.net.auth.Credentials
 import com.fenakhay.kwikibot.net.environmentVariable
 import io.github.oshai.kotlinlogging.KotlinLoggingConfiguration
 import io.github.oshai.kotlinlogging.Level
-
-/**
- * An OAuth 2.0 owner-only access token, to log in with. It is a kind of `BotPassword`, so it goes wherever
- * one does: `connect`, `connectWith`, a fleet's `login` and `accounts`.
- *
- * It is sent as a bearer header on every request, with no login round trip. Its [account] is its [username],
- * or `""` when none was given, and its [botName] is `""`.
- */
-@JsExport
-public class OAuth2(
-    /** The bearer token, sent on every request. */
-    accessToken: String,
-    /** The account the token belongs to, which keeps the answers it is given apart in a cache. */
-    public val username: String? = null,
-) : BotPassword(username.orEmpty(), "", "") {
-    init {
-        val _ = Credentials.OAuth2(accessToken, username)
-        keepSecret(this, accessToken)
-    }
-
-    override val credentials: Credentials
-        get() = hideFields(Credentials.OAuth2(secretOf(this), username))
-}
-
-/**
- * An OAuth 1.0a owner-only consumer, to log in with: its key and secret, and the access token and secret the
- * wiki issued with it. It is a kind of `BotPassword`, so it goes wherever one does: `connect`, `connectWith`,
- * a fleet's `login` and `accounts`, and what `createAccounts` is given.
- *
- * Every request is signed with HMAC-SHA1, with no login round trip, and the signature goes in an
- * `Authorization: OAuth` header. All four values are kept where nothing that looks at this object finds them.
- * Its [account] is its [username], or `""` when none was given, and its [botName] is `""`.
- */
-@JsExport
-public class OAuth1(
-    /** The consumer's key, sent with every request. */
-    consumerKey: String,
-    /** The consumer's secret, which only keys the signature and is never sent. */
-    consumerSecret: String,
-    /** The access token, sent with every request. */
-    accessToken: String,
-    /** The access token's secret, which only keys the signature and is never sent. */
-    accessSecret: String,
-    /** The account the consumer belongs to, for the logs. */
-    public val username: String? = null,
-) : BotPassword(username.orEmpty(), "", "") {
-    init {
-        keepSecret(
-            this,
-            hideFields(Credentials.OAuth1(consumerKey, consumerSecret, accessToken, accessSecret, username)),
-        )
-    }
-
-    override val credentials: Credentials
-        get() = secretOf(this)
-}
 
 /**
  * The login the environment holds under [prefix]: an `OAuth2` from `<prefix>_OAUTH_TOKEN`, or a `BotPassword`
@@ -102,26 +45,6 @@ internal fun loginOf(found: Credentials): BotPassword? =
                 found.username,
             )
     }
-
-/** The `User-Agent` a bot sends: Wikimedia's policy asks for a name and a way to reach its operator. */
-@JsExport
-public class UserAgent(
-    /** The bot or tool name, such as `"FenaBot"`. */
-    public val tool: String,
-    /** The tool's version, such as `"1.0"`. */
-    public val version: String,
-    /** A URL or email address an operator can be reached at. */
-    public val contact: String,
-) {
-    internal val agent: ClientUserAgent = ClientUserAgent(tool, version, contact)
-
-    /** The header's value, in the form Wikimedia's policy asks for. */
-    public val headerValue: String
-        get() = agent.headerValue
-
-    /** The header's value. */
-    override fun toString(): String = agent.toString()
-}
 
 /** The name this library goes by in a user agent. */
 @JsExport public const val LIBRARY_NAME: String = Kwikibot.NAME

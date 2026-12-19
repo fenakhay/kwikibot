@@ -3,9 +3,7 @@ import com.fenakhay.kwikibot.bindings.titles.parseTitleWithDefaults
 import com.fenakhay.kwikibot.client.MediaWikiVersion
 import com.fenakhay.kwikibot.model.MwTimestamp
 import com.fenakhay.kwikibot.model.edit.Expiry
-import com.fenakhay.kwikibot.model.page.SiteLink as ClientSiteLink
 import com.fenakhay.kwikibot.model.title.InterwikiMap
-import com.fenakhay.kwikibot.model.title.Namespace as ClientNamespace
 import com.fenakhay.kwikibot.model.title.NamespaceMap
 import com.fenakhay.kwikibot.model.title.Title as ParsedTitle
 import com.fenakhay.kwikibot.model.title.TitleCase as ClientTitleCase
@@ -68,58 +66,6 @@ import kotlin.js.Date
 /** The hard limit MediaWiki places on a page title, in UTF-8 bytes. */
 @JsExport public const val TITLE_MAX_BYTES: Int = ParsedTitle.MAX_BYTES
 
-/** A namespace by its number, which is what identifies it on every wiki. */
-@JsExport
-public class Namespace(
-    /** The number. */
-    public val id: Int
-) {
-    private val namespace = ClientNamespace(id)
-
-    /** Whether this is a talk namespace, which are the odd-numbered ones. */
-    public val isTalk: Boolean
-        get() = namespace.isTalk
-
-    /** Whether it has no pages of its own in the database: `Media` and `Special`. */
-    public val isVirtual: Boolean
-        get() = namespace.isVirtual
-
-    /** The number of its talk namespace, this one's when it is one, or `null` when it is virtual. */
-    public val talkSpace: Int?
-        get() = namespace.talkSpace?.id
-
-    /** The number of its subject namespace, this one's when it is one, or `null` when it is virtual. */
-    public val subjectSpace: Int?
-        get() = namespace.subjectSpace?.id
-
-    /** The number with a marker, `ns:14`. */
-    override fun toString(): String = namespace.toString()
-}
-
-/** One namespace to give to `createNamespaces`. */
-@JsExport
-public external interface NamespaceOptions {
-    /** Its number. */
-    public val id: Int
-
-    /** The English canonical name, such as `"Category"`; absent for the main namespace. */
-    public val canonicalName: String?
-
-    /** The wiki's own name for it, such as `"Kategoria"`. */
-    public val localName: String?
-
-    /** Other accepted prefixes, such as `"WP"` for `"Wikipedia"`. */
-    public val aliases: Array<String>?
-
-    /**
-     * How the first letter of a title here is treated: `"first-letter"`, the default, or `"case-sensitive"`.
-     */
-    public val case: TitleCase?
-
-    /** Whether a slash in a title makes a subpage here; `false` unless given. */
-    public val subpages: Boolean?
-}
-
 /** The namespaces every MediaWiki has, under their English names. */
 @JsExport public fun canonicalNamespaces(): Namespaces = Namespaces(NamespaceMap.CANONICAL)
 
@@ -146,19 +92,6 @@ public fun createNamespaces(namespaces: Array<NamespaceOptions>): Namespaces =
 public fun createInterwiki(prefixes: Array<String>, selfPrefixes: Array<String> = emptyArray()): Interwiki =
     Interwiki(InterwikiMap(prefixes.toList(), selfPrefixes.toList()))
 
-/** What a title is read against. */
-@JsExport
-public external interface TitleOptions {
-    /** The wiki's namespaces; those every MediaWiki has, in English, unless given. */
-    public val namespaces: Namespaces?
-
-    /** The wiki's interwiki prefixes; none unless given. */
-    public val interwiki: Interwiki?
-
-    /** The number of the namespace a title with no prefix is in; the main one unless given. */
-    public val defaultNamespace: Int?
-}
-
 /** Reads [text] as a page title the way MediaWiki does, against what [options] gives. */
 @JsExport
 public fun parseTitleWith(text: String, options: TitleOptions? = null): Title {
@@ -182,28 +115,6 @@ public fun parseTitleWith(text: String, options: TitleOptions? = null): Title {
 
 /** Writes [date] in the compact form, `20260831214326`. */
 @JsExport public fun formatTimestampCompact(date: Date): String = MwTimestamp.formatCompact(instantOf(date))
-
-/** A link to a page on another wiki, such as `[[fr:Volcan]]`, to build rather than to parse. */
-@JsExport
-public class SiteLink(
-    /** The interwiki prefix, such as `"fr"`, `"w"` or `"commons"`. */
-    public val prefix: String,
-    /** The title on that wiki, with its own namespace prefix when it has one. */
-    public val title: String,
-    /** The text to show, or `null` to show the target. */
-    public val text: String? = null,
-) {
-    private val link = ClientSiteLink(prefix, title, text)
-
-    /**
-     * The wikitext of this link. [forced] writes the leading colon that makes it a link in the sentence
-     * rather than an interlanguage link filed at the bottom of the page.
-     */
-    public fun render(forced: Boolean = false): String = link.render(forced)
-
-    /** The wikitext of this link, unforced. */
-    override fun toString(): String = link.toString()
-}
 
 /**
  * Reads an expiry as the API spells one, or `null` for one of its spellings of "never".

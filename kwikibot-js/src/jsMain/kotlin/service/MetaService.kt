@@ -1,36 +1,12 @@
 import com.fenakhay.kwikibot.bindings.client.applyTagsWithDefaults
 import com.fenakhay.kwikibot.bindings.client.languagesWithDefaults
-import com.fenakhay.kwikibot.bindings.common.argumentName
 import com.fenakhay.kwikibot.bindings.common.enumArgument
 import com.fenakhay.kwikibot.client.Wiki as ClientWiki
 import com.fenakhay.kwikibot.client.service.TagOperation as ClientTagOperation
-import com.fenakhay.kwikibot.model.LanguageInfo as ClientLanguageInfo
 import kotlin.js.Date
 import kotlin.js.Promise
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.promise
-
-/** The options of `applyTags`, which needs a tag to add or remove and something to put it on. */
-@JsExport
-public external interface ApplyTagsOptions {
-    /** The tags to apply. */
-    public val add: Array<String>?
-
-    /** The tags to take off. */
-    public val remove: Array<String>?
-
-    /** Revision ids to tag. */
-    public val revisions: Array<Double>?
-
-    /** Recent-changes ids to tag. */
-    public val recentChanges: Array<Double>?
-
-    /** Log ids to tag. */
-    public val logEntries: Array<Double>?
-
-    /** Why, which is recorded in the tag log. */
-    public val reason: String?
-}
 
 /**
  * What a wiki says about itself beyond its site information, reached as `wiki.meta`: fetched when first asked
@@ -114,33 +90,4 @@ internal constructor(private val wiki: ClientWiki, private val scope: CoroutineS
      * wiki's own timestamps does not depend on this machine's clock.
      */
     public fun serverTime(): Promise<Date> = scope.promise { dateOf(wiki.meta.serverTime()) }
-}
-
-/** What a wiki knows about a language. */
-@JsExport
-public class LanguageInfo internal constructor(private val info: ClientLanguageInfo) {
-
-    /** The wiki's own code for it. */
-    public val code: String
-        get() = info.code.code
-
-    /** The name in the wiki's content language, such as `"French"`. */
-    public val name: String
-        get() = info.name
-
-    /** The name in the language itself, such as `"français"`. */
-    public val autonym: String
-        get() = info.autonym
-
-    /** Which way it is written: `"left-to-right"` or `"right-to-left"`. */
-    public val direction: TextDirection
-        get() = info.direction.argumentName().unsafeCast<TextDirection>()
-
-    /** The languages the wiki falls back to when this one has no translation, in order. */
-    public val fallbacks: Array<String>
-        get() = info.fallbacks.map { it.code }.toTypedArray()
-
-    /** The IETF tag, which is not always the wiki's own code, or `null`. */
-    public val bcp47: String?
-        get() = info.bcp47
 }

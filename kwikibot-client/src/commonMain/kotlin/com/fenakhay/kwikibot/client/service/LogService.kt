@@ -1,6 +1,5 @@
 package com.fenakhay.kwikibot.client.service
 
-import com.fenakhay.kwikibot.client.internal.wire.MediaWikiParameter
 import com.fenakhay.kwikibot.model.log.LogEvent
 import com.fenakhay.kwikibot.model.log.RecentChange
 import com.fenakhay.kwikibot.model.page.PageRef
@@ -8,19 +7,6 @@ import com.fenakhay.kwikibot.model.title.Namespace
 import com.fenakhay.kwikibot.protocol.decode.OptionSet
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
-
-/** Which way through time a stream of activity runs. */
-@MediaWikiParameter("query+logevents", "ledir")
-@MediaWikiParameter("query+recentchanges", "rcdir")
-@MediaWikiParameter("query+watchlist", "wldir")
-@MediaWikiParameter("query+abuselog", "afldir")
-public enum class TimeOrder(internal val apiValue: String) {
-    /** Newest first, which is what a log page shows. */
-    NEWEST_FIRST("older"),
-
-    /** Oldest first, which is what catching up from a saved position needs. */
-    OLDEST_FIRST("newer"),
-}
 
 /**
  * What has happened on a wiki: its logs and its recent changes.

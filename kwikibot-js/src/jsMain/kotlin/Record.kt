@@ -7,31 +7,6 @@ import kotlin.time.Instant
  */
 public external interface Record<K, out V>
 
-/** A value of [T] or a promise of one: what a callback handed to this package may answer with. */
-public external interface Awaitable<out T>
-
-/**
- * Any value JSON can write: what the wiki's API speaks, as the package's type of the same name spells out.
- */
-public external interface JsonValue
-
-/** What a parameter of `Wiki.call` may be, as the package's type of the same name spells out. */
-public external interface ApiValue
-
-/**
- * What a callback may answer when nothing reads its answer, so a one-line arrow function can return anything.
- */
-public external interface Ignored
-
-/** What a `botMain` block may answer: the exit status, or nothing for 0. */
-public external interface ExitStatus
-
-/** What fills a placeholder of a message: a string or a number. */
-public external interface MessageValue
-
-/** The platform's own signal that something was aborted, which `fetch` and the like take. */
-public external interface AbortSignal
-
 /**
  * The entry of [E] that [value], a union of string literals of this package's, names, or `null` when it was
  * not given.

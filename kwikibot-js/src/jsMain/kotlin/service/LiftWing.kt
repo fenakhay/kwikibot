@@ -1,5 +1,3 @@
-import com.fenakhay.kwikibot.bindings.common.argumentName
-import com.fenakhay.kwikibot.bindings.connect.userAgent
 import com.fenakhay.kwikibot.bindings.services.liftWingWithDefaults
 import com.fenakhay.kwikibot.bindings.services.revertRiskModelOf
 import com.fenakhay.kwikibot.client.model.EditQualityScore as ClientEditQualityScore
@@ -26,25 +24,6 @@ import kotlinx.coroutines.promise
 
 /** LiftWing's models, through Wikimedia's API gateway. */
 @JsExport public const val WIKIMEDIA_LIFT_WING: String = ClientLiftWing.WIKIMEDIA
-
-/** What a LiftWing client is made with. */
-@JsExport
-public external interface LiftWingOptions {
-    /** Where the models are served, Wikimedia's gateway unless given. */
-    public val baseUrl: String?
-
-    /** How often to ask again, and how long to wait, while LiftWing is busy or failing. */
-    public val retry: RetryOptions?
-
-    /** Who to say is asking; the library's name with the contact unless given. */
-    public val userAgent: UserAgent?
-
-    /**
-     * An OAuth 2.0 access token, sent as `Authorization: Bearer` with every request, which raises the rate
-     * limit from 50,000 requests an hour to 100,000. None unless given.
-     */
-    public val accessToken: String?
-}
 
 /**
  * Makes a client for LiftWing, Wikimedia's machine-learning service, asking as the tool whose operator
@@ -220,106 +199,6 @@ public class LiftWing internal constructor(private val client: ClientLiftWing, p
 
     private fun revertRiskModel(value: RevertRiskModel?): ClientRevertRiskModel =
         revertRiskModelOf(enumOf("model", value))
-}
-
-/** What LiftWing answered for one revision: its score, or why it has none. */
-@JsExport
-public class LiftWingResult<out T>
-internal constructor(
-    /** The revision asked about. */
-    public val revision: Double,
-    /** The score, or `null` when the revision could not be scored. */
-    public val score: T?,
-    /** Why the revision could not be scored, or `null` when it was. */
-    public val unscorable: Unscorable?,
-)
-
-/** Why LiftWing could not score a revision. */
-@JsExport
-public class Unscorable internal constructor(private val unscorable: ClientLiftWingResult.Unscorable) {
-
-    /** The model asked, such as `"enwiki-damaging"`. */
-    public val model: String
-        get() = unscorable.model
-
-    /** `"missing"`, `"hidden"`, `"first-revision"` or `"other"`. */
-    public val reason: UnscorableReason
-        get() = unscorable.reason.argumentName().unsafeCast<UnscorableReason>()
-
-    /** LiftWing's own explanation. */
-    public val detail: String
-        get() = unscorable.detail
-}
-
-/** Whether an edit is damaging, or was made in good faith, as a revscoring model judges it. */
-@JsExport
-public class EditQualityScore internal constructor(private val score: ClientEditQualityScore) {
-
-    /** The model, such as `"enwiki-damaging"`. */
-    public val model: String
-        get() = score.model
-
-    /** What the model predicts at its own threshold. */
-    public val prediction: Boolean
-        get() = score.prediction
-
-    /** How likely the model thinks the answer is yes, from 0 to 1. */
-    public val trueProbability: Double
-        get() = score.trueProbability
-
-    /** How likely it thinks the answer is no. */
-    public val falseProbability: Double
-        get() = score.falseProbability
-
-    /** The model's version, such as `"0.5.1"`. */
-    public val modelVersion: String
-        get() = score.modelVersion
-}
-
-/** How likely an edit to a Wikipedia article is to be reverted. */
-@JsExport
-public class RevertRiskScore internal constructor(private val score: ClientRevertRiskScore) {
-
-    /** `"language-agnostic"` or `"multilingual"`. */
-    public val model: RevertRiskModel
-        get() = score.model.argumentName().unsafeCast<RevertRiskModel>()
-
-    /** The database name of the wiki it is on, such as `"enwiki"`. */
-    public val wiki: String
-        get() = score.wiki
-
-    /** Whether the model predicts a revert. */
-    public val prediction: Boolean
-        get() = score.prediction
-
-    /** How likely it thinks a revert is, from 0 to 1. */
-    public val probability: Double
-        get() = score.probability
-
-    /** The model's version, such as `"3"`. */
-    public val modelVersion: String
-        get() = score.modelVersion
-}
-
-/** The quality of an article, or of a new page as a draft, at a revision. */
-@JsExport
-public class QualityScore internal constructor(private val score: ClientQualityScore) {
-
-    /** The model, such as `"enwiki-articlequality"`. */
-    public val model: String
-        get() = score.model
-
-    /** The class the model thinks most likely, such as `"FA"`. */
-    public val prediction: String
-        get() = score.prediction
-
-    /** How likely it thinks each class is, from 0 to 1. */
-    public val probabilities: Record<String, Double>
-        get() = score.probabilities.toRecord { it }
-
-    /** The model's version, such as `"0.9.2"`. */
-    public val modelVersion: String
-        get() = score.modelVersion
 }
 
 private fun <T, R> resultOf(

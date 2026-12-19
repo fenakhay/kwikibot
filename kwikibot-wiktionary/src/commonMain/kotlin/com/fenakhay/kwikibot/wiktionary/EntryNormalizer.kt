@@ -8,17 +8,6 @@ import com.fenakhay.kwikibot.wikitext.ops.outline
 import com.fenakhay.polyglossa.Catalog
 
 /**
- * One rule of English Wiktionary's entry layout, applied to an entry's sections.
- *
- * A pass hands back the section it was given when it has nothing to change, so a page already laid out right
- * comes back byte for byte.
- */
-public fun interface LayoutPass {
-    /** [entry], the whole page as an outline, laid out by this rule, with the languages of [catalog]. */
-    public fun apply(entry: Section, catalog: Catalog): Section
-}
-
-/**
  * Lays an entry out as English Wiktionary's
  * [entry layout](https://en.wiktionary.org/wiki/Wiktionary:Entry_layout) says, a rule at a time, touching
  * nothing else.

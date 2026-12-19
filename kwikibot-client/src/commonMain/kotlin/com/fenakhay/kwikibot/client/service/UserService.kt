@@ -1,6 +1,5 @@
 package com.fenakhay.kwikibot.client.service
 
-import com.fenakhay.kwikibot.client.internal.wire.MediaWikiParameter
 import com.fenakhay.kwikibot.model.WikiError
 import com.fenakhay.kwikibot.model.edit.Expiry
 import com.fenakhay.kwikibot.model.title.Namespace
@@ -235,63 +234,4 @@ public interface UserService {
         text: String,
         ccMe: Boolean = false,
     ): EmailOutcome = throw UnsupportedOperationException("this UserService cannot send email")
-}
-
-/** A kind of preference, as [UserService.resetPreferences] resets them. */
-@MediaWikiParameter("options", "resetkinds")
-public enum class PreferenceKind(internal val apiValue: String) {
-    /** A preference the wiki's preferences page shows and validates. */
-    REGISTERED("registered"),
-
-    /** One box of a preference that is a set of boxes, such as which namespaces to search. */
-    REGISTERED_MULTISELECT("registered-multiselect"),
-
-    /** One cell of a preference that is a grid of boxes, such as which notifications go where. */
-    REGISTERED_CHECKMATRIX("registered-checkmatrix"),
-
-    /** A value a user script keeps, named `userjs-` and something. */
-    USERJS("userjs"),
-
-    /**
-     * A preference the wiki keeps but only its own pages set, such as the date of the last password change.
-     */
-    SPECIAL("special"),
-
-    /** A value nothing on the wiki reads any longer. */
-    UNUSED("unused"),
-}
-
-/** How the wiki answered [UserService.email]. */
-public sealed interface EmailOutcome {
-
-    /** The wiki took the message and handed it to its mail server. */
-    public data object Sent : EmailOutcome
-
-    /** The message could not go to that account, and nothing was sent. */
-    public data class Undeliverable(
-        /** Why, as far as this library can tell from the wiki's code. */
-        val reason: UndeliverableReason,
-        /** The wiki's code for the refusal, which differs between MediaWiki releases. */
-        val code: String,
-        /** Its text for a person. */
-        val detail: String,
-    ) : EmailOutcome
-}
-
-/** Why [UserService.email] could not reach an account. */
-public enum class UndeliverableReason {
-    /**
-     * There is no account by that name, or the name cannot be one: `emailnotarget` or `baduser_target`, and
-     * `notarget` on older releases.
-     */
-    NO_SUCH_USER,
-
-    /** The account has no confirmed address: `noemailtext`, and `noemail` on older releases. */
-    NO_ADDRESS,
-
-    /**
-     * The account takes no email from other users, or none from this one or from new accounts:
-     * `nowikiemailtext`, and `nowikiemail` on older releases.
-     */
-    NOT_ACCEPTED,
 }

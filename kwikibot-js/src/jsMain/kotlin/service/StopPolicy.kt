@@ -57,19 +57,6 @@ public fun allStopPolicies(policies: Array<StopPolicy>): StopPolicy =
 public fun stopPolicyOnPage(wiki: Wiki, title: String): StopPolicy =
     StopPolicy(ClientStopPolicy.page(wiki.wiki.pages, wiki.wiki.ref(title)))
 
-/** How a shared stop reads. */
-@JsExport
-public external interface SharedStopOptions {
-    /** How often to look, in milliseconds; a minute unless given. */
-    public val every: Double?
-
-    /** How long an answer stays good once it can no longer be refreshed, in milliseconds; 5 minutes. */
-    public val staleAfter: Double?
-
-    /** What the time is, so a test can say rather than wait; the system's clock unless given. */
-    public val now: (() -> Date)?
-}
-
 /**
  * One stop page for many bots: [read] gives the page's text, or `null` when there is no such page, and may
  * return a promise. It is called at most once per `every`, and every bot asks what it found. The text has to

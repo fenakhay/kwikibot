@@ -12,46 +12,6 @@ import org.w3c.dom.Worker
 import org.w3c.files.Blob
 
 /**
- * What a Web Worker running `kwikibot/worker.mjs` is to kwikibot: a browser's `Worker` is one. Declared here
- * so that code type-checked without the DOM's types can still name it.
- */
-@JsExport
-public external interface KwikibotWorker {
-    /** Sends [message] to the worker, moving the buffers in [transfer]. */
-    public fun postMessage(message: Any?, transfer: Array<Any?>)
-
-    /** Calls [listener] with each event of [type] the worker sends. */
-    public fun addEventListener(type: String, listener: (event: dynamic) -> Unit)
-
-    /** Stops the worker. */
-    public fun terminate()
-}
-
-/** How a dump held in a `Blob` is read. Every field may be left out. */
-@JsExport
-public external interface DumpBlobOptions {
-    /** `"none"`, `"gzip"` or `"bzip2"`; by default, what a `File`'s name ends in, or none. */
-    public val compression: DumpCompression?
-
-    /** The namespaces wanted, or every one when absent. */
-    public val namespaces: Array<Int>?
-
-    /** `"latest"`, `"first"` or `"all"`: which revisions of each page to read. */
-    public val revisions: DumpRevisions?
-
-    /** How many Web Workers to decode bzip2 on, when [createWorker] is given; one per core by default. */
-    public val workers: Int?
-
-    /**
-     * Starts a Web Worker running `kwikibot/worker.mjs`, such as `() => new Worker(new
-     * URL("kwikibot/worker.mjs", import.meta.url))` with webpack 5, or the `?worker` import with Vite. bzip2
-     * is decoded on several, and gzip on one. Without it, both are decoded on the main thread, a little at a
-     * time.
-     */
-    public val createWorker: (() -> KwikibotWorker)?
-}
-
-/**
  * The pages of a dump held in a `Blob`, such as a `File` from a file input, in the dump's order, as an async
  * iterable. The dump is read a slice at a time, so a browser can read one of any size.
  *
