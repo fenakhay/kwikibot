@@ -288,9 +288,17 @@ public fun interface StopPolicy {
         /**
          * Lets a bot go on only while every one of [policies] does, as when a bot has a limit of its own on
          * top of a stop page. The first to say stop, or to fail, decides.
+         *
+         * A [page] or a [newMessages] stop that comes more than once is asked once, so a stop page the bot
+         * names and the command line names again costs one read and not two.
          */
-        public fun allOf(vararg policies: StopPolicy): StopPolicy = StopPolicy {
-            policies.all { it.mayContinue() }
+        public fun allOf(vararg policies: StopPolicy): StopPolicy {
+            val asked = mutableSetOf<WikiStop>()
+            return AllOf(
+                policies
+                    .flatMap { if (it is AllOf) it.policies else listOf(it) }
+                    .filter { it !is WikiStop || asked.add(it) }
+            )
         }
 
         /**
@@ -299,9 +307,7 @@ public fun interface StopPolicy {
          * The convention `User:MyBot/Stop` uses: an administrator empties or edits that page and the bot
          * halts within one edit. Read fresh every time, never from a response cache, which may be hours old.
          */
-        public fun page(pages: PageService, ref: PageRef): StopPolicy = StopPolicy {
-            pages.freshContents(listOf(ref))[ref]?.text?.trim().equals("false", ignoreCase = true)
-        }
+        public fun page(pages: PageService, ref: PageRef): StopPolicy = PageStop(pages, ref)
 
         /**
          * Stops when the bot's account has a talk-page message it has not seen, as many wikis' bot policies
@@ -313,15 +319,34 @@ public fun interface StopPolicy {
          * operator's own account does not. Asked fresh before every save, like [page], which costs one read
          * per edit.
          */
-        public fun newMessages(users: UserService): StopPolicy = StopPolicy {
-            val waiting = users.hasNewMessages()
-            if (waiting) log.warn { "the bot's talk page has a new message, so the run stops" }
-            !waiting
-        }
+        public fun newMessages(users: UserService): StopPolicy = MessageStop(users)
     }
 }
 
 private val log = KotlinLogging.logger("com.fenakhay.kwikibot.bot.run.BotRun")
+
+/** A stop that asks the wiki, which two policies asking it the same thing need ask only once. */
+private sealed interface WikiStop : StopPolicy
+
+/** What [StopPolicy.allOf] gives: every one of [policies] has to allow. */
+private class AllOf(val policies: List<StopPolicy>) : StopPolicy {
+    override suspend fun mayContinue(): Boolean = policies.all { it.mayContinue() }
+}
+
+/** What [StopPolicy.page] gives. Two of them on one page of one wiki are equal. */
+private data class PageStop(val pages: PageService, val ref: PageRef) : WikiStop {
+    override suspend fun mayContinue(): Boolean =
+        pages.freshContents(listOf(ref))[ref]?.text?.trim().equals("false", ignoreCase = true)
+}
+
+/** What [StopPolicy.newMessages] gives. Two of them on one account's messages are equal. */
+private data class MessageStop(val users: UserService) : WikiStop {
+    override suspend fun mayContinue(): Boolean {
+        val waiting = users.hasNewMessages()
+        if (waiting) log.warn { "the bot's talk page has a new message, so the run stops" }
+        return !waiting
+    }
+}
 
 /**
  * How many pages a run with a progress but no total lists ahead of its work, so the total comes out early.
