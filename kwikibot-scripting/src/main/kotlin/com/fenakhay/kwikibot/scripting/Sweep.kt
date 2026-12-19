@@ -4,7 +4,9 @@ import com.fenakhay.kwikibot.bot.BotStart
 import com.fenakhay.kwikibot.bot.run.BotReport
 import com.fenakhay.kwikibot.bot.run.BotRunBuilder
 import com.fenakhay.kwikibot.bot.run.Progress
+import com.fenakhay.kwikibot.bot.run.RunLog
 import com.fenakhay.kwikibot.bot.run.botRun
+import com.fenakhay.kwikibot.bot.run.reportTo
 import com.fenakhay.kwikibot.bot.source.PageSource
 import com.fenakhay.kwikibot.bot.source.count
 import com.fenakhay.kwikibot.model.WikiError
@@ -15,7 +17,9 @@ import io.github.oshai.kotlinlogging.KotlinLogging
  * report, and gives the status to exit with.
  *
  * The run honours `--save`, `--limit`, the stop page and the other common flags, and `{{nobots}}` as this
- * account, as `wiki.botRun` does with `options.applyTo` and `config.applyTo`.
+ * account, as `wiki.botRun` does with `options.applyTo` and `config.applyTo`. It writes the diffs to the file
+ * `--diff-log` names and the pages left alone to the one `--skip-log` names, beside whatever `onOutcome`
+ * [block] sets.
  *
  * Unless `--no-progress` says not to, it shows its progress: drawn by Mordant when standard output is a
  * terminal, as [terminalProgress] draws it, or as a plain line on standard error when only that is one. A
@@ -36,6 +40,7 @@ import io.github.oshai.kotlinlogging.KotlinLogging
 public suspend fun BotStart.sweep(pages: PageSource, block: BotRunBuilder.() -> Unit): Int {
     val expected = if (options.progress) countOf(pages) else null
     val display = if (options.progress) terminalProgress() else null
+    val logs = if (options.diffLog != null || options.skipLog != null) options.runLog(wiki) else null
     val report =
         wiki.botRun(options.stopPolicy(wiki)) {
             options.applyTo(this, wiki)
@@ -44,12 +49,19 @@ public suspend fun BotStart.sweep(pages: PageSource, block: BotRunBuilder.() -> 
             expectedPages = expected
             display?.let { progress = Progress(total = null, display = it) }
             block()
+            logs?.let { recordIn(it) }
         }
     println(report)
     return report.exitStatus()
 }
 
 private val log = KotlinLogging.logger {}
+
+/** Has the run record each outcome in [logs] too, after whatever already hears its outcomes. */
+private fun BotRunBuilder.recordIn(logs: RunLog) {
+    val asked = onOutcome
+    onOutcome = if (asked == null) logs::record else reportTo(asked, logs::record)
+}
 
 /** How many pages [pages] will give, or `null` when it cannot tell, or asking the wiki fails. */
 private suspend fun BotStart.countOf(pages: PageSource): Int? =

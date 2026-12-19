@@ -381,7 +381,7 @@ kwikibot run category --move "Old name" --to "New name" --contact https://en.wik
 Where no source is named, the scripts that can take their pages from what they change do so: the category
 moved out of, the template renamed, the page unlinked. `kwikibot init-script --from replace` writes one out
 to change. A script's own arguments are read with `ScriptArguments`, and `sweep(pages) { transform { … } }`
-runs the rest as `botRun` does, with the common flags applied.
+runs the rest as `botRun` does, with the common flags applied, `--diff-log` and `--skip-log` among them.
 
 `movepages`, `delete`, `undelete`, `protect` and `upload` change pages without editing them, and list what
 they would do until `--save` is given:
