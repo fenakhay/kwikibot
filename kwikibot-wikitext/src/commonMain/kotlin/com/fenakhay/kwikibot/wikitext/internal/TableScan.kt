@@ -208,7 +208,8 @@ internal class TableScan(private val source: TableSource) {
         val separators = line.separators()
         var markerStart = start
         var markerEnd = start + markerLength
-        for (piece in 0..separators.size) {
+        var piece = 0
+        do {
             val last = piece == separators.size
             val pieceEnd = if (last) end else separators[piece]
             val cell = cell(line, header, caption, piece > 0, markerStart, markerEnd, pieceEnd, lineStart)
@@ -221,7 +222,8 @@ internal class TableScan(private val source: TableSource) {
                 markerEnd = pieceEnd + 2
             }
             if (row == null) table.captions += cell else row.cells += cell
-        }
+            piece++
+        } while (!last)
     }
 
     private fun openRow(table: ScannedTable, lineStart: Int): ScannedRow {
@@ -328,6 +330,7 @@ internal class TableScan(private val source: TableSource) {
         table.openRow = null
     }
 
+    /** PCRE's `\s`, less the line feed, which no line holds. */
     private fun isPcreSpace(char: Char): Boolean =
-        char == ' ' || char == '\t' || char == '\n' || char == '\r' || char == '\u000B' || char == '\u000C'
+        char == ' ' || char == '\t' || char == '\r' || char == '\u000B' || char == '\u000C'
 }

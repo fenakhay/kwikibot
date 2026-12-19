@@ -147,6 +147,7 @@ public class Table internal constructor(private val context: TableContext, priva
 
     /**
      * The page with the attributes on the `{|` line replaced by [attributes], the space before them kept.
+     * Whatever is written on that line is the table's attributes, so the rows and cells stay as they are.
      *
      * @throws IllegalArgumentException if [attributes] run over more than one line.
      */
@@ -154,8 +155,7 @@ public class Table internal constructor(private val context: TableContext, priva
         require('\n' !in attributes) { "a table's attributes are one line" }
         val replacement = attributeText(context.text(data.attributesStart, data.attributesEnd), attributes)
         return edit(Splice(data.attributesStart, data.attributesEnd, nodes(replacement))) { found, source ->
-            found.shape() == data.shape() &&
-                source.attributes(found.attributesStart, found.attributesEnd) == attributes.trim()
+            source.attributes(found.attributesStart, found.attributesEnd) == attributes.trim()
         }
     }
 
@@ -271,7 +271,10 @@ public class Table internal constructor(private val context: TableContext, priva
     public fun withColumn(vararg cells: String): Markup =
         withColumn(
             cells.mapIndexed { index, text ->
-                TableBuilder.Cell(text, isHeader = data.rows.getOrNull(index)?.cells?.last()?.header == true)
+                TableBuilder.Cell(
+                    text,
+                    isHeader = data.rows.getOrNull(index)?.let { it.cells.last().header } == true,
+                )
             }
         )
 
@@ -287,8 +290,8 @@ public class Table internal constructor(private val context: TableContext, priva
         val sample =
             data.rows.lastOrNull { row -> row.cells.size > 1 && row.cells.none { it.header } }
                 ?: data.rows.lastOrNull { it.cells.size > 1 }
-        val inline = sample?.cells?.get(1)?.inline ?: false
-        val first = (sample ?: data.rows.firstOrNull())?.cells?.firstOrNull()
+        val inline = sample != null && sample.cells[1].inline
+        val first = (sample ?: data.rows.firstOrNull())?.let { it.cells.first() }
         val spaced =
             first == null ||
                 context.text(first.contentStart, first.contentEnd).let {
@@ -372,7 +375,8 @@ public class Table internal constructor(private val context: TableContext, priva
         /**
          * The page with the attributes on this row's `|-` line replaced by [attributes]; a row with no `|-`
          * gets a `|-` line that carries them. Blank attributes take them off, and leave a row with no `|-` as
-         * it is.
+         * it is. Whatever is written on a `|-` line is its attributes, so the rows and cells stay as they
+         * are.
          *
          * @throws IllegalArgumentException if [attributes] run over more than one line.
          */
@@ -515,11 +519,11 @@ public class Table internal constructor(private val context: TableContext, priva
         private fun attributesEdit(edit: Splice, expected: String): Markup {
             val content = this.content.serialize()
             return table.edit(edit) { found, source ->
-                val cell = locate(found)
                 found.shape() == table.data.shape() &&
-                    cell != null &&
-                    source.attributes(cell.attributesStart, cell.attributesEnd) == expected &&
-                    source.text.substring(cell.contentStart, cell.contentEnd) == content
+                    locate(found).let { cell ->
+                        source.attributes(cell.attributesStart, cell.attributesEnd) == expected &&
+                            source.text.substring(cell.contentStart, cell.contentEnd) == content
+                    }
             }
         }
 
@@ -540,19 +544,18 @@ public class Table internal constructor(private val context: TableContext, priva
             val expected = lead + written + trail
             val length = table.data.end - table.data.start + expected.length - old.length
             return table.edit(Splice(data.contentStart, data.contentEnd, replacement)) { found, source ->
-                val cell = locate(found)
                 found.shape() == table.data.shape() &&
                     found.end - found.start == length &&
-                    cell != null &&
-                    source.text.substring(cell.contentStart, cell.contentEnd) == expected
+                    locate(found).let { source.text.substring(it.contentStart, it.contentEnd) == expected }
             }
         }
 
         /**
          * The whitespace to put around new content [written]: the old content's own, unless [written] starts
          * or ends with its own. Where the old content was only spaces, a space goes before, and after when
-         * another cell follows on the line; where it was blank and [written] is empty, it stays as it was. A
-         * space goes before content a `|` starting the line would otherwise make `|-`, `|}` or `|+` of.
+         * another cell follows on the line, which leaves it no line break to hold; where it was blank and
+         * [written] is empty, it stays as it was. A space goes before content a `|` starting the line would
+         * otherwise make `|-`, `|}` or `|+` of.
          */
         private fun padding(old: String, written: String): Pair<String, String> {
             val blank = old.all { it.isWhitespace() }
@@ -568,7 +571,7 @@ public class Table internal constructor(private val context: TableContext, priva
                 when {
                     written.last().isWhitespace() -> ""
                     !blank -> old.takeLastWhile { it.isWhitespace() }
-                    data.followed && '\n' !in old -> old.take(1)
+                    data.followed -> old.take(1)
                     else -> ""
                 }
             return (lead.ifEmpty { if (opensLine() && written.first() in ROW_MARKERS) " " else "" }) to trail
@@ -578,9 +581,9 @@ public class Table internal constructor(private val context: TableContext, priva
         private fun opensLine(): Boolean =
             !data.inline && !data.header && !data.caption && !data.hasAttributes
 
-        private fun locate(found: ScannedTable): ScannedCell? =
-            if (row == CAPTION) found.captions.getOrNull(position)
-            else found.rows.getOrNull(row)?.cells?.getOrNull(position)
+        /** Where this cell is in [found], a table with the rows, cells and captions this cell's has. */
+        private fun locate(found: ScannedTable): ScannedCell =
+            if (row == CAPTION) found.captions[position] else found.rows[row].cells[position]
     }
 
     internal companion object {
@@ -652,7 +655,8 @@ public class Table internal constructor(private val context: TableContext, priva
          * [zero]; past [limit] is [limit].
          */
         fun span(value: String?, limit: Int, zero: Int): Int {
-            val digits = value?.trimStart()?.removePrefix("+")?.takeWhile { it in '0'..'9' }.orEmpty()
+            val digits =
+                if (value == null) "" else value.trimStart().removePrefix("+").takeWhile { it in '0'..'9' }
             if (digits.isEmpty()) return 1
             val number =
                 digits.trimStart('0').let {

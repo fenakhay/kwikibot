@@ -51,18 +51,21 @@ internal class TableContext(val root: Markup, private val path: IntArray, val so
         val nodes = source.splice(edits)
         val changed = TableSource(nodes, source.lineStart)
         val found = find(TableScan(changed).tables(), tableStart)
-        require(found != null && accept(found, changed)) { reason() }
+        require(accept(found, changed)) { reason() }
         return rebuild(root, 0, nodes)
     }
 
-    private fun find(tables: List<ScannedTable>, start: Int): ScannedTable? {
-        for (table in tables) {
-            if (table.start == start) return table
-            val inner = table.captions + table.rows.flatMap { it.cells }
-            val nested = inner.flatMap { it.nested } + table.loose
-            if (table.start < start && start < table.end) return find(nested, start)
-        }
-        return null
+    /**
+     * The table that starts at [start], among [tables] or nested in the one of them [start] is in. An edit
+     * leaves what is written before the table it edits as it was, so the table is still there to find.
+     */
+    private fun find(tables: List<ScannedTable>, start: Int): ScannedTable {
+        var index = 0
+        while (tables[index].start > start || start >= tables[index].end) index++
+        val table = tables[index]
+        if (table.start == start) return table
+        val inner = table.captions + table.rows.flatMap { it.cells }
+        return find(inner.flatMap { it.nested } + table.loose, start)
     }
 
     private fun rebuild(markup: Markup, depth: Int, nodes: List<Node>): Markup {

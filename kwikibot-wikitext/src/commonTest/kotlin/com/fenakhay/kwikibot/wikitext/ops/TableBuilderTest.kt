@@ -109,6 +109,18 @@ class TableBuilderTest {
     }
 
     @Test
+    fun `cells or attributes that would not make the table they describe are refused`() {
+        val reason = "the cells would not make the table they describe"
+
+        assertFailsWith<IllegalArgumentException> { TableBuilder().row("<!--", "b").build() }.message shouldBe
+            reason
+        assertFailsWith<IllegalArgumentException> { TableBuilder().attributes("<!--").caption("c").build() }
+            .message shouldBe reason
+        assertFailsWith<IllegalArgumentException> { TableBuilder().attributes("<!--").row("a").build() }
+            .message shouldBe reason
+    }
+
+    @Test
     fun `a nested table written whole goes in its cell`() {
         val text = TableBuilder().row("\n{|\n| inner\n|}").build()
 
@@ -142,5 +154,19 @@ class TableBuilderTest {
     @Test
     fun `content a row marker would be made of keeps its space`() {
         TableBuilder().row("-1", "}").build() shouldBe "{| class=\"wikitable\"\n| -1\n| }\n|}"
+    }
+
+    @Test
+    fun `cells whose text would write a second table are refused`() {
+        val builder =
+            TableBuilder()
+                .plain()
+                .caption("<REF")
+                .inline()
+                .header("", "", ">\n{|</REF>\n|}")
+                .row(">\n{|</REF>\n|}", "", "")
+
+        assertFailsWith<IllegalArgumentException> { builder.build() }.message shouldBe
+            "the cells would not make the table they describe"
     }
 }

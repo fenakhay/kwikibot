@@ -91,20 +91,23 @@ public fun Markup.sortLanguageLinks(
     codes: Set<String>,
     order: Comparator<String> = naturalOrder(),
 ): Markup {
-    val positions =
-        nodes
-            .withIndex()
-            .filter { [_, node] -> node is WikiLink && node.languageCode(codes) != null }
-            .map { it.index }
+    val positions = ArrayList<Int>()
+    val links = ArrayList<Pair<String, WikiLink>>()
+    for ([index, node] in nodes.withIndex()) {
+        if (node is WikiLink) {
+            val code = node.languageCode(codes)
+            if (code != null) {
+                positions += index
+                links += code to node
+            }
+        }
+    }
     if (positions.size < 2) return this
 
-    val sorted =
-        positions
-            .map { nodes[it] as WikiLink }
-            .sortedWith(compareBy(order) { it.languageCode(codes).orEmpty() })
+    val sorted = links.sortedWith(compareBy(order) { it.first })
 
     val rebuilt = nodes.toMutableList()
-    positions.forEachIndexed { index, position -> rebuilt[position] = sorted[index] }
+    positions.forEachIndexed { index, position -> rebuilt[position] = sorted[index].second }
     return Markup(rebuilt)
 }
 

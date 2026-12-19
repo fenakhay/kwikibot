@@ -92,6 +92,21 @@ class BuilderTest {
     }
 
     @Test
+    fun `a closing tag with no name in it is written as the tag's own`() {
+        val stream =
+            listOf(
+                Token.OpeningTagStart(),
+                Token.Text("b"),
+                Token.OpeningTagEnd(),
+                Token.Text("x"),
+                Token.ClosingTagStart,
+                Token.ClosingTagEnd,
+            )
+
+        Markup(Builder(stream).build()).serialize() shouldBe "<b>x</b>"
+    }
+
+    @Test
     fun `a stream that is not the shape the tokenizer makes is refused`() {
         val malformed =
             mapOf(

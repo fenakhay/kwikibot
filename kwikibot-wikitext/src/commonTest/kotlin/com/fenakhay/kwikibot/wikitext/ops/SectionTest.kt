@@ -247,4 +247,15 @@ class SectionTest {
             heading = Heading(Markup.of("Pronunciation"), level = 3),
             nodes = Wikitext.parse("\n* {{audio|en|vog.wav}}\n\n").nodes,
         )
+
+    @Test
+    fun `two leads that hold the same cannot be told apart either`() {
+        val lead = Section(null, Wikitext.parse("x").nodes)
+        val root = Section(Heading(Markup.of("a"), 2), emptyList(), listOf(lead, lead.copy()))
+
+        val error =
+            assertFailsWith<IllegalArgumentException> { root.replace(lead, lead.withContent(Markup.of("y"))) }
+
+        error.message.orEmpty() shouldContain "2 sections hold the same as the lead"
+    }
 }

@@ -3,12 +3,15 @@ package com.fenakhay.kwikibot.wikitext.internal
 import com.fenakhay.kwikibot.wikitext.Markup
 import com.fenakhay.kwikibot.wikitext.node.Argument
 import com.fenakhay.kwikibot.wikitext.node.Attribute
+import com.fenakhay.kwikibot.wikitext.node.Comment
 import com.fenakhay.kwikibot.wikitext.node.ExternalLink
 import com.fenakhay.kwikibot.wikitext.node.Heading
+import com.fenakhay.kwikibot.wikitext.node.HtmlEntity
 import com.fenakhay.kwikibot.wikitext.node.Node
 import com.fenakhay.kwikibot.wikitext.node.Parameter
 import com.fenakhay.kwikibot.wikitext.node.Tag
 import com.fenakhay.kwikibot.wikitext.node.Template
+import com.fenakhay.kwikibot.wikitext.node.TextNode
 import com.fenakhay.kwikibot.wikitext.node.WikiLink
 
 /**
@@ -61,7 +64,7 @@ internal abstract class Rebuild(private val settles: Boolean = false, private va
             if (changed == null && result !== node) changed = prefix(nodes, index)
             if (changed != null && result != null) changed += result
         }
-        return changed?.let { Markup.owning(it) } ?: markup
+        return if (changed == null) markup else Markup.owning(changed)
     }
 
     /** A new list holding the first [count] of [items], with room for the rest. */
@@ -76,7 +79,7 @@ internal abstract class Rebuild(private val settles: Boolean = false, private va
             val settled = before(node)
             if (settled !== DESCEND) return settled as Node?
         }
-        if (node.isLeaf || !enters(node)) return rebuilt(node, node)
+        if (!node.isLeaf && !enters(node)) return rebuilt(node, node)
         val inner = onStack - 1
         val rebuilt =
             when (node) {
@@ -89,7 +92,9 @@ internal abstract class Rebuild(private val settles: Boolean = false, private va
                     slot(node, 0, node.title, inner).let {
                         if (it === node.title) node else node.copy(title = it)
                     }
-                else -> node
+                is TextNode,
+                is Comment,
+                is HtmlEntity -> node
             }
         return rebuilt(node, rebuilt)
     }
@@ -163,12 +168,13 @@ internal abstract class Rebuild(private val settles: Boolean = false, private va
         push().markup(markup)
         while (true) {
             val frame = frames[depth - 1]
-            val inner = if (frame.node == null) advance(frame) else frame.nextSlot()
+            val node = frame.node
+            val inner = if (node == null) advance(frame) else frame.nextSlot(node)
             if (inner != null) {
                 push().markup(inner)
                 continue
             }
-            val result = if (frame.node == null) frame.finishMarkup() else finishNode(frame)
+            val result = if (node == null) frame.finishMarkup() else finishNode(frame, node)
             depth--
             if (depth == 0) return result as Markup
             frames[depth - 1].accept(result)
@@ -190,21 +196,20 @@ internal abstract class Rebuild(private val settles: Boolean = false, private va
                 else -> {
                     val inner = push()
                     inner.node(node)
-                    inner.nextSlot()?.let {
+                    inner.nextSlot(node)?.let {
                         return it
                     }
                     depth--
-                    frame.accept(finishNode(inner))
+                    frame.accept(finishNode(inner, node))
                 }
             }
         }
         return null
     }
 
-    private fun finishNode(frame: Frame): Node? {
-        val original = checkNotNull(frame.node)
-        return rebuilt(original, frame.rebuiltNode())
-    }
+    /** What [original], the node of [frame], becomes now that the wikicode in its slots is rebuilt. */
+    private fun finishNode(frame: Frame, original: Node): Node? =
+        rebuilt(original, frame.rebuiltNode(original))
 
     private fun push(): Frame {
         if (depth == frames.size) frames += Frame()
@@ -236,9 +241,8 @@ internal abstract class Rebuild(private val settles: Boolean = false, private va
             slots = null
         }
 
-        /** The next slot of this frame's node that is rebuilt, or `null` when there is none left. */
-        fun nextSlot(): Markup? {
-            val node = node ?: return null
+        /** The next slot of [node], this frame's node, that is rebuilt, or `null` when there is none left. */
+        fun nextSlot(node: Node): Markup? {
             while (++slot < node.slots) {
                 val inner = node.slot(slot)
                 if (inner != null && (!chooses || visits(node, slot))) return inner
@@ -269,11 +273,15 @@ internal abstract class Rebuild(private val settles: Boolean = false, private va
             changed[slot] = result
         }
 
-        fun finishMarkup(): Markup = nodes?.let { Markup.owning(it) } ?: source
+        fun finishMarkup(): Markup {
+            val changed = nodes
+            return if (changed == null) source else Markup.owning(changed)
+        }
 
-        fun rebuiltNode(): Node {
-            val node = checkNotNull(node)
-            return slots?.let { node.withSlots(it) } ?: node
+        /** [node], this frame's node, with the slots that were rebuilt differently in place. */
+        fun rebuiltNode(node: Node): Node {
+            val changed = slots
+            return if (changed == null) node else node.withSlots(changed)
         }
     }
 

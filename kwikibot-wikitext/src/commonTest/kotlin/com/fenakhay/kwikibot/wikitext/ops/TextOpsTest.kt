@@ -1,7 +1,9 @@
 package com.fenakhay.kwikibot.wikitext.ops
 
+import com.fenakhay.kwikibot.wikitext.Markup
 import com.fenakhay.kwikibot.wikitext.TextScope
 import com.fenakhay.kwikibot.wikitext.Wikitext
+import com.fenakhay.kwikibot.wikitext.node.WikiLink
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
@@ -206,6 +208,8 @@ class TextOpsTest {
             Wikitext.parse("text [[Category:English lemmas]] [[volcano]] [[Category:English nouns|volcano]]")
 
         code.categoryNames() shouldBe listOf("English lemmas", "English nouns")
+        code.categories().map { it.title } shouldBe
+            listOf("Category:English lemmas", "Category:English nouns")
     }
 
     @Test
@@ -239,5 +243,53 @@ class TextOpsTest {
         val updated = Wikitext.parse(page).replaceText(Regex("colour"), "color")
 
         updated.serialize() shouldBe page.replace("colour here", "color here")
+    }
+
+    @Test
+    fun `a gallery's file names and link options are kept and its captions replaced`() {
+        val gallery =
+            "<gallery>\nFile:colour.png{{colour}}|a colour {{x|colour}} [[colour]]\n" +
+                "colour.png|colour|link=colour\n</gallery>"
+
+        Wikitext.parse(gallery).replaceText(Regex("colour"), "color").serialize() shouldBe
+            "<gallery>\nFile:colour.png{{colour}}|a color {{x|colour}} [[colour]]\n" +
+                "colour.png|color|link=colour\n</gallery>"
+        Wikitext.parse(gallery)
+            .replaceText(Regex("colour"), "color", TextScope(templates = true))
+            .serialize() shouldBe
+            "<gallery>\nFile:colour.png{{colour}}|a color {{x|color}} [[colour]]\n" +
+                "colour.png|color|link=colour\n</gallery>"
+    }
+
+    @Test
+    fun `a file link's link option is kept wherever it stands in the caption`() {
+        val links =
+            "[[File:colour.png|link=colour|a colour]] [[File:colour.png|{{colour}}|link= colour|colour]] " +
+                "[[File:colour.png|Link=colour]]"
+
+        Wikitext.parse(links).replaceText(Regex("colour"), "color").serialize() shouldBe
+            "[[File:colour.png|link=colour|a color]] [[File:colour.png|{{colour}}|link= colour|color]] " +
+                "[[File:colour.png|Link=colour]]"
+    }
+
+    @Test
+    fun `a file link built with an empty caption has nothing to replace`() {
+        val code = Markup(listOf(WikiLink(Markup.of("File:colour.png"), Markup.EMPTY)))
+
+        code.replaceText(Regex("colour"), "color").serialize() shouldBe "[[File:colour.png|]]"
+    }
+
+    @Test
+    fun `a comment is replaced in only when the scope says so and kept when nothing in it matches`() {
+        val code = Wikitext.parse("colour <!--colour--> <!--x-->")
+
+        code.replaceText(Regex("colour"), "color", TextScope(comments = true)).serialize() shouldBe
+            "color <!--color--> <!--x-->"
+        code.replaceText(Regex("colour"), "color").serialize() shouldBe "color <!--colour--> <!--x-->"
+    }
+
+    @Test
+    fun `an entity holds no text of its own to read`() {
+        Wikitext.parse("a &amp; b <!--c-->").textIn(TextScope.EVERYWHERE) shouldBe listOf("a ", " b ", "c")
     }
 }

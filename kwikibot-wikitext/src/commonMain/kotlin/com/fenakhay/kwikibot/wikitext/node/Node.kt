@@ -138,7 +138,7 @@ public data class Template(
      * Visible text drops templates and comments, which is what a reader sees and what most comparisons want;
      * [rawValue] is the value as written.
      */
-    public fun value(key: String): String? = parameter(key)?.value?.text?.trim()
+    public fun value(key: String): String? = parameter(key)?.let { it.value.text.trim() }
 
     /** The value of parameter [key] as written, or `null`. */
     public fun rawValue(key: String): String? = parameter(key)?.rawValue
@@ -177,8 +177,8 @@ public data class Template(
         val named = !positional || safe.splitsAtEquals
         val replacement =
             Parameter(
-                name = existing?.name?.takeIf { existing.showKey == named } ?: Markup.of(key),
-                value = Markup.of(existing?.value?.spacedLike(safe.text) ?: safe.text),
+                name = if (existing != null && existing.showKey == named) existing.name else Markup.of(key),
+                value = Markup.of(if (existing == null) safe.text else existing.value.spacedLike(safe.text)),
                 showKey = named,
             )
         return if (existing == null) {

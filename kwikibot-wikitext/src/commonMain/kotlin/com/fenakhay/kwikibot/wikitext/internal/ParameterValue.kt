@@ -50,7 +50,9 @@ internal class ParameterValue private constructor(val text: String, val splitsAt
             val escaper = Escaper(value)
             val escaped = escaper.rebuild(Wikitext.parse(value)).serialize()
             val probe = Wikitext.parse("{{x|1=$escaped}}").nodes.singleOrNull() as? Template
-            require(probe != null && probe.parameters.singleOrNull()?.value?.serialize() == escaped) {
+            require(
+                probe != null && probe.parameters.singleOrNull()?.let { it.value.serialize() } == escaped
+            ) {
                 "the value '$value' would not stay one parameter of the template it is put into"
             }
             return ParameterValue(escaped, escaper.equals)

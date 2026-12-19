@@ -9,6 +9,7 @@ import com.fenakhay.kwikibot.wikitext.node.WikiLink
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
+import io.kotest.matchers.types.shouldBeSameInstanceAs
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
@@ -389,5 +390,28 @@ class MarkupTest {
 
         code.tags("b").single().contents?.text shouldBe "bold"
         code.serialize() shouldBe "'''bold''' text"
+    }
+
+    @Test
+    fun `a node that only hashes like the one to replace is left alone`() {
+        val code = Markup(listOf(TextNode("Aa"), TextNode("BB")))
+
+        code.replace(TextNode("BB"), TextNode("x")).serialize() shouldBe "Aax"
+        code.remove(TextNode("Aa")).serialize() shouldBe "BB"
+    }
+
+    @Test
+    fun `a template with no name is found by no name`() {
+        val code = Markup(listOf(Template(Markup.EMPTY), Template(Markup.of(" "))))
+
+        code.templates("x") shouldBe emptyList()
+        code.templates().size shouldBe 2
+    }
+
+    @Test
+    fun `mapping templates a page has none of gives the page back`() {
+        val code = Wikitext.parse("{{a}} b")
+
+        code.mapTemplates("c") { it.withParameter("1", "x") } shouldBeSameInstanceAs code
     }
 }

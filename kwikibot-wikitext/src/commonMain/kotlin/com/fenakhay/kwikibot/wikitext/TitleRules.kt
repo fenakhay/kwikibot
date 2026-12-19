@@ -109,7 +109,7 @@ public data class TitleRules(
 
         name = normaliseTitle(name)
         if (name.isEmpty()) return null
-        if (namespace !in caseSensitive) name = name.replaceFirstChar { it.uppercase() }
+        if (namespace !in caseSensitive) name = name[0].uppercase() + name.substring(1)
 
         return when (namespace) {
             TEMPLATE -> name

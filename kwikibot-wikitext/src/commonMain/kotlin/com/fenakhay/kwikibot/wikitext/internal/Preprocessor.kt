@@ -326,7 +326,7 @@ internal class Preprocessor(private val text: String, private val options: Parse
                         piece.count -= matching
                         if (piece.count >= MIN_OPENING) {
                             stack += piece
-                        } else if (piece.count == 1 && piece.open == BRACE && piece.savedPrefix) {
+                        } else if (piece.open == BRACE && piece.savedPrefix) {
                             piece.savedPrefix = false
                             piece.open = CONVERSION
                             piece.count = 2
@@ -355,7 +355,10 @@ internal class Preprocessor(private val text: String, private val options: Parse
      */
     private fun namesParameter(count: Int, top: Piece?): Boolean = count == 1 && top != null && top.findEquals
 
-    /** Whether [char] can change anything given what is open, which is MediaWiki's search set. */
+    /**
+     * Whether [char] can change anything given what is open, which is MediaWiki's search set: one of
+     * [CANDIDATES], the last of which is `=`. A `-` opens a language conversion, where the wiki has them.
+     */
     private fun significant(char: Char, top: Piece?): Boolean {
         if (char.code >= ASCII || !CANDIDATES[char.code]) return false
         return when (char) {
@@ -363,12 +366,11 @@ internal class Preprocessor(private val text: String, private val options: Parse
             '{',
             '<',
             '\n' -> true
-            '-' -> options.languageConversion || top?.open == CONVERSION
+            '-' -> options.languageConversion
             '}',
             ']' -> closesOn(char, top)
             '|' -> top?.findPipe == true
-            '=' -> top?.findEquals == true
-            else -> false
+            else -> top?.findEquals == true
         }
     }
 
@@ -602,8 +604,8 @@ internal class Preprocessor(private val text: String, private val options: Parse
         private val CANDIDATES =
             BooleanArray(ASCII).apply { for (char in "[{<\n-}]|=") this[char.code] = true }
 
-        /** Whether [kind] is a heading, and so carries its level. */
-        fun isHeading(kind: Byte): Boolean = kind > HEADING && kind <= HEADING + MAX_HEADING
+        /** Whether [kind] is a heading, and so carries its level: every kind past [HEADING] is one. */
+        fun isHeading(kind: Byte): Boolean = kind > HEADING
 
         /**
          * Whether an opening of [open] closes on [count] characters: two or three braces, two of anything

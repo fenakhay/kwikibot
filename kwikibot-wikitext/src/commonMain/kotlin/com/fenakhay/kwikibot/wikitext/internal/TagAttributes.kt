@@ -24,11 +24,9 @@ internal object TagAttributes {
         while (at < to) {
             val nameEnd = nameEnd(text, at, to)
             val value = valueAfter(text, nameEnd, to)
-            if (
+            val named =
                 nameEnd - at == name.length && text.regionMatches(at, name, 0, name.length, ignoreCase = true)
-            ) {
-                found = value.text
-            }
+            if (named) found = value.text
             at = skipSeparators(text, value.next, to)
         }
         return found?.let { decodeNumeric(WHITESPACE.replace(it, " ").trim()) }
@@ -49,12 +47,13 @@ internal object TagAttributes {
         if (equals >= to || text[equals] != '=') return Value("", nameEnd)
 
         val start = skipSpaces(text, equals + 1, to)
-        val quote = text.getOrNull(start)?.takeIf { it == '"' || it == '\'' }
-        if (quote == null) {
+        val quoted = start < text.length && (text[start] == '"' || text[start] == '\'')
+        if (!quoted) {
             var end = start
             while (end < to && !isSpace(text[end]) && text[end] != '>') end++
             return Value(text.substring(start, end), end)
         }
+        val quote = text[start]
         var close = start + 1
         while (close < to && text[close] != quote) close++
         return Value(text.substring(start + 1, close), minOf(close + 1, to))
@@ -89,7 +88,7 @@ internal object TagAttributes {
             NUMERIC_REFERENCE.replace(value) { match ->
                 val [decimal, hex] = match.destructured
                 val code = if (decimal.isNotEmpty()) decimal.toIntOrNull() else hex.toIntOrNull(HEX)
-                if (code != null && code in CodePoint.MIN_VALUE.code..CodePoint.MAX_VALUE.code) {
+                if (code != null && code <= CodePoint.MAX_VALUE.code) {
                     code.toCodePoint().toString()
                 } else {
                     match.value

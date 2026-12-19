@@ -67,6 +67,8 @@ class PageFurnitureTest {
         parse("Text [[Category:A]]\nmore").removeCategory("A").serialize() shouldBe "Text \nmore"
         parse("Text\n[[Category:A]] more").removeCategory("A").serialize() shouldBe "Text\n more"
         parse("{{t}}[[Category:A]]\nx").removeCategory("A").serialize() shouldBe "{{t}}\nx"
+        parse("[[Category:A]]{{t}}").removeCategory("A").serialize() shouldBe "{{t}}"
+        parse("x\n[[Category:A]]{{t}}").removeCategory("A").serialize() shouldBe "x\n{{t}}"
     }
 
     @Test

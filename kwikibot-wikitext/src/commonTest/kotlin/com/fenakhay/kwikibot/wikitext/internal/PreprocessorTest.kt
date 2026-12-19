@@ -174,4 +174,22 @@ class PreprocessorTest {
 
         (text.indices).count { pp.kinds[it] != 0.toByte() } shouldBe 0
     }
+
+    @Test
+    fun `comments after a heading's closing run are passed over to find it however many there are`() {
+        "== a == <!--x--><!--y-->\nb".found(0) shouldBe "== a =="
+        "== a == <!--x--> <!--y-->\nb".found(0) shouldBe "== a =="
+        "== a == <!--x--> c <!--y-->\nb".found(0) shouldBe null
+        "== a <!--x--> == <!--y-->\nb".found(0) shouldBe "== a <!--x--> =="
+    }
+
+    @Test
+    fun `a hyphen and a brace are text on a wiki without language conversion`() {
+        val off = ParseOptions(languageConversion = false)
+
+        "{{t|-{a|b}-}}".found(0, off) shouldBe "{{t|-{a|b}-}}"
+        preprocess("{{t|-{a|b}-}}", off).let { it.partCount(it.separatorsOf(0)) } shouldBe 2
+        preprocess("{{t|-{a|b}-}}").let { it.partCount(it.separatorsOf(0)) } shouldBe 1
+        "-{a}-".found(0, off) shouldBe null
+    }
 }

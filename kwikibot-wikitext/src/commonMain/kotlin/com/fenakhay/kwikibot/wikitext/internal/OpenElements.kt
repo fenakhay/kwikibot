@@ -82,7 +82,6 @@ internal class OpenElements(
         when {
             table.has(id, VOID) -> if (id == rule) closeParagraph()
             table.has(id, TRANSPARENT) -> if (!selfClosing) push(id, at)
-            selfClosing && table.has(id, ITEM) -> startItem(id)
             else -> open(id, if (selfClosing) PHANTOM else at)
         }
     }
@@ -180,8 +179,7 @@ internal class OpenElements(
     private fun topCell(): Int {
         val marker = markers.top()
         val boundary = tableScopes.top()
-        return if (marker != NONE && marker > boundary && !table.has(element[marker], TRANSPARENT)) marker
-        else NONE
+        return if (marker != NONE && marker > boundary) marker else NONE
     }
 
     private fun closeCurrentHeading() {
@@ -203,7 +201,7 @@ internal class OpenElements(
     /** `</h2>` closes whichever heading is open, but pairs only with its own name. */
     private fun endHeading(id: Int, closerEnd: Int) {
         val target = headings.top()
-        if (target == NONE || target < scopes.top() || target < transparent.top()) return
+        if (target == NONE || target < scopes.top()) return
         endAllAbove(target)
         if (element[target] == id) pair(target, closerEnd) else remove(target)
     }
@@ -224,7 +222,7 @@ internal class OpenElements(
      */
     private fun endFormatting(id: Int, closerEnd: Int) {
         val target = live(topOf[id])
-        if (target == NONE || markers.top() > target || transparent.top() > target) return
+        if (target == NONE || markers.top() > target) return
         if (writtenSpecials.top() > target) {
             remove(target)
             return
@@ -249,7 +247,7 @@ internal class OpenElements(
                 id == listItem -> listScopes.top()
                 else -> scopes.top()
             }
-        return target >= boundary && target >= transparent.top()
+        return target >= boundary
     }
 
     /** Ends everything open above [target]: each is left unpaired. */
@@ -288,7 +286,11 @@ internal class OpenElements(
         index(id, entry)
     }
 
-    /** Puts [entry], an element [id], on each stack its kind is looked for on. */
+    /**
+     * Puts [entry], an element [id], on each stack its kind is looked for on. A transclusion wrapper goes on
+     * every scope's stack and on the markers', so whatever looks no further than one of those looks no
+     * further than the wrapper either.
+     */
     private fun index(id: Int, entry: Int) {
         if (table.has(id, SPECIAL)) specials.push(entry)
         if (table.has(id, SCOPE or TRANSPARENT)) scopes.push(entry)

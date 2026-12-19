@@ -63,7 +63,11 @@ private fun Tag.holdsSection(): Boolean {
 }
 
 /** What this node wraps that a section heading can sit in, if it is a tag that can hold one. */
-private fun Node.wrapped(): List<Node>? = if (this is Tag && isWrapper()) contents?.nodes else null
+private fun Node.wrapped(): List<Node>? {
+    if (this !is Tag) return null
+    val contents = contents
+    return if (contents != null && isWrapper()) contents.nodes else null
+}
 
 /**
  * The nodes of a page with every tag that holds a section heading opened up, in one pass.
@@ -134,9 +138,9 @@ private class SectionOpening(private val top: List<Node>) {
     }
 }
 
-/** Whether this is an HTML or transclusion tag with a body, which a section heading can sit inside. */
+/** Whether this is an HTML or transclusion tag, which a section heading can sit inside when it has a body. */
 private fun Tag.isWrapper(): Boolean =
-    contents != null && wikiMarkup == null && !verbatim && SECTION_WRAPPERS.contains(name, 0, name.length)
+    wikiMarkup == null && !verbatim && SECTION_WRAPPERS.contains(name, 0, name.length)
 
 /**
  * The tags a section heading can sit inside: the HTML MediaWiki allows, less `pre`, which is an extension tag

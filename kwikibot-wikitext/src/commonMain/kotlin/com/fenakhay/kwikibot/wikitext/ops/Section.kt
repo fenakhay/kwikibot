@@ -31,7 +31,7 @@ public data class Section(
 
     /** The heading text, trimmed, or `null` for the lead. */
     val title: String?
-        get() = heading?.title?.text?.trim()
+        get() = heading?.let { it.title.text.trim() }
 
     /** This section as wikitext, byte for byte as it was parsed. */
     public fun serialize(): String = buildString {
@@ -186,8 +186,7 @@ private class SectionBuilder(private val heading: Heading?) {
     val nodes = mutableListOf<Node>()
     val subsections = mutableListOf<Section>()
 
-    val level: Int
-        get() = heading?.level ?: 0
+    val level: Int = heading?.level ?: 0
 
     fun build(): Section = Section(heading, nodes.toList(), subsections.toList())
 }

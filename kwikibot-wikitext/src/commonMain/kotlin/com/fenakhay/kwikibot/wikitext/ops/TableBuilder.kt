@@ -93,7 +93,9 @@ public class TableBuilder {
         val written = write()
         val expected = rows.map { cells -> cells.joinToString("") { if (it.isHeader) "h" else "d" } }
         val table = Wikitext.parse(written).tables().singleOrNull()
-        val shape = table?.rows?.map { row -> row.cells.joinToString("") { if (it.isHeader) "h" else "d" } }
+        val shape = table?.let { found ->
+            found.rows.map { row -> row.cells.joinToString("") { if (it.isHeader) "h" else "d" } }
+        }
         require(shape == expected && (table.caption != null) == (caption != null)) {
             "the cells would not make the table they describe"
         }
@@ -154,14 +156,13 @@ public class TableBuilder {
         ) : this(null, content, attributes.trim(), isHeader)
 
         init {
-            CellText.attributeProblem(attributes, isHeader)?.let {
-                throw IllegalArgumentException("the attributes cannot be a cell's: $it")
-            }
+            val problem = CellText.attributeProblem(attributes, isHeader)
+            require(problem == null) { "the attributes cannot be a cell's: $problem" }
         }
 
         /** What the cell holds: the wikitext as given, before any escaping, or the markup. */
         public val content: Markup
-            get() = markup ?: Wikitext.parse(text.orEmpty())
+            get() = markup ?: Wikitext.parse(text!!)
 
         /** The cell as it is written: its content escaped when it is text, and refused when it cannot be. */
         internal fun written(): WrittenCell {

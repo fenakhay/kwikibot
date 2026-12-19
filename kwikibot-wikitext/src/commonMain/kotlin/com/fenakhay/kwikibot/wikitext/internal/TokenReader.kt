@@ -13,7 +13,6 @@ import com.fenakhay.kwikibot.wikitext.internal.Frames.Companion.MODE
 import com.fenakhay.kwikibot.wikitext.internal.Frames.Companion.NONE
 import com.fenakhay.kwikibot.wikitext.internal.Frames.Companion.PREPROCESSED
 import com.fenakhay.kwikibot.wikitext.internal.Frames.Companion.SEGMENT
-import com.fenakhay.kwikibot.wikitext.internal.Frames.Companion.START
 import com.fenakhay.kwikibot.wikitext.internal.Frames.Companion.STEP
 import com.fenakhay.kwikibot.wikitext.internal.Scanner.Companion.APOSTROPHE
 import com.fenakhay.kwikibot.wikitext.internal.Scanner.Companion.ASCII
@@ -111,7 +110,7 @@ internal abstract class TokenReader(protected val options: ParseOptions) {
     private var segmentStarts = IntArray(INITIAL_DEPTH)
     private var segmentLimits = IntArray(INITIAL_DEPTH)
     private var segmentPaired = BooleanArray(INITIAL_DEPTH)
-    private var segmentModes = arrayOfNulls<BodyMode>(INITIAL_DEPTH)
+    private var segmentModes = Array(INITIAL_DEPTH) { BodyMode.PAGE }
     protected var segmentDepth = 0
 
     /**
@@ -126,7 +125,7 @@ internal abstract class TokenReader(protected val options: ParseOptions) {
             segmentStarts = segmentStarts.copyOf(segmentDepth * 2)
             segmentLimits = segmentLimits.copyOf(segmentDepth * 2)
             segmentPaired = segmentPaired.copyOf(segmentDepth * 2)
-            segmentModes = segmentModes.copyOf(segmentDepth * 2)
+            segmentModes = Array(segmentDepth * 2) { BodyMode.PAGE }.also { segmentModes.copyInto(it) }
         }
         segmentStarts[segmentDepth] = head
         segmentLimits[segmentDepth] = limit
@@ -135,12 +134,15 @@ internal abstract class TokenReader(protected val options: ParseOptions) {
         segmentDepth++
     }
 
-    /** Pairs the tags of the segment being read, if nothing has yet, and says whether it did. */
+    /**
+     * Pairs the tags of the segment being read, if nothing has yet, and says whether it did. Content is read
+     * inside a segment, the page's if no other.
+     */
     protected fun pairSegment(): Boolean {
         val top = segmentDepth - 1
-        if (top < 0 || segmentPaired[top]) return false
+        if (segmentPaired[top]) return false
         segmentPaired[top] = true
-        scan.pairTags(segmentStarts[top], segmentLimits[top], segmentModes[top] ?: BodyMode.PAGE)
+        scan.pairTags(segmentStarts[top], segmentLimits[top], segmentModes[top])
         return true
     }
 
@@ -150,7 +152,7 @@ internal abstract class TokenReader(protected val options: ParseOptions) {
      */
     protected fun listAllowed(): Boolean {
         val top = segmentDepth - 1
-        return when (if (top >= 0) segmentModes[top] else null) {
+        return when (segmentModes[top]) {
             BodyMode.PREFORMATTED -> false
             BodyMode.REFERENCE -> head != segmentStarts[top]
             else -> true
@@ -173,24 +175,25 @@ internal abstract class TokenReader(protected val options: ParseOptions) {
      * a name is anything up to whitespace or `=`, a quoted value runs to its closing quote if it has one, and
      * an unquoted value to the next whitespace. [raw] is for an extension tag, whose attributes the
      * preprocessor never looked inside, and which so never stops before the end. The steps are where it
-     * stopped: between attributes, or after the name, the bare name or the value whose end is at [E].
+     * stopped: between attributes, or after the name, the bare name or the value whose end is at [E]. Before
+     * any of them it is at the tag's first step, with the whitespace before the first attribute to read.
      */
     protected fun attributes(frame: Int, raw: Boolean): Boolean {
         val to = frames[frame, B]
         while (true) {
             when (step(frame)) {
-                START -> {
-                    frames[frame, D] = head
-                    head = whitespaceEnd(head, to)
-                    next(frame, ATTRIBUTE_NEXT)
-                }
                 ATTRIBUTE_NEXT -> {
                     if (head >= to) return true
                     if (!attributeStart(frame, to, raw)) return false
                 }
                 ATTRIBUTE_NAME_READ -> if (!attributeValue(frame, to, raw)) return false
-                else -> {
+                ATTRIBUTE_READ -> {
                     head = frames[frame, E]
+                    frames[frame, D] = head
+                    head = whitespaceEnd(head, to)
+                    next(frame, ATTRIBUTE_NEXT)
+                }
+                else -> {
                     frames[frame, D] = head
                     head = whitespaceEnd(head, to)
                     next(frame, ATTRIBUTE_NEXT)
@@ -318,7 +321,7 @@ internal abstract class TokenReader(protected val options: ParseOptions) {
         const val INITIAL_DEPTH = 32
 
         /** Every character that begins a construct here, wherever it appears. */
-        val MARKUP =
+        private val MARKUP =
             BooleanArray(ASCII).apply {
                 for (char in "{[<&'=") this[char.code] = true
                 for (char in "*#;:") this[char.code] = true

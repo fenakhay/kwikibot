@@ -133,6 +133,17 @@ class CosmeticChangesTest {
     }
 
     @Test
+    fun `dropping a heading after text that ends its line adds no line break`() {
+        tidy(CosmeticChanges.EMPTY_SECTIONS, "x\n== a ==\n== b ==\ny") shouldBe "x\n== b ==\ny"
+    }
+
+    @Test
+    fun `an empty last section goes and the text before it keeps its line break`() {
+        tidy(CosmeticChanges.EMPTY_SECTIONS, "x\n== a ==\n") shouldBe "x\n"
+        tidy(CosmeticChanges.EMPTY_SECTIONS, "{{t}}\n\n== a ==") shouldBe "{{t}}"
+    }
+
+    @Test
     fun `an empty first section goes without leaving a line break behind`() {
         tidy(CosmeticChanges.EMPTY_SECTIONS, "==a==\n==b==\nx") shouldBe "==b==\nx"
     }

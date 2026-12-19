@@ -44,6 +44,6 @@ public class ReformatIsbns(
         }
 
         /** `ISBN 0-19-853737-9`, as the magic link and the citation templates write it. */
-        val ISBN = Regex("""ISBN\s+([\dXx][\dXx\- ]{8,20}[\dXx])""")
+        private val ISBN = Regex("""ISBN\s+([\dXx][\dXx\- ]{8,20}[\dXx])""")
     }
 }

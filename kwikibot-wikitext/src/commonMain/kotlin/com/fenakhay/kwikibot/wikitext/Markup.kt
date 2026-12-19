@@ -264,7 +264,6 @@ public class Markup private constructor(nodes: List<Node>, owned: Boolean) {
         val pending = arrayListOf(this)
         while (pending.isNotEmpty()) {
             val markup = pending.removeAt(pending.lastIndex)
-            if (markup.hasHash) continue
             found += markup
             for (node in markup.nodes) pushWithoutHashes(node, pending)
         }

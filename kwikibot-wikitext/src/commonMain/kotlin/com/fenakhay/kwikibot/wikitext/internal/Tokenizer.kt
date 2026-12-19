@@ -139,7 +139,8 @@ internal class Tokenizer(options: ParseOptions = ParseOptions.DEFAULT) : TokenRe
      * holds content of its own.
      *
      * Every construct found here is known to close by [limit] before it is parsed, so nested constructs are
-     * read once each and the cursor ends at [limit].
+     * read once each and the cursor ends at [limit]. What the preprocessor found, a template, an argument or
+     * a heading, always does: [limit] is where something that holds it closes.
      *
      * It is one long dispatch, since a tokenizer's dispatch is a table and splitting it hides it.
      */
@@ -152,12 +153,12 @@ internal class Tokenizer(options: ParseOptions = ParseOptions.DEFAULT) : TokenRe
 
             val char = text[head]
             when {
-                char == '{' -> braces(limit)
+                char == '{' -> braces()
                 char == '[' -> brackets(limit)
                 char == '<' -> angle(limit)
                 char == '&' -> entity(limit)
                 char == APOSTROPHE && head + 1 < limit && text[head + 1] == APOSTROPHE -> openStyle(limit)
-                char == '=' && Preprocessor.isHeading(kinds[head]) && pp.end(head) <= limit -> openHeading()
+                char == '=' && Preprocessor.isHeading(kinds[head]) -> openHeading()
                 char in LIST_MARKERS && atLineStart() && listAllowed() -> listMarker(char)
                 else -> if (!openFreeLink(limit)) emitChar()
             }
@@ -178,7 +179,7 @@ internal class Tokenizer(options: ParseOptions = ParseOptions.DEFAULT) : TokenRe
             val kind = kinds[head]
             when {
                 pp.end(head) > limit -> emitChar()
-                kind == TEMPLATE || kind == ARGUMENT -> braces(limit)
+                kind == TEMPLATE || kind == ARGUMENT -> braces()
                 kind == COMMENT || kind == COMMENT_OPEN_ENDED -> comment()
                 kind == EXT || kind == EXT_SHORT -> openExtensionTag()
                 else -> emitChar()
@@ -189,13 +190,11 @@ internal class Tokenizer(options: ParseOptions = ParseOptions.DEFAULT) : TokenRe
     }
 
     /** Opens whatever a `{` opens, or emits it as the text it is. */
-    private fun braces(limit: Int) {
-        val kind = kinds[head]
-        val end = pp.end(head)
-        when {
-            (kind != TEMPLATE && kind != ARGUMENT) || end > limit -> emitChar()
-            kind == ARGUMENT -> openArgument(end)
-            else -> openTemplate(end)
+    private fun braces() {
+        when (kinds[head]) {
+            TEMPLATE -> openTemplate(pp.end(head))
+            ARGUMENT -> openArgument(pp.end(head))
+            else -> emitChar()
         }
     }
 
@@ -711,11 +710,17 @@ internal class Tokenizer(options: ParseOptions = ParseOptions.DEFAULT) : TokenRe
         head = semicolon + 1
     }
 
+    /**
+     * Whether the body between [from] and [to], which is letters and digits, is one an entity can have: a
+     * known name, or the digits of a number. A hexadecimal number takes any digit, and a letter up to `f` in
+     * either case, no letter coming before `a` once in lower case. A decimal one takes what does not come
+     * after `9`, since no letter or digit comes before `0`.
+     */
     private fun isValidEntity(from: Int, to: Int, numeric: Boolean, hexadecimal: Boolean): Boolean =
         when {
             to == from -> false
-            hexadecimal -> (from until to).all { text[it].isDigit() || text[it].lowercaseChar() in 'a'..'f' }
-            numeric -> (from until to).all { text[it] in '0'..'9' }
+            hexadecimal -> (from until to).all { text[it].isDigit() || text[it].lowercaseChar() <= 'f' }
+            numeric -> (from until to).all { text[it] <= '9' }
             else -> text.substring(from, to) in HtmlEntities.NAMES
         }
 
@@ -732,6 +737,6 @@ internal class Tokenizer(options: ParseOptions = ParseOptions.DEFAULT) : TokenRe
         const val PAIRED = 2
 
         /** Line-start markers MediaWiki turns into list tags. */
-        val LIST_MARKERS = mapOf('*' to "li", '#' to "li", ';' to "dt", ':' to "dd")
+        private val LIST_MARKERS = mapOf('*' to "li", '#' to "li", ';' to "dt", ':' to "dd")
     }
 }

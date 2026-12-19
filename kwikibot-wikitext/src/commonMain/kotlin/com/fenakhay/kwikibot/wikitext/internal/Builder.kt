@@ -49,7 +49,10 @@ internal class Builder(private val tokens: List<Token>) {
 
     private fun peek(): Token? = tokens.getOrNull(index)
 
-    private fun next(): Token = tokens.getOrElse(index++) { malformed("stream ended early") }
+    private fun next(): Token {
+        val at = index++
+        return if (at < tokens.size) tokens[at] else malformed("stream ended early")
+    }
 
     /** Takes the next token into [into], as text, a comment or an entity, or as the start of a construct. */
     private fun shift(into: MutableList<Node>) {
@@ -63,9 +66,9 @@ internal class Builder(private val tokens: List<Token>) {
             is Token.ExternalLinkOpen -> push(URL).brackets = token.brackets
             is Token.HeadingStart -> push(HEADING_TITLE).level = token.level
             is Token.OpeningTagStart -> {
-                val name = (next() as? Token.Text)?.text ?: malformed("tag without a name")
+                val name = next() as? Token.Text ?: malformed("tag without a name")
                 push(TAG_ATTRIBUTES).apply {
-                    tagName = name
+                    tagName = name.text
                     wikiMarkup = token.wikiMarkup
                 }
             }
@@ -112,9 +115,11 @@ internal class Builder(private val tokens: List<Token>) {
      *
      * A positional parameter is numbered by its position among the other positional ones, which is why a
      * named parameter in the middle does not shift the numbering of those after it.
+     *
+     * What an earlier step of a construct kept is there for the later ones: the steps come in one order.
      */
     private fun endTemplatePart(template: Construct) {
-        val parameters = checkNotNull(template.parameters)
+        val parameters = template.parameters!!
         when (template.step) {
             TEMPLATE_NAME -> template.name = template.markup()
             PARAMETER_FIRST -> {
@@ -128,7 +133,7 @@ internal class Builder(private val tokens: List<Token>) {
                 parameters += Parameter(Markup.of(template.position.toString()), first, showKey = false)
             }
             else -> {
-                parameters += Parameter(checkNotNull(template.first), template.markup(), showKey = true)
+                parameters += Parameter(template.first!!, template.markup(), showKey = true)
                 template.positional--
             }
         }
@@ -138,47 +143,50 @@ internal class Builder(private val tokens: List<Token>) {
             template.step = PARAMETER_FIRST
         } else {
             expect(Token.TemplateClose)
-            finish(Template(checkNotNull(template.name), parameters))
+            finish(Template(template.name!!, parameters))
         }
     }
 
     private fun endArgumentPart(argument: Construct) {
         if (argument.step == ARGUMENT_NAME) {
-            argument.name = argument.markup()
+            val name = argument.markup()
+            argument.name = name
             if (peek() == Token.ArgumentSeparator) {
                 next()
                 argument.step = ARGUMENT_DEFAULT
                 return
             }
             expect(Token.ArgumentClose)
-            finish(Argument(checkNotNull(argument.name)))
+            finish(Argument(name))
         } else {
             val default = argument.markup()
             expect(Token.ArgumentClose)
-            finish(Argument(checkNotNull(argument.name), default))
+            finish(Argument(argument.name!!, default))
         }
     }
 
     private fun endLinkPart(link: Construct) {
         if (link.step == LINK_TARGET) {
-            link.name = link.markup()
+            val target = link.markup()
+            link.name = target
             if (peek() == Token.WikiLinkSeparator) {
                 next()
                 link.step = LINK_TEXT
                 return
             }
             expect(Token.WikiLinkClose)
-            finish(WikiLink(checkNotNull(link.name)))
+            finish(WikiLink(target))
         } else {
             val text = link.markup()
             expect(Token.WikiLinkClose)
-            finish(WikiLink(checkNotNull(link.name), text))
+            finish(WikiLink(link.name!!, text))
         }
     }
 
     private fun endExternalLinkPart(link: Construct) {
         if (link.step == URL) {
-            link.name = link.markup()
+            val url = link.markup()
+            link.name = url
             val separator = peek() as? Token.ExternalLinkSeparator
             if (separator != null) {
                 next()
@@ -187,11 +195,11 @@ internal class Builder(private val tokens: List<Token>) {
                 return
             }
             expect(Token.ExternalLinkClose)
-            finish(ExternalLink(checkNotNull(link.name), brackets = link.brackets))
+            finish(ExternalLink(url, brackets = link.brackets))
         } else {
             val title = link.markup()
             expect(Token.ExternalLinkClose)
-            finish(ExternalLink(checkNotNull(link.name), title, link.brackets, checkNotNull(link.text)))
+            finish(ExternalLink(link.name!!, title, link.brackets, link.text!!))
         }
     }
 
@@ -201,7 +209,7 @@ internal class Builder(private val tokens: List<Token>) {
             TAG_ATTRIBUTES -> nextAttributeOrEnd(tag)
             ATTRIBUTE_NAME -> {
                 val name = tag.markup()
-                val start = checkNotNull(tag.attributeStart)
+                val start = tag.attributeStart!!
                 if (peek() != Token.AttributeEquals) {
                     tag.attributes() +=
                         Attribute(name, padFirst = start.padFirst, padBeforeEq = start.padBeforeEq)
@@ -214,10 +222,10 @@ internal class Builder(private val tokens: List<Token>) {
                 tag.step = ATTRIBUTE_VALUE
             }
             ATTRIBUTE_VALUE -> {
-                val start = checkNotNull(tag.attributeStart)
+                val start = tag.attributeStart!!
                 tag.attributes() +=
                     Attribute(
-                        name = checkNotNull(tag.name),
+                        name = tag.name!!,
                         value = tag.markup(),
                         quote = tag.quote,
                         padFirst = start.padFirst,
@@ -241,7 +249,7 @@ internal class Builder(private val tokens: List<Token>) {
                 next()
                 finish(
                     Tag(
-                        name = checkNotNull(tag.tagName),
+                        name = tag.tagName!!,
                         attributes = tag.finishedAttributes(),
                         selfClosing = true,
                         wikiMarkup = tag.wikiMarkup,
@@ -261,10 +269,11 @@ internal class Builder(private val tokens: List<Token>) {
     private fun closeTag(tag: Construct) {
         val contents = tag.markup()
         expect(Token.ClosingTagStart)
-        val closer = (peek() as? Token.Text)?.also { next() }?.text.orEmpty()
+        val named = peek()
+        val closer = if (named is Token.Text) named.text.also { next() } else ""
         expect(Token.ClosingTagEnd)
-        val name = checkNotNull(tag.tagName)
-        val opening = checkNotNull(tag.opening)
+        val name = tag.tagName!!
+        val opening = tag.opening!!
         finish(
             Tag(
                 name = name,
@@ -297,9 +306,9 @@ internal class Builder(private val tokens: List<Token>) {
             }
         }
 
-        val value = (next() as? Token.Text)?.text ?: malformed("entity without a body")
+        val value = next() as? Token.Text ?: malformed("entity without a body")
         expect(Token.EntityEnd)
-        return HtmlEntity(value, numeric, hexChar)
+        return HtmlEntity(value.text, numeric, hexChar)
     }
 
     private fun expect(token: Token) {

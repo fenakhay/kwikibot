@@ -158,7 +158,7 @@ internal class BlockLevels(
             lastPrefixLength--
         }
         if (length <= common && common > 0) nextItem(text[start + common - 1])
-        if (termOpen && common > 0 && text[start + common - 1] == ':') nextItem(':')
+        if (termOpen && text[start + common - 1] == ':') nextItem(':')
         while (length > common) {
             openList(text[start + common])
             common++

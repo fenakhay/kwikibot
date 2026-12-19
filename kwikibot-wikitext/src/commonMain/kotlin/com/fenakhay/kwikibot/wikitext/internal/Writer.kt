@@ -34,9 +34,11 @@ internal object Writer {
     fun write(node: Node): String =
         if (node is TextNode) node.text else StringBuilder().also { append(it, node, null) }.toString()
 
-    fun write(markup: Markup): String =
-        (markup.nodes.singleOrNull() as? TextNode)?.text
-            ?: StringBuilder().also { append(it, markup, null) }.toString()
+    fun write(markup: Markup): String {
+        val only = markup.nodes.singleOrNull()
+        return if (only is TextNode) only.text
+        else StringBuilder().also { append(it, markup, null) }.toString()
+    }
 
     fun write(parameter: Parameter): String = StringBuilder().also { append(it, parameter, null) }.toString()
 
@@ -44,11 +46,6 @@ internal object Writer {
 
     fun append(out: StringBuilder, markup: Markup, listener: Listener?) {
         markup(out, markup, listener, LEVELS_ON_STACK)
-    }
-
-    /** Writes [markup] by recursion for its first [onStack] levels of nodes only, and with a [Walk] below. */
-    fun append(out: StringBuilder, markup: Markup, onStack: Int, listener: Listener?) {
-        markup(out, markup, listener, onStack)
     }
 
     fun append(out: StringBuilder, node: Node, listener: Listener?) {
@@ -92,8 +89,8 @@ internal object Writer {
             }
             is WikiLink -> pair(out, "[[", node.target, node.text, "]]", listener, inner)
             is Tag -> tag(out, node, listener, inner)
-            is Comment,
-            is HtmlEntity -> leaf(out, node)
+            is Comment -> comment(out, node)
+            is HtmlEntity -> entity(out, node)
             is Argument -> pair(out, "{{{", node.name, node.default, "}}}", listener, inner)
             is ExternalLink -> externalLink(out, node, listener, inner)
             is Heading -> {
@@ -196,29 +193,27 @@ internal object Writer {
         out.append(tag.closingTag)
     }
 
-    /** Writes a comment or an entity. */
-    private fun leaf(out: StringBuilder, node: Node) {
-        when (node) {
-            is TextNode -> out.append(node.text)
-            is Comment -> {
-                out.append("<!--").append(node.contents)
-                if (node.closed) out.append("-->")
-            }
-            is HtmlEntity -> {
-                out.append('&')
-                if (node.numeric) out.append('#')
-                node.hexChar?.let { out.append(it) }
-                out.append(node.value).append(';')
-            }
-            else -> Unit
-        }
+    private fun comment(out: StringBuilder, comment: Comment) {
+        out.append("<!--").append(comment.contents)
+        if (comment.closed) out.append("-->")
+    }
+
+    private fun entity(out: StringBuilder, entity: HtmlEntity) {
+        out.append('&')
+        if (entity.numeric) out.append('#')
+        entity.hexChar?.let { out.append(it) }
+        out.append(entity.value).append(';')
     }
 
     /** Writes [node] if nothing is nested in it, telling [listener], and says whether it did. */
     private fun leaf(out: StringBuilder, node: Node, listener: Listener?): Boolean {
-        if (!node.isLeaf) return false
         val start = out.length
-        leaf(out, node)
+        when (node) {
+            is TextNode -> out.append(node.text)
+            is Comment -> comment(out, node)
+            is HtmlEntity -> entity(out, node)
+            else -> return false
+        }
         listener?.written(node, start, out.length)
         return true
     }
@@ -242,7 +237,7 @@ internal object Writer {
             enter(root)
             while (depth > 0) {
                 val top = depth - 1
-                val item = items[top] ?: return
+                val item = items[top]!!
                 val part = step(item, top * STRIDE)
                 if (part == null) finish(item, top) else enter(part)
             }
@@ -305,8 +300,7 @@ internal object Writer {
                 ARGUMENT -> (item as Argument).let { pair("{{{", it.name, it.default, "}}}", step) }
                 EXTERNAL_LINK -> externalLink(item as ExternalLink, step)
                 HEADING -> heading(item as Heading, step)
-                ATTRIBUTE -> attribute(item as Attribute, step)
-                else -> null
+                else -> attribute(item as Attribute, step)
             }
         }
 
@@ -389,7 +383,7 @@ internal object Writer {
 
         /** A tag written as wiki markup, `'''` or `*`: the markup on each side of its contents. */
         private fun wikiMarkup(tag: Tag, step: Int): Any? {
-            val markup = tag.wikiMarkup.orEmpty()
+            val markup = tag.wikiMarkup!!
             if (step > 0) {
                 out.append(markup)
                 return null
@@ -461,7 +455,10 @@ internal object Writer {
             const val HEADING = 9
             const val ATTRIBUTE = 10
 
-            /** What [step] does with an item, decided once when it goes on the stack. */
+            /**
+             * What [step] does with an item that is not markup, decided once when it goes on the stack: a
+             * node with something nested in it, a parameter, or else an attribute.
+             */
             fun kindOf(item: Any): Int =
                 when (item) {
                     is Template -> TEMPLATE
@@ -471,9 +468,7 @@ internal object Writer {
                     is Argument -> ARGUMENT
                     is ExternalLink -> EXTERNAL_LINK
                     is Heading -> HEADING
-                    is Attribute -> ATTRIBUTE
-                    is Markup -> MARKUP
-                    else -> 0
+                    else -> ATTRIBUTE
                 }
         }
     }

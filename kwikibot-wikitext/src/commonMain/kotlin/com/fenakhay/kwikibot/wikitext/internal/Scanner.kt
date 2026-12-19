@@ -37,7 +37,8 @@ internal class Scanner(
      * The end of a construct opening at [at] that the text around it treats as one opaque piece, or -1.
      *
      * Templates, arguments, comments and extension tags always are, since MediaWiki has expanded or removed
-     * them by the time it reads the text around them. A link is when [links] asks and it is one.
+     * them by the time it reads the text around them. A link is when [links] asks and it is one: the
+     * preprocessor records one only at the first of its two brackets.
      */
     fun opaqueEnd(at: Int, limit: Int, links: Boolean = true): Int {
         val end =
@@ -50,7 +51,7 @@ internal class Scanner(
                 EXT_SHORT -> pp.end(at)
                 LINK,
                 LINK_VALID,
-                LINK_INVALID -> if (links && at + 1 < limit && text[at + 1] == '[') linkEnd(at) else -1
+                LINK_INVALID -> if (links) linkEnd(at) else -1
                 else -> -1
             }
         return if (end in 0..limit) end else -1
@@ -89,7 +90,7 @@ internal class Scanner(
         val valid =
             (start - bracketRunStart(start)) % 2 == 0 &&
                 targetEnd >= 0 &&
-                schemeAt(skipSpaces(start + LINK_BRACKETS, inner), inner) == null &&
+                schemeAt(skipSpaces(start + LINK_BRACKETS), inner) == null &&
                 (targetEnd == inner || labelAllowed(start + LINK_BRACKETS, targetEnd, inner))
 
         if (valid && takesThirdBracket(end, targetEnd, inner)) pp.ends[start] = end + 2
@@ -168,13 +169,15 @@ internal class Scanner(
     /** Where the last run of `[` measured ends. */
     private var bracketRunTo = -1
 
-    /** Where the run of `[` that [start] is in begins. */
+    /**
+     * Where the run of `[` that [start], where a link opens, is in begins. The link's target ends the run.
+     */
     private fun bracketRunStart(start: Int): Int {
         if (start in bracketRunFrom until bracketRunTo) return bracketRunFrom
         var from = start
         while (from > documentStart && text[from - 1] == '[') from--
         var to = start
-        while (to < text.length && text[to] == '[') to++
+        while (text[to] == '[') to++
         bracketRunFrom = from
         bracketRunTo = to
         return from
@@ -218,11 +221,11 @@ internal class Scanner(
         return option in FIGURE_OPTIONS || option.startsWith("thumb=") || option.startsWith("thumbnail=")
     }
 
-    /** Whether the target between [from] and [to] names a file, whose caption may hold links. */
+    /** Whether the target between [from] and [to], a link's, names a file, whose caption may hold links. */
     private fun isFileLink(from: Int, to: Int): Boolean {
-        val target = skipSpaces(from, to)
+        val target = skipSpaces(from)
         val colon = indexBetween(':', target, to)
-        if (target >= to || text[target] == ':' || colon < 0) return false
+        if (text[target] == ':' || colon < 0) return false
         val prefix = text.substring(target, colon).trim().replace('_', ' ').lowercase()
         return prefix in options.fileNamespacesLower
     }
@@ -240,9 +243,10 @@ internal class Scanner(
         return -1
     }
 
-    private fun skipSpaces(from: Int, to: Int): Int {
+    /** Past the spaces a link's target starts with at [from]: a target holds more than spaces. */
+    private fun skipSpaces(from: Int): Int {
         var at = from
-        while (at < to && text[at] == ' ') at++
+        while (text[at] == ' ') at++
         return at
     }
 
@@ -322,7 +326,8 @@ internal class Scanner(
      * The URL characters from [from], with any template or comment in them, up to [limit].
      *
      * A bare URL also stops at `''`, which MediaWiki has turned into a tag by the time it looks for URLs, and
-     * at an escaped `<`, `>` or no-break space.
+     * at an escaped `<`, `>` or no-break space. A template or comment that opens before [limit] ends before
+     * it too, since [limit] is where the construct around the URL closes.
      */
     private fun urlRun(from: Int, limit: Int, free: Boolean): Int {
         var at = from
@@ -331,11 +336,11 @@ internal class Scanner(
         while (at < limit && !stopped) {
             val skip = expansionEnd(at)
             when {
-                skip in 0..limit -> {
+                skip >= 0 -> {
                     at = skip
                     urlTextStart = skip
                 }
-                skip > limit || !isUrlChar(text[at]) || (free && stopsBareUrl(at, limit)) -> stopped = true
+                !isUrlChar(text[at]) || (free && stopsBareUrl(at, limit)) -> stopped = true
                 else -> at++
             }
         }
@@ -399,6 +404,9 @@ internal class Scanner(
      *
      * A failed search is remembered: `[http://a [http://b [http://c` on one long line would otherwise search
      * to its end once per bracket.
+     *
+     * Where it gave up is all that is kept: the page is read forwards, so a later search up to the same
+     * [limit] that starts before that point starts inside what this one covered.
      */
     private fun closingBracket(from: Int, limit: Int): Int {
         if (limit == bracketMemoLimit && from >= bracketMemoFrom && from < bracketMemoTo) return -1
@@ -525,7 +533,6 @@ internal class Scanner(
     }
 
     private val styleMemoLimit = intArrayOf(-1, -1)
-    private val styleMemoFrom = intArrayOf(-1, -1)
     private val styleMemoTo = intArrayOf(-1, -1)
 
     /**
@@ -534,27 +541,26 @@ internal class Scanner(
      * The partner is looked for on the same line, as MediaWiki applies apostrophes a line at a time, and at
      * the same level: a `''` inside a link is not this one's partner, since MediaWiki reads a link's text on
      * its own, and one inside a template is not either, since what the template expands to is not known here.
-     * A search that fails is remembered, so a line of unpartnered `''` stays linear.
+     * A search that fails is remembered, so a line of unpartnered `''` stays linear: a later search for the
+     * same markup within the same [limit] starts after the failed one did, since the reader only moves
+     * forward inside a construct, and fails too if it starts before where that one stopped. [limit] is where
+     * the construct around this one closes, which the partner never runs into: were the apostrophes before it
+     * part of a longer run, that construct would have closed sooner.
      */
     fun styleCloser(from: Int, limit: Int, markup: String): Int {
         val slot = markup.length - ITALIC_LENGTH
-        if (styleMemoLimit[slot] == limit && from >= styleMemoFrom[slot] && from < styleMemoTo[slot])
-            return -1
+        if (styleMemoLimit[slot] == limit && from < styleMemoTo[slot]) return -1
 
         var at = from
-        var found = -1
-        while (at < limit && found < 0 && text[at] != '\n') {
+        while (at < limit && text[at] != '\n') {
             val skip = if (kinds[at] == 0.toByte()) -1 else opaqueEnd(at, limit)
             when {
                 skip >= 0 -> at = skip
-                text[at] == APOSTROPHE && text.startsWith(markup, at) -> found = at
+                text[at] == APOSTROPHE && text.startsWith(markup, at) -> return at
                 else -> at++
             }
         }
-        if (found >= 0 && found + markup.length <= limit) return found
-
         styleMemoLimit[slot] = limit
-        styleMemoFrom[slot] = from
         styleMemoTo[slot] = at
         return -1
     }
@@ -563,7 +569,7 @@ internal class Scanner(
         const val ASCII = 128
         const val LINK_BRACKETS = 2
         const val APOSTROPHE = '\''
-        private const val ITALIC_LENGTH = 2
+        const val ITALIC_LENGTH = 2
         private const val MAX_HTML_NAME = 12
         private const val MAX_SCHEME = 16
         private const val PROTOCOL_RELATIVE = "//"

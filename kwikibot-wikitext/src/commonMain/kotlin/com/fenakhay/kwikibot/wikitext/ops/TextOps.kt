@@ -103,7 +103,7 @@ private class TextReplacement(
                 if (node !is TextNode) return@map if (keeping) node else inner(node)
                 val text = buildString {
                     var start = 0
-                    while (start <= node.text.length) {
+                    while (true) {
                         val end =
                             node.text.indexOfAny(charArrayOf('|', '\n'), start).let {
                                 if (it < 0) node.text.length else it
@@ -124,11 +124,13 @@ private class TextReplacement(
         return Markup(nodes)
     }
 
-    private fun startsWithLink(markup: Markup): Boolean =
-        (markup.nodes.firstOrNull() as? TextNode)?.text?.trimStart()?.startsWith(LINK, ignoreCase = true) ==
-            true
+    private fun startsWithLink(markup: Markup): Boolean {
+        val first = markup.nodes.firstOrNull()
+        return first is TextNode && first.text.trimStart().startsWith(LINK, ignoreCase = true)
+    }
 
-    private fun inner(node: Node): Node = rebuild(Markup(listOf(node))).nodes.singleOrNull() ?: node
+    /** [node] rebuilt on its own: a node is rebuilt into one node here, never into none. */
+    private fun inner(node: Node): Node = rebuild(Markup(listOf(node))).nodes.single()
 
     private fun isFile(title: String): Boolean =
         title.trimStart(':').substringBefore(':', "").trim().lowercase() in FILE_NAMESPACES
@@ -153,10 +155,14 @@ private class TextReplacement(
 
     override fun rebuilt(original: Node, node: Node): Node =
         when (node) {
-            is TextNode -> replaced(node.text)?.let { TextNode(it) } ?: node
-            is Comment ->
-                if (scope.comments) replaced(node.contents)?.let { node.copy(contents = it) } ?: node
-                else node
+            is TextNode -> {
+                val text = replaced(node.text)
+                if (text == null) node else TextNode(text)
+            }
+            is Comment -> {
+                val contents = if (scope.comments) replaced(node.contents) else null
+                if (contents == null) node else node.copy(contents = contents)
+            }
             else -> node
         }
 
@@ -164,14 +170,15 @@ private class TextReplacement(
     private fun replaced(text: String): String? = pattern.replace(text, replacement).takeIf { it != text }
 }
 
-/** The wikicode inside this node that [scope] allows reading. */
+/**
+ * The wikicode inside this node, one with something nested in it or an entity, that [scope] allows reading.
+ */
 private fun Node.scoped(scope: TextScope): List<Markup> =
     when (this) {
         is Template -> if (scope.templates) children() else emptyList()
         is WikiLink -> listOfNotNull(text, target.takeIf { scope.linkTargets })
         is Heading -> if (scope.headings) listOf(title) else emptyList()
         is Tag -> scopedInTag(scope)
-        is Comment -> if (scope.comments) listOf(Markup.of(contents)) else emptyList()
         is ExternalLink -> listOfNotNull(title)
         is Argument -> listOfNotNull(name.takeIf { scope.templates }, default)
         else -> children()

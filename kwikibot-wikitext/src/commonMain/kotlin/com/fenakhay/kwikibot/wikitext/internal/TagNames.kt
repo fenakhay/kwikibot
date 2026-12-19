@@ -28,7 +28,7 @@ internal object TagNames {
      * the configuration of `inputbox` and `dynamicpagelist`, where templates are expanded but the rest is
      * settings.
      */
-    val RAW =
+    private val RAW =
         NameSet(
             listOf(
                 "nowiki",

@@ -4,6 +4,7 @@ import com.fenakhay.kwikibot.wikitext.node.Parameter
 import com.fenakhay.kwikibot.wikitext.node.Template
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
@@ -59,5 +60,19 @@ class ParameterTest {
     fun `positions are numbered from one`() {
         assertFailsWith<IllegalArgumentException> { Parameter.positional(0, "x") }
         assertFailsWith<IllegalArgumentException> { Parameter.positional(-1, Markup.of("x")) }
+    }
+
+    @Test
+    fun `a value that would not stay one parameter once it is in the template is refused`() {
+        val template = Template(Markup.of("t"))
+        val reason = "would not stay one parameter of the template it is put into"
+
+        assertFailsWith<IllegalArgumentException> { template.withParameter("1", "a -{ b") }
+            .message
+            .orEmpty() shouldContain reason
+        assertFailsWith<IllegalArgumentException> { template.withParameter("1", "==a|b==") }
+            .message
+            .orEmpty() shouldContain reason
+        template.withParameter("1", "x\n==a|b==\n").serialize() shouldBe "{{t|x\n==a|b==\n}}"
     }
 }

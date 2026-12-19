@@ -30,21 +30,28 @@ public object Wikitext {
      */
     public fun parseExact(wikitext: String, options: ParseOptions = ParseOptions.DEFAULT): Markup {
         val markup = parse(wikitext, options)
-        val written = markup.serialize()
-        if (written != wikitext) {
-            val offset =
-                written
-                    .zip(wikitext)
-                    .indexOfFirst { [a, b] -> a != b }
-                    .let {
-                        if (it < 0) minOf(written.length, wikitext.length) else it
-                    }
-            throw WikitextRoundTripException(
-                offset,
-                "the parsed page would not write back as it was, from $offset",
-            )
-        }
+        checkWritten(markup.serialize(), wikitext)
         return markup
+    }
+
+    /**
+     * Checks that [written], a parsed page written back, is [wikitext], the page that was parsed.
+     *
+     * @throws WikitextRoundTripException naming the first offset where the two differ.
+     */
+    internal fun checkWritten(written: String, wikitext: String) {
+        if (written == wikitext) return
+        val offset =
+            written
+                .zip(wikitext)
+                .indexOfFirst { [a, b] -> a != b }
+                .let {
+                    if (it < 0) minOf(written.length, wikitext.length) else it
+                }
+        throw WikitextRoundTripException(
+            offset,
+            "the parsed page would not write back as it was, from $offset",
+        )
     }
 
     /** Whether [wikitext] parses into a tree that writes back unchanged. */

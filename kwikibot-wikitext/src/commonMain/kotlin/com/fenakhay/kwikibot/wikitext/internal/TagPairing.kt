@@ -120,7 +120,7 @@ internal class TagPairing(
         while (at < limit && text[at] != '\n') {
             at =
                 when {
-                    kinds[at] != NO_KIND && kinds[at] != HTML_PAIRED -> construct(at, limit)
+                    kinds[at] != NO_KIND -> construct(at, limit)
                     text[at] == '<' && scan.htmlTagAt(at, limit) -> tag(at)
                     (lineKind == CELL || lineKind == CAPTION) && cellSeparator(at, limit) -> at + 2
                     else -> plain(at, limit)
@@ -220,7 +220,7 @@ internal class TagPairing(
 
     private fun extension(at: Int) {
         var nameEnd = at + 1
-        while (nameEnd < text.length && !endsExtensionName(text[nameEnd])) nameEnd++
+        while (!endsExtensionName(text[nameEnd])) nameEnd++
         when {
             TagNames.INVISIBLE_EXTENSIONS.contains(text, at + 1, nameEnd) -> commentsOnly = false
             TagNames.STYLE_EXTENSIONS.contains(text, at + 1, nameEnd) -> {
@@ -232,7 +232,7 @@ internal class TagPairing(
                 nonBlank()
                 facts.openMatch = true
                 facts.closeMatch = true
-                if (nameEnd - at - 1 == PRE.length && text.regionMatches(at + 1, PRE, 0, PRE.length, true)) {
+                if (PREFORMATTED.contains(text, at + 1, nameEnd)) {
                     facts.preOpen = true
                     facts.preClose = true
                 }
@@ -251,7 +251,6 @@ internal class TagPairing(
         val nameStart = if (closing) at + 2 else at + 1
         val id = table.idOf(text, nameStart, scan.tagNameEnd)
         val end = scan.tagEnd + 1
-        if (id < 0) return end
 
         if (table.has(id, ElementTable.TRANSPARENT)) {
             commentsOnly = false
@@ -400,7 +399,7 @@ internal class TagPairing(
                 closeTable()
             }
             ROW -> {
-                if (tables.cellOpen || tables.rowOpen) facts.openMatch = true
+                if (tables.cellOpen) facts.openMatch = true
                 blocks.line(facts)
                 closeCell()
                 closeRow()
@@ -460,7 +459,6 @@ internal class TagPairing(
     }
 
     private fun closeTable() {
-        if (!tables.open) return
         closeCell()
         closeRow()
         elements.closeSynthetic(tableElement)
@@ -470,7 +468,10 @@ internal class TagPairing(
         }
     }
 
-    /** The open wikitext tables: whether each has a row and a cell open, and how many colons indent it. */
+    /**
+     * The open wikitext tables: whether each has a row and a cell open, and how many colons indent it. A row
+     * or a cell is asked about and opened only on a line of a table's markup, so only while one is open.
+     */
     private inner class WikiTables {
         private var depth = 0
         private var rows = BooleanArray(INITIAL)
@@ -485,15 +486,15 @@ internal class TagPairing(
             get() = depth > 0
 
         var rowOpen: Boolean
-            get() = depth > 0 && rows[depth - 1]
+            get() = rows[depth - 1]
             set(value) {
-                if (depth > 0) rows[depth - 1] = value
+                rows[depth - 1] = value
             }
 
         var cellOpen: Boolean
-            get() = depth > 0 && cells[depth - 1]
+            get() = cells[depth - 1]
             set(value) {
-                if (depth > 0) cells[depth - 1] = value
+                cells[depth - 1] = value
                 cellHasLink = false
             }
 
@@ -595,7 +596,9 @@ internal class TagPairing(
         const val ROW = 10
 
         const val RULE = "----"
-        const val PRE = "pre"
+
+        /** `<pre>`, the block extension that opens and closes a preformatted block. */
+        private val PREFORMATTED = NameSet(listOf(TagNames.PRE))
 
         fun isListMarker(char: Char): Boolean = char == '*' || char == '#' || char == ':' || char == ';'
 
@@ -616,23 +619,21 @@ internal class TagPairing(
         /**
          * MediaWiki's behaviour switches (`MagicWordFactory`'s double-underscore words) whose case matters.
          */
-        val SWITCHES =
+        private val SWITCHES =
             setOf("EXPECTSHORTPAGE", "EXPECTUNUSEDCATEGORY", "EXPECTUNUSEDTEMPLATE", "HIDDENCAT", "INDEX") +
                 setOf("NEWSECTIONLINK", "NOINDEX", "NONEWSECTIONLINK", "STATICREDIRECT")
 
         /** MediaWiki's behaviour switches whose case does not matter. */
-        val SWITCHES_IGNORING_CASE =
+        private val SWITCHES_IGNORING_CASE =
             setOf("FORCETOC", "NOCONTENTCONVERT", "NOCC", "NOEDITSECTION", "NOGALLERY", "NOTITLECONVERT") +
                 setOf("NOTC", "NOTOC", "TOC")
 
-        /** What PHP's `trim` removes, which is what the paragraph pass means by a blank line. */
+        /**
+         * What PHP's `trim` removes from a line, whose line break is not part of it, which is what the
+         * paragraph pass means by a blank line.
+         */
         fun isTrimmed(char: Char): Boolean =
-            char == ' ' ||
-                char == '\t' ||
-                char == '\n' ||
-                char == '\r' ||
-                char.code == VERTICAL_TAB ||
-                char.code == 0
+            char == ' ' || char == '\t' || char == '\r' || char.code == VERTICAL_TAB || char.code == 0
 
         const val VERTICAL_TAB = 0x0B
     }
