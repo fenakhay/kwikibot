@@ -179,7 +179,7 @@ internal class ListScripts : SuspendingCliktCommand(name = "scripts") {
     override fun help(context: Context): String = "List the bot scripts kwikibot run knows by name."
 
     override suspend fun run() {
-        val width = BUNDLED_SCRIPTS.maxOf { it.name.length }
+        val width = BUNDLED_SCRIPTS.map { it.name.length }.max()
         for (script in BUNDLED_SCRIPTS) echo(script.name.padEnd(width + 2) + script.summary)
         echo()
         echo("Run one with: kwikibot run <name> --contact <your user page> [its arguments]")
@@ -199,11 +199,18 @@ internal class InitScript : SuspendingCliktCommand(name = "init-script") {
     private val from: String? by option("--from", help = "A bundled script to start from, by name.")
 
     override suspend fun run() {
+        val name = from
         val text =
-            from?.let { name ->
-                bundledScript(name)?.text
-                    ?: throw CliktError(displayable("no bundled script named $name; see kwikibot scripts"))
-            } ?: SCRIPT_STARTER
+            if (name == null) {
+                SCRIPT_STARTER
+            } else {
+                val bundled =
+                    bundledScript(name)
+                        ?: throw CliktError(
+                            displayable("no bundled script named $name; see kwikibot scripts")
+                        )
+                bundled.text
+            }
         if (SystemFileSystem.exists(out) && !force) {
             throw CliktError(displayable("$out already exists; pass --force to overwrite it"))
         }

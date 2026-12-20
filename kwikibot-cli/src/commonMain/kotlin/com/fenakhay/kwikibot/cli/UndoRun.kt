@@ -39,7 +39,7 @@ internal class UndoRun(environment: CliEnvironment) : WikiCommand("undo-run", en
             try {
                 wiki.undoRun(state, save = save, merge = merge, summary = summary)
             } catch (e: IllegalArgumentException) {
-                refuse(e.message.orEmpty(), e)
+                refuse(messageOf(e), e)
             }
         list(wiki, if (save) "undone" else "would undo, given --save", report.undone + report.pending)
         list(wiki, "edited since, left alone (--merge tries them)", report.editedSince)
@@ -49,7 +49,6 @@ internal class UndoRun(environment: CliEnvironment) : WikiCommand("undo-run", en
         report.refused.forEach { [ref, why] ->
             echo(displayable("  ${wiki.namespaces.format(ref.title)}: $why"))
         }
-        if (report.stopped) echo("stopped before every page was done")
         if (!report.clean) throw ProgramResult(1)
     }
 

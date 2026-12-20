@@ -45,6 +45,8 @@ class DumpsTest {
 
     private var keepDumps = true
 
+    private var configs = emptyList<Path>()
+
     private val asked = mutableListOf<HttpRequestData>()
 
     private val engine = MockEngine { request ->
@@ -58,6 +60,15 @@ class DumpsTest {
                 respond(listing("big-2026-11-01-p1p1.xml", 2_000_000_000L))
             path == "/other/mediawiki_content_current/unsized/2026-11-01/xml/bzip2/" ->
                 respond("""<a href="unsized-2026-11-01-p1p1.xml">x</a>""")
+            path == "/other/mediawiki_content_current/empty/2026-11-01/xml/bzip2/" ->
+                respond(listing("empty-2026-11-01-p1p1.xml", 0))
+            path.endsWith("/empty-2026-11-01-p1p1.xml") -> respond("")
+            path == "/other/mediawiki_content_current/two/2026-11-01/xml/bzip2/" ->
+                respond(
+                    listing("two-2026-11-01-p1p1.xml", body.size.toLong()) +
+                        "\n" +
+                        listing("two-2026-11-01-p2p2.xml", body.size.toLong())
+                )
             path == "/other/mediawiki_content_current/broken/2026-11-01/xml/bzip2/" ->
                 respond(
                     listing("broken-2026-11-01-p1p1.xml", body.size.toLong()) +
@@ -72,7 +83,7 @@ class DumpsTest {
             path == "/w/" -> respond("""<a href="20261101/">x</a>""")
             path == "/w/20261101/dumpstatus.json" -> respond(status())
             path == "/w/20261101/$legacy" -> respond(body)
-            path.endsWith("-p2p2.xml") -> respond("", HttpStatusCode.Forbidden)
+            path.endsWith("broken-2026-11-01-p2p2.xml") -> respond("", HttpStatusCode.Forbidden)
             path.endsWith(".xml") -> respond(body)
             else -> respond("", HttpStatusCode.NotFound)
         }
@@ -84,9 +95,11 @@ class DumpsTest {
     private fun sumsFor(path: String): String {
         val wiki = path.removePrefix("/other/mediawiki_content_current/").substringBefore('/')
         val names =
-            if (wiki == "broken") listOf("broken-2026-11-01-p1p1.xml", "broken-2026-11-01-p2p2.xml")
+            if (wiki == "broken" || wiki == "two")
+                listOf("$wiki-2026-11-01-p1p1.xml", "$wiki-2026-11-01-p2p2.xml")
             else listOf("$wiki-2026-11-01-p1p1.xml")
-        return names.joinToString("") { "${SHA256().digest(body).toHexString()}  $it\n" }
+        val content = if (wiki == "empty") ByteArray(0) else body
+        return names.joinToString("") { "${SHA256().digest(content).toHexString()}  $it\n" }
     }
 
     private fun status(): String =
@@ -96,7 +109,7 @@ class DumpsTest {
     private suspend fun kwikibot(vararg argv: String, interactive: Boolean = false) =
         kwikibot(
                 CliEnvironment(
-                    searchPath = { emptyList() },
+                    searchPath = { configs },
                     engine = engine,
                     dumpCache = { if (keepDumps) DumpCache(root, shared) else null },
                     onToolforge = { toolforge },
@@ -303,6 +316,84 @@ class DumpsTest {
     }
 
     @Test
+    fun `the dump commands say where dumps are kept`() = runTest {
+        kwikibot("dump", "--help").stdout shouldContain "Dumps are kept in \$${DumpCache.CACHE_VARIABLE}"
+    }
+
+    @Test
+    fun `the contact can come from a configuration on the search path`() = runTest {
+        val config = Path(root, "found.toml")
+        write(config, "[bot]\nname = \"B\"\ncontact = \"https://example.org/found\"\n".encodeToByteArray())
+        configs = listOf(config)
+
+        kwikibot("dump", "get", "w", "--dry-run").statusCode shouldBe 0
+        asked.first().headers["User-Agent"].orEmpty() shouldContain "https://example.org/found"
+    }
+
+    @Test
+    fun `a wiki with no finished release at all is refused without a date`() = runTest {
+        val result = get("none")
+
+        result.statusCode shouldBe 1
+        result.stderr shouldContain "Wikimedia has no finished current dump of none\n"
+    }
+
+    @Test
+    fun `on Toolforge a large dump is fetched when allowed`() = runTest {
+        toolforge = true
+
+        get("big", "--allow-large").stderr shouldNotContain "over 1 GB"
+    }
+
+    @Test
+    fun `a release of empty files is drawn on a terminal without a share`() = runTest {
+        val result = get("empty", interactive = true)
+
+        result.statusCode shouldBe 0
+        result.stderr shouldContain "\r1/1 files, 0 bytes"
+        result.stderr shouldNotContain "%"
+    }
+
+    @Test
+    fun `away from a terminal each file finished is one line however often the download reports`() = runTest {
+        val result = get("two", "--connections", "1")
+
+        result.statusCode shouldBe 0
+        result.stderr.lines().filter { "/2 files" in it }.map { it.substringBefore(" files") } shouldBe
+            listOf("0/2", "1/2", "2/2")
+    }
+
+    @Test
+    fun `a dump another process is fetching is not fetched again`() = runTest {
+        val directory = Path(root, "other/mediawiki_content_current/w/2026-11-01/xml/bzip2")
+        SystemFileSystem.createDirectories(directory)
+        write(
+            Path(directory, ".current.lock"),
+            """{"token": "other", "heartbeat": "${Clock.System.now()}"}""".encodeToByteArray(),
+        )
+
+        val refused = get("w")
+
+        refused.statusCode shouldBe 1
+        refused.stderr shouldContain "another process"
+        refused.stderr shouldContain "Run the same command again to resume."
+    }
+
+    @Test
+    fun `only the dumps of the wiki set and date named are checked or removed`() = runTest {
+        get("w")
+        get("unsized")
+        get("w", "--set", "articles", "--date", "20261101")
+
+        kwikibot("dump", "verify", "w", "--set", "current").stdout shouldBe "w  current  2026-11-01  good\n"
+        kwikibot("dump", "rm", "w", "2026-10-01").stderr shouldContain
+            "the cache has no current dump of w on 2026-10-01"
+        kwikibot("dump", "rm", "w", "2026-11-01", "--set", "articles").stdout shouldContain
+            "removed w  articles  2026-11-01"
+        kwikibot("dump", "list").stdout shouldNotContain "articles"
+    }
+
+    @Test
     fun `sizes and dates are read and written as people write them`() {
         bytesOf("50G") shouldBe 50_000_000_000L
         bytesOf("1.5M") shouldBe 1_500_000L
@@ -310,6 +401,8 @@ class DumpsTest {
         bytesOf("123") shouldBe 123L
         assertFailsWith<IllegalArgumentException> { bytesOf("lots") }
         assertFailsWith<IllegalArgumentException> { bytesOf("-1K") }
+        assertFailsWith<IllegalArgumentException> { bytesOf("") }.message shouldBe
+            "expected a size such as 50G, not ''"
         sizeOf(2_023_233_975L) shouldBe "2.0 GB"
         sizeOf(242_325L) shouldBe "242.3 KB"
         sizeOf(999L) shouldBe "999 bytes"

@@ -60,9 +60,9 @@ internal data class ToolforgeJob(
             add("command" to yamlString(commandLine))
             add("image" to yamlString(image))
             when (kind) {
-                JobKind.OneOff -> Unit
+                is JobKind.OneOff -> Unit
                 is JobKind.Scheduled -> add("schedule" to yamlString(kind.schedule))
-                JobKind.Continuous -> add("continuous" to "true")
+                is JobKind.Continuous -> add("continuous" to "true")
             }
             mem?.let { add("mem" to yamlString(it)) }
             cpu?.let { add("cpu" to yamlString(it)) }

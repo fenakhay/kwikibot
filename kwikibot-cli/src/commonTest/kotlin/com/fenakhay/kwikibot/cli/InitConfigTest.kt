@@ -3,6 +3,7 @@ package com.fenakhay.kwikibot.cli
 import com.fenakhay.kwikibot.bot.BotConfig
 import com.github.ajalt.clikt.command.test
 import io.kotest.matchers.shouldBe
+import kotlin.random.Random
 import kotlin.test.Test
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.buffered
@@ -45,6 +46,20 @@ class InitConfigTest {
 
         initConfig("--force").statusCode shouldBe 0
         out.readText() shouldBe BotConfig.template()
+    }
+
+    @Test
+    fun `init-config writes a file named without a directory where it runs`() = runTest {
+        val here = Path("kwikibot-${Random.nextLong().toULong()}.toml")
+        try {
+            kwikibot(CliEnvironment(searchPath = { emptyList() }))
+                .test(listOf("init-config", "--out", "$here"))
+                .statusCode shouldBe 0
+
+            here.readText() shouldBe BotConfig.template()
+        } finally {
+            SystemFileSystem.delete(here, mustExist = false)
+        }
     }
 
     private fun Path.writeText(text: String) {

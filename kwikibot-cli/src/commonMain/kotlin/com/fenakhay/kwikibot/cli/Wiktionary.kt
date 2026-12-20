@@ -137,7 +137,7 @@ internal class WiktionaryPage(environment: CliEnvironment) : WikiCommand("page",
             try {
                 wiki.termPages(of, terms)
             } catch (e: IllegalArgumentException) {
-                refuse(e.message.orEmpty(), e)
+                refuse(messageOf(e), e)
             }
         pages.forEach { echo(displayable("${it.term} → ${it.title}")) }
     }

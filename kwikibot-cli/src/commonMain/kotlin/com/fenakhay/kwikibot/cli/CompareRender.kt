@@ -82,14 +82,14 @@ internal class CompareRender(environment: CliEnvironment) : WikiCommand("compare
         if (prefixes.isEmpty() && files.isEmpty()) refuse("name something to try with --prefix or --module")
         val sandbox = sandbox(wiki, files)
         val specs = sources.ifEmpty {
-            listOfNotNull(files.firstOrNull()?.first?.let { "transcludes:${wiki.namespaces.format(it)}" })
+            listOfNotNull(files.firstOrNull()?.let { "transcludes:${wiki.namespaces.format(it.first)}" })
         }
         if (specs.isEmpty()) refuse("name the pages to render with --pages")
         val pages =
             try {
                 PageSourceSpec.parseAll(specs).pages(wiki)
             } catch (e: IllegalArgumentException) {
-                refuse(e.message.orEmpty(), e)
+                refuse(messageOf(e), e)
             }
         var compared = 0
         val differences = mutableListOf<RenderDifference>()

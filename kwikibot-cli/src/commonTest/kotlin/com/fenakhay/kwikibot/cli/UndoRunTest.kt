@@ -63,6 +63,16 @@ class UndoRunTest {
     }
 
     @Test
+    fun `a dry run that could undo every page succeeds`() = runTest {
+        saves("{\"title\":\"Lava\",\"namespace\":0,\"text\":\"Lava\",\"revision\":9001,\"previous\":9000}\n")
+
+        val result = kwikibot("undo-run", "--state", "$directory")
+
+        result.statusCode shouldBe 0
+        result.stdout shouldBe "1 would undo, given --save:\n  Lava\n"
+    }
+
+    @Test
     fun `saving undoes each page it can and lists those the wiki refused with why`() = runTest {
         saves(
             "{\"title\":\"Lava\",\"namespace\":0,\"text\":\"Lava\",\"revision\":9001,\"previous\":9000}\n" +

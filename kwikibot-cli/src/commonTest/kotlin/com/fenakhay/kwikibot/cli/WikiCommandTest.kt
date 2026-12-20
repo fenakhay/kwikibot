@@ -231,6 +231,40 @@ class WikiCommandTest {
     }
 
     @Test
+    fun `a working-directory configuration may log in where a flag or its language and family say`() =
+        runTest {
+            val file = configuration()
+            val elsewhere =
+                configuration(
+                    configured.replace(
+                        "family = \"wikipedia\"",
+                        "family = \"wikipedia\"\nserver = \"wiki.example.org\"",
+                    ),
+                    "elsewhere.toml",
+                )
+            val envvars = mapOf("TEST_PASSWORD" to "secret")
+            fun inDirectoryOf(config: Path) =
+                kwikibot(
+                    CliEnvironment(
+                        searchPath = { listOf(config) },
+                        engine = wiki.engine,
+                        workingDirectoryFile = config,
+                    )
+                )
+
+            inDirectoryOf(file).test(listOf("whoami"), envvars = envvars).statusCode shouldBe 0
+            inDirectoryOf(elsewhere)
+                .test(listOf("whoami", "--lang", "fr"), envvars = envvars)
+                .statusCode shouldBe 0
+            inDirectoryOf(elsewhere)
+                .test(listOf("whoami", "--family", "wikisource"), envvars = envvars)
+                .statusCode shouldBe 0
+
+            hosts shouldBe listOf("de.wikipedia.org", "fr.wikipedia.org", "de.wikisource.org")
+            logins.map { it["lgname"] } shouldBe listOf("TestBot@task", "TestBot@task", "TestBot@task")
+        }
+
+    @Test
     fun `--config is read in place of the search path`() = runTest {
         configuration()
         val other =
@@ -337,6 +371,21 @@ class WikiCommandTest {
         result.statusCode shouldBe 0
         result.stdout shouldBe "==English==\n{{en-noun}}\n"
         wiki.requests.single { it.parameters["titles"] != null }.parameters["titles"] shouldBe "Volcano"
+    }
+
+    @Test
+    fun `get prints a page's wikitext with its terminal controls escaped on a terminal`() = runTest {
+        val controlled = MockWiki(pages = mapOf("Volcano" to "lava\u001B]0;owned\u0007\nflows"))
+
+        val result =
+            kwikibot(CliEnvironment(searchPath = { searchPath }, engine = controlled.engine))
+                .test(
+                    listOf("get", "Volcano", "--contact", "https://example.org/me"),
+                    outputInteractive = true,
+                )
+
+        result.statusCode shouldBe 0
+        result.stdout shouldBe "lava\\u001B]0;owned\\u0007\nflows\n"
     }
 
     @Test

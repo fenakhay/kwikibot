@@ -215,6 +215,21 @@ class ScriptsTest {
     }
 
     @Test
+    fun `run takes defaults from the working directory that name no file to write to`() = runTest {
+        val config = Path(directory, "kwikibot.toml")
+        config.writeText(
+            "[bot]\nname = \"B\"\ncontact = \"https://example.org\"\n\n" +
+                "[scripts.replace]\narguments = [\"--fix\", \"typos\"]\n"
+        )
+
+        val result =
+            kwikibot("run", "replace", "cat:Typos", configs = listOf(config), workingDirectory = config)
+
+        result.statusCode shouldBe 0
+        commands.single().drop(3) shouldBe listOf("--fix", "typos", "cat:Typos")
+    }
+
+    @Test
     fun `init-script copies a bundled script and refuses one it does not have`() = runTest {
         val out = Path(directory, "category.bot.kts")
 

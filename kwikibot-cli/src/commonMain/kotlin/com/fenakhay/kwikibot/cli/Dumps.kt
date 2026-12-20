@@ -6,6 +6,7 @@ import com.fenakhay.kwikibot.client.model.dump.DumpProgress
 import com.fenakhay.kwikibot.client.model.dump.DumpSet
 import com.fenakhay.kwikibot.client.model.dump.WikimediaDumps
 import com.fenakhay.kwikibot.model.WikiError
+import com.fenakhay.kwikibot.net.UserAgent
 import com.fenakhay.kwikibot.net.displayable
 import com.fenakhay.kwikibot.net.transport.HttpSettings
 import com.fenakhay.kwikibot.net.transport.WikiHttpClient
@@ -89,21 +90,26 @@ internal abstract class RemoteDumpCommand(name: String, environment: CliEnvironm
         connections: Int = WikimediaDumps.DEFAULT_CONNECTIONS,
         mirror: String? = null,
     ): WikimediaDumps {
-        val agent =
-            contact?.let(::userAgent)
-                ?: (configPath ?: environment.configFile())
-                    ?.let(::readConfiguration)
-                    ?.toWikiConfig()
-                    ?.userAgent
-                ?: throw CliktError(
-                    "no --contact given and no configuration found; Wikimedia requires a contact"
-                )
+        val agent = agent()
         val client =
             WikiHttpClient.create(
                 HttpSettings(maxConcurrentRequests = connections),
                 engine = environment.engine,
             )
         return WikimediaDumps(client, agent, mirror = mirror, connections = connections)
+    }
+
+    /** Who to say is asking: the `--contact` given, or else the one the configuration names. */
+    private fun agent(): UserAgent {
+        val given = contact
+        if (given != null) return userAgent(given)
+        val path =
+            configPath
+                ?: environment.configFile()
+                ?: throw CliktError(
+                    "no --contact given and no configuration found; Wikimedia requires a contact"
+                )
+        return readConfiguration(path).toWikiConfig().userAgent
     }
 }
 
@@ -198,8 +204,8 @@ internal class DumpGet(environment: CliEnvironment) : RemoteDumpCommand("get", e
     /** Draws [progress] on one line of standard error on a terminal, or a line a file elsewhere. */
     private fun show(progress: DumpProgress) {
         if (interactive) {
-            val share =
-                progress.totalBytes?.takeIf { it > 0 }?.let { " ${progress.bytes * PERCENT / it}%" }.orEmpty()
+            val total = progress.totalBytes
+            val share = if (total == null || total <= 0) "" else " ${progress.bytes * PERCENT / total}%"
             echo(
                 "\r${progress.filesDone}/${progress.files} files, ${sizeOf(progress.bytes)}$share   ",
                 trailingNewline = false,
@@ -299,7 +305,7 @@ internal class DumpRemove(environment: CliEnvironment) : DumpCommand("rm", envir
         try {
             cache().remove(dump)
         } catch (e: IllegalStateException) {
-            throw CliktError(displayable(e.message.orEmpty()), e)
+            throw CliktError(displayable(messageOf(e)), e)
         }
         echo("removed ${dump.wiki}  ${set.id}  $date")
     }
@@ -310,17 +316,18 @@ private suspend fun <T> failingClearly(hint: String = "", block: suspend () -> T
     try {
         block()
     } catch (e: WikiError) {
-        throw CliktError(displayable((e.message ?: e.toString()) + hint), e)
+        throw CliktError(displayable(messageOf(e) + hint), e)
     } catch (e: IllegalStateException) {
-        throw CliktError(displayable((e.message ?: e.toString()) + hint), e)
+        throw CliktError(displayable(messageOf(e) + hint), e)
     } catch (e: IllegalArgumentException) {
-        throw CliktError(displayable(e.message ?: e.toString()), e)
+        throw CliktError(displayable(messageOf(e)), e)
     }
 
 /** A date written `2026-11-01` or `20261101`. */
 internal fun dateOf(text: String): LocalDate =
     runCatching { LocalDate.parse(text) }.getOrNull()
-        ?: COMPACT.matchEntire(text)?.destructured?.let { [year, month, day] ->
+        ?: COMPACT.matchEntire(text)?.let { match ->
+            val [year, month, day] = match.destructured
             runCatching { LocalDate(year.toInt(), month.toInt(), day.toInt()) }.getOrNull()
         }
         ?: throw IllegalArgumentException("expected a date such as 2026-11-01, not '$text'")
@@ -336,12 +343,10 @@ internal fun bytesOf(text: String): Long {
 /** [bytes] as people read a size, `2.0 GB`, or `unknown size` when it is not known. */
 internal fun sizeOf(bytes: Long?): String {
     if (bytes == null) return "unknown size"
-    val [unit, factor] =
-        UNITS.entries
-            .sortedByDescending { it.value }
-            .firstOrNull { bytes >= it.value }
-            ?.let { it.key to it.value } ?: return "$bytes bytes"
-    return "${(bytes * TENTHS / factor) / TENTHS_DOUBLE} ${unit}B"
+    val unit =
+        UNITS.entries.sortedByDescending { it.value }.firstOrNull { bytes >= it.value }
+            ?: return "$bytes bytes"
+    return "${(bytes * TENTHS / unit.value) / TENTHS_DOUBLE} ${unit.key}B"
 }
 
 private val COMPACT = Regex("""^(\d{4})(\d{2})(\d{2})$""")

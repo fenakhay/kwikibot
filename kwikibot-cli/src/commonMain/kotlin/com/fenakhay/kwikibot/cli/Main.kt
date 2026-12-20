@@ -143,7 +143,7 @@ internal abstract class WikiCommand(name: String, private val environment: CliEn
         val config = reportingMisconfiguration { wikiConfig(file) }
         val credentials = reportingMisconfiguration { credentials(file) }
         val endpoint = reportingMisconfiguration { endpoint(file) }
-        if (credentials != Credentials.Anonymous && choosesServerUnasked(path, file)) {
+        if (credentials != Credentials.Anonymous && file != null && choosesServerUnasked(path, file)) {
             throw CliktError(
                 "${BotConfig.FILE_NAME} in the working directory would send your login to " +
                     "${displayable(endpoint.server)}; pass --config ${BotConfig.FILE_NAME} if you trust it"
@@ -154,7 +154,7 @@ internal abstract class WikiCommand(name: String, private val environment: CliEn
             try {
                 run(client.wiki(endpoint))
             } catch (e: WikiError) {
-                throw CliktError(displayable(e.message ?: e.toString()), e)
+                throw CliktError(displayable(messageOf(e)), e)
             }
         }
     }
@@ -163,9 +163,9 @@ internal abstract class WikiCommand(name: String, private val environment: CliEn
      * Whether [file], read from [path], is the working directory's own and picks the server: no `--config`
      * named it and no `--lang` or `--family` overrides the server it names.
      */
-    private fun choosesServerUnasked(path: Path?, file: BotConfig?): Boolean {
+    private fun choosesServerUnasked(path: Path?, file: BotConfig): Boolean {
         val implicit = configPath == null && path == environment.workingDirectoryFile
-        return implicit && lang == null && family == null && file?.wiki?.server != null
+        return implicit && lang == null && family == null && file.wiki.server != null
     }
 
     /** Flags win over the file, and the file wins over editing anonymously. */
@@ -177,13 +177,15 @@ internal abstract class WikiCommand(name: String, private val environment: CliEn
         if (account != null && botName != null && password != null) {
             return Credentials.BotPassword(account, botName, password)
         }
-        return file?.credentials(currentContext.readEnvvar) ?: Credentials.Anonymous
+        return if (file == null) Credentials.Anonymous else file.credentials(currentContext.readEnvvar)
     }
 
     /** What the file says, overridden by the flags, or the flags alone. */
     private fun wikiConfig(file: BotConfig?): WikiConfig {
-        file?.toWikiConfig()?.let { fromFile ->
-            return contact?.let { fromFile.copy(userAgent = userAgent(it)) } ?: fromFile
+        if (file != null) {
+            val fromFile = file.toWikiConfig()
+            val given = contact
+            return if (given == null) fromFile else fromFile.copy(userAgent = userAgent(given))
         }
 
         val given =
@@ -209,7 +211,7 @@ internal abstract class WikiCommand(name: String, private val environment: CliEn
         if (lang != null) LangCode(lang!!) else file?.language() ?: LangCode("en")
 
     private fun resolveFamily(file: BotConfig?): Family {
-        val named = family ?: return file?.family() ?: Family.WIKTIONARY
+        val named = family ?: return if (file == null) Family.WIKTIONARY else file.family()
         return Family.named(named) ?: throw CliktError("unknown family: $named")
     }
 }
@@ -311,8 +313,10 @@ internal class ShowConfig(private val environment: CliEnvironment) : SuspendingC
         }
     }
 
-    private fun wiki(wiki: BotConfig.WikiSelection): String =
-        wiki.server?.let { it + wiki.scriptPath } ?: "${wiki.lang}.${wiki.family}"
+    private fun wiki(wiki: BotConfig.WikiSelection): String {
+        val server = wiki.server
+        return if (server == null) "${wiki.lang}.${wiki.family}" else server + wiki.scriptPath
+    }
 
     private fun run(run: BotConfig.RunSettings): String? =
         listOfNotNull(
@@ -326,7 +330,8 @@ internal class ShowConfig(private val environment: CliEnvironment) : SuspendingC
     private fun fix(fix: BotConfig.FixSet): String {
         val count = fix.replacements.size
         val kind = if (fix.regex) "regular expression" else "replacement"
-        return "$count $kind${if (count == 1) "" else "s"}" + (fix.summary?.let { ": $it" } ?: "")
+        val summary = fix.summary
+        return "$count $kind${if (count == 1) "" else "s"}" + if (summary == null) "" else ": $summary"
     }
 
     /**
@@ -364,7 +369,7 @@ internal class Detect(private val environment: CliEnvironment) : SuspendingClikt
                     ApiDetector.discover(url, client, userAgent(contact))
                 }
             } catch (e: WikiError) {
-                throw CliktError(displayable(e.message ?: e.toString()), e)
+                throw CliktError(displayable(messageOf(e)), e)
             } ?: throw CliktError("no MediaWiki API advertised at $url")
 
         echo(displayable("api:        ${endpoint.apiUrl}"))
@@ -489,9 +494,9 @@ private inline fun <T> reportingMisconfiguration(block: () -> T): T =
     try {
         block()
     } catch (e: IllegalStateException) {
-        throw CliktError(displayable(e.message ?: e.toString()), e)
+        throw CliktError(displayable(messageOf(e)), e)
     } catch (e: IllegalArgumentException) {
-        throw CliktError(displayable(e.message ?: e.toString()), e)
+        throw CliktError(displayable(messageOf(e)), e)
     }
 
 /**

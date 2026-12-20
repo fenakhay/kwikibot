@@ -23,6 +23,7 @@ class WiktionaryTest {
                         "==English==\n\n===Etymology 1===\n\n====Noun====\n{{en-noun}}\n\n# [[shore]]\n\n" +
                             "===Etymology 2===\n\n====Verb====\n\n# to [[deposit]]\n",
                     "Note" to "Nothing but prose.",
+                    "Qapla" to "==Spoken Elvish==\n\n===Interjection===\n\n# [[success]]\n",
                 ),
             answers = { parameters ->
                 parameters["text"]
@@ -95,6 +96,14 @@ class WiktionaryTest {
             oneMissing.stderr shouldContain "no language is called xx-none"
             wiki.requests shouldBe emptyList()
         }
+
+    @Test
+    fun `a language section the catalog does not know is shown by its heading alone`() = runTest {
+        val result = onWiki("wikt", "entry", "Qapla")
+
+        result.statusCode shouldBe 0
+        result.stdout shouldBe "Spoken Elvish\n  Interjection: 1 definitions\n"
+    }
 
     @Test
     fun `an entry shows its etymologies and every definition when asked for them`() = runTest {
