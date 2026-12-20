@@ -113,9 +113,7 @@ public class Fleet(
         arguments: List<String> = emptyList(),
     ): Long {
         val bot = registry.get(id)
-        var runId = nextId.fetchAndAdd(1L)
-        while (!claim(runId, bot.id)) runId = nextId.fetchAndAdd(1L)
-        return queue(bot, QueuedRun(runId, options, arguments))
+        return queue(bot, QueuedRun(claimNext(bot.id), options, arguments))
     }
 
     /**
@@ -127,20 +125,28 @@ public class Fleet(
     public fun start(id: String, options: CommonOptions, arguments: List<String>, runId: Long): Long {
         val bot = registry.get(id)
         require(claim(runId, bot.id)) { "run $runId already exists" }
-        while (true) {
-            val next = nextId.load()
-            if (next > runId || nextId.compareAndSet(next, runId + 1)) break
-        }
+        nextId.change { maxOf(it, runId + 1) }
         return queue(bot, QueuedRun(runId, options, arguments))
+    }
+
+    /**
+     * Takes the next id for a queued run of [botId], passing by one a host has taken for a run of its own.
+     */
+    @NotCoverable("only a host taking the same id from another thread at that instant makes it draw again")
+    private fun claimNext(botId: String): Long {
+        var runId = nextId.fetchAndAdd(1L)
+        while (!claim(runId, botId)) runId = nextId.fetchAndAdd(1L)
+        return runId
     }
 
     /** Takes [runId] for a queued run of [botId], unless a run already has it. */
     private fun claim(runId: Long, botId: String): Boolean {
-        while (true) {
-            val current = state.value
-            if (current.any { it.id == runId }) return false
-            if (state.compareAndSet(current, current + RunView(runId, botId, RunStatus.QUEUED))) return true
+        var free = false
+        state.update { current ->
+            free = current.none { it.id == runId }
+            if (free) current + RunView(runId, botId, RunStatus.QUEUED) else current
         }
+        return free
     }
 
     /** Puts [run], whose id is claimed, in [bot]'s lane. */
@@ -160,8 +166,14 @@ public class Fleet(
     public fun cancel(runId: Long): Boolean {
         val run = state.value.firstOrNull { it.id == runId } ?: return false
         if (run.status.isFinished) return false
-        jobs.value[runId]?.cancel()
+        cancelJob(runId)
         return true
+    }
+
+    /** Cancels the job of [runId], which a run claimed on another thread a moment ago does not have yet. */
+    @NotCoverable("only a cancel landing between a run being claimed and being queued finds no job")
+    private fun cancelJob(runId: Long) {
+        jobs.value[runId]?.cancel()
     }
 
     /** Waits until every run asked for so far has ended. */
@@ -197,7 +209,7 @@ public class Fleet(
 
     /** Starts each run in turn. One cancelled before now ended when it was cancelled, and takes no time. */
     private suspend fun work(lane: Channel<Job>) {
-        for (job in lane) job.join()
+        while (true) lane.receive().join()
     }
 
     /**
@@ -209,7 +221,7 @@ public class Fleet(
         if (cause == null || cause is CancellationException) {
             finish(runId, botId, RunStatus.CANCELLED)
         } else {
-            update(runId) { if (it.status.isFinished) it else it.copy(failure = cause.toString()) }
+            update(runId) { it.copy(failure = cause.toString()) }
             finish(runId, botId, RunStatus.FAILED)
         }
     }

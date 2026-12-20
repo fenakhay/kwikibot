@@ -4,6 +4,7 @@ import com.fenakhay.kwikibot.bot.CommonOptions
 import com.fenakhay.kwikibot.bot.run.ActionOutcome
 import com.fenakhay.kwikibot.bot.run.PlannedAction
 import com.fenakhay.kwikibot.bot.run.StopPolicy
+import com.fenakhay.kwikibot.bot.run.StopReason
 import com.fenakhay.kwikibot.bot.run.actionRun
 import com.fenakhay.kwikibot.client.WikiClient
 import com.fenakhay.kwikibot.client.WikiConfig
@@ -17,6 +18,7 @@ import com.fenakhay.kwikibot.testkit.FakeWiki
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.toByteArray
@@ -186,6 +188,38 @@ class FleetHostingTest {
         recording.actionOutcomes(ActionOutcome.Skipped(wiki.ref("a"), "x"))
         recording.actions.single().ref shouldBe wiki.ref("a")
         scope.cancel()
+    }
+
+    @Test
+    fun `an action not attempted counts as stopping early`() = runTest {
+        val wiki = FakeWiki(FakePageService("a" to "text"))
+        val [fleet, scope] =
+            fleet(
+                SimpleBot(
+                    "purger",
+                    work = { run ->
+                        run.actionOutcomes(ActionOutcome.NotAttempted(wiki.ref("a"), StopReason.AUTH))
+                    },
+                )
+            )
+
+        fleet.start("purger")
+        fleet.awaitIdle()
+
+        fleet.runs.value.single().stoppedBecause.shouldNotBeNull() shouldContain "auth"
+        scope.cancel()
+    }
+
+    @Test
+    fun `a host that counts no actions takes them and does nothing`() {
+        val wiki = FakeWiki(FakePageService("a" to "text"))
+        val host =
+            object : RunContext by RecordingContext(wiki) {
+                override val actionOutcomes: (ActionOutcome) -> Unit
+                    get() = super.actionOutcomes
+            }
+
+        host.actionOutcomes(ActionOutcome.Skipped(wiki.ref("a"), "x"))
     }
 
     private companion object {

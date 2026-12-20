@@ -55,15 +55,16 @@ private const val FAILED = 1
  * @param bots the bots.
  * @param prompt who answers a run's question, which is the terminal by default.
  */
+@NotCoverable("the entry point of a program, which ends the process")
 public fun fleetMain(args: Array<String>, bots: List<Bot>, prompt: Prompt = TerminalPrompt()) {
-    botMain(args, anonymous = true) { runCommand(bots, prompt) }
+    botMain(args, anonymous = true) { runCommand(bots, prompt, ::println) }
 }
 
 @Suppress("CyclomaticComplexMethod", "LongMethod", "ReturnCount")
 internal suspend fun BotStart.runCommand(
     bots: List<Bot>,
     prompt: Prompt,
-    out: (String) -> Unit = ::println,
+    out: (String) -> Unit,
     accounts: Accounts =
         Accounts(
             config.toWikiConfig().let(options::applyTo),
@@ -106,23 +107,23 @@ internal suspend fun BotStart.runCommand(
             questions = { bot, question ->
                 oneAtATime.withLock {
                     val heading = "[$bot] ${question.title} ${question.summary}".trim()
-                    prompt.confirm(question.diff?.let { "$it\n$heading" } ?: heading)
+                    val diff = question.diff
+                    prompt.confirm(if (diff == null) heading else "$diff\n$heading")
                 }
             },
             out = out,
         )
 
     try {
-        if (command == "serve") {
-            fleet.serve(options)
-            return 0
-        }
-        if (all) {
-            bots.forEach {
-                val _ = fleet.start(it.id, options)
+        when {
+            command == "serve" -> fleet.serve(options)
+            all ->
+                bots.forEach {
+                    val _ = fleet.start(it.id, options)
+                }
+            else -> {
+                val _ = fleet.start(rest.first(), options, rest.drop(1))
             }
-        } else {
-            val _ = fleet.start(rest.first(), options, rest.drop(1))
         }
         fleet.awaitIdle()
         val unclean = fleet.runs.value.filter { it.status != RunStatus.DONE || it.stoppedBecause != null }

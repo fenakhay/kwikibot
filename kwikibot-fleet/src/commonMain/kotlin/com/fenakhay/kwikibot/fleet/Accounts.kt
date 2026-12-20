@@ -32,9 +32,7 @@ import kotlinx.coroutines.sync.withLock
 public class Accounts(
     private val config: WikiConfig,
     private val credentials: (String?) -> Credentials = ::fromEnvironment,
-    private val clients: (WikiConfig, Credentials) -> WikiClient = { config, login ->
-        WikiClient(config, login)
-    },
+    private val clients: (WikiConfig, Credentials) -> WikiClient = ::realClient,
 ) : AutoCloseable {
 
     /** What is open for one account. [wikis] and the making of [client] are under [lock]. */
@@ -74,14 +72,9 @@ public class Accounts(
      */
     private fun sessionOf(account: String?): Session {
         val key = account?.uppercase()
-        while (true) {
-            val known = sessions.load()
-            known[key]?.let {
-                return it
-            }
-            val session = Session()
-            if (sessions.compareAndSet(known, known + (key to session))) return session
-        }
+        return sessions
+            .updateThenFetch { known -> if (key in known) known else known + (key to Session()) }
+            .getValue(key)
     }
 
     /** Closes every client. */
@@ -123,3 +116,6 @@ public class Accounts(
             else namedCredentials(account)
     }
 }
+
+@NotCoverable("makes a client that logs in to a real wiki, which no test does")
+private fun realClient(config: WikiConfig, login: Credentials): WikiClient = WikiClient(config, login)

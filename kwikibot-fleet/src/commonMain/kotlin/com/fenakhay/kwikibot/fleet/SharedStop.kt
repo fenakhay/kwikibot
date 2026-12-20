@@ -66,19 +66,21 @@ public class SharedStop(
     override suspend fun mayContinue(): Boolean {
         currentCoroutineContext().ensureActive()
         while (true) {
-            val seen = known.load()
+            val mine = CompletableDeferred<Unit>()
+            var due = false
+            val seen = known.fetchThenUpdate { current ->
+                val tried = current.triedAt
+                due = current.reading == null && (tried == null || tried.elapsedNow() >= every)
+                if (due) current.reading(mine) else current
+            }
             val reading = seen.reading
-            val tried = seen.triedAt
-            if (reading != null) {
+            if (due) {
+                refresh(seen, mine)
+                return answer(known.load())
+            } else if (reading != null) {
                 reading.await()
-            } else if (tried != null && tried.elapsedNow() < every) {
-                return answer(seen)
             } else {
-                val mine = CompletableDeferred<Unit>()
-                if (known.compareAndSet(seen, seen.reading(mine))) {
-                    refresh(seen, mine)
-                    return answer(known.load())
-                }
+                return answer(seen)
             }
         }
     }
@@ -96,24 +98,24 @@ public class SharedStop(
     private suspend fun refresh(before: Known, mine: CompletableDeferred<Unit>) {
         val text = runCatching { read() }
         val failure = text.exceptionOrNull()
+        val allowed = text.getOrNull()?.trim().equals("false", ignoreCase = true)
         val cancelled = failure is CancellationException && !currentCoroutineContext().isActive
         val now = timeSource.markNow()
         if (!cancelled) {
             val at = Clock.System.now()
             found.update {
-                if (failure != null) it.copy(lastError = failure, failedAt = at)
-                else StopState(text.getOrNull()?.trim().equals("false", ignoreCase = true), at)
+                if (failure != null) it.copy(lastError = failure, failedAt = at) else StopState(allowed, at)
             }
         }
         known.store(
             when {
                 cancelled -> before.reading(null)
                 failure != null -> Known(before.allowed, before.readAt, now)
-                else -> Known(text.getOrNull()?.trim().equals("false", ignoreCase = true), now, now)
+                else -> Known(allowed, now, now)
             }
         )
         mine.complete(Unit)
-        if (cancelled) throw checkNotNull(failure)
+        if (cancelled) throw failure
     }
 
     /** Ways to make one. */
