@@ -2,11 +2,14 @@ package com.fenakhay.kwikibot.bot
 
 import com.fenakhay.kwikibot.bot.BotConfig.BotIdentity
 import com.fenakhay.kwikibot.bot.BotConfig.CacheSettings
+import com.fenakhay.kwikibot.bot.BotConfig.FixSet
 import com.fenakhay.kwikibot.bot.BotConfig.HttpSection
 import com.fenakhay.kwikibot.bot.BotConfig.LoginSettings
+import com.fenakhay.kwikibot.bot.BotConfig.OAuth1Settings
 import com.fenakhay.kwikibot.bot.BotConfig.OAuthSettings
 import com.fenakhay.kwikibot.bot.BotConfig.RetrySettings
 import com.fenakhay.kwikibot.bot.BotConfig.RunSettings
+import com.fenakhay.kwikibot.bot.BotConfig.ScriptDefaults
 import com.fenakhay.kwikibot.bot.BotConfig.ThrottleSettings
 import com.fenakhay.kwikibot.bot.BotConfig.WikiSelection
 import io.kotest.matchers.shouldBe
@@ -38,6 +41,9 @@ class BotConfigSerializationTest {
             run = RunSettings(readConcurrency = 8),
             http = HttpSection(maxConcurrentRequests = 64),
             retry = RetrySettings(maxRetries = 2),
+            oauth1 = OAuth1Settings(consumerKeyEnv = "FENABOT_KEY"),
+            fixes = mapOf("typos" to FixSet(listOf(listOf("teh", "the")))),
+            scripts = mapOf("replace" to ScriptDefaults()),
         )
 
     private val lastOfEach =
@@ -48,9 +54,12 @@ class BotConfigSerializationTest {
             login = LoginSettings(account = "FenaBot", botName = "compounds", optional = true),
             cache = CacheSettings(ttl = "6h"),
             oauth = OAuthSettings(optional = true),
-            run = RunSettings(readBatch = 50),
+            run = RunSettings(readBatch = 50, guards = "all"),
             http = HttpSection(timeout = "2m"),
             retry = RetrySettings(relogins = 0),
+            oauth1 = OAuth1Settings(optional = true),
+            fixes = mapOf("typos" to FixSet(listOf(listOf("teh", "the")), summary = "Fixing typos")),
+            scripts = mapOf("replace" to ScriptDefaults(listOf("--limit", "3"))),
         )
 
     private val full =
@@ -74,9 +83,24 @@ class BotConfigSerializationTest {
             cache = CacheSettings(path = "/var/cache/fenabot", ttl = "6h"),
             maxlag = 0,
             oauth = OAuthSettings(tokenEnv = "FENABOT_TOKEN", username = "FenaBot", optional = true),
-            run = RunSettings(readConcurrency = 8, writeConcurrency = 2, readBatch = 50),
+            run =
+                RunSettings(readConcurrency = 8, writeConcurrency = 2, readBatch = 50, guards = "shrink=0.2"),
             http = HttpSection(maxConcurrentRequests = 64, maxIdleConnections = 16, timeout = "2m"),
             retry = RetrySettings(maxRetries = 2, initialDelay = "500ms", maxDelay = "30s", relogins = 0),
+            oauth1 =
+                OAuth1Settings(
+                    consumerKeyEnv = "FENABOT_KEY",
+                    consumerSecretEnv = "FENABOT_SECRET",
+                    accessTokenEnv = "FENABOT_TOKEN",
+                    accessSecretEnv = "FENABOT_TOKEN_SECRET",
+                    username = "FenaBot",
+                    optional = true,
+                ),
+            fixes =
+                mapOf(
+                    "typos" to FixSet(listOf(listOf("\\bteh\\b", "the")), regex = true, summary = "Fixing")
+                ),
+            scripts = mapOf("replace" to ScriptDefaults(listOf("--fix", "typos"))),
         )
 
     private val withoutDefaults = Json { encodeDefaults = false }

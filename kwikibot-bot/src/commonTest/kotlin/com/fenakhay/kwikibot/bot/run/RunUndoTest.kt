@@ -108,6 +108,31 @@ class RunUndoTest {
         }
 
     @Test
+    fun `a save recorded with a namespace but no text of its title is named by its title`() = runTest {
+        runOnce()
+        appendSaves(
+            """{"title":"Untexted","namespace":0,"revision":7,"previous":6}""",
+            """{"title":"Blank","namespace":0,"text":"","revision":8,"previous":7}""",
+        )
+
+        val report = wiki.undoRun(directory)
+
+        report.gone.shouldContainExactlyInAnyOrder(pages.ref("Untexted"), pages.ref("Blank"))
+    }
+
+    @Test
+    fun `an undo is clean only when nothing was left alone or refused or stopped`() {
+        val ref = pages.ref("a")
+
+        UndoReport(undone = listOf(ref), pending = listOf(ref)).clean shouldBe true
+        UndoReport(editedSince = listOf(ref)).clean shouldBe false
+        UndoReport(created = listOf(ref)).clean shouldBe false
+        UndoReport(gone = listOf(ref)).clean shouldBe false
+        UndoReport(refused = listOf(ref to "protected")).clean shouldBe false
+        UndoReport(stopped = true).clean shouldBe false
+    }
+
+    @Test
     fun `merging undoes a page edited since and a refused undo is reported with its reason`() = runTest {
         runOnce()
         pages.edit(pages.ref("b")) {

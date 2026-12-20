@@ -203,6 +203,21 @@ class RunLogTest {
 
         skips.text() shouldContain """\"Noun\",\"Verb\""""
     }
+
+    @Test
+    fun `a failure that gives no message is logged with an empty reason`() {
+        val skips = Buffer()
+
+        RunLog(skips = skips).record(PageOutcome.Failed(ref("volcano"), IllegalStateException()))
+
+        skips.text() shouldBe "{\"title\":\"volcano\",\"kind\":\"failed\",\"reason\":\"\"}\n"
+    }
+
+    @Test
+    fun `a count below zero keeps its sign in front of its groups`() {
+        grouped(-1_234_567) shouldBe "-1,234,567"
+        grouped(-12) shouldBe "-12"
+    }
 }
 
 /** What was written to this buffer, leaving it as it was. */

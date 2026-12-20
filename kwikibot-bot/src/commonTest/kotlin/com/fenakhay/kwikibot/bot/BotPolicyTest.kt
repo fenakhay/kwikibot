@@ -104,4 +104,10 @@ class BotPolicyTest {
     fun `a template that merely mentions bots is not an exclusion`() {
         policy.check("{{botlist|deny=all}}").isAllowed shouldBe true
     }
+
+    @Test
+    fun `a magic word or a parser function is not an exclusion`() {
+        policy.check("{{PAGENAME}}").isAllowed shouldBe true
+        policy.check("{{#if: x | y }}").isAllowed shouldBe true
+    }
 }

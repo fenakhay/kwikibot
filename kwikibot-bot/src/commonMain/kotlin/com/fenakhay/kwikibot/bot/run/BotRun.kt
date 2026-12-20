@@ -126,7 +126,7 @@ private suspend fun run(pages: PageService, wiki: WikiId?, block: BotRunBuilder.
     val sourceText = config.sourceText?.takeIf { config.readsSourceText && source != null }
     val pagesToRun =
         when {
-            source == null -> checkNotNull(state).failedPages().asFlow().map { Work(it) }
+            source == null -> state!!.failedPages().asFlow().map { Work(it) }
             sourceText != null -> sourceText.map { Work(it.ref, it) }
             else -> source.map { Work(it) }
         }
@@ -244,7 +244,8 @@ private class Runner(
                     }
                 }
             }
-        val limited = config.limit?.let { remaining.take(it) } ?: remaining
+        val limit = config.limit
+        val limited = if (limit == null) remaining else remaining.take(limit)
         val progress = config.progress
         val listed =
             if (progress == null || progress.total != null) {
@@ -357,12 +358,13 @@ private class Runner(
             null
         }
 
-    /** The batch's pages: the text the source gave with a page, and the wiki's for the rest. */
+    /**
+     * The batch's pages: the text the source gave with them, or else the wiki's. A run's pages either all
+     * come with the source's text or none do, and a run that saves has let go of it in [confirmed].
+     */
     private suspend fun contentsOf(work: List<Work>): Map<PageRef, PageContent> {
         val given = work.mapNotNull { (ref, content) -> content?.let { ref to it } }.toMap()
-        if (given.size == work.size) return given
-        val unread = work.filter { it.content == null }.map { it.ref }
-        return if (given.isEmpty()) read(unread) else read(unread) + given
+        return if (given.isEmpty()) read(work.map { it.ref }) else given
     }
 
     /** One page, written to the run's [RunState] before it is reported, with the revision it was read at. */
@@ -493,9 +495,9 @@ private class Runner(
         claimed: Boolean,
     ): PageOutcome =
         when (val decision = reviewed(content, edit)) {
-            EditDecision.Skip -> PageOutcome.Skipped(ref, "declined on review")
-            EditDecision.Stop -> notAttempted(ref)
-            EditDecision.Save -> saveClaimed(ref, content, edit, retries, claimed)
+            is EditDecision.Skip -> PageOutcome.Skipped(ref, "declined on review")
+            is EditDecision.Stop -> notAttempted(ref)
+            is EditDecision.Save -> saveClaimed(ref, content, edit, retries, claimed)
             is EditDecision.Changed -> {
                 val changed = decision.edit
                 val tripped = if (changed.section == null) guarded(content.text, changed) else null
@@ -525,9 +527,10 @@ private class Runner(
      * own guards when it has them, or else [BotRunBuilder.guards].
      */
     private fun guarded(before: String, edit: Edit): GuardTripped? {
+        val own = edit.guards
         val chosen =
-            edit.guards?.let { it.copy(categoryPrefixes = it.categoryPrefixes + config.categoryPrefixes) }
-                ?: guards
+            if (own == null) guards
+            else own.copy(categoryPrefixes = own.categoryPrefixes + config.categoryPrefixes)
         return if (chosen.active) chosen.check(before, edit.text) else null
     }
 

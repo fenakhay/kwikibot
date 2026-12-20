@@ -11,7 +11,6 @@ import kotlinx.coroutines.flow.Flow
 public class ActionRunBuilder internal constructor() {
     internal var source: Flow<PageRef>? = null
     internal var plan: (suspend (PageRef) -> PlannedAction?)? = null
-    internal var stopPolicyChosen: Boolean = false
 
     /** Whether to list what the run would do and do none of it. On by default, as for an edit run. */
     public var dryRun: Boolean = true
@@ -33,10 +32,6 @@ public class ActionRunBuilder internal constructor() {
 
     /** What is asked before each action, and again right before each request that writes. */
     public var stopPolicy: StopPolicy = StopPolicy.NONE
-        set(value) {
-            field = value
-            stopPolicyChosen = true
-        }
 
     /** Who decides on each action before it is done, one at a time; [AskEachAction] asks a person. */
     public var review: (suspend (PageRef, PlannedAction) -> ActionDecision)? = null

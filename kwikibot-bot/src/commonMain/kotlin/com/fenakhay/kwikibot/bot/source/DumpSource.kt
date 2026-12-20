@@ -117,8 +117,13 @@ private fun DumpPage.on(wiki: Wiki): PageContent =
         ref = wiki.ref(title),
         revisionId = RevisionId(revisionId),
         text = text,
-        contentModel = model?.let { ContentModel(it) } ?: ContentModel.WIKITEXT,
+        contentModel =
+            when (val named = model) {
+                null -> ContentModel.WIKITEXT
+                else -> ContentModel(named)
+            },
         timestamp = timestamp,
-        redirectTarget = redirectTarget?.let { wiki.parse(it) }?.takeUnless { it is Title.Invalid },
+        redirectTarget =
+            redirectTarget?.let { target -> wiki.parse(target).takeUnless { it is Title.Invalid } },
         user = contributor,
     )

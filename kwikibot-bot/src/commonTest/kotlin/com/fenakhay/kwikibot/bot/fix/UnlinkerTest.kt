@@ -1,6 +1,8 @@
 package com.fenakhay.kwikibot.bot.fix
 
 import com.fenakhay.kwikibot.model.title.Namespace
+import com.fenakhay.kwikibot.model.title.NamespaceInfo
+import com.fenakhay.kwikibot.model.title.NamespaceMap
 import com.fenakhay.kwikibot.model.title.Title
 import com.fenakhay.kwikibot.wikitext.Markup
 import com.fenakhay.kwikibot.wikitext.Wikitext
@@ -116,5 +118,21 @@ class UnlinkerTest {
     fun `whether wikitext links to the target can be asked of the text itself`() {
         unlinker.linksTo("A [[mountain]].", target) shouldBe false
         unlinker.linksTo("A [[volcano|vent]].", target) shouldBe true
+    }
+
+    @Test
+    fun `a link is read with the namespace names of the wiki it is on`() {
+        val french =
+            NamespaceMap(
+                NamespaceMap.CANONICAL.all.map {
+                    if (it.id == Namespace.FILE) NamespaceInfo(Namespace.FILE, "File", "Fichier") else it
+                }
+            )
+        val image = Title.Local(Namespace.FILE, "Volcan.jpg")
+
+        Unlinker(capitalLinks = true, namespaces = french)
+            .unlink("Voir [[:Fichier:Volcan.jpg|le volcan]].", image) shouldBe "Voir le volcan."
+        Unlinker().unlink("Voir [[:Fichier:Volcan.jpg|le volcan]].", image) shouldBe
+            "Voir [[:Fichier:Volcan.jpg|le volcan]]."
     }
 }

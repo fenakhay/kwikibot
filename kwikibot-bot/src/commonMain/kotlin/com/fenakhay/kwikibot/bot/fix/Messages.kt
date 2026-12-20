@@ -64,7 +64,7 @@ public class Messages(
 
         return PLACEHOLDER.replace(pluralised) { match ->
             val index = match.groupValues[1].toInt() - 1
-            if (index in arguments.indices) arguments[index].toString() else match.value
+            if (index < arguments.size) arguments[index].toString() else match.value
         }
     }
 

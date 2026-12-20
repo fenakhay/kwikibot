@@ -4,7 +4,6 @@ import com.fenakhay.kwikibot.bot.fix.Diffs
 import com.fenakhay.kwikibot.model.page.PageRef
 import com.fenakhay.kwikibot.model.title.NamespaceMap
 import com.fenakhay.kwikibot.net.displayable
-import com.fenakhay.kwikibot.net.environmentVariable
 import kotlin.math.roundToLong
 import kotlinx.io.Sink
 import kotlinx.io.writeString
@@ -57,7 +56,7 @@ public class RunLog(
     }
 
     private fun name(ref: PageRef): String =
-        displayable(namespaces?.format(ref.title) ?: ref.title.toString())
+        displayable(if (namespaces == null) ref.title.toString() else namespaces.format(ref.title))
 
     /**
      * Writes the diff [edit] makes to [before] under [label], if there are diffs to write. A section edit
@@ -91,9 +90,9 @@ public class RunLog(
  * The terminal's width as the shell reports it in `COLUMNS`.
  *
  * @param otherwise the width to use when the shell reports none that makes sense.
- * @param variables reads an environment variable; the process's own environment unless a test says otherwise.
+ * @param variables reads an environment variable.
  */
-internal fun terminalWidth(otherwise: Int, variables: (String) -> String? = ::environmentVariable): Int =
+internal fun terminalWidth(otherwise: Int, variables: (String) -> String?): Int =
     variables("COLUMNS")?.toIntOrNull()?.takeIf { it > 0 } ?: otherwise
 
 /** Reports each outcome to every one of [handlers], in order. */

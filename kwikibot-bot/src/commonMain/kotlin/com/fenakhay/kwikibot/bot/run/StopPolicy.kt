@@ -86,7 +86,7 @@ private class AllOf(val policies: List<StopPolicy>) : StopPolicy {
 /** What [StopPolicy.page] gives. Two of them on one page of one wiki are equal. */
 private data class PageStop(val pages: PageService, val ref: PageRef) : WikiStop {
     override suspend fun mayContinue(): Boolean =
-        pages.freshContents(listOf(ref))[ref]?.text?.trim().equals("false", ignoreCase = true)
+        pages.freshContents(listOf(ref))[ref]?.let { it.text.trim() }.equals("false", ignoreCase = true)
 }
 
 /** What [StopPolicy.newMessages] gives. Two of them on one account's messages are equal. */

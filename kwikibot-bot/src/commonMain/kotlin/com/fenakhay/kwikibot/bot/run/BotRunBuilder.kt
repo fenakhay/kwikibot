@@ -259,7 +259,7 @@ public class BotRunBuilder internal constructor() {
     public var recheckEveryPage: Boolean = false
 
     /** The release a source with text reads, which names the run's state when nothing else does. */
-    internal var sourceVersion: String? = null
+    private var sourceVersion: String? = null
 
     /**
      * Whether the run decides from the text a source gives: a dry run always, one that saves unless told not

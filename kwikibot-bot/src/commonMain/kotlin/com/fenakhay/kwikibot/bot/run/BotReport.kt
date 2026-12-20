@@ -53,7 +53,8 @@ public data class BotReport(
         "processed=$processed saved=$saved pending=$pending skipped=$skipped " +
             "refused=$refused failed=$failed" +
             (if (resumed > 0) " resumed=$resumed" else "") +
-            if (stopped) " (stopped early: ${stopReason?.name?.lowercase()}, $notAttempted not attempted)"
+            if (stopped)
+                " (stopped early: ${stopReason?.let { it.name.lowercase() }}, $notAttempted not attempted)"
             else ""
 
     /** How many refusals and failures a report keeps. */

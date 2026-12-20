@@ -1,6 +1,7 @@
 package com.fenakhay.kwikibot.bot
 
 import com.fenakhay.kwikibot.client.WikiConfig
+import com.fenakhay.kwikibot.net.environmentVariable
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
 
@@ -16,9 +17,9 @@ public actual fun botMain(
     wikiConfig: (WikiConfig) -> WikiConfig,
     block: suspend BotStart.() -> Int,
 ) {
-    quietLoggingStart()
+    quietLoggingStart(::environmentVariable)
     MainScope().launch {
-        val status = exitStatus(args.toList(), anonymous, BotEnvironment.SYSTEM, wikiConfig, block)
+        val status = exitStatus(args.toList(), anonymous, systemEnvironment(), wikiConfig, block)
         val process: dynamic = js("typeof process === 'undefined' ? null : process")
         if (process != null) process.exit(status)
     }

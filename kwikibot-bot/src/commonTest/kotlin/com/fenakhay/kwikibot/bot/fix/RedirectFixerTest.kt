@@ -42,6 +42,9 @@ class RedirectFixerTest {
 
     private var before: String? = null
 
+    private var lastEdit: Revision? =
+        Revision(RevisionId(2), RevisionId(1), Instant.parse("2026-11-02T00:00:00Z"))
+
     @Test
     fun `a double redirect is pointed at the end of its chain keeping its own section`() = runTest {
         val wiki =
@@ -166,6 +169,67 @@ class RedirectFixerTest {
         fixer.wouldUndoLastEdit(wiki.content("A"), fix.text) shouldBe false
     }
 
+    @Test
+    fun `a redirect off the wiki or through a page that points off it is left alone`() = runTest {
+        val wiki = wiki("A" to "#REDIRECT [[<off>]]", "B" to "#REDIRECT [[C]]", "C" to "#REDIRECT [[<off>]]")
+        val fixer = RedirectFixer(wiki)
+
+        fixer.examine(wiki.content("A")) shouldBe
+            RedirectFix.Leave("it does not point at a page on this wiki")
+        fixer.examine(wiki.content("B")) shouldBe
+            RedirectFix.Leave("it does not point at a page on this wiki")
+    }
+
+    @Test
+    fun `a chain through two moves is told where it was first moved from`() = runTest {
+        val wiki = wiki("A" to "#REDIRECT [[First]]", "End" to "x")
+        moves[title("First")] = title("Second")
+        moves[title("Second")] = title("End")
+
+        val fix = RedirectFixer(wiki).examine(wiki.content("A")).shouldBeInstanceOf<RedirectFix.Retarget>()
+
+        fix.text shouldBe "#REDIRECT [[End]]"
+        fix.movedFrom shouldBe title("First")
+    }
+
+    @Test
+    fun `a redirect whose text has no link to point or already points at the end is left alone`() = runTest {
+        val wiki = wiki("B" to "#REDIRECT [[C]]", "C" to "x")
+        val ref = PageRef(WikiId("testwiki"), title("A"))
+        val unlinked = PageContent(ref, RevisionId(1), "#REDIRECT C", redirectTarget = title("B"))
+        val pointed = PageContent(ref, RevisionId(1), "#REDIRECT [[C]]", redirectTarget = title("B"))
+
+        RedirectFixer(wiki).examine(unlinked) shouldBe RedirectFix.Leave("no link to change")
+        RedirectFixer(wiki).examine(pointed) shouldBe RedirectFix.Leave("no link to change")
+    }
+
+    @Test
+    fun `a heading or a link off the wiki after the redirect is more than a redirect holds`() = runTest {
+        val wiki =
+            wiki(
+                "Headed" to "#REDIRECT [[Gone]]\n== Notes ==",
+                "Linked" to "#REDIRECT [[Gone]]\n[[Talk:]]",
+                "Related" to "#REDIRECT [[Gone]]\n[[Lava]]",
+            )
+        val fixer = RedirectFixer(wiki)
+
+        fixer.holdsMoreThanRedirect(wiki.content("Headed")) shouldBe true
+        fixer.holdsMoreThanRedirect(wiki.content("Linked")) shouldBe true
+        fixer.holdsMoreThanRedirect(wiki.content("Related")) shouldBe true
+    }
+
+    @Test
+    fun `a page with no history or with only its first revision has no last edit to undo`() = runTest {
+        val wiki = wiki("A" to "#REDIRECT [[B]]")
+        before = "#REDIRECT [[B]]"
+        val fixer = RedirectFixer(wiki)
+
+        lastEdit = Revision(RevisionId(1), null, Instant.parse("2026-11-02T00:00:00Z"))
+        fixer.wouldUndoLastEdit(wiki.content("A"), "#REDIRECT [[B]]") shouldBe false
+        lastEdit = null
+        fixer.wouldUndoLastEdit(wiki.content("A"), "#REDIRECT [[B]]") shouldBe false
+    }
+
     private fun title(text: String): Title.Local = Title.parse(text) as Title.Local
 
     private fun wiki(vararg texts: Pair<String, String>): Wiki =
@@ -261,14 +325,7 @@ class RedirectFixerTest {
                 user: String?,
                 excludeUser: String?,
                 limit: Int?,
-            ): Flow<Revision> =
-                flowOf(
-                    Revision(
-                        RevisionId(2),
-                        RevisionId(1),
-                        Instant.parse("2026-11-02T00:00:00Z"),
-                    )
-                )
+            ): Flow<Revision> = lastEdit?.let { flowOf(it) } ?: emptyFlow()
 
             override suspend fun contentAt(revision: RevisionId): PageContent? = before?.let {
                 PageContent(PageRef(WikiId("testwiki"), title("A")), revision, it)

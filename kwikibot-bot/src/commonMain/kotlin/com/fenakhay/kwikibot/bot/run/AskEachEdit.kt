@@ -49,7 +49,8 @@ public class AskEachEdit(
                     else -> EditDecision.Stop
                 }
             if (decision != null) return decision
-            current = editor?.edit(current.text)?.let { current.copy(text = it) } ?: current
+            val text = editor!!.edit(current.text)
+            if (text != null) current = current.copy(text = text)
         }
     }
 
@@ -72,7 +73,7 @@ public class AskEachEdit(
         const val QUIT = "quit"
         const val EDIT = "edit"
 
-        val CHOICES: List<Choice<String>> =
+        private val CHOICES: List<Choice<String>> =
             listOf(
                 Choice('q', "quit", QUIT),
                 Choice('y', "save", SAVE),
@@ -80,6 +81,6 @@ public class AskEachEdit(
                 Choice('a', "save this and the rest", ALL),
             )
 
-        val EDITING: List<Choice<String>> = CHOICES + Choice('e', "edit", EDIT)
+        private val EDITING: List<Choice<String>> = CHOICES + Choice('e', "edit", EDIT)
     }
 }

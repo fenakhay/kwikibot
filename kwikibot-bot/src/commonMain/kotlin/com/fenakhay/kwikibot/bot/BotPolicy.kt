@@ -78,7 +78,7 @@ public class BotPolicy(
     private fun exclusion(template: Template): String? {
         val written = template.name.text.trim().lowercase()
         if (written in NAMES) return written
-        return template.key(rules)?.lowercase()?.takeIf { it in NAMES }
+        return template.key(rules)?.let { key -> key.lowercase().takeIf { it in NAMES } }
     }
 
     /** Whether this bot may edit wikitext. */
@@ -110,6 +110,6 @@ public class BotPolicy(
     private companion object {
         const val NOBOTS = "nobots"
         const val ALL = "all"
-        val NAMES = setOf("bots", NOBOTS)
+        private val NAMES = setOf("bots", NOBOTS)
     }
 }

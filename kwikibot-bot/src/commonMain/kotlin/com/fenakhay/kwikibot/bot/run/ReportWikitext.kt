@@ -37,7 +37,8 @@ internal fun ReportContent.wikitext(): String = buildString {
             appendLine("| ${wikiTitle(row.title)}")
             appendLine("| ${ReportContent.outcome(row)}")
             appendLine("| ${nowiki(row.text)}")
-            appendLine("| ${row.revision?.let { "[[Special:Diff/$it|$it]]" } ?: NO_REVISION}")
+            val revision = row.revision
+            appendLine("| ${if (revision == null) NO_REVISION else "[[Special:Diff/$revision|$revision]]"}")
         }
         appendLine("|}")
     }

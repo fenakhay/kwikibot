@@ -1,6 +1,7 @@
 package com.fenakhay.kwikibot.bot
 
 import com.fenakhay.kwikibot.client.WikiConfig
+import com.fenakhay.kwikibot.net.environmentVariable
 import kotlin.system.exitProcess
 import kotlinx.coroutines.runBlocking
 
@@ -16,8 +17,6 @@ public actual fun botMain(
     wikiConfig: (WikiConfig) -> WikiConfig,
     block: suspend BotStart.() -> Int,
 ) {
-    quietLoggingStart()
-    exitProcess(
-        runBlocking { exitStatus(args.toList(), anonymous, BotEnvironment.SYSTEM, wikiConfig, block) }
-    )
+    quietLoggingStart(::environmentVariable)
+    exitProcess(runBlocking { exitStatus(args.toList(), anonymous, systemEnvironment(), wikiConfig, block) })
 }

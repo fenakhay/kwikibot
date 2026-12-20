@@ -211,7 +211,8 @@ public object PageSourceSpec {
     /** A date written `2026-11-01` or `20261101`, or `null`. */
     private fun dateOf(text: String): LocalDate? =
         runCatching { LocalDate.parse(text) }.getOrNull()
-            ?: COMPACT_DATE.matchEntire(text)?.destructured?.let { [year, month, day] ->
+            ?: COMPACT_DATE.matchEntire(text)?.let { compact ->
+                val [year, month, day] = compact.destructured
                 runCatching { LocalDate(year.toInt(), month.toInt(), day.toInt()) }.getOrNull()
             }
 

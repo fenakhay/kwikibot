@@ -44,7 +44,7 @@ public class AskEachAction(private val prompt: Prompt = TerminalPrompt()) {
         const val ALL = "all"
         const val QUIT = "quit"
 
-        val CHOICES: List<Choice<String>> =
+        private val CHOICES: List<Choice<String>> =
             listOf(
                 Choice('q', "quit", QUIT),
                 Choice('y', "do it", PERFORM),

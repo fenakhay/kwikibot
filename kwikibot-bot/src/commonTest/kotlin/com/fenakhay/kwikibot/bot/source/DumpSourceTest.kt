@@ -11,9 +11,11 @@ import com.fenakhay.kwikibot.client.Wiki
 import com.fenakhay.kwikibot.client.model.dump.DumpCache
 import com.fenakhay.kwikibot.client.service.PageService
 import com.fenakhay.kwikibot.model.RevisionId
+import com.fenakhay.kwikibot.model.page.ContentModel
 import com.fenakhay.kwikibot.model.page.PageContent
 import com.fenakhay.kwikibot.model.page.PageRef
 import com.fenakhay.kwikibot.model.title.Namespace
+import com.fenakhay.kwikibot.model.title.Title
 import com.fenakhay.kwikibot.testkit.FakePageService
 import com.fenakhay.kwikibot.testkit.FakeWiki
 import io.kotest.assertions.throwables.shouldThrow
@@ -229,6 +231,103 @@ class DumpSourceTest {
         }
     }
 
+    @Test
+    fun `a dump page with no model is wikitext and a redirect names its target unless it is no title`() =
+        runTest {
+            val file = Path(temporaryDirectory("kwikibot-dump-source"), "redirects.xml")
+            SystemFileSystem.sink(file).buffered().use { it.writeString(REDIRECTS) }
+            try {
+                val pages = PageSource.dump(file).contents(FakeWiki()).toList()
+
+                pages.map { it.contentModel } shouldBe listOf(ContentModel.WIKITEXT, ContentModel.WIKITEXT)
+                pages.first().redirectTarget shouldBe Title.Local(Namespace.MAIN, "Lava")
+                pages.last().redirectTarget shouldBe null
+            } finally {
+                SystemFileSystem.delete(file, mustExist = false)
+            }
+        }
+
+    @Test
+    fun `a dump whose path holds an at sign naming no namespaces is read from the whole path`() = runTest {
+        val file = Path(temporaryDirectory("kwikibot-dump-source"), "odd@name.xml")
+        SystemFileSystem.sink(file).buffered().use { it.writeString(DUMP) }
+        try {
+            PageSourceSpec.parse("dump:$file").pages(FakeWiki()).toList().size shouldBe 2
+            shouldThrow<IllegalArgumentException> { PageSourceSpec.parse("dump:@0") }.message shouldBe
+                "the 'dump' page source needs the path of a dump"
+        } finally {
+            SystemFileSystem.delete(file, mustExist = false)
+        }
+    }
+
+    @Test
+    fun `a release kept by a dump cache is a source of its pages named by the release`() = runTest {
+        val shared = temporaryDirectory("kwikibot-public-dumps")
+        val release = Path(shared, "other/mediawiki_content_current/testwiki/2026-11-01/xml/bzip2")
+        SystemFileSystem.createDirectories(release)
+        SystemFileSystem.sink(Path(release, "testwiki-2026-11-01-p1p2.xml")).buffered().use {
+            it.writeString(DUMP)
+        }
+        SystemFileSystem.sink(Path(release, "SHA256SUMS")).buffered().use {
+            it.writeString("${"0".repeat(64)}  testwiki-2026-11-01-p1p2.xml\n")
+        }
+        val cached = checkNotNull(DumpCache.open(release))
+        val wiki = FakeWiki()
+
+        PageSource.dump(cached).pages(wiki).toList().size shouldBe 2
+        PageSource.dump(cached, setOf(14)).contents(wiki).toList().map { it.title.text } shouldBe
+            listOf("Volcanoes")
+        PageSource.dump(cached).version(wiki) shouldBe "testwiki-current-2026-11-01"
+    }
+
+    @Test
+    fun `a wikidump source gives its pages' text and no release when there is no dump to read`() = runTest {
+        val shared = temporaryDirectory("kwikibot-public-dumps")
+        val release = Path(shared, "other/mediawiki_content_current/testwiki/2026-11-01/xml/bzip2")
+        SystemFileSystem.createDirectories(release)
+        SystemFileSystem.sink(Path(release, "testwiki-2026-11-01-p1p2.xml")).buffered().use {
+            it.writeString(DUMP)
+        }
+        SystemFileSystem.sink(Path(release, "SHA256SUMS")).buffered().use {
+            it.writeString("${"0".repeat(64)}  testwiki-2026-11-01-p1p2.xml\n")
+        }
+        val before = dumpCaches
+        try {
+            dumpCaches = { DumpCache(temporaryDirectory("kwikibot-dumps"), listOf(shared)) }
+            val wiki = FakeWiki()
+            val source = PageSourceSpec.parse("wikidump:@0").shouldBeInstanceOf<ContentPageSource>()
+
+            source.contents(wiki).toList().map { it.text } shouldBe listOf("lava & ash")
+            PageSourceSpec.parse("wikidump:otherwiki")
+                .shouldBeInstanceOf<ContentPageSource>()
+                .version(wiki) shouldBe null
+            dumpCaches = { null }
+            shouldThrow<IllegalStateException> { source.pages(wiki).toList() }.message shouldBe
+                "no directory to keep dumps in: set ${DumpCache.CACHE_VARIABLE}"
+        } finally {
+            dumpCaches = before
+        }
+    }
+
+    @Test
+    fun `a source with text that cannot say which release it reads says nothing`() {
+        val source =
+            object : ContentPageSource {
+                override fun pages(wiki: Wiki) = PageSource.titles(listOf("Volcano")).pages(wiki)
+
+                override fun contents(wiki: Wiki) = PageSource.dump(Path("unread.xml")).contents(wiki)
+            }
+
+        source.version(FakeWiki()) shouldBe null
+    }
+
+    @Test
+    fun `a wikidump date is a real day or neither a set nor a date`() {
+        shouldThrow<IllegalArgumentException> { PageSourceSpec.parse("wikidump:enwiki/20261341") }
+            .message shouldBe "'20261341' is neither a dump set nor a date"
+        PageSourceSpec.parse("wikidump:enwiki//articles").shouldBeInstanceOf<ContentPageSource>()
+    }
+
     /** [pages], counting every read of a page's text in [reads]. */
     private fun reading(pages: PageService, reads: AtomicInt): PageService =
         object : PageService by pages {
@@ -256,6 +355,35 @@ class DumpSourceTest {
     }
 
     private companion object {
+        val REDIRECTS =
+            """
+            <mediawiki xmlns="http://www.mediawiki.org/xml/export-0.11/" version="0.11" xml:lang="en">
+              <page>
+                <title>Magma</title>
+                <ns>0</ns>
+                <id>3</id>
+                <redirect title="Lava" />
+                <revision>
+                  <id>30</id>
+                  <timestamp>2026-11-01T00:00:00Z</timestamp>
+                  <text bytes="16" xml:space="preserve">#REDIRECT [[Lava]]</text>
+                </revision>
+              </page>
+              <page>
+                <title>Nowhere</title>
+                <ns>0</ns>
+                <id>4</id>
+                <redirect title="&lt;bad&gt;" />
+                <revision>
+                  <id>40</id>
+                  <timestamp>2026-11-01T00:00:00Z</timestamp>
+                  <text bytes="17" xml:space="preserve">#REDIRECT [[&lt;bad&gt;]]</text>
+                </revision>
+              </page>
+            </mediawiki>
+            """
+                .trimIndent()
+
         val DUMP =
             """
             <mediawiki xmlns="http://www.mediawiki.org/xml/export-0.11/" version="0.11" xml:lang="en">

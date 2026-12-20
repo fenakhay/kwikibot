@@ -12,6 +12,7 @@ import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import kotlinx.io.writeString
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 
 /** The `[fixes.<name>]` and `[scripts.<name>]` sections: sets of replacements, and a script's defaults. */
@@ -51,6 +52,16 @@ class BotConfigFixesTest {
         pattern.replace("a.b axb", to) shouldBe "\$x axb"
         config.fix("nothing") shouldBe null
         config.fixes.keys shouldBe setOf("typos", "plain one")
+    }
+
+    @Test
+    fun `a fix set that does not list its replacements at all is refused`() {
+        assertFailsWith<SerializationException> {
+            BotConfig.parse("$minimal\n\n[fixes.bad]\nsummary = \"Fixing\"\n")
+        }
+        assertFailsWith<SerializationException> {
+            Json.decodeFromString(FixSet.serializer(), """{"summary":"Fixing"}""")
+        }
     }
 
     @Test

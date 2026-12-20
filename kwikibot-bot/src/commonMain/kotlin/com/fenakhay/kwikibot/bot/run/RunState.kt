@@ -164,7 +164,7 @@ public class RunState(
      */
     internal suspend fun prepare(wiki: WikiId?, version: String?): Unit = lock.withLock {
         version?.let { change(it) }
-        wiki?.let { bind(it) }
+        if (wiki != null) bind(wiki)
     }
 
     private fun change(version: String) {
@@ -317,8 +317,8 @@ public class RunState(
         const val NAMESPACE_FIELD = 3
         const val TEXT_FIELD = 4
         const val MAX_VERSION_NAME = 64
-        val FAILURE_KINDS = setOf("failed", "refused")
-        val SAFE = ('a'..'z') + ('A'..'Z') + ('0'..'9') + listOf('.', '_', '-')
+        private val FAILURE_KINDS = setOf("failed", "refused")
+        private val SAFE = ('a'..'z') + ('A'..'Z') + ('0'..'9') + listOf('.', '_', '-')
     }
 }
 

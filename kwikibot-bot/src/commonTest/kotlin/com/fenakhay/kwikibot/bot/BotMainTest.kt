@@ -4,11 +4,13 @@ import com.fenakhay.kwikibot.client.WikiConfig
 import com.fenakhay.kwikibot.model.WikiError
 import com.fenakhay.kwikibot.net.auth.Credentials
 import com.fenakhay.kwikibot.net.auth.Identity
+import com.fenakhay.kwikibot.net.environmentVariable
 import com.fenakhay.kwikibot.testkit.FakePageService
 import com.fenakhay.kwikibot.testkit.FakeWiki
 import io.github.oshai.kotlinlogging.KotlinLoggingConfiguration
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 import kotlin.time.Duration.Companion.seconds
@@ -258,14 +260,36 @@ class BotMainTest {
         val before = KotlinLoggingConfiguration.logStartupMessage
         try {
             KotlinLoggingConfiguration.logStartupMessage = true
-            quietLoggingStart(variable = "true")
+            quietLoggingStart { if (it == "KOTLIN_LOGGING_STARTUP_MESSAGE") "true" else null }
             KotlinLoggingConfiguration.logStartupMessage shouldBe true
 
-            quietLoggingStart(variable = null)
+            quietLoggingStart { null }
             KotlinLoggingConfiguration.logStartupMessage shouldBe false
         } finally {
             KotlinLoggingConfiguration.logStartupMessage = before
         }
+    }
+
+    @Test
+    fun `a bot cancelled while it runs is cancelled and not reported as a failure`() = runTest {
+        assertFailsWith<CancellationException> {
+            exitStatus(emptyList(), anonymous = false, environment()) {
+                throw CancellationException("stopped")
+            }
+        }
+        errors.text() shouldBe "logged in as TestBot (bot)\n"
+    }
+
+    @Test
+    fun `a configuration that cannot be read for no reason it gives is still named`() = runTest {
+        start(environment = environment(findConfig = { throw IllegalStateException() })) shouldBe 1
+
+        errors.text() shouldBe "cannot read kwikibot.toml\n"
+    }
+
+    @Test
+    fun `the machine a bot runs on gives it the process's own variables`() {
+        systemEnvironment().variables("PATH") shouldBe environmentVariable("PATH")
     }
 
     /** What the bot wrote as errors so far, leaving it there. */

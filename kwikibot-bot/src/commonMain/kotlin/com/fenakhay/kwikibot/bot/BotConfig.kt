@@ -170,9 +170,11 @@ public data class BotConfig(
         oauth?.let { settings ->
             val token = environment(settings.tokenEnv)
             if (!token.isNullOrBlank()) {
-                check(consumer == null) {
-                    val variables = oauth1?.variables?.joinToString()
-                    "${settings.tokenEnv} and the OAuth 1.0a variables ($variables) are both set; set one"
+                oauth1?.let { signing ->
+                    check(consumer == null) {
+                        val variables = signing.variables.joinToString()
+                        "${settings.tokenEnv} and the OAuth 1.0a variables ($variables) are both set; set one"
+                    }
                 }
                 return Credentials.OAuth2(token, settings.username)
             }
@@ -540,7 +542,7 @@ public data class BotConfig(
             try {
                 strict.decodeFromString(serializer(), text)
             } catch (e: SerializationException) {
-                val message = e.message.orEmpty()
+                val message = e.message.toString()
                 if (!message.startsWith(UNKNOWN_KEY)) throw e
                 log.warn { "kwikibot.toml: ${message.substringBefore(". Switch")}; ignored" }
                 lenient.decodeFromString(serializer(), text)
@@ -607,7 +609,10 @@ public data class BotConfig(
          * default, which is what a Linux desktop does.
          */
         private fun configHome(environment: (String) -> String?, home: String?): Path? =
-            environment("XDG_CONFIG_HOME")?.let { Path(it) } ?: home?.let { Path(it, ".config") }
+            when (val configured = environment("XDG_CONFIG_HOME")) {
+                null -> home?.let { Path(it, ".config") }
+                else -> Path(configured)
+            }
 
         /**
          * A configuration file to start from.

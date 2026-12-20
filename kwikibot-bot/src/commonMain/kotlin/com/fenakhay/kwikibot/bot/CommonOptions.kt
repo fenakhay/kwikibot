@@ -121,7 +121,8 @@ public data class CommonOptions(
             skipEditedWithin = skipEditedWithin,
         )
 
-    private fun formatOf(file: Path): ReportFormat? = reportFormat ?: ReportFormat.forFile(file.name)
+    /** The format to write [file], the report, in: the one asked for, or else the one its name says. */
+    private fun formatOf(file: Path): ReportFormat = reportFormat ?: ReportFormat.forFile(file.name)!!
 
     /** [config] with what these flags change about the client: its pace, its connections and its contact. */
     public fun applyTo(config: WikiConfig): WikiConfig {
@@ -135,9 +136,13 @@ public data class CommonOptions(
                 )
             }
         val http =
-            httpConnections?.let { config.http.copy(maxConcurrentRequests = it, maxIdleConnections = it) }
-                ?: config.http
-        val userAgent = contact?.let { config.userAgent.copy(contact = it) } ?: config.userAgent
+            if (httpConnections == null) config.http
+            else
+                config.http.copy(
+                    maxConcurrentRequests = httpConnections,
+                    maxIdleConnections = httpConnections,
+                )
+        val userAgent = if (contact == null) config.userAgent else config.userAgent.copy(contact = contact)
         return config.copy(throttle = throttle, http = http, userAgent = userAgent)
     }
 
@@ -166,9 +171,8 @@ public data class CommonOptions(
             builder.retryFailures = retryFailures
         }
         report?.let { file ->
-            formatOf(file)?.let { format ->
-                builder.flagReport = RunReport(format, namespaces = wiki.namespaces).also { it.file = file }
-            }
+            builder.flagReport =
+                RunReport(formatOf(file), namespaces = wiki.namespaces).also { it.file = file }
         }
     }
 
@@ -183,10 +187,7 @@ public data class CommonOptions(
         limit?.let { builder.limit = it }
         if (ask) builder.review = AskEachAction()::review
         if (progress && builder.progress == null) builder.progress = Progress(total = null)
-        stops(wiki)?.let { stops ->
-            builder.stopPolicy =
-                if (builder.stopPolicyChosen) StopPolicy.allOf(builder.stopPolicy, stops) else stops
-        }
+        stops(wiki)?.let { stops -> builder.stopPolicy = StopPolicy.allOf(builder.stopPolicy, stops) }
         state?.let {
             builder.state = RunState(it, stateVersion)
             builder.resume = resume

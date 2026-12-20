@@ -195,4 +195,16 @@ class ProgressTest {
         last shouldContain "failed 1"
         last shouldContain "not attempted 1"
     }
+
+    @Test
+    fun `a run with no total counts as found only what was listed ahead of its work`() {
+        val ahead = progress(total = null, Buffer())
+        repeat(3) { ahead.foundOne() }
+        ahead.record(PageOutcome.Unchanged(ref("a")))
+        val caught = progress(total = null, Buffer())
+        caught.record(PageOutcome.Unchanged(ref("a")))
+
+        ahead.snapshot().found shouldBe 3
+        caught.snapshot().found shouldBe null
+    }
 }

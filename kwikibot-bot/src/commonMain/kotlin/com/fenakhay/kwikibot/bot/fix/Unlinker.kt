@@ -111,7 +111,7 @@ public class Unlinker(
      * `[[:File:Volcano.jpg]]`, only says the link is not an embedding, and MediaWiki does not show it.
      */
     private fun WikiLink.displayText(): String {
-        val shown = text?.serialize()?.takeIf { it.isNotEmpty() }
+        val shown = text?.let { piped -> piped.serialize().takeIf { it.isNotEmpty() } }
         return shown ?: target.serialize().removePrefix(":")
     }
 }

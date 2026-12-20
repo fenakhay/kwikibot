@@ -16,6 +16,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlin.test.Test
+import kotlin.test.assertFails
 import kotlin.test.assertFailsWith
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
@@ -118,6 +119,13 @@ class ExternalSourcesTest {
         assertFailsWith<WikiError.Transport.ServerError> {
             ExternalSources.pagePile("7", client, userAgent).pages(FakeWiki()).toList()
         }
+    }
+
+    @Test
+    fun `an answer from petscan that neither succeeds nor fails is not read as titles`() = runTest {
+        val client = HttpClient(MockEngine { respond("Volcano", HttpStatusCode.MultipleChoices) })
+
+        assertFails { ExternalSources.petScan("7", client, userAgent).pages(FakeWiki()).toList() }
     }
 
     @Test

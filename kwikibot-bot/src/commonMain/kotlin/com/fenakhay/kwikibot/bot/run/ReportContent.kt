@@ -28,7 +28,11 @@ internal class Row(
     val text: String,
     val revision: RevisionId? = null,
     val changed: Boolean = false,
-)
+) {
+    /** The revision a table of edits shows: the one the edit made, or [NO_REVISION] for an edit not saved. */
+    val revisionText: String
+        get() = if (revision == null) NO_REVISION else revision.toString()
+}
 
 /** What an edit changes, as a report shows it. */
 internal sealed interface Change {

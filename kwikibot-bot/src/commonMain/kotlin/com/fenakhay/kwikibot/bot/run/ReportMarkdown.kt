@@ -42,7 +42,7 @@ internal fun ReportContent.markdown(): String = buildString {
                     markdownText(row.title),
                     ReportContent.outcome(row),
                     markdownText(row.text),
-                    row.revision?.toString() ?: NO_REVISION,
+                    row.revisionText,
                 )
             appendLine(cells.joinToString(" | ", "| ", " |"))
         }

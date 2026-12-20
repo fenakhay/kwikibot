@@ -1,6 +1,7 @@
 package com.fenakhay.kwikibot.bot.run
 
 import com.fenakhay.kwikibot.bot.fix.Diffs
+import com.fenakhay.kwikibot.bot.updateThenFetch
 import com.fenakhay.kwikibot.bot.writeText
 import com.fenakhay.kwikibot.model.title.NamespaceMap
 import kotlin.concurrent.atomics.AtomicReference
@@ -63,12 +64,10 @@ public class RunReport(
 
     /** Adds [outcome] to the report. */
     public fun record(outcome: PageOutcome) {
-        val title = namespaces?.format(outcome.ref.title) ?: outcome.ref.title.toString()
+        val title =
+            if (namespaces == null) outcome.ref.title.toString() else namespaces.format(outcome.ref.title)
         val change = changeOf(outcome, title, context)
-        while (true) {
-            val current = collected.load()
-            if (collected.compareAndSet(current, current.with(outcome, title, change, maxDiffs))) return
-        }
+        val _ = collected.updateThenFetch { it.with(outcome, title, change, maxDiffs) }
     }
 
     /**
@@ -148,8 +147,8 @@ internal class Collected(
     }
 
     private companion object {
-        val ROW_ORDER = compareBy<Row>({ it.title }, { it.order })
-        val SHOWN_ORDER = compareBy<Shown>({ it.row.title }, { it.row.order })
+        private val ROW_ORDER = compareBy<Row>({ it.title }, { it.order })
+        private val SHOWN_ORDER = compareBy<Shown>({ it.row.title }, { it.row.order })
     }
 }
 

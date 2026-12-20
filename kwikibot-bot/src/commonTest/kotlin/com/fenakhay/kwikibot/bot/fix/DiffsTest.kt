@@ -107,6 +107,20 @@ class DiffsTest {
     }
 
     @Test
+    fun `a newline taken off the end is a line of its own`() {
+        Diffs.unified("a\nb\n", "a\nb", "Volcano") shouldBe
+            """
+            --- old/Volcano
+            +++ new/Volcano
+            @@ -1,3 +1,2 @@
+             a
+             b
+            -
+            """
+                .trimIndent()
+    }
+
+    @Test
     fun `changes whose context only touches still share a hunk`() {
         Diffs.unified("b\nc\nd", "a\nb\nc", "Volcano", context = 1) shouldBe
             """

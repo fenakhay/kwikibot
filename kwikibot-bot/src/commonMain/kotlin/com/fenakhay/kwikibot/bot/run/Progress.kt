@@ -3,6 +3,7 @@
 package com.fenakhay.kwikibot.bot.run
 
 import com.fenakhay.kwikibot.bot.standardError
+import com.fenakhay.kwikibot.bot.untilDone
 import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
@@ -280,10 +281,10 @@ public class Progress(
     private class Sample(val at: Duration, val pages: Int, val edits: Int)
 
     private companion object {
-        val REDRAW = 200.milliseconds
-        val RATE_WINDOW = 10.seconds
-        val ESTIMATE_WINDOW = 60.seconds
-        val MIN_WINDOW = 1.seconds
+        private val REDRAW = 200.milliseconds
+        private val RATE_WINDOW = 10.seconds
+        private val ESTIMATE_WINDOW = 60.seconds
+        private val MIN_WINDOW = 1.seconds
     }
 }
 
@@ -297,13 +298,14 @@ internal object RecordedByBot {
 internal fun pace(snapshot: ProgressSnapshot): List<String> {
     val total = snapshot.total
     val left = snapshot.timeLeft
-    return listOfNotNull(
-        total?.let { "${grouped(snapshot.handled)}/${grouped(it)}" }
-            ?: snapshot.found?.let { "${grouped(snapshot.handled)}/${grouped(it)}+" }
-            ?: "${grouped(snapshot.processed)} pages",
-        rate(snapshot.perSecond),
-        left?.let { "${duration(it)} left" },
-    )
+    val found = snapshot.found
+    val position =
+        when {
+            total != null -> "${grouped(snapshot.handled)}/${grouped(total)}"
+            found != null -> "${grouped(snapshot.handled)}/${grouped(found)}+"
+            else -> "${grouped(snapshot.processed)} pages"
+        }
+    return listOfNotNull(position, rate(snapshot.perSecond), left?.let { "${duration(it)} left" })
 }
 
 /**
@@ -338,9 +340,11 @@ internal fun duration(time: Duration): String {
 internal class SpinLock {
     private val held = AtomicBoolean(false)
 
+    /** Takes the lock if nobody holds it, and says whether it did. */
+    private val take: () -> Boolean = { held.compareAndSet(expectedValue = false, newValue = true) }
+
     inline fun <T> withLock(block: () -> T): T {
-        var acquired = held.compareAndSet(expectedValue = false, newValue = true)
-        while (!acquired) acquired = held.compareAndSet(expectedValue = false, newValue = true)
+        untilDone(take)
         try {
             return block()
         } finally {

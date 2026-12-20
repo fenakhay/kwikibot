@@ -61,7 +61,7 @@ private suspend fun run(
     require(state != null || config.stateVersion == null) { "stateVersion needs a state to give it to" }
     val plan = requireNotNull(config.plan) { "an action run needs an action" }
     val source =
-        if (config.retryFailures) checkNotNull(state).failedPages().asFlow()
+        if (state != null && config.retryFailures) state.failedPages().asFlow()
         else requireNotNull(config.source) { "an action run needs a source of pages" }
     state?.prepare(wiki, config.stateVersion)
 
@@ -117,7 +117,8 @@ private class ActionRunner(
                     }
                 }
             }
-        val pages = (config.limit?.let { admitted.take(it) } ?: admitted).takeWhile { !gate.stopped }
+        val limit = config.limit
+        val pages = (if (limit == null) admitted else admitted.take(limit)).takeWhile { !gate.stopped }
 
         if (config.concurrency == 1) {
             pages.collect { record(page(it)) }

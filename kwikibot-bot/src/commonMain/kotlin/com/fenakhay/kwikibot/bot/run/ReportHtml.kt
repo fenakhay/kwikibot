@@ -60,7 +60,7 @@ private fun StringBuilder.htmlEdits(edits: List<Row>) {
                 row.title,
                 ReportContent.outcome(row),
                 flattened(row.text),
-                row.revision?.toString() ?: NO_REVISION,
+                row.revisionText,
             )
         appendLine("<tr>${cells.joinToString("") { "<td>${html(it)}</td>" }}</tr>")
     }

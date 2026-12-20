@@ -1,12 +1,10 @@
 package com.fenakhay.kwikibot.bot
 
 import com.fenakhay.kwikibot.client.Wiki
-import com.fenakhay.kwikibot.client.WikiClient
 import com.fenakhay.kwikibot.client.WikiConfig
 import com.fenakhay.kwikibot.model.WikiError
 import com.fenakhay.kwikibot.net.auth.Credentials
 import com.fenakhay.kwikibot.net.displayable
-import com.fenakhay.kwikibot.net.environmentVariable
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.io.IOException
 import kotlinx.io.Sink
@@ -86,19 +84,7 @@ internal class BotEnvironment(
     val variables: (String) -> String?,
     val errors: Sink,
     val open: suspend (BotConfig, WikiConfig, Credentials, suspend (Wiki) -> Int) -> Int,
-) {
-    companion object {
-        val SYSTEM =
-            BotEnvironment(
-                findConfig = { BotConfig.find() },
-                variables = ::environmentVariable,
-                errors = standardError(),
-                open = { config, wikiConfig, credentials, use ->
-                    WikiClient(wikiConfig, credentials).use { use(config.connect(it)) }
-                },
-            )
-    }
-}
+)
 
 /**
  * What [botMain] does before it exits, returning the exit status. A bot that saves always runs logged in,
@@ -147,14 +133,14 @@ internal suspend fun exitStatus(
     }
 
 /** Why the bot could not start, and the exit status for it. */
-private class StartFailed(message: String, val status: Int = FAILED, cause: Throwable? = null) :
+private class StartFailed(override val message: String, val status: Int = FAILED, cause: Throwable? = null) :
     Exception(message, cause)
 
 private fun commonOptions(args: List<String>): Pair<CommonOptions, List<String>> =
     try {
         CommonOptions.parse(args)
     } catch (e: IllegalArgumentException) {
-        throw StartFailed(e.message ?: "bad arguments", USAGE, e)
+        throw StartFailed(e.message!!, USAGE, e)
     }
 
 private fun configuration(environment: BotEnvironment): BotConfig =
@@ -183,7 +169,7 @@ private fun credentials(
         try {
             config.credentials(environment.variables)
         } catch (e: IllegalStateException) {
-            throw StartFailed(e.message ?: "cannot read the credentials", cause = e)
+            throw StartFailed(e.message!!, cause = e)
         }
     if (credentials == Credentials.Anonymous && !mayBeAnonymous) {
         throw StartFailed("${BotConfig.FILE_NAME} names no login, and this bot runs logged in")
@@ -242,8 +228,8 @@ private const val USAGE = 2
  * Writes [text] as one line and flushes it, so it shows before whatever the bot prints next. What the wiki
  * named, such as an account or an error, may hold control characters, which are written as visible escapes.
  */
-private fun Sink.line(text: String?) {
-    writeString(displayable(text.orEmpty(), multiline = true))
+private fun Sink.line(text: String) {
+    writeString(displayable(text, multiline = true))
     writeString("\n")
     flush()
 }

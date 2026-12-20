@@ -58,6 +58,8 @@ class PageSourceSpecTest {
         PageSourceSpec.parseAll(listOf("page:a", "cat:Nouns")).count(wiki) shouldBe 8
         PageSourceSpec.parseAll(listOf("page:a", "search:x")).count(wiki) shouldBe null
         PageSourceSpec.parse("cat:Nouns").count(FakeWiki(fake)) shouldBe null
+        PageSourceSpec.parse("subcats:Nouns").count(FakeWiki(fake)) shouldBe null
+        PageSourceSpec.parse("catfiles:Nouns").count(FakeWiki(fake)) shouldBe null
     }
 
     @Test

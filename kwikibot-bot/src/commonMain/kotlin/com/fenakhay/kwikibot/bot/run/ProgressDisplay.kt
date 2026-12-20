@@ -57,19 +57,38 @@ public interface ProgressDisplay {
     }
 }
 
-private fun stderrDraws(): Boolean = standardErrorIsTerminal() && environmentVariable("TERM") != "dumb"
+private fun stderrDraws(): Boolean = drawsOn(standardErrorIsTerminal(), environmentVariable("TERM"))
+
+/**
+ * Whether a line is drawn on standard error: when it [isTerminal], and not one that `TERM`, [term], calls
+ * dumb, which cannot rewrite a line in place.
+ */
+internal fun drawsOn(isTerminal: Boolean, term: String?): Boolean = isTerminal && term != "dumb"
 
 /**
  * The plain display: one line on [sink], each time written over the last from its start and cleared to its
  * end, so that a line shorter than the one before leaves nothing of it behind.
+ *
+ * @param sink where the line is drawn.
+ * @param enabled whether to draw anything.
+ * @param width the widest the line may be, or [ProgressDisplay.FOLLOW_TERMINAL].
+ * @param terminal how many columns the terminal reports, or `null` when it cannot be asked.
+ * @param variables reads an environment variable, for the `COLUMNS` a terminal that cannot be asked leaves.
+ * @param timeSource the clock the terminal is asked again by.
  */
-internal class LineDisplay(private val sink: Sink, private val enabled: Boolean, private val width: Int) :
-    ProgressDisplay {
+internal class LineDisplay(
+    private val sink: Sink,
+    private val enabled: Boolean,
+    private val width: Int,
+    private val terminal: () -> Int? = ::terminalColumns,
+    private val variables: (String) -> String? = ::environmentVariable,
+    private val timeSource: TimeSource = TimeSource.Monotonic,
+) : ProgressDisplay {
 
     private val lock = SpinLock()
     private val unicode = terminalDrawsUnicode()
     private var lastLine: String? = null
-    private var columns: Int? = null
+    private var columns = DEFAULT_WIDTH
     private var measured: TimeMark? = null
 
     override val visible: Boolean
@@ -114,16 +133,16 @@ internal class LineDisplay(private val sink: Sink, private val enabled: Boolean,
         if (width != ProgressDisplay.FOLLOW_TERMINAL) return width
         val last = measured
         if (last == null || last.elapsedNow() >= MEASURE_AGAIN) {
-            columns = terminalColumns() ?: terminalWidth(otherwise = DEFAULT_WIDTH)
-            measured = TimeSource.Monotonic.markNow()
+            columns = terminal() ?: terminalWidth(DEFAULT_WIDTH, variables)
+            measured = timeSource.markNow()
         }
-        return columns ?: DEFAULT_WIDTH
+        return columns
     }
 
     private companion object {
         const val ERASE = "\u001B[K"
         const val DEFAULT_WIDTH = 100
-        val MEASURE_AGAIN = 2.seconds
+        private val MEASURE_AGAIN = 2.seconds
     }
 }
 
