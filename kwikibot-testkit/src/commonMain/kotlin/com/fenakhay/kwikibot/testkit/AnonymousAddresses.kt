@@ -24,7 +24,7 @@ internal class AnonymousAddresses {
 
     /** [bytes], an answer of [type], with every address seen so far, its own included, replaced. */
     fun disguised(bytes: ByteArray, type: ContentType?): ByteArray {
-        if (type?.contentSubtype?.contains("json") != true) return bytes
+        if (type == null || "json" !in type.contentSubtype) return bytes
         val json = runCatching { Json.parseToJsonElement(bytes.decodeToString()) }.getOrNull() ?: return bytes
         learn(json)
         if (seen.isEmpty()) return bytes

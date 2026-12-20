@@ -65,7 +65,7 @@ private fun formOf(body: ByteArray, type: ContentType?): Form =
  */
 private fun textOf(body: ByteArray, type: ContentType?): String {
     val text = body.decodeToString()
-    if (type?.contentSubtype?.contains("json") != true) return text
+    if (type == null || "json" !in type.contentSubtype) return text
     return runCatching { redacted(Json.parseToJsonElement(text)).toString() }.getOrDefault(text)
 }
 

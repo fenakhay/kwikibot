@@ -223,7 +223,7 @@ public class FakeListService(
     private data class Key(val namespace: Namespace, val text: String)
 
     private val PageRef.key: Key
-        get() = Key(namespace, title.text.replaceFirstChar { it.uppercaseChar() })
+        get() = Key(namespace, title.text.capitalised())
 
     private fun refuse(what: String): Nothing =
         throw NotImplementedError(

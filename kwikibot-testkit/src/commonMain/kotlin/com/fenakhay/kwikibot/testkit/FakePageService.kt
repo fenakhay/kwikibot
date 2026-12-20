@@ -19,8 +19,6 @@ import com.fenakhay.kwikibot.model.title.Title
 import com.fenakhay.kwikibot.model.user.Contributors
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
-import kotlin.concurrent.atomics.update
-import kotlin.concurrent.atomics.updateAndFetch
 import kotlin.time.Instant
 
 /**
@@ -115,7 +113,7 @@ public class FakePageService(
     private fun Pages.contentOf(ref: PageRef): PageContent? {
         val key = key(ref)
         val text = texts[key] ?: return null
-        val target = REDIRECT_TARGET.find(text)?.groupValues?.get(1)?.trim()?.let(Title::parse)
+        val target = REDIRECT_TARGET.find(text)?.let { Title.parse(it.groupValues[1].trim()) }
         return PageContent(ref, RevisionId(revisions.getValue(key)), text, redirectTarget = target)
     }
 
@@ -131,8 +129,8 @@ public class FakePageService(
         val key = key(ref)
         return change { pages ->
             val current = pages.texts[key]
-            val revision = pages.revisions[key]
-            refusal(ref, builder, current, revision)?.let {
+            val revision = pages.revisionOf(key)
+            refusal(ref, builder, revision)?.let {
                 return@change pages to it
             }
 
@@ -141,7 +139,7 @@ public class FakePageService(
                 return@change pages to EditOutcome.NoChange(ref, RevisionId(pages.revisions.getValue(key)))
             }
 
-            val previous = revision?.takeIf { current != null }?.let(::RevisionId)
+            val previous = revision?.let(::RevisionId)
             val saved = pages.saving(key, updated)
             saved.copy(edits = pages.edits + (ref to builder)) to
                 EditOutcome.Saved(ref, RevisionId(saved.lastRevision), previous)
@@ -149,30 +147,25 @@ public class FakePageService(
     }
 
     /**
-     * What a wiki would refuse this edit for, given what the page is now. A page deleted since it was read is
-     * recreated, as a wiki does, unless the edit says `noCreate`; one that still exists and has changed since
-     * conflicts.
+     * What a wiki would refuse this edit for, given the [revision] the page is at now, which is `null` when
+     * there is no such page. A page deleted since it was read is recreated, as a wiki does, unless the edit
+     * says `noCreate`; one that still exists and has changed since conflicts.
      */
-    private fun refusal(
-        ref: PageRef,
-        builder: EditBuilder,
-        current: String?,
-        revision: Long?,
-    ): EditOutcome.Refused? {
+    private fun refusal(ref: PageRef, builder: EditBuilder, revision: Long?): EditOutcome.Refused? {
         val base = builder.baseRevision
         return when {
-            current == null && builder.noCreate ->
+            revision == null && builder.noCreate ->
                 EditOutcome.Rejected(ref, "The page you specified doesn't exist.", "missingtitle")
 
-            current != null && builder.createOnly ->
+            revision != null && builder.createOnly ->
                 EditOutcome.PageStateChanged(
                     ref,
                     "The page you tried to create has been created already.",
                     false,
                 )
 
-            current != null && base != null && base.value != revision ->
-                EditOutcome.Conflict(ref, "Edit conflict.", revision?.let(::RevisionId))
+            revision != null && base != null && base.value != revision ->
+                EditOutcome.Conflict(ref, "Edit conflict.", RevisionId(revision))
 
             else -> null
         }
@@ -206,16 +199,10 @@ public class FakePageService(
      * Applies [transition] to the pages as they are, and returns what it says came of it.
      *
      * If another thread changed the pages while [transition] ran, it runs again on what they became, so no
-     * change is lost. A transition that hands back the pages it was given only read them, and nothing is
-     * written.
+     * change is lost. A transition that hands back the pages it was given leaves them as they were.
      */
-    private inline fun <T> change(transition: (Pages) -> Pair<Pages, T>): T {
-        while (true) {
-            val before = state.load()
-            val [after, result] = transition(before)
-            if (after === before || state.compareAndSet(before, after)) return result
-        }
-    }
+    private fun change(transition: (Pages) -> Pair<Pages, EditOutcome>): EditOutcome =
+        state.updateThenAnswer(transition)
 
     override suspend fun move(
         from: PageRef,
@@ -226,8 +213,8 @@ public class FakePageService(
         moveSubpages: Boolean,
         watchlist: WatchMode,
     ): PageRef {
-        state.update { pages ->
-            val text = pages.texts[key(from)] ?: return@update pages
+        val _ = state.updateThenFetch { pages ->
+            val text = pages.texts[key(from)] ?: return@updateThenFetch pages
             pages.copy(texts = pages.texts - key(from)).saving(key(to), text)
         }
         return to
@@ -240,8 +227,8 @@ public class FakePageService(
         watchlist: WatchMode,
     ) {
         val key = key(ref)
-        state.update { pages ->
-            val text = pages.texts[key] ?: return@update pages
+        val _ = state.updateThenFetch { pages ->
+            val text = pages.texts[key] ?: return@updateThenFetch pages
             pages.copy(texts = pages.texts - key, deleted = pages.deleted + (key to text))
         }
     }
@@ -256,7 +243,7 @@ public class FakePageService(
         forceLinkUpdate: Boolean,
     ): Map<PageRef, PurgeStatus> {
         val purge = FakePurge(refs.toList(), forceLinkUpdate)
-        val pages = state.updateAndFetch { it.copy(purges = it.purges + purge) }
+        val pages = state.updateThenFetch { it.copy(purges = it.purges + purge) }
         return refs.associateWith { if (key(it) in pages.texts) PurgeStatus.PURGED else PurgeStatus.MISSING }
     }
 
@@ -325,7 +312,7 @@ public class FakePageService(
         watchlist: WatchMode,
     ) {
         val key = key(ref)
-        state.update { it.copy(protections = it.protections + (key to protections)) }
+        val _ = state.updateThenFetch { it.copy(protections = it.protections + (key to protections)) }
     }
 
     /**
@@ -362,8 +349,8 @@ public class FakePageService(
         watchlist: WatchMode,
     ) {
         val key = key(ref)
-        state.update { pages ->
-            val text = pages.deleted[key] ?: return@update pages
+        val _ = state.updateThenFetch { pages ->
+            val text = pages.deleted[key] ?: return@updateThenFetch pages
             pages.copy(texts = pages.texts + (key to text), deleted = pages.deleted - key)
         }
     }
@@ -371,7 +358,9 @@ public class FakePageService(
     /** Watching changes nothing about a page, so the fake records it and moves on. */
     override suspend fun watch(refs: Collection<PageRef>, watch: Boolean, expiry: String?) {
         val keys = refs.map { key(it) }
-        state.update { it.copy(watched = if (watch) it.watched + keys else it.watched - keys) }
+        val _ = state.updateThenFetch {
+            it.copy(watched = if (watch) it.watched + keys else it.watched - keys)
+        }
     }
 
     /** Whether a page is on the fake watchlist. */
@@ -433,6 +422,9 @@ public class FakePageService(
         val edits: List<Pair<PageRef, EditBuilder>> = emptyList(),
         val purges: List<FakePurge> = emptyList(),
     ) {
+        /** The revision the page at [key] is at, or `null` if there is no such page. */
+        fun revisionOf(key: Key): Long? = if (key in texts) revisions.getValue(key) else null
+
         /** These pages with [key] saying [text], at the next revision. */
         fun saving(key: Key, text: String): Pages {
             val revision = lastRevision + 1
@@ -459,8 +451,7 @@ public class FakePageService(
 
     private fun key(ref: PageRef): Key = key(ref.title.namespace, ref.title.text)
 
-    private fun key(namespace: Namespace, text: String): Key =
-        Key(namespace.id, text.replaceFirstChar { it.uppercaseChar() })
+    private fun key(namespace: Namespace, text: String): Key = Key(namespace.id, text.capitalised())
 
     /** Values a test can compare against. */
     public companion object {

@@ -28,7 +28,7 @@ internal fun bodyOf(bytes: ByteArray, type: ContentType?): Pair<String, JsonElem
             null
         }
     if (text == null) return "base64" to JsonPrimitive(Base64.encode(bytes))
-    val json = if (type?.contentSubtype?.contains("json") == true) parsedOrNull(text) else null
+    val json = if (type != null && "json" in type.contentSubtype) parsedOrNull(text) else null
     return if (json != null) "json" to redacted(json) else "text" to JsonPrimitive(text)
 }
 

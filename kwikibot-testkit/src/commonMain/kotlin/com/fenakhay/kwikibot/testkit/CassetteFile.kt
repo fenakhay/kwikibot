@@ -107,7 +107,8 @@ private fun encodeInteraction(interaction: Interaction): JsonObject {
 /** Parameters by name, a name sent more than once holding each of its values in an array. */
 private fun encodeParams(params: List<Pair<String, String>>): JsonObject = buildJsonObject {
     params.groupBy({ it.first }, { it.second }).forEach { [name, values] ->
-        put(name, values.singleOrNull()?.let(::JsonPrimitive) ?: JsonArray(values.map(::JsonPrimitive)))
+        val only = values.singleOrNull()
+        put(name, if (only == null) JsonArray(values.map(::JsonPrimitive)) else JsonPrimitive(only))
     }
 }
 
@@ -145,16 +146,17 @@ private fun decodeInteraction(entry: JsonObject): Interaction {
                 val values = value as? JsonArray ?: listOf(value)
                 values.map { name to it.jsonPrimitive.content }
             },
-            request["parts"]?.jsonArray?.map { decodePart(it.jsonObject) }.orEmpty(),
-            request["body"]?.jsonPrimitive?.content,
+            request["parts"]?.let { parts -> parts.jsonArray.map { decodePart(it.jsonObject) } }.orEmpty(),
+            request["body"]?.let { it.jsonPrimitive.content },
         ),
         RecordedResponse(
             response.getValue("status").jsonPrimitive.int,
             response["headers"]
-                ?.jsonObject
-                ?.map { [name, value] -> name to value.jsonPrimitive.content }
+                ?.let { headers ->
+                    headers.jsonObject.map { [name, value] -> name to value.jsonPrimitive.content }
+                }
                 .orEmpty(),
-            response["contentType"]?.jsonPrimitive?.content,
+            response["contentType"]?.let { it.jsonPrimitive.content },
             body?.let { it to response.getValue(it) },
         ),
     )

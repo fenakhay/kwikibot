@@ -54,6 +54,16 @@ class FakeListServiceTest {
     }
 
     @Test
+    fun `a listing left out of the seed lists nothing for any page`() = runTest {
+        val seeded = FakeListService(categoryMembers = mapOf("Category:English nouns" to listOf("cat")))
+
+        seeded.categoryMembers(wiki.ref("Category:English nouns")).titles() shouldBe listOf("Cat")
+        seeded.backlinks(wiki.ref("cat")).titles() shouldBe emptyList()
+        seeded.transclusions(wiki.ref("Template:col")).titles() shouldBe emptyList()
+        seeded.linksFrom(wiki.ref("cat")).titles() shouldBe emptyList()
+    }
+
+    @Test
     fun `a listing the fake does not hold says so`() {
         val page = wiki.ref("cat")
         val refused: List<() -> Any> =

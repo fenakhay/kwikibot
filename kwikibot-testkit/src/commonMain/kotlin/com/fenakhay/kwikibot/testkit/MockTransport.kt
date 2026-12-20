@@ -5,7 +5,6 @@ import com.fenakhay.kwikibot.net.transport.ApiRequest
 import com.fenakhay.kwikibot.net.transport.MediaWikiTransport
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
-import kotlin.concurrent.atomics.update
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
@@ -41,7 +40,7 @@ public class MockTransport(
 
     @OptIn(ExperimentalAtomicApi::class)
     override suspend fun call(request: ApiRequest): JsonObject {
-        sent.update { it + request }
+        val _ = sent.updateThenFetch { it + request }
         return handler(request)
     }
 
