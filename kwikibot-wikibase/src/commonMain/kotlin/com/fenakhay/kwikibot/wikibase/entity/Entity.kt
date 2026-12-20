@@ -46,7 +46,7 @@ public sealed interface Entity {
      * returns nothing while the entity plainly has an English label. Anything that asks for one language must
      * look there too.
      */
-    public fun label(language: String): String? = labels[language]?.value ?: labels[MULTIPLE_LANGUAGES]?.value
+    public fun label(language: String): String? = (labels[language] ?: labels[MULTIPLE_LANGUAGES])?.value
 
     /**
      * The description in [language], or `null`.

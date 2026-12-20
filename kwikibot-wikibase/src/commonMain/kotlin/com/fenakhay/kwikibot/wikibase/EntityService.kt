@@ -517,7 +517,7 @@ internal class ApiEntityService(
         require(owner == null || owner.equals(target.value, ignoreCase = true)) {
             "statement ${statement.id} belongs to $owner, not to ${target.value}"
         }
-        val identified = statement.id?.let { statement } ?: statement.copy(id = newStatementId(target))
+        val identified = if (statement.id == null) statement.copy(id = newStatementId(target)) else statement
         return write("wbsetclaim") {
             put("claim", EntityEncoder.encodeStatement(identified).toString())
             put("summary", summary)
@@ -688,7 +688,8 @@ internal class ApiEntityService(
             val checked = check("id" to batch.joinToString("|") { it.value }, status)
             val asked = batch.associateBy { it.value.uppercase() }
             checked.forEach { [entity, statements] ->
-                asked[entity.uppercase()]?.let { found[it] = statements.values.flatten() }
+                val id = asked[entity.uppercase()]
+                if (id != null) found[id] = statements.values.flatten()
             }
         }
         return found
@@ -855,7 +856,7 @@ internal class ApiEntityService(
         const val CONSTRAINTS_EXTENSION = "WikibaseQualityConstraints"
 
         /** The codes MediaWiki gives a write refused because the page is protected. */
-        val PROTECTED = setOf("protectedpage", "cascadeprotected", "protectednamespace", "cantedit")
+        private val PROTECTED = setOf("protectedpage", "cascadeprotected", "protectednamespace", "cantedit")
     }
 }
 

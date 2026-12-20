@@ -158,13 +158,15 @@ private fun decodeReferences(text: String): String =
         }
     }
 
+/**
+ * The character [digits] number in [radix], or `null` when no character has that number. Digits carry no
+ * sign, so the number is never below the first character's.
+ */
 @OptIn(ExperimentalUnicodeApi::class)
-private fun character(digits: String, radix: Int): String? =
-    digits
-        .toIntOrNull(radix)
-        ?.takeIf { it in CodePoint.MIN_VALUE.code..CodePoint.MAX_VALUE.code }
-        ?.toCodePoint()
-        ?.toString()
+private fun character(digits: String, radix: Int): String? {
+    val code = digits.toIntOrNull(radix) ?: return null
+    return if (code <= CodePoint.MAX_VALUE.code) code.toCodePoint().toString() else null
+}
 
 private val ITEM_OPEN = Regex("""li([\s/][\s\S]*)?""", RegexOption.IGNORE_CASE)
 

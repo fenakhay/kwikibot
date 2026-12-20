@@ -106,6 +106,46 @@ class EntityEditTest {
     }
 
     @Test
+    fun `a sitelink is removed with none set beside it`() {
+        val edit = EntityEdit().apply { removeSiteLinks = setOf("dewiki") }
+
+        edit.requireFits(EntityId.Kind.ITEM, creating = false)
+        edit.data() shouldBe json("""{"sitelinks": {"dewiki": {"site": "dewiki", "remove": ""}}}""")
+    }
+
+    @Test
+    fun `aliases are added with none set or removed and removed with none set or added`() {
+        val added = EntityEdit().apply { addAliases = mapOf("en" to listOf("DNA")) }
+        val removed = EntityEdit().apply { removeAliases = mapOf("en" to listOf("DNA")) }
+
+        added.requireFits(EntityId.Kind.ITEM, creating = false)
+        added.data() shouldBe json("""{"aliases": {"en": [{"language": "en", "value": "DNA", "add": ""}]}}""")
+        removed.requireFits(EntityId.Kind.ITEM, creating = false)
+        removed.data() shouldBe
+            json("""{"aliases": {"en": [{"language": "en", "value": "DNA", "remove": ""}]}}""")
+    }
+
+    @Test
+    fun `one alias may be added in a language another is removed from`() {
+        val edit =
+            EntityEdit().apply {
+                addAliases = mapOf("en" to listOf("DNA"))
+                removeAliases = mapOf("en" to listOf("Douglas N. Adams"))
+            }
+
+        edit.requireFits(EntityId.Kind.ITEM, creating = false)
+        edit.data() shouldBe
+            json(
+                """
+                {"aliases": {"en": [
+                  {"language": "en", "value": "DNA", "add": ""},
+                  {"language": "en", "value": "Douglas N. Adams", "remove": ""}
+                ]}}
+                """
+            )
+    }
+
+    @Test
     fun `a lexeme's lemma is removed by its language`() {
         val edit = EntityEdit().apply { removeLemmas = setOf("en-gb") }
 

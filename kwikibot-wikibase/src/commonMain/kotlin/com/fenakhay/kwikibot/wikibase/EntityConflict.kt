@@ -108,7 +108,7 @@ internal object EntityConflicts {
      * ends.
      */
     private fun otherIn(texts: List<String>): EntityId? {
-        val linked = texts.firstNotNullOfOrNull { LINKED_ID.find(it)?.groupValues?.get(1) }
+        val linked = texts.firstNotNullOfOrNull { text -> LINKED_ID.find(text)?.let { it.groupValues[1] } }
         val bare =
             texts.lastOrNull(BARE_ID::containsMatchIn)?.let { BARE_ID.findAll(it).last().groupValues[1] }
         return (linked ?: bare)?.let(::EntityId)

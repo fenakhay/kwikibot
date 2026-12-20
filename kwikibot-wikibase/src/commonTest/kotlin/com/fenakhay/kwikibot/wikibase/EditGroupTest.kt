@@ -33,4 +33,15 @@ class EditGroupTest {
         group shouldNotBe EditGroup.random()
         group shouldBe EditGroup(group.id)
     }
+
+    @Test
+    fun `two groups with one id are the same group and nothing else is`() {
+        val group = EditGroup("89ead4fe")
+
+        setOf(group, EditGroup("89ead4fe"), EditGroup("89ead4ff")) shouldBe
+            setOf(group, EditGroup("89ead4ff"))
+        group.hashCode() shouldBe EditGroup("89ead4fe").hashCode()
+        group.equals("89ead4fe") shouldBe false
+        group.toString() shouldBe "EditGroup(89ead4fe)"
+    }
 }

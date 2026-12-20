@@ -110,6 +110,56 @@ class EntityConflictTest {
     }
 
     @Test
+    fun `a message with no name and an entry with no code are passed over`() {
+        val conflict =
+            conflictIn(
+                """
+                {"errors": [
+                  {"code": "failed-save", "text": "Could not save the page.",
+                   "data": {"messages": [
+                     {"parameters": ["[[Q9|Q9]]"]},
+                     {"name": "wikibase-validator-sitelink-conflict", "parameters": ["[[Q1345|Q1345]]"]}
+                   ]}},
+                  {"text": "Site link Foo is already used by item Q7."}
+                ]}
+                """
+            )
+
+        conflict.shouldBeInstanceOf<SiteLinkConflict>()
+        conflict.other shouldBe EntityId("Q1345")
+    }
+
+    @Test
+    fun `parameters that are not a list name no entity`() {
+        val conflict =
+            conflictIn(
+                """
+                {"error": {"code": "failed-save", "info": "Could not save the page.",
+                  "messages": [{"name": "wikibase-validator-label-conflict",
+                                "parameters": {"0": "[[Q5|Q5]]"}}]}}
+                """
+            )
+
+        conflict.shouldBeInstanceOf<LabelConflict>()
+        conflict.other.shouldBeNull()
+    }
+
+    @Test
+    fun `a parameter that is not text is passed over for the ones that are`() {
+        val conflict =
+            conflictIn(
+                """
+                {"error": {"code": "failed-save", "info": "Could not save the page.",
+                  "messages": [{"name": "wikibase-validator-label-conflict",
+                                "parameters": [["Q1"], {"id": "Q2"}, "en", "item Q3"]}]}}
+                """
+            )
+
+        conflict.shouldBeInstanceOf<LabelConflict>()
+        conflict.other shouldBe EntityId("Q3")
+    }
+
+    @Test
     fun `a refusal about something else is no conflict`() {
         val response =
             json(

@@ -297,6 +297,23 @@ class ConstraintCheckTest {
     }
 
     @Test
+    fun `a statement reported on without its main snak is read from its qualifiers alone`() = runTest {
+        val [service] =
+            repository {
+                """{"wbcheckconstraints":{"Q42":{"claims":{"P136":[{"id":"$genre",
+                     "qualifiers":{"P2315":[{"hash":"q1","results":[${result("P2315", "warning")}]}]}}]}}}}"""
+            }
+
+        service.checkConstraints(listOf(adams)) shouldBe
+            mapOf(
+                adams to
+                    listOf(
+                        expected(genre, "P136", ConstraintPlace.QUALIFIER, "P2315", ConstraintStatus.WARNING)
+                    )
+            )
+    }
+
+    @Test
     fun `a result missing what the extension always writes is an error rather than a guess`() = runTest {
         val broken =
             listOf(
@@ -365,6 +382,7 @@ class ConstraintCheckTest {
         plainText("  &copy; &#99999999; &#xFFFFFFFF; &; & plain  ") shouldBe
             "&copy; &#99999999; &#xFFFFFFFF; &; & plain"
         plainText("<code>P31</code> needs a <b>value</b>") shouldBe "P31 needs a value"
+        plainText("<ul><li>one</li> and <li>two</li>\n<li>three</li></ul>") shouldBe "one and two, three"
     }
 
     @Test

@@ -143,8 +143,10 @@ public class EntityEdit {
             statements.isNotEmpty() -> put("claims", EntityEncoder.encodeStatements(statements))
         }
         putTerms("lemmas", lemmas, removeLemmas)
-        lexemeLanguage?.let { put("language", it.value) }
-        lexicalCategory?.let { put("lexicalCategory", it.value) }
+        val language = lexemeLanguage
+        if (language != null) put("language", language.value)
+        val category = lexicalCategory
+        if (category != null) put("lexicalCategory", category.value)
     }
 
     /** Puts [values] to set and [removed] to remove under [key], or nothing when both are empty. */
