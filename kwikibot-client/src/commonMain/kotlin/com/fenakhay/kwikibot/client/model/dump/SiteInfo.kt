@@ -43,9 +43,7 @@ internal fun readSiteInfo(
         while (!done) {
             val count = reader.read(piece)
             if (count == 0) {
-                val complete =
-                    indexOf(bytes, PAGE_OPEN, 0, length) >= 0 || indexOf(bytes, DUMP_CLOSE, 0, length) >= 0
-                if (!complete) truncated("the siteinfo")
+                if (indexOf(bytes, DUMP_CLOSE, 0, length) < 0) truncated("the siteinfo")
                 done = true
             } else {
                 if (length + count > bytes.size) bytes = bytes.copyOf(maxOf(bytes.size * 2, length + count))
@@ -108,7 +106,7 @@ private fun namespaces(bytes: ByteArray, from: Int, to: Int): List<DumpNamespace
         val tagEnd = indexOf(bytes, byteArrayOf('>'.code.toByte()), at, to)
         if (tagEnd < 0) corrupt("a namespace in the siteinfo is not closed")
         val key =
-            attribute(bytes, at, tagEnd, KEY)?.trim()?.toIntOrNull()
+            attribute(bytes, at, tagEnd, KEY)?.let { it.trim().toIntOrNull() }
                 ?: corrupt("a namespace in the siteinfo has no number")
         val case = attribute(bytes, at, tagEnd, CASE)?.let(::titleCase)
         val name =

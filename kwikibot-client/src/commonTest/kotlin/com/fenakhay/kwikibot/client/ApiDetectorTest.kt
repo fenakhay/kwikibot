@@ -174,4 +174,11 @@ class ApiDetectorTest {
             }
             .detail shouldBe "blocked"
     }
+
+    @Test
+    fun `a link whose host could not be a host names no endpoint`() {
+        val html = """<link rel="EditURI" href="https://user@wiki.example.org/w/api.php?action=rsd"/>"""
+
+        ApiDetector.endpointFrom(html, "https://wiki.example.org/wiki/A").shouldBeNull()
+    }
 }

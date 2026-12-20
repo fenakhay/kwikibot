@@ -90,7 +90,7 @@ public object ApiDetector {
      * a script path of `/w`, and `/api.php` an empty one.
      */
     public fun endpointFrom(html: String, pageUrl: String): ApiEndpoint? {
-        val advertised = advertisedHref(html)?.let(::unescape) ?: return null
+        val advertised = unescape(advertisedHref(html) ?: return null)
 
         val apiUrl = absolute(advertised.substringBefore('?'), pageUrl)
         val scheme = apiUrl.substringBefore("://", "").lowercase()
@@ -145,7 +145,7 @@ public object ApiDetector {
     private fun advertisedHref(html: String): String? =
         LINK_TAG.findAll(html)
             .firstOrNull { REL_EDIT_URI.containsMatchIn(it.value) }
-            ?.let { HREF.find(it.value)?.groupValues?.get(1) }
+            ?.let { link -> HREF.find(link.value)?.let { it.groupValues[1] } }
 
     private val LINK_TAG = Regex("""<link\s[^>]*>""", RegexOption.IGNORE_CASE)
     private val REL_EDIT_URI = Regex("""rel\s*=\s*["']EditURI["']""", RegexOption.IGNORE_CASE)

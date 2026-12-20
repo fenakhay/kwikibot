@@ -11,6 +11,7 @@ import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
+import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.HttpRequestData
 import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpHeaders
@@ -22,6 +23,7 @@ import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
+import kotlinx.io.IOException
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
@@ -276,12 +278,142 @@ class ResumableDownloadTest {
         asked.size shouldBe 2
     }
 
+    @Test
+    fun `a note that names no sum or a part left empty starts from the beginning`() = runTest {
+        val sum = SHA256().digest(content).toHexString()
+        for (note in listOf("""{"url": "x"}""", """{"url": "x", "checksum": "sha256:$sum"}""")) {
+            val directory = temporaryDirectory("download")
+            SystemFileSystem.sink(Path(directory, ".$name.part")).buffered().use { it.write(ByteArray(0)) }
+            writeWhole(Path(directory, ".$name.part.json"), note)
+            asked.clear()
+
+            readBytes(download(directory) { serve(it) }.run()) shouldBe content
+
+            asked.single().headers[HttpHeaders.Range] shouldBe null
+        }
+    }
+
+    @Test
+    fun `a part of a file whose size is not known is resumed without naming a version it was`() = runTest {
+        val directory = temporaryDirectory("download")
+        val sum = SHA256().digest(content).toHexString()
+        SystemFileSystem.sink(Path(directory, ".$name.part")).buffered().use { it.write(content, 0, 4_000) }
+        writeWhole(Path(directory, ".$name.part.json"), """{"url": "x", "checksum": "sha256:$sum"}""")
+
+        val path =
+            download(directory, file = DumpFile(name, null, sha256 = sum), timeout = true) { serve(it) }.run()
+
+        readBytes(path) shouldBe content
+        asked.single().headers[HttpHeaders.Range] shouldBe "bytes=4000-"
+        asked.single().headers[HttpHeaders.IfRange] shouldBe null
+    }
+
+    @Test
+    fun `a range past the end is the whole file when the server says the file is that long`() = runTest {
+        for ([length, requests] in listOf(content.size to 1, content.size - 1 to 2)) {
+            val directory = temporaryDirectory("download")
+            leftOver(directory, content.size, etag = ETAG)
+            asked.clear()
+
+            val path =
+                download(directory) { request ->
+                        if (request.headers[HttpHeaders.Range] == null) {
+                            serve(request)
+                        } else {
+                            respond(
+                                "",
+                                HttpStatusCode.RequestedRangeNotSatisfiable,
+                                headersOf(HttpHeaders.ContentRange, "bytes */$length"),
+                            )
+                        }
+                    }
+                    .run()
+
+            readBytes(path) shouldBe content
+            asked.size shouldBe requests
+        }
+    }
+
+    @Test
+    fun `a part answered with no range starts over`() = runTest {
+        val directory = temporaryDirectory("download")
+        leftOver(directory, 4_000, etag = ETAG)
+        var first = true
+
+        val path =
+            download(directory) { request ->
+                    if (first) {
+                        first = false
+                        respond(ByteArray(0), HttpStatusCode.PartialContent)
+                    } else {
+                        serve(request)
+                    }
+                }
+                .run()
+
+        readBytes(path) shouldBe content
+        asked.map { it.headers[HttpHeaders.Range] } shouldBe listOf("bytes=4000-", null)
+    }
+
+    @Test
+    fun `an answer that is neither a success nor a failure is refused with its status`() = runTest {
+        val refused =
+            shouldThrow<WikiError.Transport.Refused> {
+                download(temporaryDirectory("download")) { respond("", HttpStatusCode.NotModified) }.run()
+            }
+
+        refused.status shouldBe 304
+        refused.detail shouldBe "the dump server answered 304 Not Modified"
+    }
+
+    @Test
+    fun `a failure that is not the connection's ends the download as it is`() = runTest {
+        shouldThrow<IllegalArgumentException> {
+                download(temporaryDirectory("download"), RetryPolicy(maxRetries = 3)) {
+                        throw IllegalArgumentException("the engine broke")
+                    }
+                    .run()
+            }
+            .message shouldBe "the engine broke"
+        asked.size shouldBe 1
+    }
+
+    @Test
+    fun `a connection that cannot be made is tried again`() = runTest {
+        var first = true
+
+        val path =
+            download(temporaryDirectory("download"), RetryPolicy(maxRetries = 1)) { request ->
+                    if (first) {
+                        first = false
+                        throw IOException("connection refused")
+                    }
+                    serve(request)
+                }
+                .run()
+
+        readBytes(path) shouldBe content
+        asked.size shouldBe 2
+    }
+
+    @Test
+    fun `a server error that lasts is raised once the retries are spent`() = runTest {
+        shouldThrow<WikiError.Transport.ServerError> {
+            download(temporaryDirectory("download"), RetryPolicy(maxRetries = 1)) {
+                    respond("", HttpStatusCode.InternalServerError)
+                }
+                .run()
+        }
+        asked.size shouldBe 2
+    }
+
     private fun download(
         directory: Path,
         retry: RetryPolicy = RetryPolicy.NONE,
         mirror: String? = null,
         file: DumpFile =
             DumpFile(name, content.size.toLong(), sha256 = SHA256().digest(content).toHexString()),
+        timeout: Boolean = false,
         handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData,
     ): ResumableDownload {
         val engine = MockEngine { request ->
@@ -290,7 +422,7 @@ class ResumableDownloadTest {
         }
         val dumps =
             WikimediaDumps(
-                HttpClient(engine),
+                HttpClient(engine) { if (timeout) install(HttpTimeout) },
                 UserAgent("TestBot", "1.0", "https://example.org"),
                 retry,
                 mirror = mirror,

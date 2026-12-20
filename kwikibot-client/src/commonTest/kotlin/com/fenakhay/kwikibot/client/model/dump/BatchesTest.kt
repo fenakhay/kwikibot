@@ -7,6 +7,7 @@ import com.fenakhay.kwikibot.client.temporaryDirectory
 import io.kotest.matchers.shouldBe
 import kotlin.random.Random
 import kotlin.test.Test
+import kotlin.test.assertFailsWith
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -82,6 +83,20 @@ class BatchesTest {
                 }
             }
         }
+    }
+
+    @Test
+    fun `a batch its receiver refuses ends the cutting with the receiver's failure`() = runTest {
+        val page = "<page><title>A</title><revision><text>${"x".repeat(BATCH_BYTES)}</text></revision></page>"
+        val xml = "<mediawiki>$page$page</mediawiki>".encodeToByteArray()
+        val pieces: Pieces = { piece -> piece(xml, xml.size) }
+
+        assertFailsWith<IllegalStateException> {
+                batchesOf(pieces.splitting(), DumpRevisions.LATEST, emptySet(), pooled = 1) {
+                    error("refused")
+                }
+            }
+            .message shouldBe "refused"
     }
 
     private companion object {

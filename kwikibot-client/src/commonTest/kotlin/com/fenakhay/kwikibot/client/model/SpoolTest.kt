@@ -42,6 +42,24 @@ class SpoolTest {
     }
 
     @Test
+    fun `an answer longer than a spool takes is refused`() = runTest {
+        val small = listOf(FileSpool("kwikibot-spool-test", maxBytes = 8), MemorySpool(maxBytes = 8))
+        for (spooled in small) {
+            spooled.use {
+                it.fill(ByteReadChannel("12345678"))
+                it.lines().toList() shouldBe listOf("12345678")
+            }
+        }
+
+        for (spooled in listOf(FileSpool("kwikibot-spool-test", maxBytes = 8), MemorySpool(maxBytes = 8))) {
+            spooled.use {
+                assertFailsWith<IOException> { it.fill(ByteReadChannel("123456789")) }.message shouldBe
+                    "the answer is longer than 8 bytes"
+            }
+        }
+    }
+
+    @Test
     fun `an empty answer reads back as no lines`() = runTest {
         for ([_, spool] in kinds) {
             spool().use { spooled ->

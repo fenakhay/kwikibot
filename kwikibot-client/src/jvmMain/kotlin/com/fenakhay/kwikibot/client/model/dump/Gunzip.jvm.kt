@@ -27,7 +27,7 @@ internal actual fun gunzippedBytes(source: RawSource): ByteInput = JdkGunzip(sou
  * what it happens to hold, which between two of its segments is nothing, so the members after that would be
  * lost.
  */
-private class TruthfulStream(private val source: Source) : FilterInputStream(source.asInputStream()) {
+internal class TruthfulStream(private val source: Source) : FilterInputStream(source.asInputStream()) {
     override fun available(): Int = if (source.request(1)) 1 else 0
 }
 
@@ -45,7 +45,7 @@ private class JdkGunzip(source: RawSource) : RawSource, ByteInput {
                     opened.asSource().also { delegate = it }
                 }
             } catch (e: ZipException) {
-                corrupt(e.message ?: "this is not a gzip stream")
+                corrupt(e.message!!)
             } catch (_: EOFException) {
                 truncated("a gzip header")
             }
@@ -63,7 +63,7 @@ private class JdkGunzip(source: RawSource) : RawSource, ByteInput {
         var filled = 0
         try {
             gunzipped { open() }
-            val inflating = checkNotNull(stream)
+            val inflating = stream!!
             while (filled < length) {
                 val count = gunzipped { inflating.read(into, offset + filled, length - filled) }
                 if (count < 0) break
@@ -86,7 +86,7 @@ private class JdkGunzip(source: RawSource) : RawSource, ByteInput {
             when {
                 e.message?.contains("Corrupt GZIP trailer") == true ->
                     badChecksum("a gzip stream's trailer is wrong")
-                e is ZipException -> corrupt(e.message ?: "a gzip stream is damaged")
+                e is ZipException -> corrupt(e.message!!)
                 else -> throw e
             }
         }

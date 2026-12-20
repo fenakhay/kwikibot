@@ -121,4 +121,19 @@ class ListAnswersTest {
         )
 
     private fun answer(body: String) = MockTransport { MockTransport.json(body) }
+
+    @Test
+    fun `a search and a listing of files in use ask for the main namespace and each file once by default`() =
+        runTest {
+            val transport = answer("""{"query":{"search":[],"allfileusages":[]}}""")
+
+            lists(transport).search("lava").toList()
+            lists(transport).allFileUsages().toList()
+
+            val [search, files] = transport.requests.map { it.params }
+            search["srnamespace"] shouldBe "0"
+            search["srwhat"] shouldBe "text"
+            files["afunique"] shouldBe "1"
+            files["afprefix"].shouldBeNull()
+        }
 }

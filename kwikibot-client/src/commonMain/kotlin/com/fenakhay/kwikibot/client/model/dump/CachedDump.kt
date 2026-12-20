@@ -168,6 +168,6 @@ internal constructor(
 
         /** The page a file holds part of the history of, when it holds part of one page's history. */
         fun splitPageOf(name: String): Long? =
-            SPLIT.findAll(name).lastOrNull()?.groupValues?.get(1)?.toLongOrNull()
+            SPLIT.findAll(name).lastOrNull()?.let { it.groupValues[1].toLongOrNull() }
     }
 }

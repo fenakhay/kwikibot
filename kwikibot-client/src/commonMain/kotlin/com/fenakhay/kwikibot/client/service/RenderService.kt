@@ -77,7 +77,7 @@ public interface RenderService {
         return if (page != null) {
             resolve(page, request.properties)
         } else {
-            resolveText(request.text.orEmpty(), checkNotNull(request.context), request.properties)
+            resolveText(request.text!!, request.context!!, request.properties)
         }
     }
 }

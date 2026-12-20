@@ -234,11 +234,8 @@ internal class PageSplitter(
     /** The page this tag makes whole, or [WAIT] until more has arrived, or `null` if it makes none. */
     private fun outside(at: Int): ByteArray? {
         if (!seenPrologue) {
-            when (startsWith(carry, at + 1, length, DTD)) {
-                true -> corrupt("this dump has a DTD, which is refused")
-                null -> return WAIT
-                false -> Unit
-            }
+            val dtd = startsWith(carry, at + 1, length, DTD) ?: return WAIT
+            if (dtd) corrupt("this dump has a DTD, which is refused")
         }
         val open = tagEnd(at, PAGE, closing = false)
         if (open == INCOMPLETE) return WAIT
@@ -386,7 +383,7 @@ internal class PageSplitter(
             searched = at + 1
             return null
         }
-        val page = checkNotNull(firstRevision)
+        val page = firstRevision!!
         firstRevision = null
         state = State.OUTSIDE
         searched = close
@@ -412,18 +409,16 @@ internal class PageSplitter(
             if (carry[index] != SLASH) return NO_MATCH
             index++
         }
-        when (startsWith(carry, index, length, name)) {
-            false -> return NO_MATCH
-            null -> return INCOMPLETE
-            true -> index += name.size
-        }
+        val named = startsWith(carry, index, length, name) ?: return INCOMPLETE
+        if (!named) return NO_MATCH
+        index += name.size
         if (index >= length) return INCOMPLETE
         val after = carry[index]
         if (after != GREATER && !isSpace(after) && (closing || after != SLASH)) return NO_MATCH
 
         val from = index
         var quote: Byte = 0
-        if (waitingFrom == from && waitingAt > from) {
+        if (waitingFrom == from) {
             index = waitingAt
             quote = waitingQuote
         }
@@ -511,7 +506,7 @@ internal class PageSplitter(
 
     private companion object {
         /** What says more input is needed, compared only by identity. */
-        val WAIT = ByteArray(0)
+        private val WAIT = ByteArray(0)
     }
 }
 
@@ -577,11 +572,10 @@ internal fun parsePage(bytes: ByteArray, start: Int, end: Int, namespaces: Set<I
     var inContributor = false
 
     var position = start
-    while (position < end) {
+    while (true) {
         val open = nextLess(bytes, position, end)
         if (open < 0) break
         val after = open + 1
-        if (after >= end) truncated("a tag")
         val mark = bytes[after]
         if (mark == BANG || mark == QUESTION) {
             position = skipDeclaration(bytes, after, end)
@@ -785,7 +779,7 @@ private fun tagOf(bytes: ByteArray, start: Int, end: Int): Int {
             11 -> TAG_CONTRIBUTOR
             else -> TAG_OTHER
         }
-    return if (tag != TAG_OTHER && matches(bytes, start, end, TAG_NAMES[tag])) tag else TAG_OTHER
+    return if (tag != TAG_OTHER && matches(bytes, start, TAG_NAMES[tag])) tag else TAG_OTHER
 }
 
 /**
@@ -827,8 +821,8 @@ private const val MAX_LONG_DIGITS = 18
 private fun isBlank(byte: Byte): Boolean =
     byte == ' '.code.toByte() || byte == '\n'.code.toByte() || byte == '\t'.code.toByte()
 
-private fun matches(bytes: ByteArray, start: Int, end: Int, name: ByteArray): Boolean {
-    if (end - start != name.size) return false
+/** Whether [name] is at [start]. */
+private fun matches(bytes: ByteArray, start: Int, name: ByteArray): Boolean {
     for (index in name.indices) if (bytes[start + index] != name[index]) return false
     return true
 }
@@ -842,7 +836,11 @@ private fun nextLess(bytes: ByteArray, from: Int, to: Int): Int {
     return -1
 }
 
-private fun indexOfGreater(bytes: ByteArray, from: Int, to: Int): Int {
+/**
+ * The first `>` from [from] up to [to], or a format error for a tag that runs on past [to]. Every range
+ * [parsePage] reads ends with one; the bound keeps a scan inside the page and lets the loop run faster.
+ */
+internal fun indexOfGreater(bytes: ByteArray, from: Int, to: Int): Int {
     var index = from
     while (index < to) {
         if (bytes[index] == GREATER) return index
@@ -872,7 +870,7 @@ private fun tagEnd(bytes: ByteArray, from: Int, to: Int): Int {
 
 /** Past a comment, or refuses a DTD. */
 private fun skipDeclaration(bytes: ByteArray, from: Int, to: Int): Int {
-    if (from + 2 < to && bytes[from] == BANG && bytes[from + 1] == '-'.code.toByte()) {
+    if (bytes[from] == BANG && bytes[from + 1] == '-'.code.toByte()) {
         val close = indexOf(bytes, "-->".encodeToByteArray(), from, to)
         if (close < 0) truncated("a comment")
         return close + 3
@@ -891,7 +889,7 @@ private fun elementEnd(bytes: ByteArray, from: Int, to: Int, nameStart: Int, nam
     while (true) {
         index = nextLess(bytes, index, to)
         if (index < 0) truncated("an element")
-        if (index + 1 < to && bytes[index + 1] == SLASH && index + 2 + length <= to) {
+        if (bytes[index + 1] == SLASH && index + 2 + length <= to) {
             var same = true
             for (offset in 0 until length) {
                 if (bytes[index + 2 + offset] != bytes[nameStart + offset]) {
@@ -1006,7 +1004,7 @@ private fun namedEntityLength(bytes: ByteArray, at: Int, end: Int): Int {
             'a'.code -> if (bytes[at + 2].toInt() == 'm'.code) AMP else APOS
             else -> return 0
         }
-    return if (at + entity.size <= end && matches(bytes, at, at + entity.size, entity)) entity.size else 0
+    return if (at + entity.size <= end && matches(bytes, at, entity)) entity.size else 0
 }
 
 /** How long a named entity already found whole is, told apart by the two letters after its `&`. */
@@ -1085,9 +1083,6 @@ private fun appendEntity(result: StringBuilder, raw: String, start: Int, end: In
 
 private fun entity(name: String): String =
     when {
-        name == "amp" -> "&"
-        name == "lt" -> "<"
-        name == "gt" -> ">"
         name == "quot" -> "\""
         name == "apos" -> "'"
         name.startsWith("#x") -> codePoint(digits(name.substring(2))?.toIntOrNull(16), name)

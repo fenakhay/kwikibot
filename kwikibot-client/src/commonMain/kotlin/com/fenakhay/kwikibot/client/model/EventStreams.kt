@@ -264,7 +264,11 @@ public class EventStreams(
             namespace = event.int("namespace") ?: 0,
             user = event.string("user"),
             comment = event.string("comment"),
-            timestamp = event.long("timestamp")?.let { Instant.fromEpochSeconds(it) } ?: meta?.time("dt"),
+            timestamp =
+                when (val seconds = event.long("timestamp")) {
+                    null -> meta?.time("dt")
+                    else -> Instant.fromEpochSeconds(seconds)
+                },
             revisionId = revision?.long("new"),
             previousRevisionId = revision?.long("old"),
             isBot = event.flag("bot"),
@@ -304,7 +308,7 @@ private class LineReader(private val channel: ByteReadChannel) {
             if (byte == NEWLINE) return bytes.readString().removeSuffix("\r")
             if (bytes.size < MAX_LINE_BYTES) bytes.writeByte(byte) else overlong = true
         }
-        return if (bytes.size == 0L && !overlong) null else bytes.readString().removeSuffix("\r")
+        return if (bytes.size == 0L) null else bytes.readString().removeSuffix("\r")
     }
 }
 

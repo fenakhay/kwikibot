@@ -225,20 +225,17 @@ internal class GzipSource(private val input: RawSource) : RawSource {
     }
 
     override fun readAtMostTo(sink: Buffer, byteCount: Long): Long {
-        while (pending.exhausted() && state != State.FINISHED) advance()
-        if (pending.exhausted()) return -1
-        return pending.readAtMostTo(sink, byteCount)
-    }
-
-    private fun advance() {
-        when (state) {
-            State.HEADER -> readHeader()
-            State.BLOCK_START -> readBlockStart()
-            State.STORED -> copyStored()
-            State.HUFFMAN -> inflate()
-            State.TRAILER -> readTrailer()
-            State.FINISHED -> Unit
+        while (pending.exhausted()) {
+            when (state) {
+                State.HEADER -> readHeader()
+                State.BLOCK_START -> readBlockStart()
+                State.STORED -> copyStored()
+                State.HUFFMAN -> inflate()
+                State.TRAILER -> readTrailer()
+                State.FINISHED -> return -1
+            }
         }
+        return pending.readAtMostTo(sink, byteCount)
     }
 
     private fun refillInput(): Boolean {
@@ -251,7 +248,7 @@ internal class GzipSource(private val input: RawSource) : RawSource {
         }
         limit = chunk.readAtMostTo(incoming, 0, INPUT_CHUNK)
         position = 0
-        return limit > 0
+        return true
     }
 
     private fun nextByte(): Int {
@@ -298,7 +295,7 @@ internal class GzipSource(private val input: RawSource) : RawSource {
     }
 
     private fun readHeader() {
-        if (available == 0 && position == limit && !refillInput()) {
+        if (position == limit && !refillInput()) {
             if (membersRead == 0) truncated("a gzip header")
             state = State.FINISHED
             return
@@ -467,7 +464,6 @@ internal class GzipSource(private val input: RawSource) : RawSource {
                     if (lengthCode >= LENGTH_BASE.size) corrupt("a gzip length code is out of range")
                     val length = LENGTH_BASE[lengthCode] + bits(LENGTH_EXTRA[lengthCode])
                     val distanceCode = decodeSymbol(distances)
-                    if (distanceCode >= DISTANCE_BASE.size) corrupt("a gzip distance code is out of range")
                     val distance = DISTANCE_BASE[distanceCode] + bits(DISTANCE_EXTRA[distanceCode])
                     if (distance > reach + unflushed) corrupt("a gzip distance reaches before the data")
 

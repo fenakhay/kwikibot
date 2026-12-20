@@ -191,4 +191,11 @@ class CapabilitiesTest {
 
     private fun MockRequestHandleScope.respondJson(body: String): HttpResponseData =
         respond(body, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))
+
+    @Test
+    fun `a module described without the parameter gives nothing to choose by`() = runTest {
+        val capabilities = capabilities { respondJson(module("parse", "parse", "", "text", listOf("a"))) }
+
+        capabilities.resolve(toc) shouldBe listOf("tocdata")
+    }
 }

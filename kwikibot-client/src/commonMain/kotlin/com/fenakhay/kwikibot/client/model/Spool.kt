@@ -46,14 +46,16 @@ public expect fun spool(prefix: String): Spool
 
 /**
  * A spool in a file of its own under the system's temporary directory, deleted when the spool is closed. Its
- * name is random, so nothing can be put at it beforehand.
+ * name is random, so nothing can be put at it beforehand. It takes an answer of up to [maxBytes] bytes.
  */
-internal class FileSpool(prefix: String) : Spool {
+internal class FileSpool(prefix: String, private val maxBytes: Long = MAX_SPOOLED) : Spool {
     private val path = Path(temporaryDirectory, "$prefix-${Uuid.random()}")
     private var reading: Source? = null
 
     override suspend fun fill(channel: ByteReadChannel) {
-        withContext(ioDispatcher) { SystemFileSystem.sink(path).buffered().use { channel.readBounded(it) } }
+        withContext(ioDispatcher) {
+            SystemFileSystem.sink(path).buffered().use { channel.readBounded(it, maxBytes) }
+        }
     }
 
     override fun lines(): Sequence<String> {
@@ -67,12 +69,12 @@ internal class FileSpool(prefix: String) : Spool {
     }
 }
 
-/** A spool in memory. */
-internal class MemorySpool : Spool {
+/** A spool in memory, which takes an answer of up to [maxBytes] bytes. */
+internal class MemorySpool(private val maxBytes: Long = MAX_SPOOLED) : Spool {
     private val buffer = Buffer()
 
     override suspend fun fill(channel: ByteReadChannel) {
-        channel.readBounded(buffer)
+        channel.readBounded(buffer, maxBytes)
     }
 
     override fun lines(): Sequence<String> = generateSequence { buffer.boundedLine() }
@@ -82,10 +84,10 @@ internal class MemorySpool : Spool {
     }
 }
 
-/** Copies this channel into [sink], refusing an answer longer than [MAX_SPOOLED] bytes. */
-private suspend fun ByteReadChannel.readBounded(sink: RawSink) {
-    val copied = readTo(sink, MAX_SPOOLED + 1)
-    if (copied > MAX_SPOOLED) throw IOException("the answer is longer than $MAX_SPOOLED bytes")
+/** Copies this channel into [sink], refusing an answer longer than [maxBytes] bytes. */
+private suspend fun ByteReadChannel.readBounded(sink: RawSink, maxBytes: Long) {
+    val copied = readTo(sink, maxBytes + 1)
+    if (copied > maxBytes) throw IOException("the answer is longer than $maxBytes bytes")
 }
 
 /** The next line without its line break, or `null` at the end, refusing one longer than [MAX_LINE] bytes. */

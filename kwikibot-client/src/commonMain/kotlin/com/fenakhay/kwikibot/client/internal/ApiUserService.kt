@@ -423,12 +423,10 @@ internal class ApiUserService(
             this is JsonNull -> ""
             this !is JsonPrimitive -> toString()
             isString -> content
-            else ->
-                when (booleanOrNull) {
-                    true -> "1"
-                    false -> "0"
-                    null -> content
-                }
+            else -> {
+                val ticked = booleanOrNull
+                if (ticked == null) content else if (ticked) "1" else "0"
+            }
         }
 
     /**
@@ -480,6 +478,6 @@ internal class ApiUserService(
         const val FAILURE = "Failure"
 
         /** The warnings `action=options` gives for a change it did not save. */
-        val REFUSALS = setOf("validationfailed", "global-option-ignored")
+        private val REFUSALS = setOf("validationfailed", "global-option-ignored")
     }
 }

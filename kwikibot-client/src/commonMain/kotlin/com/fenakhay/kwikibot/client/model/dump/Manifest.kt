@@ -75,18 +75,18 @@ internal class Manifest(val sets: MutableMap<String, Entry> = mutableMapOf()) {
             val parsed = files.mapNotNull { [name, value] ->
                 val file = value as? JsonObject ?: return@mapNotNull null
                 val checksum =
-                    file[CHECKSUM]?.jsonPrimitive?.contentOrNull?.let(Checksum::parse)
+                    file[CHECKSUM]?.let { it.jsonPrimitive.contentOrNull }?.let(Checksum::parse)
                         ?: return@mapNotNull null
-                file[VERIFIED]?.jsonPrimitive?.contentOrNull?.let { verified[name] = it }
+                file[VERIFIED]?.let { it.jsonPrimitive.contentOrNull }?.let { verified[name] = it }
                 DumpFile(
                     runCatching { Catalog.requireName(name) }.getOrNull() ?: return@mapNotNull null,
-                    file[SIZE]?.jsonPrimitive?.longOrNull,
+                    file[SIZE]?.let { it.jsonPrimitive.longOrNull },
                     sha256 = checksum.hex.takeIf { checksum.algorithm == Checksum.Algorithm.SHA256 },
                     sha1 = checksum.hex.takeIf { checksum.algorithm == Checksum.Algorithm.SHA1 },
                 )
             }
-            val source = entry[SOURCE]?.jsonPrimitive?.contentOrNull.orEmpty()
-            val fetched = entry[FETCHED]?.jsonPrimitive?.contentOrNull.orEmpty()
+            val source = entry[SOURCE]?.let { it.jsonPrimitive.contentOrNull }.orEmpty()
+            val fetched = entry[FETCHED]?.let { it.jsonPrimitive.contentOrNull }.orEmpty()
             return Entry(source, fetched, Catalog.ordered(parsed), verified)
         }
 

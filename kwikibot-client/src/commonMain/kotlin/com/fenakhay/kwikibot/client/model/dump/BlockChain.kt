@@ -107,7 +107,6 @@ internal class BlockChain(
             if (held.isEmpty() && !pull()) return null
             val first = held.first()
             when {
-                first.position > position -> return null
                 first.position == position -> return first
                 first.endPosition > position -> return null
                 else -> dropFirst()
@@ -193,7 +192,6 @@ internal class BlockChain(
             val endInArray = (stretch.end + 7) ushr 3
             val from = maxOf(firstByte + filled, inFile)
             val count = minOf(endInArray - inArray - (from - inFile), (wanted - filled).toLong())
-            if (count <= 0) continue
             val source = (inArray + (from - inFile)).toInt()
             stretch.bytes.copyInto(result, filled, source, source + count.toInt())
             filled += count.toInt()
@@ -208,7 +206,7 @@ internal class BlockChain(
             ended = true
             return false
         }
-        gaveUp = gaveUp || stretch.gaveUp
+        gaveUp = stretch.gaveUp
         held.addLast(stretch)
         return true
     }

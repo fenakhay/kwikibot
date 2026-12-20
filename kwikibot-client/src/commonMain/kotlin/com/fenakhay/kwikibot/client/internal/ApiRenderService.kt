@@ -115,7 +115,7 @@ internal class ApiRenderService(
         } else {
             arrayOf(
                 "text" to request.text,
-                "title" to request.context?.let { namespaces.format(it.title) },
+                "title" to namespaces.format(request.context!!.title),
                 "contentmodel" to WIKITEXT,
             )
         }
@@ -123,7 +123,10 @@ internal class ApiRenderService(
 
     /** What [property] goes out as on this wiki: its own value, or the spelling this wiki takes. */
     private suspend fun wire(property: ParseProperty): List<String> =
-        property.choice?.let { capabilities.resolve(it) } ?: listOf(property.apiValue)
+        when (val choice = property.choice) {
+            null -> listOf(property.apiValue)
+            else -> capabilities.resolve(choice)
+        }
 
     /**
      * The headings, from whichever of the two shapes the wiki answered with.

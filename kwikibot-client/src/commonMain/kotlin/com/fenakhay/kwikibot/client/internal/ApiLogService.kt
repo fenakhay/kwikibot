@@ -145,6 +145,6 @@ internal class ApiLogService(
 
     private companion object {
         /** Either one lets a session see the patrol flag. */
-        val PATROL_RIGHTS = setOf("patrol", "patrolmarks")
+        private val PATROL_RIGHTS = setOf("patrol", "patrolmarks")
     }
 }

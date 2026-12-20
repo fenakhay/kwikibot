@@ -180,17 +180,19 @@ internal fun decodersFor(workers: Int): Int = minOf(workers, availableWorkers())
  * Passes the pieces of decompressed XML in [path] to [piece], in order.
  *
  * bzip2 is decoded by [decodersFor] threads, a block each, with [BlockChain] putting the results back in
- * order. gzip has no boundaries to split on, so it takes one thread however many are offered.
+ * order: on those [platformDecoders] gives, or on coroutines when it gives none. gzip has no boundaries to
+ * split on, so it takes one thread however many are offered.
  */
 internal suspend fun decompressedPieces(
     path: Path,
     compression: Compression,
     workers: Int,
     piece: suspend (ByteArray, Int) -> Unit,
+    platformDecoders: (Int) -> BlockDecoders? = ::platformBlockDecoders,
 ) {
     val decoders = decodersFor(workers)
     if (compression == Compression.BZIP2 && decoders > 1) {
-        val threads = platformBlockDecoders(decoders) ?: PooledBlockDecoders(decoders)
+        val threads = platformDecoders(decoders) ?: PooledBlockDecoders(decoders)
         parallelBzip2({ SourceInput(openDumpFile(path)) }, threads, decoders, piece)
         return
     }
@@ -350,7 +352,7 @@ private fun CoroutineScope.stretchOf(
     val start = ranges.starts[index]
     val end = ranges.ends[index]
     val kind = ranges.kinds[index]
-    val gaveUp = ranges.gaveUp && index == ranges.starts.lastIndex
+    val gaveUp = ranges.gaveUp
     val decoded =
         if (kind == MarkerKind.BLOCK && !gaveUp) async { decoders.decode(ranges.bytes, start, end, buffers) }
         else null

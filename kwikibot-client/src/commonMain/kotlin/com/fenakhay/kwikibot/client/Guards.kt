@@ -96,8 +96,8 @@ private constructor(
     override fun compareTo(other: MediaWikiVersion): Int {
         val length = maxOf(numbers.size, other.numbers.size)
         for (index in 0 until length) {
-            val mine = numbers.getOrElse(index) { 0 }
-            val theirs = other.numbers.getOrElse(index) { 0 }
+            val mine = if (index < numbers.size) numbers[index] else 0
+            val theirs = if (index < other.numbers.size) other.numbers[index] else 0
             if (mine != theirs) return mine.compareTo(theirs)
         }
 

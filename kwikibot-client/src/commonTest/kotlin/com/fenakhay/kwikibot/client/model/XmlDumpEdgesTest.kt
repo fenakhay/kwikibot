@@ -265,6 +265,17 @@ class XmlDumpEdgesTest {
     }
 
     @Test
+    fun `an array of a decoder's own that is too small is not kept`() {
+        val buffers = BlockBuffers(1)
+        val small = ByteArray(16)
+        val _ = buffers.take()
+
+        buffers.giveBack(small)
+
+        buffers.take().size shouldBe BLOCK_OUTPUT
+    }
+
+    @Test
     fun `arrays come back to be kept only from decoders that take them`() {
         val buffers = BlockBuffers(1)
         val own = ByteArray(BLOCK_OUTPUT)

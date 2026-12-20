@@ -243,7 +243,8 @@ public class LiftWing(
                         .obj(PROBABILITY)
                         .orEmpty()
                         .mapNotNull { [name, value] ->
-                            (value as? JsonPrimitive)?.doubleOrNull?.let { name to it }
+                            val probability = (value as? JsonPrimitive)?.doubleOrNull
+                            if (probability == null) null else name to probability
                         }
                         .toMap(),
                 modelVersion = version,
@@ -292,10 +293,8 @@ public class LiftWing(
 
         while (true) {
             val answer = runCatching { post(url, model, body, revision) }
-            val failure =
-                answer.exceptionOrNull()?.let {
-                    it as? WikiError.Transport ?: transportFailure(url, it) ?: throw it
-                } ?: return answer.getOrThrow()
+            val thrown = answer.exceptionOrNull() ?: return answer.getOrThrow()
+            val failure = thrown as? WikiError.Transport ?: transportFailure(url, thrown) ?: throw thrown
 
             if (!failure.isTransient || attempt >= retry.maxRetries) throw failure
 
@@ -322,7 +321,14 @@ public class LiftWing(
         val text = if (response.status.isSuccess()) response.boundedText(url) else response.excerpt()
         val parsed = runCatching { json.parseToJsonElement(text).jsonObject }.getOrNull()
         val detail = parsed?.string("error") ?: parsed?.string("detail")
-        val reason = if (revision != null && detail != null) reasonOf(response.status, detail) else null
+        val unscorable =
+            if (revision != null && detail != null) {
+                reasonOf(response.status, detail)?.let {
+                    LiftWingResult.Unscorable(revision, model, it, detail)
+                }
+            } else {
+                null
+            }
 
         when {
             response.status.isSuccess() ->
@@ -342,8 +348,7 @@ public class LiftWing(
                     MODULE,
                 )
 
-            revision != null && reason != null ->
-                LiftWingResult.Unscorable(revision, model, reason, detail.orEmpty())
+            unscorable != null -> unscorable
 
             else ->
                 throw statusFailure(url, response, detail ?: text)

@@ -72,23 +72,29 @@ internal class ParserSettings(private val transport: MediaWikiTransport) {
             val magicWords = query.array("magicwords").objects()
 
             val defaults = ParseOptions.DEFAULT
+            val extensionTags = query.array("extensiontags")
+            val protocols = query.array("protocols")
             val options =
                 ParseOptions(
                     extensionTags =
-                        query.array("extensiontags")?.strings()?.mapTo(HashSet()) {
-                            it.removePrefix("<").removeSuffix(">")
-                        } ?: defaults.extensionTags,
+                        if (extensionTags == null) {
+                            defaults.extensionTags
+                        } else {
+                            extensionTags.strings().mapTo(HashSet()) {
+                                it.removePrefix("<").removeSuffix(">")
+                            }
+                        },
                     parsedTags = defaults.parsedTags,
                     htmlTags = defaults.htmlTags,
-                    protocols = query.array("protocols")?.strings() ?: defaults.protocols,
+                    protocols = if (protocols == null) defaults.protocols else protocols.strings(),
                     languageConversion =
                         query.obj("general")?.boolean("langconversion") ?: defaults.languageConversion,
                     fileNamespaces =
                         namespaces.filterValues { it == FILE }.keys.ifEmpty { defaults.fileNamespaces },
                 )
 
-            val functionHooks = query.array("functionhooks")?.strings()?.toSet()
-            val variableIds = query.array("variables")?.strings()?.toSet()
+            val functionHooks = query.array("functionhooks")?.let { it.strings().toSet() }
+            val variableIds = query.array("variables")?.let { it.strings().toSet() }
             fun words(of: Set<String>): List<JsonObject> = magicWords.filter { it.string("name") in of }
             fun prefixes(of: Set<String>): Set<String> =
                 words(of)
@@ -101,18 +107,20 @@ internal class ParserSettings(private val transport: MediaWikiTransport) {
                     namespaces = namespaces.ifEmpty { TitleRules.CANONICAL_NAMESPACES },
                     canonicalNames = canonicalNames(query).ifEmpty { TitleRules.CANONICAL_NAMES },
                     caseSensitive = caseSensitive(query),
-                    functions = functionHooks?.let { functions(words(it)) } ?: TitleRules.CORE_FUNCTIONS,
+                    functions =
+                        if (functionHooks == null) TitleRules.CORE_FUNCTIONS
+                        else functions(words(functionHooks)),
                     variables =
-                        variableIds?.let { ids -> magicWordsOf(words(ids)) { _, alias -> alias } }
-                            ?: TitleRules.CORE_VARIABLES,
+                        if (variableIds == null) TitleRules.CORE_VARIABLES
+                        else magicWordsOf(words(variableIds)) { _, alias -> alias },
                     substitutions = prefixes(TitleRules.SUBSTITUTIONS),
                     modifiers = prefixes(TitleRules.MODIFIERS),
                 )
 
+            val redirectWords = words(setOf(REDIRECT))
             val redirects =
-                words(setOf(REDIRECT))
-                    .takeIf { it.isNotEmpty() }
-                    ?.let { magicWordsOf(it) { _, alias -> alias } } ?: DEFAULT_REDIRECTS
+                if (redirectWords.isEmpty()) DEFAULT_REDIRECTS
+                else magicWordsOf(redirectWords) { _, alias -> alias }
 
             return Settings(options, rules, redirects)
         }

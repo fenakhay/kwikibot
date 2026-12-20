@@ -24,7 +24,7 @@ internal fun hashFile(path: Path, digest: Digest) {
 
 /** The length of the file at [path], or `null` when there is no file there. */
 internal fun sizeOf(path: Path): Long? =
-    SystemFileSystem.metadataOrNull(path)?.takeIf { it.isRegularFile }?.size
+    SystemFileSystem.metadataOrNull(path)?.let { if (it.isRegularFile) it.size else null }
 
 /** The text of the small file at [path], or `null` when there is none. */
 internal fun readSmall(path: Path): String? =
@@ -40,7 +40,7 @@ internal fun readBytes(path: Path): ByteArray =
  * does, is tried again a few times.
  */
 internal suspend fun writeWhole(path: Path, text: String) {
-    val temporary = Path(path.parent ?: Path("."), ".${path.name}.new")
+    val temporary = Path(path.parent!!, ".${path.name}.new")
     SystemFileSystem.sink(temporary).buffered().use { it.writeString(text) }
     var attempt = 0
     while (true) {

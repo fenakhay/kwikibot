@@ -174,16 +174,14 @@ internal class IndexReader(
  * out.
  */
 internal fun indexTitles(titles: Collection<String>, siteInfo: DumpSiteInfo?): Set<String> {
-    if (titles.isEmpty()) return emptySet()
     val namespaces = siteInfo?.namespaceMap
     return titles.mapNotNullTo(HashSet()) { raw ->
         if (namespaces == null) {
             raw.replace('_', ' ').trim().ifEmpty { null }
         } else {
-            runCatching { Title.parse(raw, namespaces) }
-                .getOrNull()
-                ?.let { it as? Title.Local }
-                ?.let { namespaces.format(it.copy(fragment = null)) }
+            (Title.parse(raw, namespaces) as? Title.Local)?.let {
+                namespaces.format(it.copy(fragment = null))
+            }
         }
     }
 }
@@ -206,7 +204,8 @@ internal fun streamPages(compressed: ByteArray, ids: Set<Long>): List<DumpPage> 
             val count = reader.read(piece)
             if (count == 0) break
             splitter.feed(piece, count) { slice ->
-                parsePage(slice, emptySet())?.takeIf { it.pageId in ids }?.let(pages::add)
+                val page = parsePage(slice, emptySet())!!
+                if (page.pageId in ids) pages += page
             }
         }
     }

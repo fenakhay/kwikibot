@@ -710,7 +710,7 @@ internal class ApiFileService(
                     return UploadAnswer.Lost(it)
                 }
 
-        val retryAfter = response.headers[HttpHeaders.RetryAfter]?.trim()?.toLongOrNull()?.seconds
+        val retryAfter = response.headers[HttpHeaders.RetryAfter]?.let { it.trim().toLongOrNull() }?.seconds
         val parsed = runCatching {
             json.parseToJsonElement(text).jsonObject
         }
@@ -719,17 +719,6 @@ internal class ApiFileService(
             }
         val code = parsed.firstError()?.string("code")
         return UploadAnswer.Answered(parsed, code, code in RETRYABLE_CODES, retryAfter)
-    }
-
-    /**
-     * [name] as a quoted string in a `Content-Disposition` header: a `"` or `\` in it is escaped, so a file
-     * name cannot end the parameter and add one of its own, and a line break or other control character,
-     * which no header may hold, becomes `_`.
-     */
-    private fun quoted(name: String): String {
-        val printable = name.map { if (it.isISOControl()) '_' else it }.joinToString("")
-        val escaped = printable.replace("\\", "\\\\").replace("\"", "\\\"")
-        return "\"$escaped\""
     }
 
     private fun multipartBody(fields: Map<String, String>, part: Part?, token: String) =
@@ -744,7 +733,10 @@ internal class ApiFileService(
                         part.name,
                         part.bytes,
                         Headers.build {
-                            append(HttpHeaders.ContentDisposition, "filename=${quoted(part.fileName)}")
+                            append(
+                                HttpHeaders.ContentDisposition,
+                                "filename=${quotedFileName(part.fileName)}",
+                            )
                         },
                     )
                 }
@@ -770,7 +762,10 @@ internal class ApiFileService(
         val retryAfter: Duration?
         val reason: String
 
-        /** The wiki answered in JSON. [retryable] if it says the moment is wrong and it applied nothing. */
+        /**
+         * The wiki answered in JSON. [retryable] if it says the moment is wrong and it applied nothing, which
+         * it says with a [code], and that is the [reason] for trying again.
+         */
         data class Answered(
             val body: JsonObject,
             val code: String?,
@@ -778,7 +773,7 @@ internal class ApiFileService(
             override val retryAfter: Duration?,
         ) : UploadAnswer {
             override val reason: String
-                get() = code.orEmpty()
+                get() = code!!
         }
 
         /** Something answered, but not MediaWiki, and the request may or may not have arrived. */
@@ -863,16 +858,16 @@ internal class ApiFileService(
         const val COPY_UPLOAD_BAD_URL = "copyuploadbadurl"
         const val PERMISSION_DENIED = "permissiondenied"
         const val UPLOAD_BY_URL = "upload_by_url"
-        val PORT = Regex(""":\d+$""")
+        private val PORT = Regex(""":\d+$""")
 
         /**
          * How long an upload from a URL may wait for its answer: the wiki downloads the whole file, then
          * checks and stores it, before it says anything.
          */
-        val URL_UPLOAD_PATIENCE = 10.minutes
+        private val URL_UPLOAD_PATIENCE = 10.minutes
 
         /** Answers saying the moment is wrong, for which MediaWiki has applied nothing. */
-        val RETRYABLE_CODES = setOf("maxlag", "ratelimited", "readonly")
+        private val RETRYABLE_CODES = setOf("maxlag", "ratelimited", "readonly")
 
         /** What the wiki answers an upload that came too soon after the others. */
         const val RATE_LIMITED = "ratelimited"
@@ -880,7 +875,7 @@ internal class ApiFileService(
         /** The action uploads count against, as the wiki names its limit. */
         const val UPLOAD = "upload"
 
-        val CLEARTEXT = Regex("^http://", RegexOption.IGNORE_CASE)
+        private val CLEARTEXT = Regex("^http://", RegexOption.IGNORE_CASE)
 
         const val NO_HTTP =
             "this wiki was built on a transport alone, which cannot carry a file; build it with an " +
@@ -889,6 +884,17 @@ internal class ApiFileService(
         const val DOWNLOAD_BUFFER = 64 * 1024
 
         /** Characters a downloaded file's name must not keep, because a file system reads them as a path. */
-        val UNSAFE_IN_FILE_NAME = setOf('/', '\\', ':')
+        private val UNSAFE_IN_FILE_NAME = setOf('/', '\\', ':')
     }
+}
+
+/**
+ * [name] as a quoted string in a `Content-Disposition` header: a `"` or `\` in it is escaped, so a file name
+ * cannot end the parameter and add one of its own, and a line break or other control character, which no
+ * header may hold, becomes `_`.
+ */
+internal fun quotedFileName(name: String): String {
+    val printable = name.map { if (it.isISOControl()) '_' else it }.joinToString("")
+    val escaped = printable.replace("\\", "\\\\").replace("\"", "\\\"")
+    return "\"$escaped\""
 }

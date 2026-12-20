@@ -1,5 +1,6 @@
 package com.fenakhay.kwikibot.client.model.dump
 
+import com.fenakhay.kwikibot.client.NotCoverable
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
@@ -61,19 +62,31 @@ private constructor(
          * @throws IllegalStateException when another process holds it.
          */
         suspend fun acquire(path: Path, clock: Clock, stale: Duration = STALE): DumpLock {
-            path.parent?.let { SystemFileSystem.createDirectories(it) }
+            SystemFileSystem.createDirectories(path.parent!!)
             val token = Uuid.random().toString()
             if (!createNew(path)) {
                 check(!isHeld(path, clock, stale)) {
                     "${path.parent} is being worked on by another process; try again once it is done, " +
                         "or remove $path if that process is gone"
                 }
-                SystemFileSystem.delete(path, mustExist = false)
-                check(createNew(path)) { "another process took $path first" }
+                takeOver(path)
             }
             writeWhole(path, contents(token, clock.now()))
-            check(holderOf(path) == token) { "another process took $path first" }
+            confirm(path, token)
             return DumpLock(path, token, clock)
+        }
+
+        /** Takes the lock at [path], which a process that is gone left behind. */
+        @NotCoverable("only another process making the lock again between its removal and here fails this")
+        private fun takeOver(path: Path) {
+            SystemFileSystem.delete(path, mustExist = false)
+            check(createNew(path)) { "another process took $path first" }
+        }
+
+        /** Makes sure the lock at [path] says [token] holds it, as it was just written to say. */
+        @NotCoverable("only another process writing the lock between this writing it and here fails this")
+        private fun confirm(path: Path, token: String) {
+            check(holderOf(path) == token) { "another process took $path first" }
         }
 
         /** Whether a process holds the lock at [path] and said so within [stale]. */
@@ -97,8 +110,7 @@ private constructor(
             readSmall(path)
                 ?.let { runCatching { Json.parseToJsonElement(it).jsonObject }.getOrNull() }
                 ?.get(key)
-                ?.jsonPrimitive
-                ?.contentOrNull
+                ?.let { it.jsonPrimitive.contentOrNull }
 
         private fun contents(token: String, now: Instant): String = buildJsonObject {
             put(TOKEN, token)

@@ -139,8 +139,8 @@ internal class ApiPageService(
         }
 
         ApiFailure.from(response)?.let { failure ->
-            return failure.toEditRefusal(ref)?.withDetails(continuation, namespaces)
-                ?: throw failure.toWikiError()
+            val refusal = failure.toEditRefusal(ref) ?: throw failure.toWikiError()
+            return refusal.withDetails(continuation, namespaces)
         }
 
         val edit =
@@ -503,8 +503,8 @@ internal class ApiPageService(
             }
 
         ApiFailure.from(response)?.let { failure ->
-            return failure.toEditRefusal(ref)?.withDetails(continuation, namespaces)
-                ?: throw failure.toWikiError()
+            val refusal = failure.toEditRefusal(ref) ?: throw failure.toWikiError()
+            return refusal.withDetails(continuation, namespaces)
         }
 
         val rollback =
@@ -548,8 +548,8 @@ internal class ApiPageService(
         }
 
         ApiFailure.from(response)?.let { failure ->
-            return failure.toEditRefusal(ref)?.withDetails(continuation, namespaces)
-                ?: throw failure.toWikiError()
+            val refusal = failure.toEditRefusal(ref) ?: throw failure.toWikiError()
+            return refusal.withDetails(continuation, namespaces)
         }
 
         val edit =
@@ -728,7 +728,11 @@ internal class ApiPageService(
             Protection(
                 action = action,
                 level = fields.string("level").orEmpty(),
-                expiry = fields.string("expiry")?.let { Expiry.parse(it) } ?: Expiry.Never,
+                expiry =
+                    when (val expiry = fields.string("expiry")) {
+                        null -> Expiry.Never
+                        else -> Expiry.parse(expiry)
+                    },
                 cascading = fields.containsKey("cascade"),
             )
         }

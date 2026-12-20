@@ -64,6 +64,16 @@ class DumpLockTest {
         }
     }
 
+    @Test
+    fun `a lock whose file is gone is neither beaten nor let go`() = runTest {
+        val lock = DumpLock.acquire(path, clock)
+        SystemFileSystem.delete(path)
+
+        shouldThrow<IllegalStateException> { lock.beat() }.message.orEmpty() shouldContain "took over"
+        lock.release()
+        sizeOf(path).shouldBeNull()
+    }
+
     private fun write(text: String) {
         SystemFileSystem.sink(path).buffered().use { it.write(text.encodeToByteArray()) }
     }

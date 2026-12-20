@@ -20,3 +20,7 @@ internal expect fun freeBytes(path: Path): Long?
 /** The nearest of [path] and the directories above it that exists, for asking about the disk it is on. */
 internal fun existingAncestor(path: Path): Path? =
     generateSequence(path) { it.parent }.firstOrNull { SystemFileSystem.exists(it) }
+
+/** Whether [path] lies under [directory], with the separator of whichever system wrote them. */
+internal fun isUnder(path: String, directory: String): Boolean =
+    path.startsWith("$directory/") || path.startsWith("$directory\\")

@@ -384,4 +384,18 @@ class AbuseLogTest {
                             "title":"Talk:Volcano","action":"move","result":"","revid":"","details":[],
                             "hidden":true}]}}"""
     }
+
+    @Test
+    fun `an abuse log entry that says nothing is one of which nothing is known`() = runTest {
+        val service =
+            service(installed = listOf("Abuse Filter")) { request ->
+                if (request.url.parameters["action"] == "paraminfo") {
+                    respondJson(abuseLogParamInfo(central = false))
+                } else {
+                    respondJson("""{"query":{"abuselog":[{}]}}""")
+                }
+            }
+
+        service.abuseLog().toList() shouldBe listOf(AbuseLogEntry(id = 0))
+    }
 }

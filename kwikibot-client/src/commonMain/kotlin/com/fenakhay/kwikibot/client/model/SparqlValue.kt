@@ -26,6 +26,6 @@ public data class SparqlValue(
         get() = value.takeIf { type == "uri" && ENTITY_URI.containsMatchIn(it) }?.substringAfterLast('/')
 
     private companion object {
-        val ENTITY_URI = Regex("""/entity/[QPL]\d+$""")
+        private val ENTITY_URI = Regex("""/entity/[QPL]\d+$""")
     }
 }

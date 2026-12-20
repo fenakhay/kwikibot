@@ -194,4 +194,17 @@ class MetaAnswersTest {
             MockTransport.json(answer)
         }
     }
+
+    @Test
+    fun `tags can go on recent changes alone or on log entries alone`() = runTest {
+        val transport = transport("""{"tag":[]}""")
+        val service = ApiMetaService(transport, TokenStore(transport))
+
+        service.applyTags(add = setOf("bot trial"), recentChanges = listOf(7))
+        service.applyTags(add = setOf("bot trial"), logEntries = listOf(8))
+
+        val sent = transport.requests.filter { it.action == "tag" }.map { it.params }
+        sent.map { it["rcid"] } shouldBe listOf("7", null)
+        sent.map { it["logid"] } shouldBe listOf(null, "8")
+    }
 }

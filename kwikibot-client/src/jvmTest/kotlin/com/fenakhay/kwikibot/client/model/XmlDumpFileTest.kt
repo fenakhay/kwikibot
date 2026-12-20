@@ -243,12 +243,38 @@ class XmlDumpFileTest {
             val index = directory.resolve("lying-multistream-index.txt.bz2")
 
             for (offsets in
-                listOf("${first.size + 5}\n${first.size}\n", "${first.size}\n${Long.MAX_VALUE / 2}\n")) {
+                listOf(
+                    "${first.size + 5}\n${first.size}\n",
+                    "${first.size}\n${Long.MAX_VALUE / 2}\n",
+                    "-1\n",
+                )) {
                 index.writeBytes(
                     bzip2(offsets.lines().filter { it.isNotEmpty() }.joinToString("") { "$it:1:x\n" })
                 )
 
                 assertFailsWith<DumpFormatException> { XmlDump.scan(file, workers = 2) {} }
+            }
+        }
+    }
+
+    @Test
+    fun `a stream of a multistream dump that decompresses to more than any holds is refused`() {
+        runBlocking {
+            val file = directory.resolve("swollen-multistream.xml.bz2")
+            val first = bzip2(header)
+            val pages = bzip2(page(1) + page(2))
+            file.outputStream().use { out -> listOf(first, pages, bzip2("</mediawiki>")).forEach(out::write) }
+            directory
+                .resolve("swollen-multistream-index.txt.bz2")
+                .writeBytes(bzip2("${first.size}:1:page 1\n"))
+            val limit = XmlDump.maxStreamText
+            XmlDump.maxStreamText = 64
+
+            try {
+                assertFailsWith<DumpFormatException> { XmlDump.scan(file, workers = 2) {} }.message shouldBe
+                    "a stream at ${first.size} holds over 64 bytes"
+            } finally {
+                XmlDump.maxStreamText = limit
             }
         }
     }

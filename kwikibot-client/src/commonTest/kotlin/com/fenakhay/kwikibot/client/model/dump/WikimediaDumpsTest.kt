@@ -160,6 +160,36 @@ class WikimediaDumpsTest {
     }
 
     @Test
+    fun `a release whose sums name no file is no release`() = runTest {
+        val dumps = dumps { request ->
+            if (request.url.encodedPath.endsWith("SHA256SUMS")) text("")
+            else respond("", HttpStatusCode.NotFound)
+        }
+
+        dumps.release("iuwiktionary", LocalDate(2026, 10, 1)).shouldBeNull()
+        dumps.release("iuwiktionary", LocalDate(2026, 10, 1), DumpSet.Legacy.ARTICLES).shouldBeNull()
+    }
+
+    @Test
+    fun `an answer that is neither a success nor a failure is refused with its status`() = runTest {
+        val dumps = dumps { respond("", HttpStatusCode.NotModified) }
+
+        val refused = shouldThrow<WikiError.Transport.Refused> { dumps.dates("iuwiktionary") }
+
+        refused.status shouldBe 304
+        refused.detail shouldBe "the dump server answered 304"
+    }
+
+    @Test
+    fun `a failure that is not the connection's is passed on as it is`() = runTest {
+        val dumps = dumps(RetryPolicy(maxRetries = 3)) { throw IllegalArgumentException("the engine broke") }
+
+        shouldThrow<IllegalArgumentException> { dumps.dates("iuwiktionary") }.message shouldBe
+            "the engine broke"
+        asked.size shouldBe 1
+    }
+
+    @Test
     fun `fewer than one connection is refused`() {
         assertFailsWith<IllegalArgumentException> { dumps(connections = 0) { text("") } }
     }

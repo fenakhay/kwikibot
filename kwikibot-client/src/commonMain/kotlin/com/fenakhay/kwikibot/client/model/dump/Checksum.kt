@@ -27,10 +27,14 @@ internal class Checksum(val algorithm: Algorithm, val hex: String) {
 
     companion object {
         /** What [file] must hash to, SHA-256 when its release gives both. */
-        fun of(file: DumpFile): Checksum =
-            file.sha256?.let { Checksum(Algorithm.SHA256, it) }
-                ?: file.sha1?.let { Checksum(Algorithm.SHA1, it) }
-                ?: throw IllegalArgumentException("${file.name} has no checksum to download it against")
+        fun of(file: DumpFile): Checksum {
+            val sha256 = file.sha256
+            if (sha256 != null) return Checksum(Algorithm.SHA256, sha256)
+            val sha1 =
+                file.sha1
+                    ?: throw IllegalArgumentException("${file.name} has no checksum to download it against")
+            return Checksum(Algorithm.SHA1, sha1)
+        }
 
         /** A checksum written by [toString], or `null` when [text] is not one. */
         fun parse(text: String): Checksum? {

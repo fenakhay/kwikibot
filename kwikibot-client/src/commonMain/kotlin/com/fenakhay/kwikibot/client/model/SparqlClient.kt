@@ -307,10 +307,10 @@ public class SparqlClient(
             if (response != null && !response.isBusy()) return response.boundedText(endpoint)
 
             if (attempt >= retry.maxRetries) {
+                val answered = if (response == null) "nothing" else response.status.value
                 throw WikiError.Api(
                     "sparqlfailed",
-                    "the query service answered ${response?.status?.value ?: "nothing"} " +
-                        "after ${retry.maxRetries} retries",
+                    "the query service answered $answered after ${retry.maxRetries} retries",
                     "sparql",
                 )
             }
@@ -345,7 +345,7 @@ public class SparqlClient(
 
     /** The wait the service asked for, when it named one in seconds. */
     private fun HttpResponse.retryAfter(): Duration? =
-        headers[HttpHeaders.RetryAfter]?.trim()?.toLongOrNull()?.seconds
+        headers[HttpHeaders.RetryAfter]?.let { it.trim().toLongOrNull() }?.seconds
 
     /** The public query endpoints, and the pacing they expect. */
     public companion object {

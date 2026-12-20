@@ -41,4 +41,18 @@ class MediaWikiVersionTest {
         (version("1.44.0") <= version("1.44.0")) shouldBe true
         version("1.44.0").hashCode() shouldBe version("1.44.0").hashCode()
     }
+
+    @Test
+    fun `two prereleases of one release are ordered by their suffix`() {
+        (version("1.45.0-rc.1") < version("1.45.0-wmf.6")) shouldBe true
+        (version("1.45.0-wmf.6") > version("1.45.0-rc.1")) shouldBe true
+        (version("1.45.0") > version("1.45.0-wmf.6")) shouldBe true
+    }
+
+    @Test
+    fun `a version equals only a version that compares equal`() {
+        (version("1.44.0") == version("1.44.1")) shouldBe false
+        version("1.44.0").equals("1.44.0") shouldBe false
+        version("MediaWiki 1.44.0").toString() shouldBe "1.44.0"
+    }
 }

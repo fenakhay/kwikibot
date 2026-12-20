@@ -106,7 +106,7 @@ internal class ResumableDownload(
     private suspend fun resume() {
         val state =
             readSmall(sidecar)?.let { runCatching { Json.parseToJsonElement(it).jsonObject }.getOrNull() }
-        val same = state?.get(CHECKSUM)?.jsonPrimitive?.contentOrNull == checksum.toString()
+        val same = state?.get(CHECKSUM)?.let { it.jsonPrimitive.contentOrNull } == checksum.toString()
         val have = sizeOf(part)
         if (!same || have == null || !fits(have)) {
             discard()
@@ -114,7 +114,7 @@ internal class ResumableDownload(
             withContext(ioDispatcher) { hashFile(part, digest) }
             received = have
             resumed = have > 0
-            etag = state.get(ETAG)?.jsonPrimitive?.contentOrNull
+            etag = state[ETAG]?.let { it.jsonPrimitive.contentOrNull }
         }
         remember()
     }
@@ -128,19 +128,16 @@ internal class ResumableDownload(
         while (true) {
             val before = received
             val outcome = runCatching { transfer(progress) }
-            val failure =
-                outcome.exceptionOrNull()?.let {
-                    it as? WikiError.Transport ?: transportFailure(urlOf(), it) ?: throw it
-                }
-            if (failure == null && outcome.getOrDefault(false)) return
-            if (failure != null) {
-                if (received > before) attempt = 0
-                if (!failure.isTransient || attempt >= dumps.retry.maxRetries) throw failure
-                attempt++
-                delay(
-                    dumps.retry.delayFor(attempt, (failure as? WikiError.Transport.RateLimited)?.retryAfter)
-                )
+            val thrown = outcome.exceptionOrNull()
+            if (thrown == null) {
+                if (outcome.getOrThrow()) return
+                continue
             }
+            val failure = thrown as? WikiError.Transport ?: transportFailure(urlOf(), thrown) ?: throw thrown
+            if (received > before) attempt = 0
+            if (!failure.isTransient || attempt >= dumps.retry.maxRetries) throw failure
+            attempt++
+            delay(dumps.retry.delayFor(attempt, (failure as? WikiError.Transport.RateLimited)?.retryAfter))
         }
     }
 
@@ -187,7 +184,9 @@ internal class ResumableDownload(
 
             HttpStatusCode.RequestedRangeNotSatisfiable -> {
                 val whole =
-                    response.headers[HttpHeaders.ContentRange]?.substringAfterLast('/')?.toLongOrNull()
+                    response.headers[HttpHeaders.ContentRange]?.let {
+                        it.substringAfterLast('/').toLongOrNull()
+                    }
                 if (whole != received) restart()
                 whole == received
             }
@@ -283,10 +282,9 @@ internal class ResumableDownload(
     }
 
     private fun rangeStart(response: HttpResponse): Long? =
-        response.headers[HttpHeaders.ContentRange]
-            ?.substringAfter("bytes ", "")
-            ?.substringBefore('-')
-            ?.toLongOrNull()
+        response.headers[HttpHeaders.ContentRange]?.let {
+            it.substringAfter("bytes ", "").substringBefore('-').toLongOrNull()
+        }
 
     private fun refusal(detail: String, url: String = urlOf()): WikiError.Transport.Refused =
         WikiError.Transport.Refused(HttpStatusCode.OK.value, url, detail)
@@ -296,7 +294,7 @@ internal class ResumableDownload(
 
     internal companion object {
         /** How long a download may go without receiving anything before it is tried again. */
-        val DEFAULT_SILENCE: Duration = 2.minutes
+        private val DEFAULT_SILENCE: Duration = 2.minutes
 
         private const val CHUNK = 1024 * 1024
         private const val MAX_RESTARTS = 3

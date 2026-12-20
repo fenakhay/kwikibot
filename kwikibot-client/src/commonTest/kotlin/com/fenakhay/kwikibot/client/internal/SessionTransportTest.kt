@@ -220,4 +220,14 @@ class SessionTransportTest {
         session.read()["assert"]?.jsonPrimitive?.content shouldBe "null"
         session.endpoint.server shouldBe "test.example.org"
     }
+
+    @Test
+    fun `a request that asserts a name of its own is sent as it stands`() = runTest {
+        val session = session(Wiki())
+
+        val answer = session.call(ApiRequest.of("query", "assertuser" to "Someone"))
+
+        answer["assertuser"]?.jsonPrimitive?.content shouldBe "Someone"
+        answer["assert"]?.jsonPrimitive?.content shouldBe "null"
+    }
 }

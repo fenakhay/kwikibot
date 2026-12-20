@@ -1,5 +1,6 @@
 package com.fenakhay.kwikibot.client.model.dump
 
+import com.fenakhay.kwikibot.client.NotCoverable
 import com.fenakhay.kwikibot.client.internal.ioDispatcher
 import com.fenakhay.kwikibot.client.internal.temporaryDirectory
 import com.fenakhay.kwikibot.net.environmentVariable
@@ -52,6 +53,9 @@ public class DumpCache(public val root: Path, public val readOnlyRoots: List<Pat
     /** What lock times and the notes beside files are measured by, which a test sets. */
     internal var clock: Clock = Clock.System
 
+    /** How many bytes the disk a path is on has free, or `null` when it cannot say, which a test sets. */
+    internal var freeSpace: (Path) -> Long? = ::freeBytes
+
     /** Every release in [root], complete or not; [find] also looks in [readOnlyRoots]. */
     public fun list(): List<CachedDump> = exportsIn(root) + legacyIn(root)
 
@@ -65,7 +69,7 @@ public class DumpCache(public val root: Path, public val readOnlyRoots: List<Pat
         date: LocalDate? = null,
     ): CachedDump? {
         Catalog.requireWiki(wiki)
-        val dates = date?.let(::listOf) ?: datesOf(wiki, set)
+        val dates = if (date == null) datesOf(wiki, set) else listOf(date)
         return dates.firstNotNullOfOrNull { day ->
             roots().firstNotNullOfOrNull { [path, readOnly] ->
                 releaseIn(path, wiki, set, day, readOnly)?.takeIf { it.isComplete }
@@ -118,7 +122,7 @@ public class DumpCache(public val root: Path, public val readOnlyRoots: List<Pat
         } finally {
             lock.release()
         }
-        return checkNotNull(releaseIn(root, release.wiki, release.set, release.date, false))
+        return releaseIn(root, release.wiki, release.set, release.date, false)!!
     }
 
     /**
@@ -147,15 +151,16 @@ public class DumpCache(public val root: Path, public val readOnlyRoots: List<Pat
     public suspend fun verify(dump: CachedDump, progress: (DumpProgress) -> Unit = {}): List<String> {
         val bad = mutableListOf<String>()
         var bytes = 0L
-        val total = if (dump.expected.all { it.size != null }) dump.expected.sumOf { it.size ?: 0L } else null
+        val total = totalSize(dump.expected)
         dump.expected.forEachIndexed { index, file ->
             val path = Path(dump.directory, file.name)
-            if (sizeOf(path) != null) {
+            val size = sizeOf(path)
+            if (size != null) {
                 val checksum = Checksum.of(file)
                 val digest = checksum.digest()
                 withContext(ioDispatcher) { hashFile(path, digest) }
                 if (!checksum.matches(digest)) bad += file.name
-                bytes += sizeOf(path) ?: 0L
+                bytes += size
             }
             progress(DumpProgress(file.name, bytes, total, index + 1, dump.expected.size))
         }
@@ -233,13 +238,14 @@ public class DumpCache(public val root: Path, public val readOnlyRoots: List<Pat
         val manifest = Manifest.read(directory)
         val previous = manifest.sets[release.set.id]
         for (file in release.files) {
-            val before = previous?.files?.firstOrNull { it.name == file.name }
+            val before = previous?.let { entry -> entry.files.firstOrNull { it.name == file.name } }
             if (before != null && Checksum.of(before).toString() != Checksum.of(file).toString()) {
                 SystemFileSystem.delete(requireInside(Path(directory, file.name)), mustExist = false)
             }
         }
         val verified =
-            previous?.verifiedAt?.filterKeys { name -> release.files.any { it.name == name } }.orEmpty()
+            if (previous == null) emptyMap()
+            else previous.verifiedAt.filterKeys { name -> release.files.any { it.name == name } }
         manifest.sets[release.set.id] =
             Manifest.Entry(
                 dumps.urlOf(release, release.files.first(), primary = true).substringBeforeLast('/'),
@@ -296,9 +302,8 @@ public class DumpCache(public val root: Path, public val readOnlyRoots: List<Pat
                         writing.withLock {
                             result
                                 .onSuccess {
-                                    manifest.sets[release.set.id]
-                                        ?.verifiedAt
-                                        ?.set(file.name, clock.now().toString())
+                                    manifest.sets.getValue(release.set.id).verifiedAt[file.name] =
+                                        clock.now().toString()
                                     Manifest.write(directory, manifest)
                                     progress(
                                         DumpProgress(
@@ -327,7 +332,7 @@ public class DumpCache(public val root: Path, public val readOnlyRoots: List<Pat
         val needed = missing.sumOf { file ->
             (file.size ?: 0L) - (sizeOf(Path(directory, ".${file.name}.part")) ?: 0L)
         }
-        val free = freeBytes(directory) ?: return
+        val free = freeSpace(directory) ?: return
         check(needed <= free) { "the release needs $needed more bytes and $directory has $free free" }
     }
 
@@ -381,7 +386,7 @@ public class DumpCache(public val root: Path, public val readOnlyRoots: List<Pat
      */
     private fun requireInside(path: Path): Path {
         val resolved = canonical(path)
-        require(resolved.startsWith(canonical(root) + "/") || resolved.startsWith(canonical(root) + "\\")) {
+        require(isUnder(resolved, canonical(root))) {
             "$path is not in the cache at $root"
         }
         require(readOnlyRoots.none { resolved.startsWith(canonical(it)) }) {
@@ -418,6 +423,7 @@ public class DumpCache(public val root: Path, public val readOnlyRoots: List<Pat
          * `kwikibot/dumps` in `XDG_CACHE_HOME`, `LOCALAPPDATA` or `~/.cache`. `null` when none of these can
          * be found.
          */
+        @NotCoverable("reads the real disk and environment")
         public fun default(): DumpCache? = defaultIn(::environmentVariable, toolforgeRoots())
 
         /** [default] where [variable] reads the environment and [publicRoots] are Toolforge's dumps. */
@@ -437,19 +443,29 @@ public class DumpCache(public val root: Path, public val readOnlyRoots: List<Pat
          * Toolforge's read-only copy of Wikimedia's dumps when this runs on Toolforge or Cloud VPS, else
          * none.
          */
-        public fun toolforgeRoots(): List<Path> =
-            listOf(Path(PUBLIC_DUMPS)).filter { SystemFileSystem.exists(it) }
+        @NotCoverable("looks for Toolforge's dumps on the real disk, which only Toolforge has")
+        public fun toolforgeRoots(): List<Path> = existing(Path(PUBLIC_DUMPS))
+
+        /** [directory] when it exists, else none. */
+        internal fun existing(directory: Path): List<Path> =
+            listOf(directory).filter { SystemFileSystem.exists(it) }
 
         /** Whether this runs on Toolforge or Cloud VPS, where the dumps are on a shared disk. */
-        public fun onToolforge(): Boolean =
-            toolforgeRoots().isNotEmpty() || environmentVariable(TOOL_DATA_DIR) != null
+        @NotCoverable("reads the real disk and environment")
+        public fun onToolforge(): Boolean = onToolforgeWith(toolforgeRoots(), ::environmentVariable)
 
-        private fun userCache(variable: (String) -> String?): Path? =
-            variable("XDG_CACHE_HOME")?.takeIf { it.isNotBlank() }?.let(::Path)
-                ?: variable("LOCALAPPDATA")?.takeIf { it.isNotBlank() }?.let(::Path)
-                ?: (variable("HOME") ?: variable("USERPROFILE"))
-                    ?.takeIf { it.isNotBlank() }
-                    ?.let { Path(it, ".cache") }
+        /** [onToolforge] where [publicRoots] are Toolforge's dumps and [variable] reads the environment. */
+        internal fun onToolforgeWith(publicRoots: List<Path>, variable: (String) -> String?): Boolean =
+            publicRoots.isNotEmpty() || variable(TOOL_DATA_DIR) != null
+
+        private fun userCache(variable: (String) -> String?): Path? {
+            val xdg = variable("XDG_CACHE_HOME")
+            if (!xdg.isNullOrBlank()) return Path(xdg)
+            val local = variable("LOCALAPPDATA")
+            if (!local.isNullOrBlank()) return Path(local)
+            val home = variable("HOME") ?: variable("USERPROFILE")
+            return if (home.isNullOrBlank()) null else Path(home, ".cache")
+        }
 
         /**
          * The release of [set] of [wiki] made on [date] under [base], or `null` when nothing says what it
@@ -465,17 +481,22 @@ public class DumpCache(public val root: Path, public val readOnlyRoots: List<Pat
             val directory = Path(base, directoryOf(wiki, set, date))
             if (!SystemFileSystem.exists(directory)) return null
             val files =
-                Manifest.read(directory).sets[set.id]?.files
-                    ?: when (set) {
-                        is DumpSet.Export ->
-                            readSmall(Path(directory, SHA256SUMS))?.let {
-                                runCatching { Catalog.checksums(it) }.getOrNull()
-                            }
-                        is DumpSet.Legacy ->
-                            readSmall(Path(directory, STATUS))
-                                ?.let { runCatching { Json.parseToJsonElement(it).jsonObject }.getOrNull() }
-                                ?.let { runCatching { Catalog.legacyFiles(it, set) }.getOrNull() }
-                    }
+                when (val entry = Manifest.read(directory).sets[set.id]) {
+                    null ->
+                        when (set) {
+                            is DumpSet.Export ->
+                                readSmall(Path(directory, SHA256SUMS))?.let {
+                                    runCatching { Catalog.checksums(it) }.getOrNull()
+                                }
+                            is DumpSet.Legacy ->
+                                readSmall(Path(directory, STATUS))
+                                    ?.let {
+                                        runCatching { Json.parseToJsonElement(it).jsonObject }.getOrNull()
+                                    }
+                                    ?.let { runCatching { Catalog.legacyFiles(it, set) }.getOrNull() }
+                        }
+                    else -> entry.files
+                }
             return files
                 ?.takeIf { it.isNotEmpty() }
                 ?.let { CachedDump(wiki, set, date, directory, readOnly, it) }
@@ -494,25 +515,33 @@ public class DumpCache(public val root: Path, public val readOnlyRoots: List<Pat
             return exportAt(path) ?: legacyAt(path)
         }
 
+        /** The export at [path], which is `<base>/other/<dataset>/<wiki>/<YYYY-MM-DD>/xml/bzip2`. */
         private fun exportAt(path: Path): CachedDump? {
-            val xml = path.parent?.takeIf { path.name == "bzip2" && it.name == "xml" }
-            val day = xml?.parent
-            val wiki = day?.parent?.name?.takeIf(::isWiki)
-            val dataset = day?.parent?.parent
-            val base = dataset?.parent?.takeIf { it.name == OTHER }?.parent
-            val set = DumpSet.Export.entries.firstOrNull { it.dataset == dataset?.name }
-            val date = day?.let { runCatching { LocalDate.Formats.ISO.parse(it.name) }.getOrNull() }
-            if (base == null || wiki == null) return null
-            return set?.let { kind -> date?.let { releaseIn(base, wiki, kind, it, true) } }
+            val above = ancestors(path, EXPORT_DEPTH) ?: return null
+            val [bzip2, xml, day] = above
+            val [wiki, dataset, other] = above.subList(EXPORT_WIKI, above.lastIndex)
+            val laidOut =
+                bzip2.name == "bzip2" && xml.name == "xml" && other.name == OTHER && isWiki(wiki.name)
+            val set = DumpSet.Export.entries.firstOrNull { it.dataset == dataset.name }
+            val date = runCatching { LocalDate.Formats.ISO.parse(day.name) }.getOrNull()
+            if (!laidOut || set == null || date == null) return null
+            return releaseIn(above.last(), wiki.name, set, date, true)
         }
 
+        /** The legacy release at [path], which is `<base>/<wiki>/<YYYYMMDD>`. */
         private fun legacyAt(path: Path): CachedDump? {
-            val date = runCatching { COMPACT.parse(path.name) }.getOrNull()
-            val wiki = path.parent?.name?.takeIf(::isWiki)
-            val base = path.parent?.parent
-            if (date == null || wiki == null || base == null) return null
-            return DumpSet.Legacy.entries.firstNotNullOfOrNull { releaseIn(base, wiki, it, date, true) }
+            val above = ancestors(path, LEGACY_DEPTH) ?: return null
+            val date = runCatching { COMPACT.parse(above[0].name) }.getOrNull() ?: return null
+            val wiki = above[1].name
+            if (!isWiki(wiki)) return null
+            return DumpSet.Legacy.entries.firstNotNullOfOrNull { releaseIn(above[2], wiki, it, date, true) }
         }
+
+        /**
+         * [path] and the [count] less one directories above it, nearest first, or `null` when it has fewer.
+         */
+        private fun ancestors(path: Path, count: Int): List<Path>? =
+            generateSequence(path) { it.parent }.take(count).toList().takeIf { it.size == count }
 
         private fun isWiki(name: String): Boolean = runCatching { Catalog.requireWiki(name) }.isSuccess
 
@@ -524,6 +553,15 @@ public class DumpCache(public val root: Path, public val readOnlyRoots: List<Pat
         private const val SHA256SUMS = "SHA256SUMS"
         private const val STATUS = "dumpstatus.json"
         private const val OTHER = "other"
+
+        /** How many directories an export's path holds, from its `bzip2` up to the one `other` is in. */
+        private const val EXPORT_DEPTH = 7
+
+        /** How far above an export's `bzip2` directory its wiki's is. */
+        private const val EXPORT_WIKI = 3
+
+        /** How many directories a legacy release's path holds, from its date up to the one its wiki is in. */
+        private const val LEGACY_DEPTH = 3
     }
 }
 

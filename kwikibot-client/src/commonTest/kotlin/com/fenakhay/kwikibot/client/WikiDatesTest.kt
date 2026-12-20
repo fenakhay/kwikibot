@@ -239,4 +239,18 @@ class WikiDatesTest {
         respond(body, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))
 
     private fun unused(what: String): Nothing = throw NotImplementedError("this test wiki has no $what")
+
+    @Test
+    fun `a month message the wiki left blank names no month`() = runTest {
+        val wiki =
+            wiki(language = "de") {
+                respondJson(
+                    """{"query":{"allmessages":[
+                   {"name":"january","content":"  "},
+                   {"name":"jan","content":"Jän."}]}}"""
+                )
+            }
+
+        wiki.monthNames() shouldBe mapOf("jän." to 1, "jän" to 1)
+    }
 }

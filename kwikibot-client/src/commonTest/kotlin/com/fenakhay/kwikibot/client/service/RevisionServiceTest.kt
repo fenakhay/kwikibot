@@ -15,6 +15,7 @@ import com.fenakhay.kwikibot.net.auth.TokenStore
 import com.fenakhay.kwikibot.net.transport.ApiEndpoint
 import com.fenakhay.kwikibot.net.transport.KtorTransport
 import com.fenakhay.kwikibot.protocol.decode.PageDecoder
+import com.fenakhay.kwikibot.testkit.MockTransport
 import com.fenakhay.kwikibot.wikitext.MagicWords
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.nulls.shouldBeNull
@@ -388,4 +389,24 @@ class RevisionServiceTest {
 
     private fun MockRequestHandleScope.respondJson(body: String): HttpResponseData =
         respond(body, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))
+
+    @Test
+    fun `a revision service told nothing of the wiki's words reads MediaWiki's own redirect`() = runTest {
+        val transport = MockTransport {
+            MockTransport.json(
+                """{"query":{"pages":[{"pageid":1,"ns":0,"title":"lava","revisions":[
+                   {"revid":42,"timestamp":"2026-08-01T00:00:00Z",
+                   "slots":{"main":{"content":"#redirect [[volcano]]"}}}]}]}}"""
+            )
+        }
+        val service =
+            ApiRevisionService(
+                transport = transport,
+                tokens = TokenStore(transport),
+                decoder = PageDecoder(wiki, NamespaceMap.CANONICAL),
+                namespaces = NamespaceMap.CANONICAL,
+            )
+
+        service.contentAt(RevisionId(42))?.redirectTarget shouldBe Title.Local(Namespace.MAIN, "Volcano")
+    }
 }

@@ -361,7 +361,21 @@ class XmlDumpCommonTest {
 
         assertFailsWith<IllegalArgumentException> { XmlDump.scan(path, workers = 0) {} }
         assertFailsWith<IllegalArgumentException> { XmlDump.flow(path, workers = 0) }
+        assertFailsWith<IllegalArgumentException> { XmlDump.flow(path, path, listOf("A"), workers = 0) }
+            .message shouldBe "a flow needs at least one worker"
         assertFailsWith<IllegalStateException> { XmlDump.scan(path, workers = 2) { error("stop") } }
+    }
+
+    @Test
+    fun `a scan told no number of workers reads every page`() = runTest {
+        if (!filesAvailable()) return@runTest
+        val path = file("dump.xml", DumpFixtures.xml.encodeToByteArray())
+        val lock = Mutex()
+        var scanned = 0
+
+        XmlDump.scan(path) { lock.withLock { scanned++ } }
+
+        scanned shouldBe XmlDump.pages(path).count()
     }
 
     private fun multistream(

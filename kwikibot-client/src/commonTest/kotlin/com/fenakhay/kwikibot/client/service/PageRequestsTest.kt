@@ -281,4 +281,67 @@ class PageRequestsTest {
             MockTransport.json(answer)
         }
     }
+
+    @Test
+    fun `an edit says whether it is minor whether a bot made it and which tags it carries`() = runTest {
+        val transport = writing("""{"edit":{"result":"Success","newrevid":2,"oldrevid":1}}""")
+
+        pages(transport).edit(ref("volcano")) {
+            prependText = "{{cleanup}}"
+            minor = true
+            bot = false
+            tags = listOf("bot trial", "cleanup")
+        }
+
+        val sent = transport.requests.last().params
+        sent["prependtext"] shouldBe "{{cleanup}}"
+        sent["minor"] shouldBe "1"
+        sent["tags"] shouldBe "bot trial|cleanup"
+        sent.keys.filter { it == "notminor" || it == "bot" || it == "text" } shouldBe emptyList()
+    }
+
+    @Test
+    fun `an edit being built can be read back`() {
+        val edit =
+            EditBuilder().apply {
+                prependText = "{{cleanup}}"
+                minor = true
+            }
+
+        edit.prependText shouldBe "{{cleanup}}"
+        edit.minor shouldBe true
+        edit.validate()
+    }
+
+    @Test
+    fun `a page service with no cache to bypass reads fresh contents as it reads any`() = runTest {
+        val transport = MockTransport {
+            MockTransport.json(
+                """{"query":{"pages":[{"pageid":1,"ns":0,"title":"volcano","revisions":[
+                   {"revid":7,"timestamp":"2026-08-01T00:00:00Z","slots":{"main":{"content":"lava"}}}]}]}}"""
+            )
+        }
+        val api = pages(transport)
+        val service =
+            object : PageService by api {
+                override suspend fun freshContents(refs: Collection<PageRef>) =
+                    super<PageService>.freshContents(refs)
+            }
+
+        service.freshContents(listOf(ref("volcano"))).values.single().text shouldBe "lava"
+        transport.requests.single().cacheable shouldBe true
+    }
+
+    @Test
+    fun `a page service that cannot tell what a purge did says so`() = runTest {
+        val api = pages(MockTransport { MockTransport.json("{}") })
+        val service =
+            object : PageService by api {
+                override suspend fun purgeResults(refs: Collection<PageRef>, forceLinkUpdate: Boolean) =
+                    super<PageService>.purgeResults(refs, forceLinkUpdate)
+            }
+
+        shouldThrow<NotImplementedError> { service.purgeResults(listOf(ref("volcano"))) }.message shouldBe
+            "this PageService does not say what a purge did; implement purgeResults"
+    }
 }

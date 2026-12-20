@@ -165,20 +165,12 @@ internal class Bzip2BlockDecoder {
      * @throws DumpFormatException if the block is cut short, malformed, fails its CRC, or passes [limit].
      */
     fun decode(bits: MsbBits, limit: Int = Int.MAX_VALUE) {
-        try {
-            decodeBlock(bits, limit)
-        } catch (_: IndexOutOfBoundsException) {
-            corrupt("a bzip2 block refers to something it does not hold")
-        }
-    }
-
-    private fun decodeBlock(bits: MsbBits, limit: Int) {
         blockCrc = bits.bits(32)
         if (bits.bit() != 0) corrupt("this bzip2 file uses randomised blocks, which no current tool writes")
         val origin = bits.bits(24)
 
         val alphabet = readSymbols(bits)
-        readSelectors(bits, alphabet).let { groups -> readTables(bits, groups, alphabet) }
+        readSelectors(bits).let { groups -> readTables(bits, groups, alphabet) }
         val count = readBlock(bits, alphabet)
         if (bits.overran) truncated("a bzip2 block")
         if (origin >= count && count > 0) corrupt("a bzip2 block's origin is past its end")
@@ -201,9 +193,9 @@ internal class Bzip2BlockDecoder {
         return count + 2
     }
 
-    private fun readSelectors(bits: MsbBits, alphabet: Int): Int {
+    private fun readSelectors(bits: MsbBits): Int {
         val groups = bits.bits(3)
-        if (groups < MIN_GROUPS || groups > MAX_GROUPS || alphabet > MAX_ALPHABET) {
+        if (groups < MIN_GROUPS || groups > MAX_GROUPS) {
             corrupt("a bzip2 block has $groups Huffman tables")
         }
         val count = bits.bits(15)
@@ -261,24 +253,28 @@ internal class Bzip2BlockDecoder {
         maximums[group] = longest
 
         var index = 0
-        for (length in shortest..longest) {
+        var codeLength = shortest
+        do {
             for (symbol in 0 until alphabet) {
-                if (table[symbol].toInt() == length) permute[index++] = symbol.toShort()
+                if (table[symbol].toInt() == codeLength) permute[index++] = symbol.toShort()
             }
-        }
+            codeLength++
+        } while (codeLength <= longest)
 
         val counts = IntArray(MAX_CODE_LENGTH + 2)
         for (symbol in 0 until alphabet) counts[table[symbol].toInt()]++
 
         var code = 0
         var seen = 0
-        for (length in shortest..longest) {
-            base[length] = seen - code
-            code += counts[length]
-            seen += counts[length]
-            limit[length] = code shl (MAX_CODE_LENGTH - length)
+        codeLength = shortest
+        do {
+            base[codeLength] = seen - code
+            code += counts[codeLength]
+            seen += counts[codeLength]
+            limit[codeLength] = code shl (MAX_CODE_LENGTH - codeLength)
             code = code shl 1
-        }
+            codeLength++
+        } while (codeLength <= longest)
         limit[longest + 1] = Int.MAX_VALUE
 
         quick.fill(0)
@@ -607,7 +603,7 @@ internal class BlockScanner {
                 for (shift in 0 until 8) {
                     if (shifts and (1 shl shift) == 0) continue
                     val at = (index - 1) * 8L + shift
-                    if (at < carryBitsSeen || at + MAGIC_BITS > total) continue
+                    if (at + MAGIC_BITS > total) continue
                     val magic = magicAt(bytes, index - 1, shift)
                     if (magic == BLOCK_MAGIC || magic == END_MAGIC) {
                         close(at)
@@ -652,7 +648,7 @@ internal class BlockScanner {
          * For each byte value, the bit offsets at which a magic number would put that value in the byte after
          * its first. Most bytes are in no such place, so most of the file is passed over a byte at a time.
          */
-        val SHIFTS =
+        private val SHIFTS =
             ByteArray(256).also { table ->
                 for (magic in listOf(BLOCK_MAGIC, END_MAGIC)) {
                     for (shift in 0 until 8) {

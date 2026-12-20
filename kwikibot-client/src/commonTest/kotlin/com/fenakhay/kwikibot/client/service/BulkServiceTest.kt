@@ -377,4 +377,25 @@ class BulkServiceTest {
             plain.parse(RenderRequest.page(ref("a")).copy(parser = Parser.LEGACY))
         }
     }
+
+    @Test
+    fun `a template nothing redirects to is known by its own name alone`() = runTest {
+        FakeWiki(FakePageService("Template:l" to "{{{1}}}")).templateNames("l") shouldBe setOf("L")
+    }
+
+    @Test
+    fun `a parse can look for its templates under sandbox prefixes alone`() = runTest {
+        val transport = MockTransport { MockTransport.json("""{"parse":{"title":"volcano","text":"x"}}""") }
+        val renderer =
+            ApiRenderService(transport, PageDecoder(wiki, NamespaceMap.CANONICAL), NamespaceMap.CANONICAL)
+
+        renderer.parse(
+            RenderRequest.page(ref("volcano"), setOf(ParseProperty.TEXT))
+                .copy(sandbox = TemplateSandbox(prefixes = listOf("User:Me/a", "User:Me/b")))
+        )
+
+        val params = transport.requests.single().params
+        params["templatesandboxprefix"] shouldBe "User:Me/a|User:Me/b"
+        params.keys.filter { it.startsWith("templatesandboxt") } shouldBe emptyList()
+    }
 }

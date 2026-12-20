@@ -1,5 +1,6 @@
 package com.fenakhay.kwikibot.client.model
 
+import com.fenakhay.kwikibot.client.NotCoverable
 import com.fenakhay.kwikibot.client.model.dump.compressionOf
 import com.fenakhay.kwikibot.client.model.dump.corrupt
 import com.fenakhay.kwikibot.client.model.dump.dumpFlow
@@ -10,8 +11,10 @@ import com.fenakhay.kwikibot.client.model.dump.scanDump
 import com.fenakhay.kwikibot.client.model.dump.sequentialPages
 import com.fenakhay.kwikibot.model.MwTimestamp
 import java.io.BufferedInputStream
+import java.io.BufferedReader
 import java.io.ByteArrayInputStream
 import java.io.InputStream
+import java.io.InputStreamReader
 import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
 import java.nio.charset.StandardCharsets
@@ -261,22 +264,30 @@ public actual object XmlDump {
      * a [DumpFormatException] rather than held.
      */
     private fun stream(file: FileChannel, range: LongRange): InputStream {
-        val bytes = ByteBuffer.allocate(Math.toIntExact(range.last - range.first + 1))
-        while (bytes.hasRemaining()) {
-            val read = file.read(bytes, range.first + bytes.position())
-            check(read >= 0) { "the dump ends inside a stream that starts at ${range.first}" }
-        }
         val xml =
-            BZip2CompressorInputStream(ByteArrayInputStream(bytes.array()), true)
+            BZip2CompressorInputStream(ByteArrayInputStream(readRange(file, range)), true)
                 .use { input ->
-                    val text = input.readNBytes(MAX_STREAM_TEXT + 1)
-                    if (text.size > MAX_STREAM_TEXT)
-                        corrupt("a stream at ${range.first} holds over $MAX_STREAM_TEXT bytes")
+                    val text = input.readNBytes(maxStreamText + 1)
+                    if (text.size > maxStreamText)
+                        corrupt("a stream at ${range.first} holds over $maxStreamText bytes")
                     String(text, StandardCharsets.UTF_8)
                 }
                 .trimEnd()
                 .removeSuffix(DUMP_CLOSE)
         return "$DUMP_OPEN$xml$DUMP_CLOSE".byteInputStream(StandardCharsets.UTF_8)
+    }
+
+    /** The bytes of [range] of [file], which [multistreamOffsets] has checked the file holds. */
+    @NotCoverable(
+        "only a dump that shrinks while it is read ends before a range its own size was checked against"
+    )
+    private fun readRange(file: FileChannel, range: LongRange): ByteArray {
+        val bytes = ByteBuffer.allocate(Math.toIntExact(range.last - range.first + 1))
+        while (bytes.hasRemaining()) {
+            val read = file.read(bytes, range.first + bytes.position())
+            check(read >= 0) { "the dump ends inside a stream that starts at ${range.first}" }
+        }
+        return bytes.array()
     }
 
     /**
@@ -294,14 +305,13 @@ public actual object XmlDump {
         if (!index.exists()) return null
 
         val offsets = ArrayList<Long>()
-        BZip2CompressorInputStream(BufferedInputStream(index.inputStream()), true)
-            .bufferedReader()
-            .useLines { lines ->
-                for (line in lines) {
-                    val offset = line.substringBefore(':').toLongOrNull() ?: continue
-                    if (offsets.isEmpty() || offsets.last() != offset) offsets += offset
-                }
+        val text = BZip2CompressorInputStream(BufferedInputStream(index.inputStream()), true)
+        BufferedReader(InputStreamReader(text, StandardCharsets.UTF_8)).useLines { lines ->
+            for (line in lines) {
+                val offset = line.substringBefore(':').toLongOrNull() ?: continue
+                if (offsets.isEmpty() || offsets.last() != offset) offsets += offset
             }
+        }
         if (offsets.isEmpty()) return null
         val ends = offsets.drop(1) + path.fileSize()
         offsets.zip(ends).forEach { [start, end] ->
@@ -352,7 +362,7 @@ public actual object XmlDump {
     private fun readPage(reader: XMLStreamReader, namespaces: Set<Int>): DumpPage? {
         val page = PageBuilder()
 
-        while (reader.hasNext()) {
+        while (true) {
             when (reader.next()) {
                 XMLStreamConstants.START_ELEMENT -> {
                     page.startElement(reader)
@@ -368,14 +378,12 @@ public actual object XmlDump {
                 else -> Unit
             }
         }
-
-        return null
     }
 
     /** Moves past the end of the page being read, reading nothing in it. */
     private fun skipPage(reader: XMLStreamReader) {
         var depth = 1
-        while (depth > 0 && reader.hasNext()) {
+        while (depth > 0) {
             when (reader.next()) {
                 XMLStreamConstants.START_ELEMENT -> depth++
                 XMLStreamConstants.END_ELEMENT -> depth--
@@ -489,6 +497,9 @@ public actual object XmlDump {
 
     /** The most one stream may decompress to. */
     private const val MAX_STREAM_TEXT = 1 shl 30
+
+    /** The most one stream of a multistream dump may decompress to: [MAX_STREAM_TEXT], or less in a test. */
+    internal var maxStreamText: Int = MAX_STREAM_TEXT
 
     /**
      * The JDK's limits on entities. Each `&amp;`, `&lt;` or other predefined entity in a dump counts one

@@ -73,11 +73,14 @@ public data class ProofreadText(
 
             val parsed =
                 ProofreadText(
-                    header = opening.groupValues[1].removeRange(quality?.range ?: IntRange.EMPTY),
+                    header =
+                        opening.groupValues[1].removeRange(
+                            if (quality == null) IntRange.EMPTY else quality.range
+                        ),
                     body = wikitext.substring(opening.range.last + 1, closing.range.first),
                     footer = closing.groupValues[1],
-                    quality = quality?.groupValues?.get(1)?.toIntOrNull()?.let { ProofreadQuality.of(it) },
-                    proofreader = quality?.groupValues?.get(2)?.takeIf { it.isNotEmpty() },
+                    quality = quality?.let { ProofreadQuality.of(it.groupValues[1].toInt()) },
+                    proofreader = quality?.let { it.groupValues[2].ifEmpty { null } },
                 )
             return if (parsed.serialize() == wikitext) parsed else ProofreadText("", wikitext, "")
         }

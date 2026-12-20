@@ -25,26 +25,26 @@ internal class SplitArrays(kept: Int) : Carries {
     private var current: SharedArray? = null
 
     override fun replace(old: ByteArray, size: Int): ByteArray {
-        letGo(old)
+        letGo()
         return if (size <= SPLIT_ARRAY) free.tryReceive().getOrNull() ?: ByteArray(SPLIT_ARRAY)
         else ByteArray(size)
     }
 
-    /** The hold on [bytes], the splitter's array, made when a batch first takes a range of it. */
-    fun shared(bytes: ByteArray): SharedArray {
-        current?.let { if (it.bytes === bytes) return it }
-        current?.let { letGo(it.bytes) }
-        return SharedArray(bytes, this).also { current = it }
-    }
+    /**
+     * The hold on [bytes], the splitter's array, made when a batch first takes a range of it. The splitter
+     * moves on from an array a batch has a range of only through [replace], which lets go of the hold, so a
+     * hold already made is on [bytes].
+     */
+    fun shared(bytes: ByteArray): SharedArray = current ?: SharedArray(bytes, this).also { current = it }
 
     /** Lets go of the splitter's own hold on its array, at the end. */
     fun finish() {
-        current?.let { letGo(it.bytes) }
+        if (current != null) letGo()
     }
 
-    private fun letGo(old: ByteArray) {
-        val held = current ?: return
-        if (held.bytes !== old) return
+    /** Lets go of the hold on the splitter's array, which a batch took a range of before it moved on. */
+    private fun letGo() {
+        val held = current!!
         current = null
         held.release()
     }
@@ -117,7 +117,7 @@ internal class PageBatch {
 
     /** The page at [index], parsed as [parsePage] parses it. */
     fun parse(index: Int, namespaces: Set<Int>): DumpPage? =
-        parsePage(checkNotNull(arrays[index]), starts[index], ends[index], namespaces)
+        parsePage(arrays[index]!!, starts[index], ends[index], namespaces)
 
     /** Says it has been parsed, letting go of its array. */
     fun done() {

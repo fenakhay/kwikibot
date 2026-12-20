@@ -24,7 +24,7 @@ internal class RateLimitLookup(private val transport: MediaWikiTransport) {
      * not wait for the answer.
      */
     suspend fun askOnce() {
-        if (asked || !asking.tryLock()) return
+        if (!asking.tryLock()) return
         try {
             if (!asked) {
                 runCatching { transport.call(REQUEST) }
@@ -37,7 +37,7 @@ internal class RateLimitLookup(private val transport: MediaWikiTransport) {
     }
 
     private companion object {
-        val REQUEST: ApiRequest =
+        private val REQUEST: ApiRequest =
             ApiRequest.of("query", "meta" to "userinfo", "uiprop" to Registry.RATE_LIMITS.joined)
                 .copy(cacheable = false)
     }

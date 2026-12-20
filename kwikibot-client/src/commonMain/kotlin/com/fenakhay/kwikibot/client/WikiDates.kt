@@ -39,7 +39,8 @@ public suspend fun Wiki.monthNames(): Map<String, Int> {
             val number = index + 1
             for (key in
                 listOf(MONTH_KEYS[index], MONTH_GENITIVE_KEYS[index], MONTH_ABBREVIATION_KEYS[index])) {
-                val name = messages[key]?.lowercase()?.trim()?.ifEmpty { null } ?: continue
+                val name = messages[key].orEmpty().lowercase().trim()
+                if (name.isEmpty()) continue
                 put(name, number)
                 put(name.trimEnd('.'), number)
             }

@@ -54,4 +54,25 @@ class PurgeResultsTest {
             )
         transport.requests.size shouldBe 3
     }
+
+    @Test
+    fun `a purge answer that leaves out a title or half of a renaming is read for what it does say`() =
+        runTest {
+            val transport = MockTransport {
+                MockTransport.json(
+                    """{"normalized":[{"from":"a"},{"to":"B"},{"from":"c_d","to":"C d"}],
+                   "purge":[{"ns":0,"purged":true},{"ns":0,"title":"C d","purged":true}]}"""
+                )
+            }
+            val pages =
+                ApiPageService(
+                    transport = transport,
+                    tokens = TokenStore(transport),
+                    decoder = PageDecoder(wiki, NamespaceMap.CANONICAL),
+                    namespaces = NamespaceMap.CANONICAL,
+                )
+
+            pages.purgeResults(listOf(ref("a"), ref("B"), ref("c_d"))) shouldBe
+                mapOf(ref("c_d") to PurgeStatus.PURGED)
+        }
 }

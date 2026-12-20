@@ -20,7 +20,7 @@ public data class DumpRelease(
 ) {
     /** The length of every file together, or `null` when the server did not give one of them. */
     val size: Long?
-        get() = if (files.all { it.size != null }) files.sumOf { it.size ?: 0L } else null
+        get() = totalSize(files)
 
     /** Where the release lives under a server's or a cache's root, the same on both. */
     internal val directory: String
@@ -39,4 +39,11 @@ internal val COMPACT = LocalDate.Format {
     year()
     monthNumber()
     day()
+}
+
+/** The length of [files] together, or `null` when one of them has none. */
+internal fun totalSize(files: List<DumpFile>): Long? {
+    var total = 0L
+    for (file in files) total += file.size ?: return null
+    return total
 }

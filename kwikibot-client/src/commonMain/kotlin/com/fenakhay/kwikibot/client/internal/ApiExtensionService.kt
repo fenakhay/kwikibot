@@ -82,14 +82,16 @@ internal class ApiExtensionService(
     override suspend fun coordinates(refs: Collection<PageRef>): Map<PageRef, List<Coordinate>> {
         requireExtension(ExtensionService.GEO_DATA)
         return byPage(refs, "coordinates", "coprop" to "type|globe", "coprimary" to "all") { page ->
-            page.array("coordinates")?.objects()?.map { fields ->
-                Coordinate(
-                    latitude = fields.double("lat") ?: 0.0,
-                    longitude = fields.double("lon") ?: 0.0,
-                    globe = fields.string("globe") ?: "earth",
-                    isPrimary = fields.containsKey("primary"),
-                    type = fields.string("type"),
-                )
+            page.array("coordinates")?.let { listed ->
+                listed.objects().map { fields ->
+                    Coordinate(
+                        latitude = fields.double("lat") ?: 0.0,
+                        longitude = fields.double("lon") ?: 0.0,
+                        globe = fields.string("globe") ?: "earth",
+                        isPrimary = fields.containsKey("primary"),
+                        type = fields.string("type"),
+                    )
+                }
             }
         }
     }
@@ -516,7 +518,10 @@ internal class ApiExtensionService(
     }
 
     private suspend fun wire(property: AbuseFilterProperty): List<String> =
-        property.choice?.let { capabilities.resolve(it) } ?: listOf(property.apiValue)
+        when (val choice = property.choice) {
+            null -> listOf(property.apiValue)
+            else -> capabilities.resolve(choice)
+        }
 
     private fun decodeAbuseFilter(entry: JsonObject, flags: Boolean) =
         AbuseFilter(
@@ -570,8 +575,11 @@ internal class ApiExtensionService(
     }
 
     /** An array of names from MediaWiki 1.47 (T435835), and one comma-separated string before it. */
-    private fun JsonObject.actions(): List<String> =
-        array("actions")?.strings() ?: string("actions").orEmpty().split(',').filter { it.isNotEmpty() }
+    private fun JsonObject.actions(): List<String> {
+        val listed = array("actions")
+        return if (listed == null) string("actions").orEmpty().split(',').filter { it.isNotEmpty() }
+        else listed.strings()
+    }
 
     /**
      * One feed entry, or `null` for one whose title cannot be read, which is skipped rather than fatal.
@@ -706,7 +714,7 @@ internal class ApiExtensionService(
         const val VIEW_LOG_DETAILS = "abusefilter-log-detail"
 
         /** The marker AbuseFilter sets in place of each property it withholds. */
-        val REDACTIONS =
+        private val REDACTIONS =
             mapOf(
                 "patternredacted" to AbuseFilterProperty.PATTERN,
                 "hitsredacted" to AbuseFilterProperty.HITS,
@@ -714,7 +722,7 @@ internal class ApiExtensionService(
             )
 
         /** PageTriage's `ptrp_reviewed`, which it reports as `patrol_status`. */
-        val TRIAGE_STATUS =
+        private val TRIAGE_STATUS =
             mapOf(
                 "0" to TriageStatus.UNREVIEWED,
                 "1" to TriageStatus.REVIEWED,

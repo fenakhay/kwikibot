@@ -159,10 +159,8 @@ public class WikimediaDumps(
         var attempt = 0
         while (true) {
             val answer = runCatching { fetch(url) }
-            val failure =
-                answer.exceptionOrNull()?.let {
-                    it as? WikiError.Transport ?: transportFailure(url, it) ?: throw it
-                } ?: return answer.getOrThrow()
+            val thrown = answer.exceptionOrNull() ?: return answer.getOrThrow()
+            val failure = thrown as? WikiError.Transport ?: transportFailure(url, thrown) ?: throw thrown
 
             if (!failure.isTransient || attempt >= retry.maxRetries) throw failure
 
