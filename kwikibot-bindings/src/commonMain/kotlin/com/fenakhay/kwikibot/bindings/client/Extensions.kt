@@ -71,7 +71,7 @@ public fun Wiki.abuseFiltersWithDefaults(
 ): Flow<AbuseFilter> =
     extensions.abuseFilters(
         optionSetOf(show),
-        properties?.toSet() ?: AbuseFilterProperty.DEFAULT,
+        if (properties == null) AbuseFilterProperty.DEFAULT else properties.toSet(),
         order ?: AbuseFilterOrder.LOWEST_ID_FIRST,
         limit,
     )
@@ -95,7 +95,7 @@ public fun Wiki.abuseLogWithDefaults(
         order ?: TimeOrder.NEWEST_FIRST,
         start,
         end,
-        properties?.toSet() ?: AbuseLogProperty.DEFAULT,
+        if (properties == null) AbuseLogProperty.DEFAULT else properties.toSet(),
         limit,
     )
 
@@ -153,4 +153,5 @@ public suspend fun Wiki.newPageStatsWithDefaults(
 public suspend fun Wiki.globalUserWithDefaults(
     name: String? = null,
     properties: Collection<GlobalUserProperty>? = null,
-): GlobalUserInfo? = extensions.globalUser(name, properties?.toSet() ?: GlobalUserProperty.DEFAULT)
+): GlobalUserInfo? =
+    extensions.globalUser(name, if (properties == null) GlobalUserProperty.DEFAULT else properties.toSet())

@@ -122,6 +122,42 @@ class RunsTest {
     }
 
     @Test
+    fun `a run told to save with no way to stop it from the wiki still saves`() = runTest {
+        val [wiki, pages] = wiki()
+        val report =
+            wiki.botRunWithDefaults(
+                transform = { page -> Edit(page.text + "!", "s") },
+                source = source("A"),
+                dryRun = false,
+            )
+        report.saved shouldBe 1
+        pages.text("A") shouldBe "alpha!"
+    }
+
+    @Test
+    fun `a state of another version is put aside and its pages done again`() = runTest {
+        val [wiki, pages] = wiki()
+        val directory = Path(SystemTemporaryDirectory, "kwikibot-bindings-${Random.nextLong().toULong()}")
+        SystemFileSystem.createDirectories(directory)
+        suspend fun run(version: String) =
+            wiki.botRunWithDefaults(
+                transform = { page -> Edit(page.text + "!", "s") },
+                source = source("A"),
+                dryRun = false,
+                stopPolicy = StopPolicy.NONE,
+                state = RunState(directory),
+                resume = true,
+                stateVersion = version,
+            )
+
+        run("1").saved shouldBe 1
+        run("1").saved shouldBe 0
+        pages.text("A") shouldBe "alpha!"
+        run("2").saved shouldBe 1
+        pages.text("A") shouldBe "alpha!!"
+    }
+
+    @Test
     fun `a stop page in the common flags is a stop policy`() = runTest {
         val [wiki, pages] = wiki()
         val report =

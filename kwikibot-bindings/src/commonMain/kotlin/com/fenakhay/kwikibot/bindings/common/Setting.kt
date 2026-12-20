@@ -24,7 +24,7 @@ public sealed interface Setting<out T> {
 /** What this setting resolves to, given the library's [default]: `null` when it is turned off. */
 public fun <T : Any> Setting<T>.resolve(default: T?): T? =
     when (this) {
-        Setting.Default -> default
-        Setting.Off -> null
+        is Setting.Default -> default
+        is Setting.Off -> null
         is Setting.Value -> value
     }

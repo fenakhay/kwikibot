@@ -7,11 +7,11 @@ import com.fenakhay.kwikibot.protocol.decode.OptionSet
 
 /** [numbers] as namespaces, or [default] when not given. */
 public fun namespacesOf(numbers: Collection<Int>?, default: Set<Namespace> = emptySet()): Set<Namespace> =
-    numbers?.map(::Namespace)?.toSet() ?: default
+    if (numbers == null) default else numbers.map(::Namespace).toSet()
 
 /** [options], each an option's name, with a leading `!` when it has to be off; none when not given. */
 public fun optionSetOf(options: Collection<String>?): OptionSet =
-    options?.let { OptionSet.parse(it.joinToString("|")) } ?: OptionSet()
+    if (options == null) OptionSet() else OptionSet.parse(options.joinToString("|"))
 
 /** The namespace numbered [number], or [default] when not given. */
 public fun namespaceOf(number: Int?, default: Namespace = Namespace.MAIN): Namespace =

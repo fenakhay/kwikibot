@@ -40,4 +40,4 @@ public fun textScopeNamed(name: String): TextScope =
 
 /** The prefixes to read category links by: [prefixes], or `Category` alone unless given. */
 public fun categoryPrefixesOf(prefixes: Collection<String>?): Set<String> =
-    prefixes?.toSet() ?: CATEGORY_PREFIXES
+    if (prefixes == null) CATEGORY_PREFIXES else prefixes.toSet()

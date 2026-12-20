@@ -89,7 +89,7 @@ public data class ErrorDescription(
  */
 public fun describe(error: Throwable): ErrorDescription? {
     val kind = kindOf(error) ?: return null
-    val base = ErrorDescription(kind, error.message.orEmpty(), (error as? WikiError)?.isTransient == true)
+    val base = ErrorDescription(kind, error.message!!, (error as? WikiError)?.isTransient == true)
     return when (error) {
         is WikiError.Transport -> base.transport(error)
         is WikiError.Api ->

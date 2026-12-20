@@ -46,11 +46,17 @@ private val COMPACT_DATE = Regex("""(\d{4})(\d{2})(\d{2})""")
  *
  * @throws IllegalStateException when no [root] is given and there is no directory to keep dumps in.
  */
-public fun dumpCacheAt(root: String?): DumpCache =
-    root?.let { DumpCache(Path(it)) }
-        ?: checkNotNull(DumpCache.default()) {
+public fun dumpCacheAt(root: String?): DumpCache = dumpCacheAt(root, DumpCache::default)
+
+/** [dumpCacheAt], where [default] picks the cache when no [root] is given. */
+internal fun dumpCacheAt(root: String?, default: () -> DumpCache?): DumpCache =
+    if (root != null) {
+        DumpCache(Path(root))
+    } else {
+        checkNotNull(default()) {
             "no directory to keep dumps in: give one, or set ${DumpCache.CACHE_VARIABLE}"
         }
+    }
 
 /**
  * Calls [block] with Wikimedia's dumps as the bot [contact] reaches reads them: downloading from [mirror]

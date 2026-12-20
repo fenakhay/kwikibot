@@ -8,6 +8,7 @@ import com.fenakhay.kwikibot.wikibase.value.EntityId
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.io.files.Path
 
@@ -38,6 +39,21 @@ class NamesTest {
         Setting.Value(1).resolve(5) shouldBe 1
         Setting.ofNullable(null) shouldBe Setting.Off
         Setting.ofNullable(2) shouldBe Setting.Value(2)
+    }
+
+    @Test
+    fun `the common flags stop for messages and pass over recent or named editors only when told`() {
+        val told =
+            commonOptionsOf(
+                stopOnMessage = true,
+                skipEditedWithin = 3.days,
+                skipLastEditors = listOf("A", "B"),
+            )
+        told.stopOnMessage shouldBe true
+        told.skipEditedWithin shouldBe 3.days
+        told.skipLastEditors shouldBe setOf("A", "B")
+        commonOptionsOf().stopOnMessage shouldBe false
+        commonOptionsOf().skipLastEditors shouldBe emptySet()
     }
 
     @Test

@@ -7,6 +7,7 @@ import com.fenakhay.kwikibot.model.page.ContentModel
 import com.fenakhay.kwikibot.model.page.WikiId
 import com.fenakhay.kwikibot.model.title.Namespace
 import com.fenakhay.kwikibot.model.title.Title
+import com.fenakhay.kwikibot.wikibase.LabelConflict
 import com.fenakhay.kwikibot.wikibase.SiteLinkConflict
 import com.fenakhay.kwikibot.wikibase.value.EntityId
 import com.fenakhay.kwikibot.wikitext.WikitextRoundTripException
@@ -47,6 +48,10 @@ class ErrorsTest {
                         module = "wbeditentity",
                         conflictsWith = "Q7",
                     )
+                },
+            LabelConflict("failed-save", "Could not save.", "wbeditentity", "k", null) to
+                {
+                    it.copy(code = "failed-save", info = "Could not save.", module = "wbeditentity")
                 },
             WikiError.Auth.NotLoggedIn("edit") to { it.copy(action = "edit") },
             WikiError.Auth.LoginFailed("Incorrect password.") to { it.copy(detail = "Incorrect password.") },
@@ -103,6 +108,7 @@ class ErrorsTest {
             "rate-limited",
             "rate-limited",
             "maxlag",
+            "api",
             "api",
             "api",
             "not-logged-in",

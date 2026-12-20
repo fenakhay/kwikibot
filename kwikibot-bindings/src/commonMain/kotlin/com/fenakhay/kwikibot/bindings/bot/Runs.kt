@@ -78,8 +78,8 @@ public suspend fun Wiki.botRunWithDefaults(
         conflictRetries?.let { builder.conflictRetries = it }
         stopPolicy?.let { builder.stopPolicy = it }
         when (exclusionPolicy) {
-            Setting.Default -> Unit
-            Setting.Off -> builder.exclusionPolicy = null
+            is Setting.Default -> Unit
+            is Setting.Off -> builder.exclusionPolicy = null
             is Setting.Value -> builder.exclusionPolicy = exclusionPolicy.value
         }
         onOutcome?.let { builder.onOutcome = it }

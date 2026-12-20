@@ -53,7 +53,7 @@ public suspend fun refusingRateLimits(ref: PageRef, edit: suspend () -> EditOutc
     try {
         edit()
     } catch (limited: WikiError.Transport.RateLimited) {
-        EditOutcome.RateLimited(ref, limited.message.orEmpty(), limited.retryAfter)
+        EditOutcome.RateLimited(ref, limited.message!!, limited.retryAfter)
     }
 
 /** [outcome] as a binding reports it. */

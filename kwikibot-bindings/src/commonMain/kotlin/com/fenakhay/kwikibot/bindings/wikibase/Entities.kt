@@ -9,7 +9,7 @@ import com.fenakhay.kwikibot.wikibase.value.Statement
 
 /** The statuses a constraint check reports: [statuses], or [ConstraintStatus.DEFAULT] unless given. */
 public fun constraintStatusesOf(statuses: Collection<ConstraintStatus>?): Set<ConstraintStatus> =
-    statuses?.toSet() ?: ConstraintStatus.DEFAULT
+    if (statuses == null) ConstraintStatus.DEFAULT else statuses.toSet()
 
 /** Merges the item [from] into [into], overwriting none of the conflicting parts unless told. */
 public suspend fun EntityService.mergeItemsWithDefaults(

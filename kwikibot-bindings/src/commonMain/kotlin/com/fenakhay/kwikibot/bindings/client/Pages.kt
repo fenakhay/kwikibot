@@ -114,7 +114,8 @@ public suspend fun Wiki.undeleteWithDefaults(
 public suspend fun Wiki.testActionsWithDefaults(
     titles: Collection<String>,
     actions: Collection<String>? = null,
-): Map<PageRef, ActionChecks> = pages.testActions(refs(titles), actions?.toSet() ?: setOf("edit"))
+): Map<PageRef, ActionChecks> =
+    pages.testActions(refs(titles), if (actions == null) setOf("edit") else actions.toSet())
 
 /**
  * One restriction to put on a page: on [action], for [level], until [expiry] or for ever unless given, and

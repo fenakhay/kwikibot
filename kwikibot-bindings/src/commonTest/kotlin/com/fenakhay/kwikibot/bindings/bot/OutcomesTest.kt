@@ -75,6 +75,12 @@ class OutcomesTest {
     }
 
     @Test
+    fun `a saved page whose edit the run did not keep has no diff`() {
+        changeOf(PageOutcome.Saved(ref, RevisionId(7), before = "lava"), namespaces) shouldBe
+            RunChange("Volcano", "", RevisionId(7))
+    }
+
+    @Test
     fun `a refused or failed page is a problem`() {
         every.mapNotNull { problemOf(it, namespaces) } shouldBe
             listOf(RunProblem("Volcano", "refused", "conflict"), RunProblem("Volcano", "failed", "broken"))
