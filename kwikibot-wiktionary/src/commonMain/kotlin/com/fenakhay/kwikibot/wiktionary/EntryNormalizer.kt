@@ -188,9 +188,9 @@ public class EntryNormalizer(private val passes: List<LayoutPass>) {
         internal fun numberedHeading(title: String, numbered: Set<String>): Pair<String, Int?>? {
             val key = key(title)
             val match = NUMBERED.matchEntire(key)
-            val base = match?.groupValues?.get(1) ?: key
+            val base = if (match == null) key else match.groupValues[1]
             val name = numbered.firstOrNull { key(it) == base } ?: return null
-            return name to match?.groupValues?.get(2)?.toIntOrNull()
+            return name to match?.let { it.groupValues[2].toIntOrNull() }
         }
 
         private fun isNumbered(title: String?, numbered: Set<String>): Boolean =
@@ -214,9 +214,12 @@ public class EntryNormalizer(private val passes: List<LayoutPass>) {
             val name =
                 when {
                     counted != null -> counted.first + counted.second?.let { " $it" }.orEmpty()
-                    heading.level == LANGUAGE_LEVEL ->
-                        catalog.languages.firstOrNull { !it.isEtymologyOnly && key(it.name) == key }?.name
-                            ?: written.trim().takeIf { it.isNotEmpty() && '<' !in it && "{{" !in it }
+                    heading.level == LANGUAGE_LEVEL -> {
+                        val known =
+                            catalog.languages.firstOrNull { !it.isEtymologyOnly && key(it.name) == key }
+                        if (known != null) known.name
+                        else written.trim().takeIf { it.isNotEmpty() && '<' !in it && "{{" !in it }
+                    }
                     else -> KNOWN[key]
                 }
             return name?.takeIf { it != written }
@@ -246,8 +249,8 @@ public class EntryNormalizer(private val passes: List<LayoutPass>) {
             val sorted =
                 sections.sortedWith(
                     compareBy(
-                        { languageRank(it.title.orEmpty()).first },
-                        { languageRank(it.title.orEmpty()).second },
+                        { languageRank(it.title!!).first },
+                        { languageRank(it.title!!).second },
                     )
                 )
             return reordered(entry, sorted)
@@ -294,7 +297,7 @@ public class EntryNormalizer(private val passes: List<LayoutPass>) {
         internal fun rank(
             title: String,
             underPartOfSpeech: Boolean,
-            numbered: Set<String> = NUMBERED_HEADINGS,
+            numbered: Set<String>,
         ): Pair<Int, Int> {
             val counted = if (underPartOfSpeech) null else numberedHeading(title, numbered)?.first
             val before = if (underPartOfSpeech) -1 else BEFORE_DEFINITIONS.indexOf(counted ?: title)

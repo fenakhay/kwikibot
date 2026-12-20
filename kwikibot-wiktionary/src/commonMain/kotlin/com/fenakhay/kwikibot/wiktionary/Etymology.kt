@@ -13,7 +13,7 @@ public class Etymology(public val section: Section) {
 
     /** Its number, `2` for `===Etymology 2===`, or `null` for one with none. */
     public val number: Int?
-        get() = section.title?.substringAfter("Etymology", "")?.trim()?.toIntOrNull()
+        get() = section.title?.let { it.substringAfter("Etymology", "").trim().toIntOrNull() }
 
     /** What it says, as wikicode, without the sections under it. */
     public val text: Markup

@@ -4,6 +4,7 @@ import com.fenakhay.kwikibot.wikitext.Wikitext
 import com.fenakhay.kwikibot.wikitext.node.Template
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
+import kotlin.test.assertFailsWith
 
 /** Language prefixes, checks against a spec, and template items with their numbered parameters. */
 class InlineModifierToolsTest {
@@ -43,6 +44,21 @@ class InlineModifierToolsTest {
         (ModifierSpec.LINK + ModifierSpec.Q).exclude("tr", "ts", "sc").allowed shouldBe
             setOf("alt", "t", "gloss", "g", "pos", "ng", "lit", "id", "q", "qq")
         ModifierSpec.LINK.include("t", "gloss", "pos").allowed shouldBe setOf("t", "gloss", "pos")
+    }
+
+    @Test
+    fun `labels accents and form-of tags are each a group of their own`() {
+        val spec = ModifierSpec.L + ModifierSpec.A + ModifierSpec.INFL
+        spec.allowed shouldBe setOf("l", "ll", "a", "aa", "infl")
+        InlineModifiers.parse("x<l:rare><aa:RP><infl:pl>").check(spec) shouldBe emptyList()
+        InlineModifiers.parse("x<q:rare>").check(spec).single().message shouldBe
+            "Unrecognized prefix 'q', should be one of 'a', 'aa', 'infl', 'l' and 'll'"
+    }
+
+    @Test
+    fun `an item parameter written 02 is counted as item 2 but not found under that name`() {
+        assertFailsWith<IllegalArgumentException> { template("{{syn|en|02=a}}").items(2, setOf("t")) }
+            .message shouldBe "Required value was null."
     }
 
     @Test

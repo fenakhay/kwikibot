@@ -24,7 +24,7 @@ internal constructor(
 ) {
     /** The term, before its modifiers, markup and all. */
     public val term: Markup
-        get() = (pieces.firstOrNull() as? Piece.Term)?.markup ?: Markup(emptyList())
+        get() = (pieces.first() as Piece.Term).markup
 
     /** The term as it is written. */
     public val termText: String
@@ -51,7 +51,7 @@ internal constructor(
     /** This term with the first modifier with [prefix] set to [value], or one added after the others. */
     public fun with(prefix: String, value: String?): ModifiedTerm {
         val added = InlineModifier.of(prefix, value)
-        val at = pieces.indexOfFirst { (it as? Piece.Modifier)?.modifier?.prefix == prefix }
+        val at = pieces.indexOfFirst { it is Piece.Modifier && it.modifier.prefix == prefix }
         return if (at < 0) plus(added)
         else reread(pieces.toMutableList().apply { this[at] = Piece.Modifier(added) })
     }
@@ -67,7 +67,7 @@ internal constructor(
 
     /** This term without its modifiers with [prefix]. */
     public fun without(prefix: String): ModifiedTerm =
-        reread(pieces.filterNot { (it as? Piece.Modifier)?.modifier?.prefix == prefix })
+        reread(pieces.filterNot { it is Piece.Modifier && it.modifier.prefix == prefix })
 
     /** This term with its term, the text before its modifiers, written as [text]. */
     public fun withTerm(text: String): ModifiedTerm =

@@ -1,5 +1,9 @@
 package com.fenakhay.kwikibot.wiktionary
 
+import com.fenakhay.kwikibot.wikitext.Markup
+import com.fenakhay.kwikibot.wikitext.Wikitext
+import com.fenakhay.kwikibot.wikitext.node.Heading
+import com.fenakhay.kwikibot.wikitext.ops.Section
 import com.fenakhay.polyglossa.Catalog
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
@@ -51,6 +55,22 @@ class EntryNormalizerTest {
             EntryNormalizer.LANGUAGE_ORDER,
         ) shouldBe
             "{{also|x}}\n==Translingual==\n# t\n\n==English==\n# e\n\n==Dutch==\n# d\n\n==French==\n# f"
+    }
+
+    @Test
+    fun `languages are ordered on a page that starts with its first heading`() {
+        normalize("==French==\n# f\n\n==English==\n# e", EntryNormalizer.LANGUAGE_ORDER) shouldBe
+            "==English==\n# e\n\n==French==\n# f"
+    }
+
+    @Test
+    fun `a section built with nothing after its heading and a subsection without one is ordered too`() {
+        val usage = Section(Heading(Markup.of("Usage notes"), 3), Wikitext.parse("\nu").nodes)
+        val loose = Section(null, Wikitext.parse("loose").nodes)
+        val english = Section(Heading(Markup.of("English"), 2), emptyList(), listOf(usage, loose))
+
+        EntryNormalizer.HEADING_ORDER.apply(Section(null, emptyList(), listOf(english)), languages)
+            .serialize() shouldBe "==English==\nloose\n\n===Usage notes===\nu"
     }
 
     @Test

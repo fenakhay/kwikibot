@@ -105,7 +105,7 @@ internal class ModifierScanner(markup: Markup, private val split: Split?, privat
         var inTerm = true
         while (at <= range.last) {
             val close = closing[at]
-            if (close >= 0 && units[at].char == '<') {
+            if (units[at].char == '<' && close >= 0) {
                 if (inTerm) {
                     pieces += ModifiedTerm.Piece.Term(markup(mark, at))
                     inTerm = false
@@ -220,7 +220,7 @@ internal class ModifierScanner(markup: Markup, private val split: Split?, privat
                         offsets(at, at + 1),
                         Severity.WARNING,
                     )
-                close >= 0 && unit.char == '<' && looksLikeHtml(at, close) ->
+                unit.char == '<' && close >= 0 && looksLikeHtml(at, close) ->
                     return InlineProblem(
                         "${ModifiedValue.IGNORED}: ${text(at, close + 1)} looks like HTML to it",
                         offsets(at, close + 1),
@@ -234,10 +234,8 @@ internal class ModifierScanner(markup: Markup, private val split: Split?, privat
     }
 
     /** Whether the run from [open] to [close] is written in doubled brackets, `<<…>>`. */
-    private fun isDoubled(open: Int, close: Int): Boolean {
-        val outer = close >= 0 && units[open].char == '<'
-        return outer && units.getOrNull(open + 1)?.char == '<' && closing.getOrNull(open + 1) == close - 1
-    }
+    private fun isDoubled(open: Int, close: Int): Boolean =
+        close >= 0 && text(open, open + 2) == "<<" && closing[open + 1] == close - 1
 
     /** Whether [char] is one Wiktionary's HTML test takes as part of a tag name. */
     private fun isWordChar(char: Char?): Boolean =
@@ -308,16 +306,17 @@ internal class ModifierScanner(markup: Markup, private val split: Split?, privat
          */
         fun pairs(units: List<ScanUnit>): IntArray {
             val closing = IntArray(units.size) { -1 }
-            val open = ArrayDeque<Int>()
+            val open = ArrayDeque<Pair<Int, Char>>()
             units.forEachIndexed { at, unit ->
-                when (unit.char) {
+                val char = unit.char ?: return@forEachIndexed
+                when (char) {
                     '<',
-                    '[' -> open.addLast(at)
+                    '[' -> open.addLast(at to char)
                     '>',
                     ']' -> {
-                        val wanted = if (unit.char == '>') '<' else '['
+                        val wanted = if (char == '>') '<' else '['
                         val top = open.lastOrNull()
-                        if (top != null && units[top].char == wanted) closing[open.removeLast()] = at
+                        if (top != null && top.second == wanted) closing[open.removeLast().first] = at
                     }
                 }
             }
@@ -374,10 +373,10 @@ internal class ModifierScanner(markup: Markup, private val split: Split?, privat
                 while (at < units.size) {
                     val close = closing[at]
                     if (close >= 0) {
-                        for (inner in at..close) append(units[inner].text)
+                        append(units.subList(at, close + 1).joinToString("") { it.text })
                         at = close + 1
                     } else {
-                        if (units[at].node == null && Split.Comma.length(units, at) > 0) append('\\')
+                        if (Split.Comma.length(units, at) > 0) append('\\')
                         append(units[at].text)
                         at++
                     }

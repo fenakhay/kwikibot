@@ -43,6 +43,13 @@ class InlineModifierValuesTest {
     }
 
     @Test
+    fun `a language and a script are looked up in the bundled catalog unless another is given`() {
+        val term = InlineModifiers.parseTerm("chat<lang: fr ><sc:Latn>")
+        term.language()?.code shouldBe "fr"
+        term.script()?.code shouldBe "Latn"
+    }
+
+    @Test
     fun `right qualifiers labels and accents are read on their own side`() {
         val term = InlineModifiers.parseTerm("tomato<qq:rare><ll:US,,Canada><a:RP><aa:GA, NYC>")
         term.rightQualifiers shouldBe listOf("rare")

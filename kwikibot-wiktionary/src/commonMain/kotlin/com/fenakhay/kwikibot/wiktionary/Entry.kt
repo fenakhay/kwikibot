@@ -37,7 +37,7 @@ public class Entry private constructor(private val root: Section, private val ca
     public val languages: List<LanguageSection> =
         root.subsections
             .flatMap { if (it.level == LANGUAGE_LEVEL) listOf(it) else it.languageLevel() }
-            .map { LanguageSection(it, catalog.named(it.title.orEmpty()), catalog) }
+            .map { LanguageSection(it, catalog.named(it.title!!), catalog) }
 
     /** The section headed [name], such as `English`, or `null`. */
     public operator fun get(name: String): LanguageSection? = languages.firstOrNull { it.name == name.trim() }
@@ -65,7 +65,7 @@ public class Entry private constructor(private val root: Section, private val ca
         val index =
             root.subsections
                 .indexOfFirst { section ->
-                    val other = EntryNormalizer.languageRank(section.title.orEmpty())
+                    val other = EntryNormalizer.languageRank(section.title!!)
                     compareValuesBy(other, rank, { it.first }, { it.second }) > 0
                 }
                 .let { if (it < 0) root.subsections.size else it }

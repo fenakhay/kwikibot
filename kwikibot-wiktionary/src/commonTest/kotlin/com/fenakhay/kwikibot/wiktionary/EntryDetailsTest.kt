@@ -1,6 +1,9 @@
 package com.fenakhay.kwikibot.wiktionary
 
+import com.fenakhay.kwikibot.wikitext.Markup
 import com.fenakhay.kwikibot.wikitext.Wikitext
+import com.fenakhay.kwikibot.wikitext.node.Heading
+import com.fenakhay.kwikibot.wikitext.ops.Section
 import com.fenakhay.polyglossa.Catalog
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
@@ -35,6 +38,7 @@ class EntryDetailsTest {
     fun `an entry is read from markup as from text`() {
         val text = "==English==\n===Noun===\n# cat\n"
         Entry.of(Wikitext.parse(text), TEST_CATALOG).serialize() shouldBe text
+        Entry.of(Wikitext.parse(text)).languages.single().language?.code shouldBe "en"
     }
 
     @Test
@@ -90,6 +94,28 @@ class EntryDetailsTest {
     fun `examples and quotations go with the definition above at the same depth or deeper`() {
         Definition.read("#: stray\n# a\n#\n## b\n#: too shallow\n##* quoted\n##:: deep\n# ") shouldBe
             listOf(Definition("a", 1), Definition("b", 2, listOf("deep"), listOf("quoted")))
+    }
+
+    @Test
+    fun `a quotation before any definition belongs to none`() {
+        Definition.read("#* stray\n# a\n#* quoted") shouldBe
+            listOf(Definition("a", 1, quotations = listOf("quoted")))
+    }
+
+    @Test
+    fun `a subsection built without a heading is no etymology and ranks among the parts of speech`() {
+        val loose = Section(null, Wikitext.parse("loose\n").nodes)
+        val section =
+            LanguageSection(
+                Section(Heading(Markup.of("English"), 2), Wikitext.parse("\n").nodes, listOf(loose)),
+                english,
+            )
+
+        section.etymologies shouldBe emptyList()
+        section.withSection("Etymology", "e").section.serialize() shouldBe
+            "==English==\n===Etymology===\ne\n\nloose\n"
+        section.withSection("Usage notes", "u").section.serialize() shouldBe
+            "==English==\nloose\n\n===Usage notes===\nu\n"
     }
 
     @Test

@@ -39,15 +39,18 @@ public val ModifiedTerm.senseId: String?
 
 /** Its genders and numbers, `<g:m,f>`, cut at commas with any spaces around them. */
 public val ModifiedTerm.genders: List<String>
-    get() = this["g"]?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty()
+    get() =
+        this["g"]
+            ?.let { written -> written.split(',').map { it.trim() }.filter { it.isNotEmpty() } }
+            .orEmpty()
 
 /** The script its `<sc:…>` names, among the scripts of [catalog], or `null`. */
 public fun ModifiedTerm.script(catalog: Catalog = Catalog.BUNDLED): Script? =
-    this["sc"]?.trim()?.let(catalog::script)
+    this["sc"]?.let { catalog.script(it.trim()) }
 
 /** The language its `<lang:…>` names, among the languages of [catalog], or `null`. */
 public fun ModifiedTerm.language(catalog: Catalog = Catalog.BUNDLED): Language? =
-    this["lang"]?.trim()?.let { catalog[it] }
+    this["lang"]?.let { catalog[it.trim()] }
 
 /** Its left qualifiers, `<q:…>`, in order. */
 public val ModifiedTerm.qualifiers: List<String>

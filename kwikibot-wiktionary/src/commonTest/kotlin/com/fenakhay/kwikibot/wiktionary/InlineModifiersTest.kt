@@ -1,5 +1,6 @@
 package com.fenakhay.kwikibot.wiktionary
 
+import com.fenakhay.kwikibot.wikitext.Wikitext
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import kotlin.random.Random
@@ -137,6 +138,27 @@ class InlineModifiersTest {
         val value = InlineModifiers.parse("a<t:x>, b,c", Split.COMMA)
         value.with(1, ModifiedTerm.of("c,d")).serialize() shouldBe "a<t:x>, b,c\\,d"
         value.plus(ModifiedTerm.of("e")).serialize() shouldBe "a<t:x>, b,c,e"
+    }
+
+    @Test
+    fun `a value given as markup is one term unless a split is given`() {
+        val markup = Wikitext.parse("a<t:x>,b")
+        InlineModifiers.parse(markup).items.map { it.termText } shouldBe listOf("a")
+        InlineModifiers.parse(markup, Split.COMMA).items.map { it.termText } shouldBe listOf("a", "b")
+    }
+
+    @Test
+    fun `a template in single angle brackets in a modifier's value is no sub-modifier`() {
+        val reference = InlineModifiers.parseTerm("x<ref:a<{{R:x}}>>").modifiers.single()
+        reference.subModifiers shouldBe emptyList()
+        reference.main shouldBe "a<{{R:x}}>"
+    }
+
+    @Test
+    fun `a term put in a list of terms keeps its templates whole and its own commas escaped`() {
+        InlineModifiers.parse("a,b", Split.COMMA)
+            .with(0, ModifiedTerm.of("{{m|en|x,y}}z,w"))
+            .serialize() shouldBe "{{m|en|x,y}}z\\,w,b"
     }
 
     @Test

@@ -85,7 +85,7 @@ public class LanguageSection(
         require(etymology == null || section.all().any { it === etymology.section }) {
             "that etymology is not in the $name section"
         }
-        val parent = etymology?.section ?: section
+        val parent = if (etymology == null) section else etymology.section
         val added =
             parent.withChildText(
                 position(parent, title, underPartOfSpeech = false, numbered),
@@ -148,6 +148,6 @@ public class LanguageSection(
     private fun copied(edited: Section): LanguageSection = LanguageSection(edited, language, catalog)
 
     private companion object {
-        val ETYMOLOGY = Regex("""Etymology(?: \d+)?""")
+        private val ETYMOLOGY = Regex("""Etymology(?: \d+)?""")
     }
 }

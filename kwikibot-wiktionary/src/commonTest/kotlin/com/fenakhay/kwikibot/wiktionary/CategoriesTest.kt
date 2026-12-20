@@ -58,6 +58,11 @@ class CategoriesTest {
     }
 
     @Test
+    fun `a name in a parameter written with a leading zero is none of the template's names`() {
+        Categorization.of(template("{{C|en|03=Cats|Dogs}}"), TEST_CATALOG)?.names shouldBe listOf("Dogs")
+    }
+
+    @Test
     fun `a template without a language or with an empty name categorizes nothing`() {
         Categorization.of(template("{{C}}"), TEST_CATALOG) shouldBe null
         Categorization.of(template("{{C| , }}"), TEST_CATALOG) shouldBe null

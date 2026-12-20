@@ -22,15 +22,16 @@ public data class Definition(
                 if (!line.startsWith("#")) continue
                 val marks = line.takeWhile { it == '#' }.length
                 val rest = line.drop(marks)
-                val kind = rest.firstOrNull()
-                val text = rest.drop(if (kind == ':' || kind == '*') 1 else 0).trimStart(':', '*').trim()
+                val example = rest.startsWith(':')
+                val beneath = example || rest.startsWith('*')
+                val text = rest.drop(if (beneath) 1 else 0).trimStart(':', '*').trim()
                 val last = found.lastOrNull()
                 when {
-                    (kind == ':' || kind == '*') && last != null && marks >= last.depth ->
+                    beneath && last != null && marks >= last.depth ->
                         found[found.lastIndex] =
-                            if (kind == ':') last.copy(examples = last.examples + text)
+                            if (example) last.copy(examples = last.examples + text)
                             else last.copy(quotations = last.quotations + text)
-                    kind == ':' || kind == '*' -> Unit
+                    beneath -> Unit
                     text.isNotEmpty() -> found += Definition(text, marks)
                 }
             }

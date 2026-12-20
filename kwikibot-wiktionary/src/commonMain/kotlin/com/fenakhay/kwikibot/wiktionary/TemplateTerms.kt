@@ -101,16 +101,17 @@ public fun Template.withModifiersNumbered(
         var edited = term
         for (prefix in prefixes) {
             val given = term.all(prefix)
+            val text = given.singleOrNull()?.text
             val name = numberedName(prefix, item.index)
             when {
                 given.isEmpty() -> continue
-                given.size > 1 || given.single().isFlag ->
+                text == null ->
                     skipped +=
                         "item ${item.index} gives <$prefix> in a way $name cannot hold, so it stays inline"
                 prefix in item.numbered ->
                     skipped += "item ${item.index} has $name already, so <$prefix:…> stays"
                 else -> {
-                    template = template.withParameter(name, given.single().text.orEmpty())
+                    template = template.withParameter(name, text)
                     edited = edited.without(prefix)
                 }
             }
