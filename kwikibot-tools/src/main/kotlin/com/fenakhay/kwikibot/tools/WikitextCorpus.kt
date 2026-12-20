@@ -70,6 +70,7 @@ private const val PROPERTIES = "text|templates|links|tocdata|externallinks|parse
  * recorded there names it. A case that needs a page to exist, as `{{!!}}` does, is recorded from a wiki made
  * for it, rather than from somebody else's.
  */
+@NotCoverable("the entry point of a program, which reads the real wikis")
 public fun main(args: Array<String>) {
     runBlocking { recordCorpus(args, ToolEnvironment.SYSTEM) }
 }

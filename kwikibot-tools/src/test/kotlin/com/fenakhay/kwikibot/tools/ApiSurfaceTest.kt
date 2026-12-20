@@ -7,10 +7,13 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import java.nio.file.Files
+import kotlin.io.path.Path
 import kotlin.io.path.exists
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 import kotlin.test.Test
+import kotlin.test.assertFailsWith
+import kotlin.time.TimeSource
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 
@@ -263,6 +266,69 @@ class ApiSurfaceTest {
             "API surface: production: could not read the surface: " +
                 "API error [unknown_action]: Unrecognized value.\n"
         target.exists() shouldBe false
+    }
+
+    @Test
+    fun `a check with nothing recorded yet reports the whole surface as added`() = runTest {
+        val wikis = wikis()
+
+        val status = writeOrCheckSurface(arrayOf(target.toString(), "--check"), wikis.environment)
+
+        status shouldBe 1
+        wikis.output.toString() shouldContain "9 added, 0 removed, 0 changed, 0 newly deprecated."
+        target.exists() shouldBe false
+    }
+
+    @Test
+    fun `a check told of a registry that was never written marks nothing as used`() = runTest {
+        target.writeText(earlier)
+        val wikis = wikis()
+
+        val status =
+            writeOrCheckSurface(
+                arrayOf(target.toString(), "--check", "--registry", "never-written.tsv"),
+                wikis.environment,
+            )
+
+        status shouldBe 1
+        wikis.output.toString() shouldContain "- `edit summary`\n"
+    }
+
+    @Test
+    fun `a job summary named by an empty variable is not written to`() = runTest {
+        target.writeText(surface)
+        val wikis = wikis()
+        wikis.variables["GITHUB_STEP_SUMMARY"] = ""
+
+        val status = writeOrCheckSurface(arrayOf(target.toString(), "--check"), wikis.environment)
+
+        status shouldBe 0
+        Files.list(wikis.workingDirectory).use { it.count() } shouldBe 0L
+    }
+
+    @Test
+    fun `a lane is named in any case and one there is none of is refused`() = runTest {
+        val wikis = wikis()
+
+        val status =
+            writeOrCheckSurface(arrayOf(target.toString(), "--lane", "production"), wikis.environment)
+
+        status shouldBe 0
+        target.readText() shouldBe surface
+        assertFailsWith<IllegalArgumentException> {
+            writeOrCheckSurface(arrayOf(target.toString(), "--lane", "staging"), wikis.environment)
+        }
+    }
+
+    @Test
+    fun `run for real a tool uses the engine it finds and takes paths from where it was started`() {
+        val system = ToolEnvironment.SYSTEM
+
+        system.engine shouldBe null
+        system.timeSource shouldBe TimeSource.Monotonic
+        system.workingDirectory shouldBe Path("")
+        system.output shouldBe System.out
+        system.log shouldBe System.err
     }
 
     private fun TestScope.wikis() =

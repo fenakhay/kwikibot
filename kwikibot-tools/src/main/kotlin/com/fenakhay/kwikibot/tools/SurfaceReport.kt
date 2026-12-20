@@ -33,7 +33,8 @@ internal class Usage(private val symbols: Map<Pair<String, String>, Map<String, 
 
         fun parse(text: String): Usage {
             val lines = text.lines().filter { it.isNotBlank() }
-            val header = lines.firstOrNull()?.split('\t') ?: return NONE
+            val first = lines.firstOrNull() ?: return NONE
+            val header = first.split('\t')
             val rows = lines.drop(1).map { it.split('\t') }
             val cell = { row: List<String>, name: String -> row.getOrNull(header.indexOf(name)).orEmpty() }
 

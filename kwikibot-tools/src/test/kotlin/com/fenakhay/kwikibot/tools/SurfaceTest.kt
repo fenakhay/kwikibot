@@ -338,6 +338,26 @@ class SurfaceTest {
             "matches the reference wikis"
     }
 
+    @Test
+    fun `a report with one kind of change in it is not empty`() {
+        val one = Surface.parse("$COLUMNS\nedit\t-\taction\tMediaWiki\n")
+        val moved = Surface.parse("$COLUMNS\nedit\t-\taction\tCheckUser\n")
+
+        SurfaceReport.compare(emptyList(), one).isEmpty shouldBe false
+        SurfaceReport.compare(one, emptyList()).isEmpty shouldBe false
+        SurfaceReport.compare(one, moved).isEmpty shouldBe false
+        SurfaceReport.compare(one, moved).changed.single().render() shouldBe
+            "- `edit` (module): source MediaWiki → CheckUser"
+    }
+
+    @Test
+    fun `a row added on some of the wikis says which`() {
+        val after = Surface.parse("$COLUMNS\nwbgetentities\t-\taction\t\t\t\twikidatawiki,commonswiki\n")
+
+        SurfaceReport.compare(emptyList(), after).added.single().render() shouldBe
+            "- `wbgetentities` (module): on commonswiki, wikidatawiki"
+    }
+
     private suspend fun TestScope.rows(paramInfo: String): List<Row> {
         val transport =
             KtorTransport(

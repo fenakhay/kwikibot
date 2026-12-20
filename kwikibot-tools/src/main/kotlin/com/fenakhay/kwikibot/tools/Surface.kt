@@ -31,7 +31,7 @@ internal data class Row(
         get() = module to parameter
 
     /** The values of a `|`-separated detail, such as `enum`. */
-    fun values(key: String): Set<String> = detail[key]?.split('|')?.toSet().orEmpty()
+    fun values(key: String): Set<String> = detail[key]?.let { it.split('|').toSet() }.orEmpty()
 
     fun render(): String =
         listOf(

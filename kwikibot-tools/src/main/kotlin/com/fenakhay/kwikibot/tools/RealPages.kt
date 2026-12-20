@@ -75,6 +75,7 @@ private const val RANDOM_BATCH = 10
  *
  * The first argument is the file to write.
  */
+@NotCoverable("the entry point of a program, which reads the real wikis")
 public fun main(args: Array<String>) {
     runBlocking { recordRealPages(args, ToolEnvironment.SYSTEM) }
 }
@@ -85,7 +86,7 @@ internal suspend fun recordRealPages(args: Array<String>, environment: ToolEnvir
     val document = record(environment)
 
     withContext(Dispatchers.IO) {
-        GZIPOutputStream(target.outputStream()).bufferedWriter().use { it.write(document) }
+        GZIPOutputStream(target.outputStream()).use { it.write(document.encodeToByteArray()) }
     }
     environment.output.appendLine("wrote $target")
 }

@@ -31,6 +31,7 @@ private val PATTERNS = arrayOf("main", "*", "query+*")
  * library sends, so changes that touch them are marked, and `--report <file>` keeps the report as well as
  * printing it.
  */
+@NotCoverable("the entry point of a program, which reads the real wikis and ends the process")
 public fun main(args: Array<String>) {
     exitProcess(runBlocking { writeOrCheckSurface(args, ToolEnvironment.SYSTEM) })
 }
@@ -49,7 +50,7 @@ internal suspend fun writeOrCheckSurface(args: Array<String>, environment: ToolE
         } catch (e: WikiError) {
             val message = "${options.lane.title}: could not read the surface: ${e.message}"
             environment.log.appendLine(withoutWorkflowCommands(message))
-            options.report?.createParentDirectories()?.writeText("$message\n")
+            options.report?.let { it.createParentDirectories().writeText("$message\n") }
             return 1
         }
 
@@ -60,7 +61,8 @@ internal suspend fun writeOrCheckSurface(args: Array<String>, environment: ToolE
     }
 
     val recorded = if (options.target.exists()) options.target.readText() else ""
-    val usage = options.registry?.takeIf { it.exists() }?.let { Usage.parse(it.readText()) } ?: Usage.NONE
+    val registry = options.registry
+    val usage = if (registry != null && registry.exists()) Usage.parse(registry.readText()) else Usage.NONE
     val report = SurfaceReport.compare(Surface.parse(recorded), Surface.parse(rendered), usage)
     val markdown =
         report.render(options.lane.title, options.target.name) +
@@ -68,11 +70,9 @@ internal suspend fun writeOrCheckSurface(args: Array<String>, environment: ToolE
             else "\nReview the lines above, then run `./gradlew ${options.dumpTask}`.\n"
 
     environment.output.appendLine(withoutWorkflowCommands(markdown))
-    options.report?.createParentDirectories()?.writeText(markdown)
-    environment
-        .variables("GITHUB_STEP_SUMMARY")
-        ?.takeIf { it.isNotEmpty() }
-        ?.let { environment.workingDirectory.resolve(it).appendText(markdown + "\n") }
+    options.report?.let { it.createParentDirectories().writeText(markdown) }
+    val summary = environment.variables("GITHUB_STEP_SUMMARY").orEmpty()
+    if (summary.isNotEmpty()) environment.workingDirectory.resolve(summary).appendText(markdown + "\n")
 
     return if (report.isEmpty) 0 else 1
 }
@@ -96,7 +96,11 @@ private class Options(
             val positional = args.filterIndexed { i, arg ->
                 !arg.startsWith("--") && args.getOrNull(i - 1) !in valued
             }
-            val lane = named["--lane"]?.let { Lane.valueOf(it.uppercase()) } ?: Lane.PRODUCTION
+            val lane =
+                when (val name = named["--lane"]) {
+                    null -> Lane.PRODUCTION
+                    else -> Lane.valueOf(name.uppercase())
+                }
 
             return Options(
                 target = directory.resolve(positional.firstOrNull() ?: "api-surface.tsv"),

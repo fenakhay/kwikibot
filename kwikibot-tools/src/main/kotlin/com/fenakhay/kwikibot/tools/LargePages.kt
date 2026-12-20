@@ -85,6 +85,7 @@ private const val PAGE_BATCH = 20
  *
  * The first argument is the file to write.
  */
+@NotCoverable("the entry point of a program, which reads the real wikis")
 public fun main(args: Array<String>) {
     runBlocking { recordLargePages(args, ToolEnvironment.SYSTEM) }
 }
@@ -95,7 +96,7 @@ internal suspend fun recordLargePages(args: Array<String>, environment: ToolEnvi
     val document = record(environment)
 
     withContext(Dispatchers.IO) {
-        GZIPOutputStream(target.outputStream()).bufferedWriter().use { it.write(document) }
+        GZIPOutputStream(target.outputStream()).use { it.write(document.encodeToByteArray()) }
     }
     environment.output.appendLine("wrote $target")
 }
