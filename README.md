@@ -11,7 +11,7 @@ macOS, Linux, Windows and JavaScript, with an npm package and a command-line too
 
 [![Maven Central](https://img.shields.io/maven-central/v/com.fenakhay.kwikibot/kwikibot)](https://central.sonatype.com/artifact/com.fenakhay.kwikibot/kwikibot)
 [![npm](https://img.shields.io/npm/v/kwikibot)](https://www.npmjs.com/package/kwikibot)
-[![Kotlin](https://img.shields.io/badge/kotlin-2.5.0--RC2-7F52FF.svg?logo=kotlin)](https://kotlinlang.org)
+[![Kotlin](https://img.shields.io/badge/kotlin-2.5.0-7F52FF.svg?logo=kotlin)](https://kotlinlang.org)
 [![CI](https://github.com/fenakhay/kwikibot/actions/workflows/ci.yml/badge.svg)](https://github.com/fenakhay/kwikibot/actions/workflows/ci.yml)
 [![codecov](https://codecov.io/gh/fenakhay/kwikibot/branch/main/graph/badge.svg)](https://codecov.io/gh/fenakhay/kwikibot)
 [![Docs](https://img.shields.io/badge/docs-docs.fenakhay.com%2Fkwikibot-7F52FF.svg)](https://docs.fenakhay.com/kwikibot/)
