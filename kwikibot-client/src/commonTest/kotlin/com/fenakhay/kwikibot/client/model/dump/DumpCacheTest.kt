@@ -52,7 +52,8 @@ class DumpCacheTest {
         val dump = cache.fetch(release, dumps(), heard::add)
 
         dump.isComplete shouldBe true
-        dump.directory.toString() shouldContain "other/mediawiki_content_current/w/2026-11-01/xml/bzip2"
+        dump.directory.toString() shouldContain
+            Path("other", "mediawiki_content_current", "w", "2026-11-01", "xml", "bzip2").toString()
         dump.flow().toList().map { it.title } shouldBe listOf("Volcano", "Ash")
         dump.siteInfo().shouldNotBeNull().siteName shouldBe "Test"
         heard.last().filesDone shouldBe 2

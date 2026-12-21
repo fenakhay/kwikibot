@@ -1,5 +1,6 @@
 package com.fenakhay.kwikibot.bot.run
 
+import com.fenakhay.kwikibot.bot.terminalDrawsUnicode
 import com.fenakhay.kwikibot.model.RevisionId
 import com.fenakhay.kwikibot.model.page.PageRef
 import com.fenakhay.kwikibot.model.page.WikiId
@@ -96,7 +97,7 @@ class ProgressDrawingTest {
 
         progress.record(PageOutcome.Unchanged(ref("a")))
 
-        out.text() shouldBe "\r${line(progress.snapshot(), 200)}\u001B[K"
+        out.text() shouldBe "\r${line(progress.snapshot(), 200, terminalDrawsUnicode())}\u001B[K"
     }
 
     @Test

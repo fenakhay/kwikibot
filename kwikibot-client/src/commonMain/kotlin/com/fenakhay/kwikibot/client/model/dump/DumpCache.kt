@@ -343,7 +343,7 @@ public class DumpCache(public val root: Path, public val readOnlyRoots: List<Pat
     private fun datesOf(wiki: String, set: DumpSet): List<LocalDate> {
         val format = if (set is DumpSet.Export) LocalDate.Formats.ISO else COMPACT
         return roots()
-            .flatMap { [base] -> childrenOf(Path(base, wikiDirectoryOf(wiki, set))) }
+            .flatMap { [base] -> childrenUnder(base, wikiDirectoryOf(wiki, set)) }
             .mapNotNull { runCatching { format.parse(it.name) }.getOrNull() }
             .distinct()
             .sortedDescending()
@@ -351,7 +351,7 @@ public class DumpCache(public val root: Path, public val readOnlyRoots: List<Pat
 
     private fun exportsIn(base: Path): List<CachedDump> =
         DumpSet.Export.entries.flatMap { set ->
-            childrenOf(Path(base, "other/${set.dataset}")).flatMap { wiki ->
+            childrenUnder(base, "$OTHER/${set.dataset}").flatMap { wiki ->
                 childrenOf(wiki).mapNotNull { day ->
                     val date = runCatching { LocalDate.Formats.ISO.parse(day.name) }.getOrNull()
                     if (date == null || runCatching { Catalog.requireWiki(wiki.name) }.isFailure) null
@@ -376,9 +376,23 @@ public class DumpCache(public val root: Path, public val readOnlyRoots: List<Pat
             }
 
     private fun childrenOf(directory: Path): List<Path> =
-        if (SystemFileSystem.metadataOrNull(directory)?.isDirectory == true)
-            SystemFileSystem.list(directory).toList()
-        else emptyList()
+        if (isDirectory(directory)) SystemFileSystem.list(directory).toList() else emptyList()
+
+    /**
+     * The entries of the directory [relative] names in [base], or none where it is not a directory. Each
+     * directory on the way is looked at before the next, because where a file stands in the way Linux fails
+     * the look instead of finding nothing there, as macOS and Windows do.
+     */
+    private fun childrenUnder(base: Path, relative: String): List<Path> {
+        var directory = base
+        for (name in relative.split('/')) {
+            if (!isDirectory(directory)) return emptyList()
+            directory = Path(directory, name)
+        }
+        return childrenOf(directory)
+    }
+
+    private fun isDirectory(path: Path): Boolean = SystemFileSystem.metadataOrNull(path)?.isDirectory == true
 
     /**
      * [path], once it is known to lie in [root] and in no read-only root, so that a link in a release's

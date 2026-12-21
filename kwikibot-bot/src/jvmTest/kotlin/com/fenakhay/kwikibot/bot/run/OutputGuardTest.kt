@@ -28,7 +28,8 @@ class OutputGuardTest {
             undo()
 
             calls shouldBe listOf("clear", "draw", "clear", "draw")
-            written.toString() shouldBe "a part of a line\nanother\n"
+            val newline = System.lineSeparator()
+            written.toString() shouldBe "a part of a line${newline}another$newline"
             System.err shouldBe stream
         } finally {
             System.setErr(before)

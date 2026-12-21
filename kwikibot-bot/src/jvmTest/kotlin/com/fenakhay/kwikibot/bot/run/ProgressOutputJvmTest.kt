@@ -42,7 +42,7 @@ class ProgressOutputJvmTest {
             progress.finish()
         }
 
-        printed shouldBe "a log line\n"
+        printed shouldBe "a log line${System.lineSeparator()}"
         drawn.readString() shouldStartWith "\r\u001B[K\r"
     }
 
@@ -62,7 +62,7 @@ class ProgressOutputJvmTest {
             guarded.println("late")
         }
 
-        printed shouldBe "late\n"
+        printed shouldBe "late${System.lineSeparator()}"
         drawn.size shouldBe 0L
     }
 
