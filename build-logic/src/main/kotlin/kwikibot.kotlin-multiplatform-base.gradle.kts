@@ -56,6 +56,7 @@ kotlin {
             implementation(project.dependencies.platform(libs.junit.bom))
             implementation(libs.junit.jupiter)
             runtimeOnly(libs.junit.platform.launcher)
+            runtimeOnly(libs.slf4j.simple)
         }
     }
 }
@@ -78,11 +79,30 @@ tasks.withType<Test>().configureEach {
     doFirst { temporary.mkdirs() }
 }
 
+/**
+ * The tests log through SLF4J at its finest level, into a file, so that what a log statement builds runs
+ * and is covered, and nothing a test reads from the standard streams changes.
+ */
+tasks.withType<Test>().configureEach {
+    val log = layout.buildDirectory.file("tmp/$name/slf4j.log").get().asFile
+    systemProperty("org.slf4j.simpleLogger.defaultLogLevel", "trace")
+    systemProperty("org.slf4j.simpleLogger.logFile", log.absolutePath)
+    doFirst { log.parentFile.mkdirs() }
+}
+
 kover {
     currentProject {
         instrumentation {
             disabledForTestTasks.add("liveTest")
             disabledForTestTasks.add("jvm21Test")
+        }
+    }
+    reports {
+        filters {
+            excludes {
+                classes("*\$DefaultImpls")
+                annotatedBy("com.fenakhay.kwikibot.*.NotCoverable")
+            }
         }
     }
 }

@@ -49,6 +49,7 @@ dependencies {
     "testImplementation"(libs.kotest.assertions)
     "testImplementation"(libs.kotlinx.coroutines.test)
     "testRuntimeOnly"(libs.junit.platform.launcher)
+    "testRuntimeOnly"(libs.slf4j.simple)
 }
 
 tasks.named<KotlinCompile>("compileTestKotlin") {
@@ -61,10 +62,29 @@ tasks.withType<Test>().configureEach {
     }
 }
 
+/**
+ * The tests log through SLF4J at its finest level, into a file, so that what a log statement builds runs
+ * and is covered, and nothing a test reads from the standard streams changes.
+ */
+tasks.withType<Test>().configureEach {
+    val log = layout.buildDirectory.file("tmp/$name/slf4j.log").get().asFile
+    systemProperty("org.slf4j.simpleLogger.defaultLogLevel", "trace")
+    systemProperty("org.slf4j.simpleLogger.logFile", log.absolutePath)
+    doFirst { log.parentFile.mkdirs() }
+}
+
 kover {
     currentProject {
         instrumentation {
             disabledForTestTasks.add("liveTest")
+        }
+    }
+    reports {
+        filters {
+            excludes {
+                classes("*\$DefaultImpls")
+                annotatedBy("com.fenakhay.kwikibot.*.NotCoverable")
+            }
         }
     }
 }
