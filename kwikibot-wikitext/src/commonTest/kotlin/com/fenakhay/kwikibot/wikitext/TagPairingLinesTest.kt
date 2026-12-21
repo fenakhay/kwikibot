@@ -68,6 +68,29 @@ class TagPairingLinesTest {
     }
 
     @Test
+    fun `a link tag MediaWiki keeps makes a line of its own no paragraph as a style sheet does`() {
+        paired(" <span>a\n<templatestyles src=x/>\n b</span>") shouldBe true
+        paired(" <span>a\n<link itemprop=x href=y>\n b</span>") shouldBe true
+        paired(" <span>a\n<LINK ItemProp=x HREF=y/> <link itemprop=z href=w />\n b</span>") shouldBe true
+    }
+
+    @Test
+    fun `a link tag MediaWiki writes as text or with text beside it ends a preformatted block`() {
+        paired(" <span>a\n<link href=y>\n b</span>") shouldBe false
+        paired(" <span>a\n<link itemprop=x>\n b</span>") shouldBe false
+        paired(" <span>a\n</link>\n b</span>") shouldBe false
+        paired(" <span>a\n<link itemprop=x href=y> c\n b</span>") shouldBe false
+        paired(" <span>a\n<br>\n b</span>") shouldBe false
+    }
+
+    @Test
+    fun `a style sheet with text beside it on its line is text`() {
+        paired(" <span>a\n<templatestyles src=x/> c\n b</span>") shouldBe false
+        paired(" <span>a\n<templatestyles src=x/> c [[d]] e\n b</span>") shouldBe false
+        paired(" <span>a\n<templatestyles src=x/> \t\n b</span>") shouldBe true
+    }
+
+    @Test
     fun `an extension tag that renders a block ends the paragraph however its name ends`() {
         paired("<span>a\n<references/>\nb</span>") shouldBe false
         paired("<span>a\n<references />\nb</span>") shouldBe false

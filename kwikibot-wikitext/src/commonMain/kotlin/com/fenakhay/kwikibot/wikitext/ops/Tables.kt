@@ -14,7 +14,6 @@ import com.fenakhay.kwikibot.wikitext.internal.TableSource
 import com.fenakhay.kwikibot.wikitext.internal.TableWriter
 import com.fenakhay.kwikibot.wikitext.internal.TagAttributes
 import com.fenakhay.kwikibot.wikitext.internal.TagNames
-import com.fenakhay.kwikibot.wikitext.node.Comment
 import com.fenakhay.kwikibot.wikitext.node.Node
 import com.fenakhay.kwikibot.wikitext.node.Tag
 import com.fenakhay.kwikibot.wikitext.node.TextNode
@@ -149,10 +148,12 @@ public class Table internal constructor(private val context: TableContext, priva
      * The page with the attributes on the `{|` line replaced by [attributes], the space before them kept.
      * Whatever is written on that line is the table's attributes, so the rows and cells stay as they are.
      *
-     * @throws IllegalArgumentException if [attributes] run over more than one line.
+     * @throws IllegalArgumentException if [attributes] run over more than one line, leave a comment open, or
+     *   leave a `{{`, `}}`, `[[`, `]]` or extension tag unpaired.
      */
     public fun withAttributes(attributes: String): Markup {
         require('\n' !in attributes) { "a table's attributes are one line" }
+        checkAttributes(attributes)
         val replacement = attributeText(context.text(data.attributesStart, data.attributesEnd), attributes)
         return edit(Splice(data.attributesStart, data.attributesEnd, nodes(replacement))) { found, source ->
             source.attributes(found.attributesStart, found.attributesEnd) == attributes.trim()
@@ -200,11 +201,7 @@ public class Table internal constructor(private val context: TableContext, priva
                 data.closed -> Splice(data.closeLine, data.closeLine, nodes("|-\n$text\n"))
                 else -> Splice(data.end, data.end, nodes("\n|-\n$text"))
             }
-        val expected =
-            rowShapes().toMutableList().apply { add(index, cells.joinToString("") { kind(it.isHeader) }) }
-        return edit(splice) { found, _ ->
-            rowShapes(found) == expected && found.captions.size == data.captions.size
-        }
+        return context.write(listOf(splice))
     }
 
     /**
@@ -309,9 +306,7 @@ public class Table internal constructor(private val context: TableContext, priva
         edit(edits.toList(), accept)
 
     private fun edit(edits: List<Splice>, accept: (ScannedTable, TableSource) -> Boolean): Markup =
-        context.edit(edits, data.start, { "the edit would change the table's structure" }) { found, source ->
-            (found.closed == data.closed) && accept(found, source)
-        }
+        context.edit(edits, data.start, { "the edit would change the table's structure" }, accept)
 
     private fun layOut(): List<List<Cell?>> {
         val places = ArrayList<ArrayList<Cell?>>()
@@ -378,10 +373,12 @@ public class Table internal constructor(private val context: TableContext, priva
          * it is. Whatever is written on a `|-` line is its attributes, so the rows and cells stay as they
          * are.
          *
-         * @throws IllegalArgumentException if [attributes] run over more than one line.
+         * @throws IllegalArgumentException if [attributes] run over more than one line, leave a comment open,
+         *   or leave a `{{`, `}}`, `[[`, `]]` or extension tag unpaired.
          */
         public fun withAttributes(attributes: String): Markup {
             require('\n' !in attributes) { "a row's attributes are one line" }
+            checkAttributes(attributes)
             val trimmed = attributes.trim()
             val splice =
                 when {
@@ -392,11 +389,8 @@ public class Table internal constructor(private val context: TableContext, priva
                     trimmed.isEmpty() -> return table.context.root
                     else -> Splice(data.start, data.start, nodes("|- $trimmed\n"))
                 }
-            val expected = table.rowShapes()
             return table.edit(splice) { found, source ->
-                table.rowShapes(found) == expected &&
-                    found.rows[index].let { source.attributes(it.attributesStart, it.attributesEnd) } ==
-                        trimmed
+                found.rows[index].let { source.attributes(it.attributesStart, it.attributesEnd) } == trimmed
             }
         }
 
@@ -469,8 +463,8 @@ public class Table internal constructor(private val context: TableContext, priva
          * Text that MediaWiki would read as table markup is escaped, as [TableBuilder.Cell] describes.
          *
          * @throws IllegalArgumentException if [content] holds what escaping cannot make safe, a `{{!}}`, a
-         *   table or a comment it does not close, or runs over several lines in a cell another one follows on
-         *   its line.
+         *   table or a comment it does not close, a `{{`, `}}`, `[[`, `]]` or extension tag it leaves
+         *   unpaired, or runs over several lines in a cell another one follows on its line.
          */
         public fun withContent(content: String): Markup =
             replaceContent(CellText.escape(Wikitext.parse(content).nodes, data.header))
@@ -481,8 +475,9 @@ public class Table internal constructor(private val context: TableContext, priva
          * changes nothing.
          *
          * @throws IllegalArgumentException if [content] would be read as more than this cell: a `|` on its
-         *   first line, or `!!` in a header cell, a line starting with `|` or `!`, or a table or comment it
-         *   does not close; or if it runs over several lines in a cell another one follows on its line.
+         *   first line, or `!!` in a header cell, a line starting with `|` or `!`, a table or comment it does
+         *   not close, or a `{{`, `}}`, `[[`, `]]` or extension tag it leaves unpaired; or if it runs over
+         *   several lines in a cell another one follows on its line.
          */
         public fun withContent(content: Markup): Markup = replaceContent(content.nodes)
 
@@ -491,7 +486,8 @@ public class Table internal constructor(private val context: TableContext, priva
          * none. Blank attributes take them off, and the `|` with them where the content does not need it.
          *
          * @throws IllegalArgumentException if [attributes] cannot be a cell's: a line break, a `|`, `[[` or
-         *   `-{`, or `!!` for a header cell.
+         *   `-{`, `!!` for a header cell, a comment they leave open, or a `{{`, `}}`, `]]` or extension tag
+         *   they leave unpaired.
          */
         public fun withAttributes(attributes: String): Markup {
             CellText.attributeProblem(attributes, data.header)?.let { throw IllegalArgumentException(it) }
@@ -535,17 +531,12 @@ public class Table internal constructor(private val context: TableContext, priva
                 "the content runs over several lines, and another cell follows this one on its line"
             }
             val written = nodes.joinToString("") { it.serialize() }
-            require(Wikitext.parse(written).nodes.none { it is Comment && !it.closed }) {
-                "the content cannot go in this cell: it opens a comment it does not close"
-            }
             val old = table.context.text(data.contentStart, data.contentEnd)
             val [lead, trail] = padding(old, written)
             val replacement = listOf(TextNode(lead)) + nodes + TextNode(trail)
             val expected = lead + written + trail
-            val length = table.data.end - table.data.start + expected.length - old.length
             return table.edit(Splice(data.contentStart, data.contentEnd, replacement)) { found, source ->
                 found.shape() == table.data.shape() &&
-                    found.end - found.start == length &&
                     locate(found).let { source.text.substring(it.contentStart, it.contentEnd) == expected }
             }
         }
@@ -684,5 +675,14 @@ public class Table internal constructor(private val context: TableContext, priva
         }
 
         fun nodes(text: String): List<Node> = Wikitext.parse(text).nodes
+
+        /**
+         * Refuses the attributes of a `{|` or `|-` line that would not read back as themselves, as
+         * [CellText.openProblem] says.
+         */
+        fun checkAttributes(attributes: String) {
+            val problem = CellText.openProblem(attributes)
+            require(problem == null) { "the attributes cannot be written: $problem" }
+        }
     }
 }

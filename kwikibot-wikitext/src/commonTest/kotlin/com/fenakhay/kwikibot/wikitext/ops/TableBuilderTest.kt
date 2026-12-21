@@ -112,11 +112,9 @@ class TableBuilderTest {
     fun `cells or attributes that would not make the table they describe are refused`() {
         val reason = "the cells would not make the table they describe"
 
-        assertFailsWith<IllegalArgumentException> { TableBuilder().row("<!--", "b").build() }.message shouldBe
-            reason
-        assertFailsWith<IllegalArgumentException> { TableBuilder().attributes("<!--").caption("c").build() }
+        assertFailsWith<IllegalArgumentException> { TableBuilder().row("<span>a\n| b</span>").build() }
             .message shouldBe reason
-        assertFailsWith<IllegalArgumentException> { TableBuilder().attributes("<!--").row("a").build() }
+        assertFailsWith<IllegalArgumentException> { TableBuilder().row("<span>a\n|+ b</span>").build() }
             .message shouldBe reason
     }
 
@@ -158,13 +156,7 @@ class TableBuilderTest {
 
     @Test
     fun `cells whose text would write a second table are refused`() {
-        val builder =
-            TableBuilder()
-                .plain()
-                .caption("<REF")
-                .inline()
-                .header("", "", ">\n{|</REF>\n|}")
-                .row(">\n{|</REF>\n|}", "", "")
+        val builder = TableBuilder().plain().row("<div>a\n|}\n{|\n|}</div>")
 
         assertFailsWith<IllegalArgumentException> { builder.build() }.message shouldBe
             "the cells would not make the table they describe"

@@ -712,14 +712,14 @@ internal class Tokenizer(options: ParseOptions = ParseOptions.DEFAULT) : TokenRe
 
     /**
      * Whether the body between [from] and [to], which is letters and digits, is one an entity can have: a
-     * known name, or the digits of a number. A hexadecimal number takes any digit, and a letter up to `f` in
-     * either case, no letter coming before `a` once in lower case. A decimal one takes what does not come
-     * after `9`, since no letter or digit comes before `0`.
+     * known name, or the digits of a number. A hexadecimal number takes `0` to `9` and `a` to `f` in either
+     * case, as MediaWiki's `[0-9A-Fa-f]` does, and no other script's digits. A decimal one takes what does
+     * not come after `9`, since no letter or digit comes before `0`.
      */
     private fun isValidEntity(from: Int, to: Int, numeric: Boolean, hexadecimal: Boolean): Boolean =
         when {
             to == from -> false
-            hexadecimal -> (from until to).all { text[it].isDigit() || text[it].lowercaseChar() <= 'f' }
+            hexadecimal -> (from until to).all { Scanner.isHexDigit(text[it]) }
             numeric -> (from until to).all { text[it] <= '9' }
             else -> text.substring(from, to) in HtmlEntities.NAMES
         }

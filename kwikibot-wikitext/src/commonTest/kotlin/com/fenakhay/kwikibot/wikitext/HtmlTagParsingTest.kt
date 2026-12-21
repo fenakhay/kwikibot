@@ -54,4 +54,19 @@ class HtmlTagParsingTest {
         entities.filterIsInstance<HtmlEntity>().map { it.serialize() } shouldBe
             listOf("&#x1F;", "&#12;", "&#xAf;")
     }
+
+    @Test
+    fun `a numeric entity takes the ASCII digits and no other script's`() {
+        val entities = parse("&#x٣; &#٣; &#x1١; &#xＡ; &#x3;").nodes
+
+        entities.filterIsInstance<HtmlEntity>().map { it.serialize() } shouldBe listOf("&#x3;")
+    }
+
+    @Test
+    fun `a closing tag whose name a null character ends closes the tag and is written back as it was`() {
+        val tag = parse("<center>a</center\u0000>").tags("center").single()
+
+        tag.contents?.serialize() shouldBe "a"
+        tag.serialize() shouldBe "<center>a</center\u0000>"
+    }
 }

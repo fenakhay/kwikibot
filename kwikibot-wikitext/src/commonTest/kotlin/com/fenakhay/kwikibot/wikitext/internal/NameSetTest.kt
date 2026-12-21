@@ -25,9 +25,29 @@ class NameSetTest {
     }
 
     @Test
-    fun `a name that begins outside ASCII is never found`() {
-        ("étiquette" in names) shouldBe false
-        ("Étiquette" in names) shouldBe false
+    fun `a name that begins outside ASCII is found ignoring case`() {
+        ("étiquette" in names) shouldBe true
+        ("ÉTIQUETTE" in names) shouldBe true
+        ("étiquettes" in names) shouldBe false
+        ("éti" in names) shouldBe false
+        names.indexOf("<Étiquette>", 1, 10) shouldBe 2
+    }
+
+    @Test
+    fun `a name keeps its length once lower-cased`() {
+        val dotted = NameSet(listOf("İnfo"))
+
+        dotted.names.single().length shouldBe 4
+        ("İnfo" in dotted) shouldBe true
+    }
+
+    @Test
+    fun `an empty name is listed and never found`() {
+        val withEmpty = NameSet(listOf("", "ref"))
+
+        withEmpty.names shouldBe listOf("", "ref")
+        ("" in withEmpty) shouldBe false
+        ("ref" in withEmpty) shouldBe true
     }
 
     @Test

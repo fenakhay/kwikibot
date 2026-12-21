@@ -146,16 +146,15 @@ internal class TableScan(private val source: TableSource) {
 
     /** Opens a table when the line, from [start] until [end] once trimmed, is `{|` after any `:`. */
     private fun tableStart(start: Int, lineEnd: Int, end: Int): Boolean {
-        var at = start
-        while (at < end && source[at] == ':') at++
-        val indent = at - start
-        while (at < end && isPcreSpace(source[at])) at++
-        if (at + 1 >= end || source[at] != '{' || source[at + 1] != '|') return false
+        val brace = tableOpening(source, start, end)
+        if (brace < 0) return false
+        var indent = 0
+        while (source[start + indent] == ':') indent++
         val table =
             ScannedTable(
                 start = source.startOf(start),
                 indent = indent,
-                attributesStart = source.endOf(at + 1),
+                attributesStart = source.endOf(brace + 1),
                 attributesEnd = source.startOf(lineEnd),
             )
         val parent = open.lastOrNull()
@@ -330,7 +329,21 @@ internal class TableScan(private val source: TableSource) {
         table.openRow = null
     }
 
-    /** PCRE's `\s`, less the line feed, which no line holds. */
-    private fun isPcreSpace(char: Char): Boolean =
-        char == ' ' || char == '\t' || char == '\r' || char == '\u000B' || char == '\u000C'
+    companion object {
+        /**
+         * Where the `{` of a line that opens a table is, the line running from [start] until [end] in
+         * [source] once trimmed, or -1 when it opens none: `{|` after any `:` and any of PCRE's `\s`, as
+         * `/^(:*)\s*\{\|(.*)$/` reads it.
+         */
+        fun tableOpening(source: TableSource, start: Int, end: Int): Int {
+            var at = start
+            while (at < end && source[at] == ':') at++
+            while (at < end && isPcreSpace(source[at])) at++
+            return if (at + 1 < end && source[at] == '{' && source[at + 1] == '|') at else -1
+        }
+
+        /** PCRE's `\s`, less the line feed, which no line holds. */
+        private fun isPcreSpace(char: Char): Boolean =
+            char == ' ' || char == '\t' || char == '\r' || char == '\u000B' || char == '\u000C'
+    }
 }

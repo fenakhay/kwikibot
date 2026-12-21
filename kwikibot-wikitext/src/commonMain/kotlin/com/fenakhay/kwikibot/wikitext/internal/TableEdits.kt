@@ -1,6 +1,9 @@
 package com.fenakhay.kwikibot.wikitext.internal
 
 import com.fenakhay.kwikibot.wikitext.Markup
+import com.fenakhay.kwikibot.wikitext.ParseOptions
+import com.fenakhay.kwikibot.wikitext.Wikitext
+import com.fenakhay.kwikibot.wikitext.node.Comment
 import com.fenakhay.kwikibot.wikitext.node.Node
 import com.fenakhay.kwikibot.wikitext.node.Tag
 import com.fenakhay.kwikibot.wikitext.node.TextNode
@@ -56,6 +59,12 @@ internal class TableContext(val root: Markup, private val path: IntArray, val so
     }
 
     /**
+     * The page with [edits] made, for an edit whose new text is checked before it is written, so that the
+     * table cannot read back other than as the edit means it to.
+     */
+    fun write(edits: List<Splice>): Markup = rebuild(root, 0, source.splice(edits))
+
+    /**
      * The table that starts at [start], among [tables] or nested in the one of them [start] is in. An edit
      * leaves what is written before the table it edits as it was, so the table is still there to find.
      */
@@ -86,7 +95,8 @@ internal class TableContext(val root: Markup, private val path: IntArray, val so
  * make what is before it the cell's attributes, `!!` does the same on a header line, and a line starting with
  * `|` or `!` starts a new cell, row or the end of the table. Text is escaped with the character references
  * `&#124;` and `&#33;`, which read the same on the page; a nested table, complete in the content, is left as
- * it is.
+ * it is. What escaping cannot make safe is refused: a table or a comment the content leaves open, or a `{{`,
+ * `}}`, `[[`, `]]` or extension tag it leaves unpaired.
  */
 internal object CellText {
 
@@ -138,7 +148,8 @@ internal object CellText {
             forEachLine(source) { line, start, end, depth ->
                 problem = problem ?: lineProblem(source, line, start, end, depth, header)
             }
-        return problem ?: if (open > 0) "it opens a table it does not close" else null
+        if (open > 0) problem = problem ?: "it opens a table it does not close"
+        return problem ?: openProblem(source.text)
     }
 
     @Suppress("LongParameterList")
@@ -174,7 +185,7 @@ internal object CellText {
             "[[" in attributes || "-{" in attributes ->
                 "a [[ or -{ in attributes makes them the cell's content"
             header && "!!" in attributes -> "a !! in a header cell's attributes would end the cell"
-            else -> null
+            else -> openProblem(attributes)
         }
 
     /**
@@ -191,7 +202,7 @@ internal object CellText {
             var to = lineEnd
             while (from < to && TableSource.isTrimmed(source[from])) from++
             while (to > from && TableSource.isTrimmed(source[to - 1])) to--
-            val opens = number > 0 && opensTable(source, from, to)
+            val opens = number > 0 && TableScan.tableOpening(source, from, to) >= 0
             val closes =
                 number > 0 && depth > 0 && to - from >= 2 && source[from] == '|' && source[from + 1] == '}'
             if (opens) depth++
@@ -203,12 +214,70 @@ internal object CellText {
         return depth
     }
 
-    private fun opensTable(source: TableSource, from: Int, to: Int): Boolean {
-        var at = from
-        while (at < to && source[at] == ':') at++
-        while (at < to && (source[at] == ' ' || source[at] == '\t')) at++
-        return at + 1 < to && source[at] == '{' && source[at + 1] == '|'
+    /**
+     * Why [text] would not read back as it is once written among other wikitext, or `null` when it would.
+     *
+     * A comment it opens and does not close hides everything after it, the rest of the table included,
+     * whether it parses as a comment or, as on a line such as `==<!--=`, as text. A `{{`, `}}`, `[[` or `]]`
+     * it leaves unpaired, or an extension tag such as `<ref>` or `</nowiki>`, pairs with one written around
+     * it, and what that makes takes in the cells and lines in between; so does a `<includeonly>` or another
+     * transclusion tag it opens and does not close. Inside an extension tag's body they are that body's own,
+     * and change nothing around it.
+     */
+    fun openProblem(text: String): String? {
+        var unpaired = false
+        val pending = arrayListOf(Wikitext.parse(text))
+        while (pending.isNotEmpty()) {
+            for (node in pending.removeAt(pending.lastIndex).nodes) {
+                if (opensComment(node)) return "an unclosed comment would hide everything after it"
+                unpaired = unpaired || leavesOpen(node)
+                if (!isOpaque(node)) pending += node.children()
+            }
+        }
+        return if (unpaired) "an unpaired {{, }}, [[, ]] or tag would pair with markup outside it" else null
     }
+
+    /** Whether [node] opens a comment it does not close, parsed as one or, as in `==<!--=`, as text. */
+    private fun opensComment(node: Node): Boolean =
+        node is Comment && !node.closed || node is TextNode && COMMENT_OPEN in node.text
+
+    /** Whether [node] leaves something unpaired: in its text, or as a transclusion tag nothing closes. */
+    private fun leavesOpen(node: Node): Boolean =
+        when (node) {
+            is TextNode -> leavesOpen(node.text)
+            is Tag -> node.implicitClose && node.name in TagNames.TRANSCLUSION
+            else -> false
+        }
+
+    /** Whether [node] is an extension tag, whose body is its own. */
+    private fun isOpaque(node: Node): Boolean = node is Tag && node.name.lowercase() in OPAQUE
+
+    /** Whether [text] holds a `{{`, `}}`, `[[` or `]]`, or an extension or transclusion tag, as text. */
+    private fun leavesOpen(text: String): Boolean {
+        if (UNPAIRED.any { it in text }) return true
+        var at = text.indexOf('<')
+        while (at >= 0) {
+            val from = if (at + 1 < text.length && text[at + 1] == '/') at + 2 else at + 1
+            var to = from
+            while (to < text.length && !endsTagName(text[to])) to++
+            val named =
+                OPAQUE_NAMES.contains(text, from, to) || TagNames.TRANSCLUSION.contains(text, from, to)
+            if (named && (to == text.length || text[to] != '<')) return true
+            at = text.indexOf('<', at + 1)
+        }
+        return false
+    }
+
+    private fun endsTagName(char: Char): Boolean = Preprocessor.isSpace(char) || char in "/><"
+
+    /** The tags whose bodies MediaWiki's preprocessor steps over, which hold anything. */
+    private val OPAQUE = ParseOptions.DEFAULT.extensionTags
+
+    private val OPAQUE_NAMES = ParseOptions.DEFAULT.extensionTagNames
+
+    private val UNPAIRED = listOf("{{", "}}", "[[", "]]")
+
+    private const val COMMENT_OPEN = "<!--"
 
     private const val MARKERS = "|!"
     private const val PIPE = "&#124;"

@@ -57,10 +57,12 @@ public class TableBuilder {
     /**
      * Writes [attributes] on the `{|` line after the class, such as `style="width: 100%"`.
      *
-     * @throws IllegalArgumentException if they run over more than one line.
+     * @throws IllegalArgumentException if they run over more than one line, leave a comment open, or leave a
+     *   `{{`, `}}`, `[[`, `]]` or extension tag unpaired.
      */
     public fun attributes(attributes: String): TableBuilder = apply {
         require('\n' !in attributes) { "a table's attributes are one line" }
+        Table.checkAttributes(attributes)
         this.attributes = attributes.trim()
     }
 
@@ -125,8 +127,9 @@ public class TableBuilder {
      * the cell's first line every `|`, and in a header cell every `!`, is written `&#124;` or `&#33;`, so
      * that `a || b` stays one cell; on a later line a `|` or `!` that starts it is written so too, so that it
      * starts no new cell or row. A nested table written complete in the content is left as it is. What
-     * escaping cannot make safe is refused: a `{{!}}` or `{{!!}}` where it would be read, or a table opened
-     * and not closed.
+     * escaping cannot make safe is refused: a `{{!}}` or `{{!!}}` where it would be read, a table or a
+     * comment opened and not closed, or a `{{`, `}}`, `[[`, `]]` or extension tag left unpaired, which would
+     * pair with markup around the cell. Attributes are refused for the same comments, braces and tags.
      *
      * Content given as [Markup] is written as it is, and refused where it would be read as more than this
      * cell.

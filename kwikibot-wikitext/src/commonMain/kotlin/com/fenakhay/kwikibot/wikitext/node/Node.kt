@@ -3,6 +3,7 @@ package com.fenakhay.kwikibot.wikitext.node
 import com.fenakhay.kwikibot.wikitext.Markup
 import com.fenakhay.kwikibot.wikitext.TitleRules
 import com.fenakhay.kwikibot.wikitext.internal.ParameterValue
+import com.fenakhay.kwikibot.wikitext.internal.Scanner
 import com.fenakhay.kwikibot.wikitext.internal.Writer
 import com.fenakhay.kwikibot.wikitext.internal.templateKey
 
@@ -312,12 +313,16 @@ public data class Tag(
     internal val closingTag: String
         get() = closing?.takeIf { namesThisTag(it) } ?: "</$name>"
 
+    /**
+     * Whether [closer] is `</` and this tag's name followed by what ends a tag name when the page is read, as
+     * `</center\u0000>` is: whitespace, a NUL, `/` or `>`. A `<` there would make it no closing tag.
+     */
     private fun namesThisTag(closer: String): Boolean {
         val after = 2 + name.length
         if (closer.length < after + 1 || !closer.startsWith("</")) return false
         if (!closer.regionMatches(2, name, 0, name.length, ignoreCase = true)) return false
         val next = closer[after]
-        return next == '>' || next == '/' || next.isWhitespace()
+        return next != '<' && Scanner.endsHtmlName(next)
     }
 
     override fun serialize(): String = Writer.write(this)

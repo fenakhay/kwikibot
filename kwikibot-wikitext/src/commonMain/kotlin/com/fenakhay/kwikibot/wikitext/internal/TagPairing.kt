@@ -131,7 +131,7 @@ internal class TagPairing(
 
     /**
      * Text at [at]: a behaviour switch, or a run of characters that start nothing. Each character is looked
-     * at only while the line is still blank.
+     * at only while the line is still blank, or holds nothing but style sheets so far.
      */
     private fun plain(at: Int, limit: Int): Int {
         if (text[at] == '_') {
@@ -139,7 +139,7 @@ internal class TagPairing(
             return if (switchEnd >= 0) switchEnd else character(at)
         }
         var end = at
-        while (facts.blank && end < limit && !stops(text[end])) character(end++)
+        while (looking && end < limit && !stops(text[end])) character(end++)
         end = skipText(end, limit)
         return if (end == at) character(at) else end
     }
@@ -158,6 +158,10 @@ internal class TagPairing(
     }
 
     private fun stops(char: Char): Boolean = char.code < STOPS.size && STOPS[char.code]
+
+    /** Whether the line's characters still count: while it is blank, or holds only style sheets so far. */
+    private val looking: Boolean
+        get() = facts.blank || sawStyle && !sawOther
 
     private fun character(at: Int): Int {
         if (!isTrimmed(text[at])) {
@@ -223,11 +227,7 @@ internal class TagPairing(
         while (!endsExtensionName(text[nameEnd])) nameEnd++
         when {
             TagNames.INVISIBLE_EXTENSIONS.contains(text, at + 1, nameEnd) -> commentsOnly = false
-            TagNames.STYLE_EXTENSIONS.contains(text, at + 1, nameEnd) -> {
-                commentsOnly = false
-                facts.blank = false
-                sawStyle = true
-            }
+            TagNames.STYLE_EXTENSIONS.contains(text, at + 1, nameEnd) -> style()
             TagNames.BLOCK_EXTENSIONS.contains(text, at + 1, nameEnd) -> {
                 nonBlank()
                 facts.openMatch = true
@@ -252,12 +252,7 @@ internal class TagPairing(
         val id = table.idOf(text, nameStart, scan.tagNameEnd)
         val end = scan.tagEnd + 1
 
-        if (table.has(id, ElementTable.TRANSPARENT)) {
-            commentsOnly = false
-        } else {
-            nonBlank()
-            if (id == linkElement) sawStyle = true else sawOther = true
-        }
+        mark(id, closing)
         if (table.onLine(id, if (closing) ElementTable.OPENS_ON_END else ElementTable.OPENS_ON_START)) {
             facts.openMatch = true
         }
@@ -279,6 +274,33 @@ internal class TagPairing(
         sawOther = true
         facts.blank = false
     }
+
+    /** What the tag of element [id] is to the line: nothing a reader sees, a style sheet, or content. */
+    private fun mark(id: Int, closing: Boolean) {
+        when {
+            table.has(id, ElementTable.TRANSPARENT) -> commentsOnly = false
+            id == linkElement && !closing && keptLink(scan.tagNameEnd, scan.tagEnd) -> style()
+            else -> nonBlank()
+        }
+    }
+
+    /**
+     * A style sheet, or a `<link>` to one: MediaWiki leaves a line of nothing else out of paragraphs
+     * (T186965).
+     */
+    private fun style() {
+        commentsOnly = false
+        facts.blank = false
+        sawStyle = true
+    }
+
+    /**
+     * Whether a `<link>` whose attributes run from [from] until [to] is kept as a tag: MediaWiki's sanitizer
+     * keeps one with an `itemprop` and an `href`, and writes any other as text.
+     */
+    private fun keptLink(from: Int, to: Int): Boolean =
+        TagAttributes.value(text, from, to, ITEMPROP) != null &&
+            TagAttributes.value(text, from, to, HREF) != null
 
     /** Past the comments starting at [from], which are gone by the time MediaWiki reads the line. */
     private fun skipComments(from: Int, limit: Int): Int {
@@ -580,6 +602,9 @@ internal class TagPairing(
     private companion object {
         const val INITIAL = 8
         const val NO_KIND: Byte = 0
+
+        const val ITEMPROP = "itemprop"
+        const val HREF = "href"
 
         const val START = 1
         const val END = 2

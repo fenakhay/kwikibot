@@ -44,13 +44,26 @@ class WriterTest {
         tag.copy(closing = "</div >").serialize() shouldBe "<div>x</div >"
         tag.copy(closing = "</div\n>").serialize() shouldBe "<div>x</div\n>"
         tag.copy(closing = "</div/>").serialize() shouldBe "<div>x</div/>"
+        tag.copy(closing = "</div\u0000>").serialize() shouldBe "<div>x</div\u0000>"
+        tag.copy(closing = "</div\u000C>").serialize() shouldBe "<div>x</div\u000C>"
     }
 
     @Test
     fun `a closing tag that names another tag or is no closing tag gives way to the tag's own`() {
         val tag = Tag("div", Markup.of("x"))
 
-        for (closing in listOf("</divs>", "</span>", "</di>", "</div", "<<div>", "<div />", "")) {
+        for (closing in
+            listOf(
+                "</divs>",
+                "</span>",
+                "</di>",
+                "</div",
+                "<<div>",
+                "<div />",
+                "",
+                "</div<>",
+                "</div\u00A0>",
+            )) {
             tag.copy(closing = closing).serialize() shouldBe "<div>x</div>"
         }
     }

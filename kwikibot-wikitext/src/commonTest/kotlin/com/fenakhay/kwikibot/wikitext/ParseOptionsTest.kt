@@ -26,6 +26,14 @@ class ParseOptionsTest {
     }
 
     @Test
+    fun `a tag name that is empty names no tag and one that begins outside ASCII names its tag`() {
+        val options = ParseOptions(extensionTags = setOf("", "étiquette"))
+
+        Wikitext.parse("<>a</> <Étiquette>{{b|</Étiquette>", options).nodes.map { it.serialize() } shouldBe
+            listOf("<>a</> ", "<Étiquette>{{b|</Étiquette>")
+    }
+
+    @Test
     fun `a scheme that is empty or does not begin with an ASCII character makes no link`() {
         val options = ParseOptions(protocols = listOf("", "étrange:", "x:"))
 
