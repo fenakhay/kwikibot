@@ -146,6 +146,33 @@ class PreprocessorRulesTest {
     }
 
     @Test
+    fun `an unclosed comment after a heading's closing run follows the heading`() {
+        val code = parse("==<!--=")
+
+        code.headings().single().level shouldBe 1
+        code.headings().single().title.nodes.shouldBeEmpty()
+        code.nodes[1] shouldBe Comment("=", closed = false)
+        parse("== a == <!-- b\n== c ==").nodes.drop(1) shouldBe
+            listOf(TextNode(" "), Comment(" b\n== c ==", closed = false))
+    }
+
+    @Test
+    fun `an unclosed comment holding a heading's only closing run ends its title`() {
+        val heading = parse("==a<!--b= ").headings().single()
+
+        heading.level shouldBe 1
+        heading.title.nodes shouldBe listOf(TextNode("=a"), Comment("b", closed = false))
+    }
+
+    @Test
+    fun `a heading line whose unclosed comment ends in text is no heading`() {
+        val code = parse("==<!--=\nfoo")
+
+        code.headings().shouldBeEmpty()
+        code.nodes shouldBe listOf(TextNode("=="), Comment("=\nfoo", closed = false))
+    }
+
+    @Test
     fun `a heading inside a template is a heading but not a section`() {
         val code = parse("{{t|\n== a ==\n}}")
 

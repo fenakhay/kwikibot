@@ -2066,6 +2066,46 @@
       }
     },
     {
+      "name": "heading/unclosed-comment",
+      "input": "==Zqx heading==<!-- c =",
+      "mediawiki": {
+        "html": "<div class=\"mw-heading mw-heading1\"><h1 id=\"=Zqx_heading=\"><span id=\".3DZqx_heading.3D\"></span>=Zqx heading=</h1></div>",
+        "templates": [],
+        "links": [],
+        "sections": [
+          "1:=Zqx heading="
+        ],
+        "externallinks": [],
+        "parsetree": "<root><h level=\"1\" i=\"1\">==Zqx heading==<comment>&lt;!-- c =</comment></h></root>"
+      }
+    },
+    {
+      "name": "heading/unclosed-comment-to-end",
+      "input": "== Zqx heading == <!-- c\n== Zqx other ==",
+      "mediawiki": {
+        "html": "<div class=\"mw-heading mw-heading2\"><h2 id=\"Zqx_heading\">Zqx heading</h2></div>",
+        "templates": [],
+        "links": [],
+        "sections": [
+          "2:Zqx heading"
+        ],
+        "externallinks": [],
+        "parsetree": "<root><h level=\"2\" i=\"1\">== Zqx heading == <comment>&lt;!-- c\n== Zqx other ==</comment></h></root>"
+      }
+    },
+    {
+      "name": "heading/unclosed-comment-hides-line",
+      "input": "== Zqx heading <!-- c =\nx",
+      "mediawiki": {
+        "html": "<p>== Zqx heading </p>",
+        "templates": [],
+        "links": [],
+        "sections": [],
+        "externallinks": [],
+        "parsetree": "<root>== Zqx heading <comment>&lt;!-- c =\nx</comment></root>"
+      }
+    },
+    {
       "name": "tag/closer-padding",
       "input": "<i>x</i >",
       "mediawiki": {

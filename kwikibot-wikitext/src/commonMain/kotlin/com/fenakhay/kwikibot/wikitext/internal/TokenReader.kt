@@ -259,7 +259,7 @@ internal abstract class TokenReader(protected val options: ParseOptions) {
     private inline fun attributeRun(from: Int, to: Int, raw: Boolean, stop: (Char) -> Boolean): Int {
         var at = from
         while (at < to) {
-            val skip = if (raw || kinds[at] == 0.toByte()) -1 else scan.opaqueEnd(at, to, links = false)
+            val skip = if (raw || kinds[at] == 0.toByte()) -1 else scan.opaqueEnd(at, links = false)
             if (skip < 0 && stop(text[at])) return at
             at = if (skip >= 0) skip else at + 1
         }

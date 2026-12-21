@@ -39,23 +39,23 @@ internal class Scanner(
      * Templates, arguments, comments and extension tags always are, since MediaWiki has expanded or removed
      * them by the time it reads the text around them. A link is when [links] asks and it is one: the
      * preprocessor records one only at the first of its two brackets.
+     *
+     * Each ends by the end of whatever holds it: the preprocessor's constructs nest, and every other limit is
+     * found by skipping them whole.
      */
-    fun opaqueEnd(at: Int, limit: Int, links: Boolean = true): Int {
-        val end =
-            when (kinds[at]) {
-                TEMPLATE,
-                ARGUMENT,
-                COMMENT,
-                COMMENT_OPEN_ENDED,
-                EXT,
-                EXT_SHORT -> pp.end(at)
-                LINK,
-                LINK_VALID,
-                LINK_INVALID -> if (links) linkEnd(at) else -1
-                else -> -1
-            }
-        return if (end in 0..limit) end else -1
-    }
+    fun opaqueEnd(at: Int, links: Boolean = true): Int =
+        when (kinds[at]) {
+            TEMPLATE,
+            ARGUMENT,
+            COMMENT,
+            COMMENT_OPEN_ENDED,
+            EXT,
+            EXT_SHORT -> pp.end(at)
+            LINK,
+            LINK_VALID,
+            LINK_INVALID -> if (links) linkEnd(at) else -1
+            else -> -1
+        }
 
     /** The end of a template, argument or comment opening at [at], or -1: what a title or a URL may hold. */
     private fun expansionEnd(at: Int): Int {
@@ -209,7 +209,7 @@ internal class Scanner(
                 optionStart = at + 1
                 at++
             } else {
-                val skip = if (kinds[at] == 0.toByte()) -1 else opaqueEnd(at, inner)
+                val skip = if (kinds[at] == 0.toByte()) -1 else opaqueEnd(at)
                 at = if (skip > at) skip else at + 1
             }
         }
@@ -414,7 +414,7 @@ internal class Scanner(
         var at = from
         var found = -1
         while (at < limit && found < 0) {
-            val skip = if (kinds[at] == 0.toByte()) -1 else opaqueEnd(at, limit)
+            val skip = if (kinds[at] == 0.toByte()) -1 else opaqueEnd(at)
             val char = text[at]
             when {
                 skip >= 0 -> at = skip
@@ -510,7 +510,7 @@ internal class Scanner(
         var at = from
         while (at < limit) {
             val kind = kinds[at]
-            val skip = if (kind == 0.toByte() || closing) -1 else opaqueEnd(at, limit, links = false)
+            val skip = if (kind == 0.toByte() || closing) -1 else opaqueEnd(at, links = false)
             when {
                 skip >= 0 -> at = skip
                 kind != 0.toByte() && (closing || Preprocessor.isHeading(kind)) -> return -1
@@ -553,7 +553,7 @@ internal class Scanner(
 
         var at = from
         while (at < limit && text[at] != '\n') {
-            val skip = if (kinds[at] == 0.toByte()) -1 else opaqueEnd(at, limit)
+            val skip = if (kinds[at] == 0.toByte()) -1 else opaqueEnd(at)
             when {
                 skip >= 0 -> at = skip
                 text[at] == APOSTROPHE && text.startsWith(markup, at) -> return at

@@ -182,7 +182,7 @@ internal class TagPairing(
             events.add(HEADING, at, -1)
             return maxOf(at + 1, minOf(pp.end(at), limit))
         }
-        val end = scan.opaqueEnd(at, limit)
+        val end = scan.opaqueEnd(at)
         if (end < 0) return character(at)
         when (kind) {
             COMMENT,
@@ -387,7 +387,7 @@ internal class TagPairing(
     private fun lineEnd(from: Int, limit: Int): Int {
         var at = from
         while (at < limit && text[at] != '\n') {
-            val end = if (kinds[at] == NO_KIND) -1 else scan.opaqueEnd(at, limit)
+            val end = if (kinds[at] == NO_KIND) -1 else scan.opaqueEnd(at)
             at = if (end > at) end else at + 1
         }
         return at

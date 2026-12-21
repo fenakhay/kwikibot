@@ -140,7 +140,8 @@ internal class Preprocessor(private val text: String, private val options: Parse
      *   it as written gives the same answers, since the closing tag is looked for ignoring case;
      * - when a comment ends a heading's line, the heading's closing run of `=` is the one before the comment,
      *   and a line of nothing but equals signs is read as `handleHeadings` reads it. The line break that ends
-     *   a heading is not consumed, since it may open the next heading;
+     *   a heading is not consumed, since it may open the next heading. An unclosed comment does not count as
+     *   ending the line, so its text can close the heading it opened on: see [recordHeading];
      * - `-{{` is a template after a hyphen, because the rightmost opening wins. In `-{{{x}}` the template
      *   takes two braces and leaves `-{`, which opens a language conversion after all;
      * - whatever is still open at the end never closed, and is text: nothing is recorded for it.
@@ -158,6 +159,7 @@ internal class Preprocessor(private val text: String, private val options: Parse
         var noMoreGT = false
         var noMoreClosingTag: ArrayList<String>? = null
         var fakeLineStart = true
+        var unclosedComment = -1
 
         while (true) {
             val top = stack.lastOrNull()
@@ -211,6 +213,7 @@ internal class Preprocessor(private val text: String, private val options: Parse
                 ANGLE -> {
                     if (i + COMMENT_OPEN.length <= to && text.startsWith(COMMENT_OPEN, i)) {
                         val result = comment(i, from, to, top)
+                        if (kinds[i] == COMMENT_OPEN_ENDED) unclosedComment = i
                         i = result
                         if (fakeLineAfterComment) {
                             fakeLineAfterComment = false
@@ -281,7 +284,7 @@ internal class Preprocessor(private val text: String, private val options: Parse
                             } else {
                                 minOf(equalsLength, piece.count)
                             }
-                        if (level > 0) record(piece.start, searchStart, (HEADING + level).toByte())
+                        if (level > 0) recordHeading(piece.start, searchStart, level, unclosedComment)
                     }
 
                     stack.removeAt(stack.lastIndex).release()
@@ -346,6 +349,31 @@ internal class Preprocessor(private val text: String, private val options: Parse
                     i++
                 }
             }
+        }
+    }
+
+    /**
+     * Records a heading of [level] from [start] to [end], where its closing run ends.
+     *
+     * [comment] is where an unclosed comment opened in this document, or -1. When it opened on the heading's
+     * line, MediaWiki found the closing run in the text the comment hides: `==<!--=` is a level-one heading
+     * holding `==` and the comment. A [com.fenakhay.kwikibot.wikitext.node.Heading] writes its closing run
+     * after its title, so the run is taken from just before the comment when the text there ends in one, as
+     * MediaWiki renders it, and the comment follows the heading as a closed one would. Otherwise the comment
+     * is cut where the run MediaWiki counted begins, and ends the heading's title.
+     */
+    private fun recordHeading(start: Int, end: Int, level: Int, comment: Int) {
+        val kind = (HEADING + level).toByte()
+        if (comment < start) {
+            record(start, end, kind)
+            return
+        }
+        val before = comment - runBack(' ', '\t', comment, start)
+        if (runBack('=', '=', before, start + level) >= level) {
+            record(start, before, kind)
+        } else {
+            record(start, end, kind)
+            record(comment, end - level, COMMENT_OPEN_ENDED)
         }
     }
 
