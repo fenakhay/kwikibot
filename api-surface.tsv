@@ -114,7 +114,7 @@ collection	-	action	Collection	internal		commonswiki,enwiki,enwiktionary,wikidat
 collection	submodule	action	Collection	required	enum=addarticle|addcategory|addchapter|clearcollection|getbookcreatorboxcontent|getcollection|getpopupdata|postcollection|removearticle|removeitem|renamechapter|setsorting|settitles|sortitems|suggestarticleaction|suggestundoarticleaction	commonswiki,enwiki,enwiktionary,wikidatawiki
 communityconfigurationedit	-	action	CommunityConfiguration		write post
 communityconfigurationedit	content	action	CommunityConfiguration	required	type=string
-communityconfigurationedit	provider	action	CommunityConfiguration	required	enum=ArticleGuidance|Babel|BlockedDomain|CampaignEvents|Cite-VisualEditor-Autonames|CommunityUpdates|ContentTranslation|EditCheck|GrowthHomepage|GrowthMentorList|GrowthSuggestedEdits|HelpPanel|Mentorship|ReportIncident|TemplateData-FeaturedTemplates
+communityconfigurationedit	provider	action	CommunityConfiguration	required	enum=ArticleGuidance|Babel|BlockedDomain|BlockedDomainAllowList|CampaignEvents|Cite-VisualEditor-Autonames|CommunityUpdates|ContentTranslation|EditCheck|GrowthHomepage|GrowthMentorList|GrowthSuggestedEdits|HelpPanel|Mentorship|ReportIncident|TemplateData-FeaturedTemplates
 communityconfigurationedit	summary	action	CommunityConfiguration		type=string
 communityconfigurationedit	token	action	CommunityConfiguration	required,sensitive	type=string
 compare	-	action	MediaWiki
@@ -1189,7 +1189,7 @@ query+codexicons	-	list	MediaWiki
 query+codexicons	names	list	MediaWiki	required,multi	enum=<config> limit=50 highlimit=500
 query+communityconfiguration	-	meta	CommunityConfiguration		prefix=ccr
 query+communityconfiguration	ccrassertversion	meta	CommunityConfiguration		type=string
-query+communityconfiguration	ccrprovider	meta	CommunityConfiguration	required	enum=ArticleGuidance|Babel|BlockedDomain|CampaignEvents|Cite-VisualEditor-Autonames|CommunityUpdates|ContentTranslation|EditCheck|GrowthHomepage|GrowthMentorList|GrowthSuggestedEdits|HelpPanel|Mentorship|ReportIncident|TemplateData-FeaturedTemplates
+query+communityconfiguration	ccrprovider	meta	CommunityConfiguration	required	enum=ArticleGuidance|Babel|BlockedDomain|BlockedDomainAllowList|CampaignEvents|Cite-VisualEditor-Autonames|CommunityUpdates|ContentTranslation|EditCheck|GrowthHomepage|GrowthMentorList|GrowthSuggestedEdits|HelpPanel|Mentorship|ReportIncident|TemplateData-FeaturedTemplates
 query+contenttranslation	-	list	ContentTranslation			enwiki
 query+contenttranslation	from	list	ContentTranslation		type=string	enwiki
 query+contenttranslation	limit	list	ContentTranslation		type=limit default=100 max=500 highmax=5000	enwiki
@@ -1421,6 +1421,7 @@ query+growthnextsuggestedtasktype	gnsttactivetasktype	meta	GrowthExperiments	req
 query+growthstarredmentees	-	list	GrowthExperiments			enwiki,wikidatawiki
 query+growthtasks	-	list	GrowthExperiments	internal	prefix=gt	enwiki,wikidatawiki
 query+growthtasks	gtdebug	list	GrowthExperiments		type=boolean	enwiki,wikidatawiki
+query+growthtasks	gtexcludeexceededquota	list	GrowthExperiments		type=boolean	enwiki,wikidatawiki
 query+growthtasks	gtexcludepageids	list	GrowthExperiments	multi	type=integer limit=1000 highlimit=1000	enwiki,wikidatawiki
 query+growthtasks	gtinterests	list	GrowthExperiments	multi	type=title limit=10 highlimit=10	enwiki,wikidatawiki
 query+growthtasks	gtlimit	list	GrowthExperiments		type=limit max=250	enwiki,wikidatawiki
@@ -1428,7 +1429,6 @@ query+growthtasks	gtoffset	list	GrowthExperiments		type=integer	enwiki,wikidataw
 query+growthtasks	gttasktypes	list	GrowthExperiments	multi	enum=copyedit|expand|link-recommendation|links|references|revise-tone|update limit=7 highlimit=7	enwiki,wikidatawiki
 query+growthtasks	gttopics	list	GrowthExperiments	multi	enum=africa|architecture|art|asia|biography|biology|business-and-economics|central-america|chemistry|comics-and-anime|computers-and-internet|earth-and-environment|education|engineering|entertainment|europe|fashion|food-and-drink|general-science|history|literature|mathematics|medicine-and-health|military-and-warfare|music|north-america|oceania|performing-arts|philosophy-and-religion|physics|politics-and-government|society|south-america|sports|technology|transportation|tv-and-film|video-games|women limit=39 highlimit=39	enwiki,wikidatawiki
 query+growthtasks	gttopicsmode	list	GrowthExperiments		enum=AND|OR	enwiki,wikidatawiki
-query+growthtasks	gtuseinterests	list	GrowthExperiments		type=boolean	enwiki,wikidatawiki
 query+imageforpage	-	prop	ProofreadPage		prefix=prppifp	enwikisource
 query+imageforpage	prppifpprop	prop	ProofreadPage	multi	enum=filename|fullsize|responsiveimages|size default=filename|size|fullsize|responsiveimages limit=50 highlimit=500	enwikisource
 query+imageinfo	-	prop	MediaWiki		prefix=ii
@@ -1445,7 +1445,7 @@ query+imageinfo	iiprop	prop	MediaWiki	multi	enum=archivename|badfile|bitdepth|ca
 query+imageinfo	iistart	prop	MediaWiki		type=timestamp
 query+imageinfo	iiurlheight	prop	MediaWiki		type=integer default=-1
 query+imageinfo	iiurlparam	prop	MediaWiki		type=string
-query+imageinfo	iiurlwidth	prop	MediaWiki		type=integer default=-1
+query+imageinfo	iiurlwidth	prop	MediaWiki		type=integer default=-1 max=3840
 query+images	-	prop	MediaWiki		prefix=im
 query+images	imcontinue	prop	MediaWiki		type=string
 query+images	imdir	prop	MediaWiki		enum=ascending|descending default=ascending
@@ -1874,7 +1874,7 @@ query+videoinfo	viprop	prop	TimedMediaHandler	multi	enum=archivename|badfile|bit
 query+videoinfo	vistart	prop	TimedMediaHandler		type=timestamp
 query+videoinfo	viurlheight	prop	TimedMediaHandler		type=integer default=-1
 query+videoinfo	viurlparam	prop	TimedMediaHandler		type=string
-query+videoinfo	viurlwidth	prop	TimedMediaHandler		type=integer default=-1
+query+videoinfo	viurlwidth	prop	TimedMediaHandler		type=integer default=-1 max=3840
 query+watchlist	-	list	MediaWiki		prefix=wl
 query+watchlist	wlallrev	list	MediaWiki		type=boolean
 query+watchlist	wlcontinue	list	MediaWiki		type=string
@@ -2046,6 +2046,7 @@ stabilize	title	action	FlaggedRevs	required	type=string	enwiki
 stabilize	token	action	FlaggedRevs	required,sensitive	type=string	enwiki
 stashedit	-	action	MediaWiki	internal	write post
 stashedit	baserevid	action	MediaWiki	required	type=integer
+stashedit	checkuserclienthints	action	MediaWiki	sensitive	type=string
 stashedit	contentformat	action	MediaWiki	required	enum=application/json|application/octet-stream|application/unknown|application/vnd.php.serialized|application/vue+xml|application/x-binary|text/css|text/javascript|text/plain|text/unknown|text/x-wiki|unknown/unknown
 stashedit	contentmodel	action	MediaWiki	required	enum=Campaign|Chart.JsonConfig|EntitySchema|GadgetDefinition|Graph.JsonConfig|Json.JsonConfig|JsonSchema|Map.JsonConfig|MassMessageListContent|Scribunto|SecurePoll|Tabular.JsonConfig|css|flow-board|javascript|json|proofread-index|proofread-page|sanitized-css|text|translate-messagebundle|unknown|vue|wikibase-item|wikibase-lexeme|wikibase-mediainfo|wikibase-property|wikitext|worklist
 stashedit	section	action	MediaWiki		type=string
