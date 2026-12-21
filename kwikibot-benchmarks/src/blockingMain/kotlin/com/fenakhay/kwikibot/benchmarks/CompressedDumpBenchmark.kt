@@ -36,7 +36,7 @@ public class CompressedDumpBenchmark {
     @Benchmark public fun gzipPages(): Int = XmlDump.pages(gzip).count()
 
     /** Every page of the gzip dump handed to four workers. */
-    @Benchmark public fun gzipFourWorkers(): Int = runBlocking { scanned(gzip, workers = 4) }
+    @Benchmark public fun gzipFourWorkers(): Int = scannedBlocking(gzip, workers = 4)
 
     /** Every page of the gzip dump in order, parsed by four workers. */
     @Benchmark public fun gzipFlowFourWorkers(): Int = runBlocking { XmlDump.flow(gzip, workers = 4).count() }
@@ -45,5 +45,5 @@ public class CompressedDumpBenchmark {
     @Benchmark public fun bzip2Pages(): Int = XmlDump.pages(bzip2).count()
 
     /** Every page of the bzip2 dump, its blocks decoded on four workers. */
-    @Benchmark public fun bzip2FourWorkers(): Int = runBlocking { scanned(bzip2, workers = 4) }
+    @Benchmark public fun bzip2FourWorkers(): Int = scannedBlocking(bzip2, workers = 4)
 }

@@ -18,6 +18,7 @@ import kotlinx.coroutines.runBlocking
  *
  * The heap is read with the report held and again with it dropped; the gap is what the report costs.
  */
+@NotCoverable("the entry point of the retention harness, which reads the heap of a full-sized run")
 public fun main() {
     measureRetention(PAGES, SENTENCES, System.out, ::heapInUse)
 }

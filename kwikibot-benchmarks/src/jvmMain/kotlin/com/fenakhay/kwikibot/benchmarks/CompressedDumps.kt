@@ -1,5 +1,6 @@
 package com.fenakhay.kwikibot.benchmarks
 
+import java.io.BufferedOutputStream
 import java.io.File
 import java.io.OutputStream
 import java.util.zip.GZIPOutputStream
@@ -20,7 +21,9 @@ internal fun compressed(plain: File, name: String, wrap: (OutputStream) -> Outpu
     val file = File(CORPUS_DIRECTORY, name)
     if (!file.exists()) {
         val partial = File(CORPUS_DIRECTORY, "$name.${System.nanoTime()}.partial")
-        wrap(partial.outputStream().buffered()).use { out -> plain.inputStream().use { it.copyTo(out) } }
+        wrap(BufferedOutputStream(partial.outputStream())).use { out ->
+            plain.inputStream().use { it.copyTo(out) }
+        }
         check(partial.renameTo(file)) { "failed to write $file" }
     }
     return Path(file.path)

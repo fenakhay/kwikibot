@@ -52,13 +52,13 @@ public class DumpBenchmark {
     public fun pagesFirstRevision(): Int = XmlDump.pages(dump, revisions = DumpRevisions.FIRST).count()
 
     /** Every page handed to one worker, which should cost what [pages] does. */
-    @Benchmark public fun scanOneWorker(): Int = runBlocking { scanned(dump, workers = 1) }
+    @Benchmark public fun scanOneWorker(): Int = scannedBlocking(dump, workers = 1)
 
     /** Every page in order from one worker. */
     @Benchmark public fun flowOneWorker(): Int = runBlocking { XmlDump.flow(dump, workers = 1).count() }
 
     /** Every page handed to four workers. */
-    @Benchmark public fun scanFourWorkers(): Int = runBlocking { scanned(dump, workers = 4) }
+    @Benchmark public fun scanFourWorkers(): Int = scannedBlocking(dump, workers = 4)
 
     /** The latest revision of each page of a history dump. */
     @Benchmark public fun historyLatest(): Int = XmlDump.pages(history).count()
@@ -70,8 +70,11 @@ public class DumpBenchmark {
     @Benchmark public fun fullPages(): Int = XmlDump.pages(full).count()
 
     /** Every page of the full dump handed to four workers. */
-    @Benchmark public fun fullScanFourWorkers(): Int = runBlocking { scanned(full, workers = 4) }
+    @Benchmark public fun fullScanFourWorkers(): Int = scannedBlocking(full, workers = 4)
 }
+
+/** [scanned], waited for on the calling thread. */
+internal fun scannedBlocking(path: Path, workers: Int): Int = runBlocking { scanned(path, workers) }
 
 /** How many pages of [path] [XmlDump.scan] hands to [workers] workers. */
 @OptIn(ExperimentalAtomicApi::class)

@@ -115,6 +115,7 @@ internal fun workloads(): List<Workload> {
  * Run through `:kwikibot-benchmarks:measureAllocations`, which prints the figures, or
  * `:kwikibot-benchmarks:recordAllocations`, which also writes them over `allocations.json`.
  */
+@NotCoverable("the entry point of the allocation harness, which measures every workload for real")
 public fun main(args: Array<String>) {
     recordAllocations(args, System.out) { workloads().map { it.measure() } }
 }

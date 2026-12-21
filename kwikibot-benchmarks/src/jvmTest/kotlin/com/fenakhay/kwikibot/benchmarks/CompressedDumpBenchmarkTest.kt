@@ -39,6 +39,28 @@ class CompressedDumpBenchmarkTest {
     }
 
     @Test
+    fun `a compressed dump that cannot be put in place says so`() {
+        val name = "dump-benchmark-blocked-${System.nanoTime()}.xml.gz"
+        val blocking = File(CORPUS_DIRECTORY, name)
+        val plain = File(DumpFiles.written(DumpFiles.PLAIN, revisions = 1).toString())
+        try {
+            assertFailsWith<IllegalStateException> {
+                    compressed(plain, name) { out ->
+                        blocking.mkdirs()
+                        GZIPOutputStream(out)
+                    }
+                }
+                .message shouldBe "failed to write $blocking"
+        } finally {
+            blocking.delete()
+            File(CORPUS_DIRECTORY)
+                .listFiles { file -> file.name.startsWith("$name.") }
+                .orEmpty()
+                .forEach { it.delete() }
+        }
+    }
+
+    @Test
     fun `a full dump written afresh reads as every page with every field`() {
         val full = DumpFiles.full("dump-benchmark-full-fresh-${System.nanoTime()}.xml")
         try {

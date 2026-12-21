@@ -33,6 +33,7 @@ private data class Result(val score: Double, val error: Double, val unit: String
  *
  * Exits non-zero when something got slower, so this can gate a change rather than only describe one.
  */
+@NotCoverable("the entry point of a program, which ends the process")
 public fun main(args: Array<String>) {
     exitProcess(compare(args, System.out, System.err))
 }

@@ -64,7 +64,7 @@ public class QueryBenchmark {
     @Benchmark public fun visibleText(): Int = parsed.sumOf { it.text.length }
 
     /** Where every node, parameter and attribute sits in the text, which an edit is spliced by. */
-    @Benchmark public fun ranges(): Int = parsed.sumOf { it.ranges()[it]?.last ?: 0 }
+    @Benchmark public fun ranges(): Int = parsed.sumOf { it.ranges()[it]!!.last }
 
     /** Every parameter's value as written, which serializes a little markup many times over. */
     @Benchmark
@@ -110,7 +110,7 @@ public class QueryBenchmark {
     @Benchmark public fun cosmeticSafe(): Int = parsed.sumOf { CosmeticChanges.SAFE.apply(it).nodes.size }
 
     private companion object {
-        val WORD = Regex("\\bthe\\b")
-        val REPLACEMENT = TextNode("x")
+        private val WORD = Regex("\\bthe\\b")
+        private val REPLACEMENT = TextNode("x")
     }
 }
