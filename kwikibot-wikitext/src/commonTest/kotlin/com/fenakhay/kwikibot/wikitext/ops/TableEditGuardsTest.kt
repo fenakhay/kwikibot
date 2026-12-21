@@ -1,6 +1,7 @@
 package com.fenakhay.kwikibot.wikitext.ops
 
 import com.fenakhay.kwikibot.wikitext.Markup
+import com.fenakhay.kwikibot.wikitext.ParseOptions
 import com.fenakhay.kwikibot.wikitext.Wikitext
 import com.fenakhay.kwikibot.wikitext.node.Comment
 import com.fenakhay.kwikibot.wikitext.node.TextNode
@@ -25,6 +26,8 @@ class TableEditGuardsTest {
     private val unclosed = "an unclosed comment would hide everything after it"
 
     private val unpaired = "an unpaired {{, }}, [[, ]] or tag would pair with markup outside it"
+
+    private val readBack = "the page as written would read the table differently parsed again"
 
     @Test
     fun `a cell's attributes that would split the cell in two are refused`() {
@@ -199,5 +202,68 @@ class TableEditGuardsTest {
 
         assertFailsWith<IllegalArgumentException> { row.withAttributes("<!--") }.message shouldBe
             "the attributes cannot be written: $unclosed"
+    }
+
+    @Test
+    fun `an edit that takes out what kept a template around the table from closing is refused`() {
+        val page = "{{p\n{|\n|-\n| [[e\n| b}}\n|}"
+
+        refused { table(page).rows[0].cells[0].withContent("a") } shouldBe readBack
+        refused { table("{{p\n{|\n| a\n|-\n| [[e\n|}\n}}").withoutRow(1) } shouldBe readBack
+    }
+
+    @Test
+    fun `a pipe inside a tag or a heading in new content that would split the cell is refused`() {
+        val one = table("{|\n| a\n|}")
+
+        refused { one.rows[0].cells[0].withContent("<span>a||b</span>") } shouldBe readBack
+        refused { one.rows[0].cells[0].withContent("=||=") } shouldBe readBack
+        refused { one.withColumn("<span>a||b</span>") } shouldBe readBack
+        refused { one.withRow("<span>a||b</span>") } shouldBe readBack
+    }
+
+    @Test
+    fun `a closer in new content that pairs with an extension tag already in the page is refused`() {
+        val page = "<nowiki>\n{|\n| a\n|}"
+
+        refused { table(page).rows[0].cells[0].withContent("<!--</nowiki>-->") } shouldBe readBack
+        refused { table(page).withRow("<b><!--</nowiki>--></b>") } shouldBe readBack
+        refused { table("{|\n| <nowiki>a\n|}").withRow("<!--</nowiki>-->") } shouldBe readBack
+    }
+
+    @Test
+    fun `a table nested in a cell is checked where it is in the page`() {
+        val page = "{|\n| x\n{|\n| n\n|}\n|}"
+        val nested = table(page).rows[0].cells[0].tables().single()
+
+        nested.rows[0].cells[0].withContent("m").serialize() shouldBe "{|\n| x\n{|\n| m\n|}\n|}"
+        refused {
+            Wikitext.parse("<nowiki>\n$page")
+                .tables()
+                .single()
+                .rows[0]
+                .cells[0]
+                .tables()
+                .single()
+                .rows[0]
+                .cells[0]
+                .withContent("<!--</nowiki>-->")
+        } shouldBe readBack
+    }
+
+    @Test
+    fun `a page the default reads otherwise than the wiki's own tags do is checked by its nodes alone`() {
+        val options = ParseOptions(extensionTags = ParseOptions.DEFAULT.extensionTags + "foo")
+        val page = "{{x\n{|\n| <foo>}}</foo>\n| b\n|}"
+        val table = Wikitext.parse(page, options).tables().single()
+
+        table.rows[0].cells[1].withContent("c").serialize() shouldBe "{{x\n{|\n| <foo>}}</foo>\n| c\n|}"
+        Wikitext.parse(page).tables() shouldBe emptyList()
+    }
+
+    @Test
+    fun `a row with no cells is refused since MediaWiki writes no row for it`() {
+        refused { table("{|\n| a\n|}").withRow() } shouldBe
+            "a row needs a cell: MediaWiki writes no row for a |- with none"
     }
 }

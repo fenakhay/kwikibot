@@ -22,11 +22,10 @@ internal class TableContext(val root: Markup, private val path: IntArray, val so
         TableContext(root, path + index, TableSource(tag.contents!!.nodes, lineStart))
 
     /** Where this context's nodes start in what [root] writes. */
-    fun offset(): Int {
-        if (path.isEmpty()) return 0
+    val offset: Int by lazy {
         var markup = root
         for (index in path) markup = (markup.nodes[index] as Tag).contents!!
-        return root.ranges()[markup]!!.first
+        if (markup === root) 0 else root.ranges()[markup]!!.first
     }
 
     /** What is written from [start] until [end], as markup. */
@@ -57,12 +56,6 @@ internal class TableContext(val root: Markup, private val path: IntArray, val so
         require(accept(found, changed)) { reason() }
         return rebuild(root, 0, nodes)
     }
-
-    /**
-     * The page with [edits] made, for an edit whose new text is checked before it is written, so that the
-     * table cannot read back other than as the edit means it to.
-     */
-    fun write(edits: List<Splice>): Markup = rebuild(root, 0, source.splice(edits))
 
     /**
      * The table that starts at [start], among [tables] or nested in the one of them [start] is in. An edit

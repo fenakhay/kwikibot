@@ -49,7 +49,9 @@ public fun Markup.tables(): List<Table> {
  * Each edit returns the whole page, every node outside the part it changed the same instance as before, so
  * the diff shows the change and nothing else. An edit that would change the table in a way it was not asked
  * to, such as a cell's text starting a new cell, is refused with an [IllegalArgumentException] rather than
- * written.
+ * written. So is one whose page, written out and parsed again, would read the table otherwise than the nodes
+ * it returns do: new text that pairs with a tag around it once written, or old text taken out that kept a
+ * template around the table from closing.
  *
  * What MediaWiki makes of markup out of place is kept as it makes it:
  * - a `|}` with no table open is text, and no table;
@@ -142,7 +144,7 @@ public class Table internal constructor(private val context: TableContext, priva
 
     /** Where the table is written in the page it was found in. */
     internal val pageRange: IntRange
-        get() = context.offset().let { it + data.start until it + data.end }
+        get() = context.offset.let { it + data.start until it + data.end }
 
     /**
      * The page with the attributes on the `{|` line replaced by [attributes], the space before them kept.
@@ -183,12 +185,14 @@ public class Table internal constructor(private val context: TableContext, priva
      * one.
      *
      * @throws IndexOutOfBoundsException if [index] is outside `0..rows.size`.
-     * @throws IllegalArgumentException if a cell cannot be written, as [TableBuilder.Cell] describes.
+     * @throws IllegalArgumentException if there are no [cells], or a cell cannot be written, as
+     *   [TableBuilder.Cell] describes.
      */
     public fun withRowAt(index: Int, cells: List<TableBuilder.Cell>): Markup {
         if (index !in 0..rows.size) {
             throw IndexOutOfBoundsException("row $index is outside the ${rows.size} rows of the table")
         }
+        require(cells.isNotEmpty()) { "a row needs a cell: MediaWiki writes no row for a |- with none" }
         val [inline, spaced] = style()
         val text = TableWriter.row(cells.map { it.written() }, inline, spaced)
         val splice =
@@ -201,7 +205,10 @@ public class Table internal constructor(private val context: TableContext, priva
                 data.closed -> Splice(data.closeLine, data.closeLine, nodes("|-\n$text\n"))
                 else -> Splice(data.end, data.end, nodes("\n|-\n$text"))
             }
-        return context.write(listOf(splice))
+        val kinds = cells.joinToString("") { kind(it.isHeader) }
+        val expected = rowShapes().toMutableList().apply { add(index, kinds) }
+        val shape = data.shape().substringBefore('/') + expected.joinToString("") { "/$it" }
+        return edit(splice) { found, _ -> found.shape() == shape }
     }
 
     /**
@@ -305,8 +312,28 @@ public class Table internal constructor(private val context: TableContext, priva
     private fun edit(vararg edits: Splice, accept: (ScannedTable, TableSource) -> Boolean): Markup =
         edit(edits.toList(), accept)
 
-    private fun edit(edits: List<Splice>, accept: (ScannedTable, TableSource) -> Boolean): Markup =
-        context.edit(edits, data.start, { "the edit would change the table's structure" }, accept)
+    /**
+     * The page with [edits] made, as long as the table reads back as [accept] wants, in the nodes the edit
+     * returns and in the page they write parsed again.
+     *
+     * The nodes are checked as they are: what was new in them, parsed on its own, may pair with what is
+     * around it once written, or what was taken out may have kept what is around it from pairing. So the
+     * written page is parsed again, and must read the table as the nodes do. The page is parsed as
+     * [Wikitext.parse] parses it, which a wiki's own [ParseOptions] may read differently: where the page this
+     * table was found in reads the table differently parsed again, the nodes alone decide.
+     */
+    private fun edit(edits: List<Splice>, accept: (ScannedTable, TableSource) -> Boolean): Markup {
+        val page = context.edit(edits, data.start, { "the edit would change the table's structure" }, accept)
+        val start = pageRange.first
+        val readsBack = layoutAt(page, start) == layoutAt(Wikitext.parse(page.serialize()), start)
+        require(
+            readsBack ||
+                layoutAt(Wikitext.parse(context.root.serialize()), start) != data.layout(context.source)
+        ) {
+            "the page as written would read the table differently parsed again"
+        }
+        return page
+    }
 
     private fun layOut(): List<List<Cell?>> {
         val places = ArrayList<ArrayList<Cell?>>()
@@ -675,6 +702,20 @@ public class Table internal constructor(private val context: TableContext, priva
         }
 
         fun nodes(text: String): List<Node> = Wikitext.parse(text).nodes
+
+        /**
+         * The [ScannedTable.layout] of the table that starts at [start] in [page], among its [tables] and
+         * those nested in their cells, or `null` when none starts there.
+         */
+        fun layoutAt(page: Markup, start: Int): String? {
+            var tables = page.tables()
+            while (true) {
+                val table = tables.firstOrNull { start in it.pageRange } ?: return null
+                if (table.pageRange.first == start) return table.data.layout(table.context.source)
+                tables =
+                    (listOfNotNull(table.caption) + table.rows.flatMap { it.cells }).flatMap { it.tables() }
+            }
+        }
 
         /**
          * Refuses the attributes of a `{|` or `|-` line that would not read back as themselves, as

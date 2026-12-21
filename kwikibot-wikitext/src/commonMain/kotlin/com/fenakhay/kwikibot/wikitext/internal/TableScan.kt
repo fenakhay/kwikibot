@@ -45,6 +45,43 @@ internal class ScannedTable(
             for (cell in row.cells) append(if (cell.header) 'h' else 'd')
         }
     }
+
+    /**
+     * Where the table's rows, cells and captions start and end in [source], and what their attributes read
+     * as, and the same of the tables in it, counted from where it starts: two readings of the same text that
+     * agree on it read the table the same.
+     */
+    fun layout(source: TableSource): String = buildString {
+        val pending = arrayListOf(this@ScannedTable)
+        while (pending.isNotEmpty()) {
+            val table = pending.removeAt(pending.lastIndex)
+            append('{').append(table.shape())
+            place(table.start, table.end, table.closeLine)
+            attributes(source, table.attributesStart, table.attributesEnd)
+            for (row in table.rows) {
+                append('-')
+                place(row.start, row.end, row.markerStart)
+                attributes(source, row.attributesStart, row.attributesEnd)
+            }
+            for (cell in table.captions + table.rows.flatMap { it.cells }) {
+                append('|')
+                place(cell.markerStart, cell.markerEnd, cell.contentStart, cell.contentEnd)
+                attributes(source, cell.attributesStart, cell.attributesEnd)
+                pending += cell.nested
+            }
+            pending += table.loose
+        }
+    }
+
+    private fun StringBuilder.attributes(source: TableSource, start: Int, end: Int) {
+        val attributes = source.attributes(start, end)
+        append(' ').append(attributes.length).append(':').append(attributes)
+    }
+
+    /** [positions] counted from where the table starts, -1 for none. */
+    private fun StringBuilder.place(vararg positions: Int) {
+        for (position in positions) append(' ').append(if (position < 0) -1 else position - start)
+    }
 }
 
 /**
