@@ -16,7 +16,6 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlin.test.Test
-import kotlin.test.assertFails
 import kotlin.test.assertFailsWith
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
@@ -122,11 +121,16 @@ class ExternalSourcesTest {
     }
 
     @Test
-    fun `an answer from petscan that neither succeeds nor fails is not read as titles`() = runTest {
-        val client = HttpClient(MockEngine { respond("Volcano", HttpStatusCode.MultipleChoices) })
+    fun `an answer from petscan that neither succeeds nor fails is refused rather than read as titles`() =
+        runTest {
+            val client = HttpClient(MockEngine { respond("Volcano", HttpStatusCode.MultipleChoices) })
 
-        assertFails { ExternalSources.petScan("7", client, userAgent).pages(FakeWiki()).toList() }
-    }
+            val refusal =
+                assertFailsWith<WikiError.Transport.Refused> {
+                    ExternalSources.petScan("7", client, userAgent).pages(FakeWiki()).toList()
+                }
+            refusal.status shouldBe HttpStatusCode.MultipleChoices.value
+        }
 
     @Test
     fun `the titles of a petscan query can be had as a list`() = runTest {

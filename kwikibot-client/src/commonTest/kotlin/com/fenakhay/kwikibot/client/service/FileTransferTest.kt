@@ -32,7 +32,6 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test
-import kotlin.test.assertFails
 import kotlin.test.assertFailsWith
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -121,7 +120,7 @@ class FileTransferTest {
     }
 
     @Test
-    fun `an answer that neither succeeds nor fails puts no file in place`() = runTest {
+    fun `an answer that neither succeeds nor fails is refused and puts no file in place`() = runTest {
         val service = service { request ->
             if (request.url.host == "upload.example.org") {
                 respond("data", HttpStatusCode.MultipleChoices)
@@ -131,8 +130,9 @@ class FileTransferTest {
         }
         val directory = temporaryDirectory("kwikibot-transfer")
 
-        assertFails { service.download(file, directory) }
+        val refusal = assertFailsWith<WikiError.Transport.Refused> { service.download(file, directory) }
 
+        refusal.status shouldBe HttpStatusCode.MultipleChoices.value
         SystemFileSystem.list(directory) shouldBe emptyList()
     }
 

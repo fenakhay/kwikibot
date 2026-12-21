@@ -281,7 +281,12 @@ internal class ApiFileService(
                     .prepareGet(url) { identifyAs(transferAgent()) }
                     .execute { response ->
                         if (!response.status.isSuccess()) {
-                            statusFailure(url, response, response.excerpt())?.let { throw it }
+                            throw statusFailure(url, response, response.excerpt())
+                                ?: WikiError.Transport.Refused(
+                                    response.status.value,
+                                    url,
+                                    "the file server answered ${response.status}",
+                                )
                         }
                         receive(response, info, url, part)
                     }

@@ -159,7 +159,8 @@ public object ExternalSources {
      *
      * The body is spooled as it arrives, to a temporary file where there is a filesystem, and is never held
      * as one string. The spool is let go of before this returns. An answer whose status says it failed is
-     * raised as the [WikiError.Transport] it is, never read as a list of titles.
+     * raised as the [WikiError.Transport] it is, and one that neither succeeds nor fails, such as a redirect
+     * the client does not follow, as [WikiError.Transport.Refused]. Neither is read as a list of titles.
      */
     private suspend fun <T> titlesFrom(
         client: HttpClient,
@@ -171,7 +172,12 @@ public object ExternalSources {
                 .prepareRequest(PETSCAN) { request() }
                 .execute { response ->
                     if (!response.status.isSuccess()) {
-                        statusFailure(PETSCAN, response, response.excerpt())?.let { throw it }
+                        throw statusFailure(PETSCAN, response, response.excerpt())
+                            ?: WikiError.Transport.Refused(
+                                response.status.value,
+                                PETSCAN,
+                                "PetScan answered ${response.status}",
+                            )
                     }
                     spooled.fill(response.bodyAsChannel())
                 }

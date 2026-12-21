@@ -59,7 +59,8 @@ import kotlinx.serialization.json.jsonObject
  * saying anything at all, or that the network cut off after it had sent keep-alives, is reconnected to for as
  * long as it takes. A connection that delivered an event starts the count again. One that keeps failing
  * otherwise surfaces as a [WikiError.Transport] once the retries are spent, so a caller cannot mistake a
- * network failure for a quiet wiki, and a refusal surfaces at once.
+ * network failure for a quiet wiki, and a refusal surfaces at once. An answer that neither succeeds nor
+ * fails, such as a redirect the client does not follow, is a refusal too.
  *
  * A stream holds no request permit, since it would keep one of the client's few for as long as it runs.
  */
@@ -185,7 +186,12 @@ public class EventStreams(
             }
             .execute { response ->
                 if (!response.status.isSuccess()) {
-                    statusFailure(url, response, response.excerpt())?.let { throw it }
+                    throw statusFailure(url, response, response.excerpt())
+                        ?: WikiError.Transport.Refused(
+                            response.status.value,
+                            url,
+                            "the stream answered ${response.status}",
+                        )
                 }
                 connection.answered = true
                 readEvents(response.bodyAsChannel(), connection, emit)

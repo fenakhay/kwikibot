@@ -68,7 +68,7 @@ class EventStreamLimitsTest {
     }
 
     @Test
-    fun `an answer that is neither a success nor a failure ends the stream at once`() = runTest {
+    fun `an answer that is neither a success nor a failure is refused at once`() = runTest {
         var asked = 0
         val client =
             HttpClient(
@@ -78,11 +78,13 @@ class EventStreamLimitsTest {
                 }
             )
 
-        shouldThrow<IllegalStateException> {
-            EventStreams(client, userAgent, RetryPolicy(maxRetries = 1, initialDelay = Duration.ZERO))
-                .recentChanges()
-                .toList()
-        }
+        val refusal =
+            shouldThrow<WikiError.Transport.Refused> {
+                EventStreams(client, userAgent, RetryPolicy(maxRetries = 1, initialDelay = Duration.ZERO))
+                    .recentChanges()
+                    .toList()
+            }
+        refusal.status shouldBe HttpStatusCode.NotModified.value
         asked shouldBe 1
     }
 
