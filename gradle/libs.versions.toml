@@ -1,40 +1,40 @@
 [versions]
 kotlin = "2.5.0"
 coroutines = "1.11.0"
-serialization = "1.12.0"
-datetime = "0.8.0"
-io = "0.9.1"
+serialization = "1.13.0"
+datetime = "0.9.0"
+io = "0.9.3"
 ktor = "3.6.0"
-clikt = "5.1.0"
+clikt = "5.2.1"
 mordant = "3.1.1"
-kotlinLogging = "8.0.4"
+kotlinLogging = "8.0.7"
 slf4j = "2.0.20"
 ktoml = "0.7.1"
 commonsCompress = "1.28.0"
 junit = "6.1.3"
-kotest = "6.2.6"
+kotest = "6.3.0"
 turbine = "1.2.1"
 kotlincrypto = "0.8.0"
 multiplatformDiff = "1.4.0"
 xmlutil = "1.0.2.1"
-node = "26.13.0"
+node = "26.15.1"
 nodeMinimum = "22.3"
 
 nmcp = "1.6.2"
 kover = "0.9.11"
 ktfmt = "0.64"
 ktfmtKotlin = "2.4.10"
-spotless = "8.10.4"
-benchmark = "0.5.0"
-polyglossa = "2026.11.7"
+spotless = "8.12.0"
+benchmark = "0.6.0"
+polyglossa = "2026.12.17"
 
 [libraries]
 commons-compress = { module = "org.apache.commons:commons-compress", version.ref = "commonsCompress" }
 kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
-detekt-plugin = { module = "dev.detekt:dev.detekt.gradle.plugin", version = "2.0.0-alpha.6" }
+detekt-plugin = { module = "dev.detekt:dev.detekt.gradle.plugin", version = "2.0.0-alpha.8" }
 spotless-plugin = { module = "com.diffplug.spotless:spotless-plugin-gradle", version.ref = "spotless" }
 kover-plugin = { module = "org.jetbrains.kotlinx.kover:org.jetbrains.kotlinx.kover.gradle.plugin", version.ref = "kover" }
-dokka-plugin = { module = "org.jetbrains.dokka:org.jetbrains.dokka.gradle.plugin", version = "2.2.0" }
+dokka-plugin = { module = "org.jetbrains.dokka:org.jetbrains.dokka.gradle.plugin", version = "2.3.1" }
 nmcp-plugin = { module = "com.gradleup.nmcp:com.gradleup.nmcp.gradle.plugin", version.ref = "nmcp" }
 benchmark-runtime = { module = "org.jetbrains.kotlinx:kotlinx-benchmark-runtime", version.ref = "benchmark" }
 kotlin-serialization-plugin = { module = "org.jetbrains.kotlin.plugin.serialization:org.jetbrains.kotlin.plugin.serialization.gradle.plugin", version.ref = "kotlin" }

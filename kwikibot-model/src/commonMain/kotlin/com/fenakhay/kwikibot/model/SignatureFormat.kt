@@ -3,6 +3,7 @@ package com.fenakhay.kwikibot.model
 import kotlin.time.Instant
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.toInstant
 
 /**
@@ -38,7 +39,12 @@ private constructor(
         pattern: Regex,
         months: Map<String, Int>,
         zone: TimeZone = TimeZone.UTC,
-    ) : this(language, pattern, months, { time: LocalDateTime -> time.toInstant(zone) })
+    ) : this(
+        language,
+        pattern,
+        months,
+        { time: LocalDateTime -> time.toInstant(zone, TransitionHandler.USE_OFFSET_BEFORE) },
+    )
 
     /**
      * A format whose timestamps are in the zone named [zone], such as `Europe/Berlin`, which is how siteinfo

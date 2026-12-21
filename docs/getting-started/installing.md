@@ -151,7 +151,7 @@ is a separate thing, built for JavaScript and TypeScript programs.
 
 On JavaScript, `wiki.signatures()` reads a wiki's time zone, such as `Europe/Paris`, through the
 runtime's `Intl`, which Node and browsers ship, so nothing loads a time zone database.
-kotlinx-datetime's own `TimeZone.of` knows no named zone there until `@js-joda/timezone` is
+kotlinx-datetime's own `TimeZoneContext.System.get` knows no named zone there until `@js-joda/timezone` is
 loaded, which matters only to code that calls it.
 
 ## Modules

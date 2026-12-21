@@ -367,7 +367,7 @@ Outside the JVM, the level is set in code. To keep the library to warnings and e
     appender to set.
 
 A command-line bot on macOS, Linux or Windows usually wants its log on standard error, out of the
-way of what it prints. In `nativeMain`, with `io.github.oshai:kotlin-logging:8.0.4` as a
+way of what it prints. In `nativeMain`, with `io.github.oshai:kotlin-logging:8.0.7` as a
 dependency of your own:
 
 ```kotlin
