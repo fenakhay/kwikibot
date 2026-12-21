@@ -28,6 +28,8 @@ private val UTF8_ENCODINGS = setOf("utf-8", "utf8", "us-ascii", "ascii")
 private const val LESS = '<'.code.toByte()
 private const val GREATER = '>'.code.toByte()
 private const val SLASH = '/'.code.toByte()
+private const val DOUBLE_QUOTE = '"'.code.toByte()
+private const val SINGLE_QUOTE = '\''.code.toByte()
 private const val AMPERSAND = '&'.code.toByte()
 private const val BANG = '!'.code.toByte()
 private const val QUESTION = '?'.code.toByte()
@@ -909,18 +911,25 @@ private fun hasAttribute(bytes: ByteArray, from: Int, to: Int, wanted: ByteArray
     return found >= 0 && found + wanted.size < to
 }
 
-/** The value of the attribute [key] names, made by [attributeKey], in the tag between [from] and [to]. */
+/**
+ * The value of the attribute [key] names, made by [attributeKey], in the tag between [from] and [to].
+ *
+ * @throws DumpFormatException if the value is not in quotes closed within the tag, which XML requires and
+ *   MediaWiki never fails to write.
+ */
 internal fun attribute(bytes: ByteArray, from: Int, to: Int, key: ByteArray): String? {
-    val wanted = key
-    val found = indexOf(bytes, wanted, from, to)
+    val found = indexOf(bytes, key, from, to)
     if (found < 0) return null
-    val quoteAt = found + wanted.size
-    if (quoteAt >= to) return null
-    val quote = bytes[quoteAt]
+    val quoteAt = found + key.size
+    val quote = if (quoteAt < to) bytes[quoteAt] else GREATER
+    if (quote != DOUBLE_QUOTE && quote != SINGLE_QUOTE) unquoted()
     var close = quoteAt + 1
     while (close < to && bytes[close] != quote) close++
+    if (close == to) unquoted()
     return attributeText(bytes, quoteAt + 1, close)
 }
+
+private fun unquoted(): Nothing = corrupt("a tag has an attribute whose value is not in quotes")
 
 /** The text in a range: UTF-8, with its line ends normalised and its entities and CDATA sections resolved. */
 internal fun textOf(bytes: ByteArray, start: Int, end: Int): String {

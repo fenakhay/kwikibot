@@ -16,7 +16,8 @@ public fun Template.modifiedValue(
 /**
  * This template's items: its positional parameters from [first] on, item `n` in parameter `first + n - 1`,
  * each with the numbered parameters of [prefixes] that go with it, `t2=` for item 2's `t`. Which parameters
- * hold items, and which prefixes they take, are the template's own and the caller's to say.
+ * hold items, and which prefixes they take, are the template's own and the caller's to say. A parameter whose
+ * name is a number written another way, `02=` or `+2=`, holds no item, as MediaWiki does not read it as one.
  *
  * @param first the parameter the first item is in, `2` in `{{syn|en|a|b}}`.
  * @param prefixes the prefixes whose numbered parameters to read.
@@ -32,16 +33,21 @@ public fun Template.items(
     numberedName: (String, Int) -> String = { prefix, index -> "$prefix$index" },
 ): List<TemplateItem> =
     parameters
-        .mapNotNull { it.key.toIntOrNull() }
-        .filter { it >= first }
-        .distinct()
-        .sorted()
-        .map { position ->
+        .mapNotNull { parameter ->
+            parameter.key
+                .toIntOrNull()
+                ?.takeIf { "$it" == parameter.key && it >= first }
+                ?.let { it to parameter }
+        }
+        .toMap()
+        .entries
+        .sortedBy { it.key }
+        .map { [position, parameter] ->
             val index = position - first + 1
             TemplateItem(
                 index,
-                "$position",
-                requireNotNull(modifiedValue("$position", split, options)),
+                parameter.key,
+                InlineModifiers.parse(parameter.value, split, options),
                 prefixes
                     .mapNotNull { prefix -> value(numberedName(prefix, index))?.let { prefix to it } }
                     .toMap(),

@@ -65,6 +65,19 @@ class DumpLockTest {
     }
 
     @Test
+    fun `a lock whose holder or time is an object is taken over and stops its old holder`() = runTest {
+        val lock = DumpLock.acquire(path, clock)
+        write("""{"token": {"id": "other"}, "heartbeat": {"at": "$now"}}""")
+
+        DumpLock.isHeld(path, clock) shouldBe false
+        shouldThrow<IllegalStateException> { lock.beat() }.message.orEmpty() shouldContain "took over"
+        lock.release()
+        sizeOf(path).shouldNotBeNull()
+        DumpLock.acquire(path, clock).release()
+        sizeOf(path).shouldBeNull()
+    }
+
+    @Test
     fun `a lock whose file is gone is neither beaten nor let go`() = runTest {
         val lock = DumpLock.acquire(path, clock)
         SystemFileSystem.delete(path)

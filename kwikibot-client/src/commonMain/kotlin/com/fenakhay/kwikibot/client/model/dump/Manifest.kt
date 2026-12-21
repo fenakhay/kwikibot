@@ -5,10 +5,7 @@ import kotlinx.io.files.SystemFileSystem
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 
@@ -74,19 +71,17 @@ internal class Manifest(val sets: MutableMap<String, Entry> = mutableMapOf()) {
             val verified = mutableMapOf<String, String>()
             val parsed = files.mapNotNull { [name, value] ->
                 val file = value as? JsonObject ?: return@mapNotNull null
-                val checksum =
-                    file[CHECKSUM]?.let { it.jsonPrimitive.contentOrNull }?.let(Checksum::parse)
-                        ?: return@mapNotNull null
-                file[VERIFIED]?.let { it.jsonPrimitive.contentOrNull }?.let { verified[name] = it }
+                val checksum = file.textAt(CHECKSUM)?.let(Checksum::parse) ?: return@mapNotNull null
+                file.textAt(VERIFIED)?.let { verified[name] = it }
                 DumpFile(
                     runCatching { Catalog.requireName(name) }.getOrNull() ?: return@mapNotNull null,
-                    file[SIZE]?.let { it.jsonPrimitive.longOrNull },
+                    file.longAt(SIZE),
                     sha256 = checksum.hex.takeIf { checksum.algorithm == Checksum.Algorithm.SHA256 },
                     sha1 = checksum.hex.takeIf { checksum.algorithm == Checksum.Algorithm.SHA1 },
                 )
             }
-            val source = entry[SOURCE]?.let { it.jsonPrimitive.contentOrNull }.orEmpty()
-            val fetched = entry[FETCHED]?.let { it.jsonPrimitive.contentOrNull }.orEmpty()
+            val source = entry.textAt(SOURCE).orEmpty()
+            val fetched = entry.textAt(FETCHED).orEmpty()
             return Entry(source, fetched, Catalog.ordered(parsed), verified)
         }
 

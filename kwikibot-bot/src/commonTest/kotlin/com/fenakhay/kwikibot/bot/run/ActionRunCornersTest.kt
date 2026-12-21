@@ -3,6 +3,7 @@ package com.fenakhay.kwikibot.bot.run
 import com.fenakhay.kwikibot.testkit.FakePageService
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldEndWith
 import kotlin.test.Test
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.asFlow
@@ -83,8 +84,12 @@ class ActionRunCornersTest {
     }
 
     @Test
-    fun `a report of a run marked stopped with no reason says so`() {
-        ActionReport(stopped = true).toString() shouldContain "(stopped early: null, 0 not attempted)"
-        BotReport(stopped = true).toString() shouldContain "(stopped early: null, 0 not attempted)"
+    fun `a report of a run marked stopped with no reason says it stopped and gives no reason`() {
+        ActionReport(stopped = true).toString() shouldEndWith " (stopped early, 0 not attempted)"
+        BotReport(stopped = true).toString() shouldEndWith " (stopped early, 0 not attempted)"
+        ActionReport(stopped = true, stopReason = StopReason.READ_ONLY).toString() shouldEndWith
+            " (stopped early: read-only, 0 not attempted)"
+        BotReport(stopped = true, stopReason = StopReason.READ_ONLY).toString() shouldEndWith
+            " (stopped early: read_only, 0 not attempted)"
     }
 }

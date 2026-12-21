@@ -195,6 +195,34 @@ class ActionRunTest {
     }
 
     @Test
+    fun `retrying under a new state version leaves the failures of the old one aside as an edit run does`() =
+        runTest {
+            val directory = temporaryDirectory("kwikibot-actions")
+            val first =
+                actionRun(StopPolicy.NONE) {
+                    source(all.asFlow())
+                    act { page -> PlannedAction("x") { check(page.title.text != "c") { "busy" } } }
+                    state = RunState(directory)
+                    stateVersion = "1"
+                    dryRun = false
+                }
+            first.failed shouldBe 1
+
+            val seen = mutableListOf<String>()
+            val retried =
+                actionRun(StopPolicy.NONE) {
+                    act { page -> PlannedAction("x") { seen += page.title.text } }
+                    state = RunState(directory)
+                    stateVersion = "2"
+                    retryFailures = true
+                    dryRun = false
+                }
+
+            retried.processed shouldBe 0
+            seen shouldBe emptyList()
+        }
+
+    @Test
     fun `the common flags set an action run up`() = runTest {
         val [options, _] = CommonOptions.parse(listOf("--save", "--limit", "2", "--no-progress"))
         val done = mutableListOf<PageRef>()

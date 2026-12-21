@@ -61,7 +61,7 @@ private suspend fun run(
     require(state != null || config.stateVersion == null) { "stateVersion needs a state to give it to" }
     val plan = requireNotNull(config.plan) { "an action run needs an action" }
     val source =
-        if (state != null && config.retryFailures) state.failedPages().asFlow()
+        if (config.retryFailures) null
         else requireNotNull(config.source) { "an action run needs a source of pages" }
     state?.prepare(wiki, config.stateVersion)
 
@@ -75,7 +75,7 @@ private suspend fun run(
         val expected = config.expectedPages ?: progress.total
         progress.total = listOfNotNull(expected, config.limit).minOrNull()
     }
-    return config.finished(ActionRunner(config, plan).run(source))
+    return config.finished(ActionRunner(config, plan).run(source ?: state!!.failedPages().asFlow()))
 }
 
 private fun ActionRunBuilder.finished(report: ActionReport): ActionReport {

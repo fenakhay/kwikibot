@@ -30,9 +30,7 @@ import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import org.kotlincrypto.core.digest.Digest
 
@@ -106,7 +104,7 @@ internal class ResumableDownload(
     private suspend fun resume() {
         val state =
             readSmall(sidecar)?.let { runCatching { Json.parseToJsonElement(it).jsonObject }.getOrNull() }
-        val same = state?.get(CHECKSUM)?.let { it.jsonPrimitive.contentOrNull } == checksum.toString()
+        val same = state?.textAt(CHECKSUM) == checksum.toString()
         val have = sizeOf(part)
         if (!same || have == null || !fits(have)) {
             discard()
@@ -114,7 +112,7 @@ internal class ResumableDownload(
             withContext(ioDispatcher) { hashFile(part, digest) }
             received = have
             resumed = have > 0
-            etag = state[ETAG]?.let { it.jsonPrimitive.contentOrNull }
+            etag = state.textAt(ETAG)
         }
         remember()
     }

@@ -24,6 +24,8 @@ import com.github.ajalt.clikt.parameters.options.flag
 import com.github.ajalt.clikt.parameters.options.option
 import com.github.ajalt.clikt.parameters.types.int
 import com.github.ajalt.clikt.parameters.types.restrictTo
+import kotlin.concurrent.atomics.AtomicInt
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlinx.datetime.LocalDate
 import kotlinx.io.files.Path
 
@@ -199,9 +201,13 @@ internal class DumpGet(environment: CliEnvironment) : RemoteDumpCommand("get", e
     private val interactive: Boolean
         get() = currentContext.terminal.terminalInfo.outputInteractive
 
-    private var lastDone = -1
+    @OptIn(ExperimentalAtomicApi::class) private val mostDone = AtomicInt(-1)
 
-    /** Draws [progress] on one line of standard error on a terminal, or a line a file elsewhere. */
+    /**
+     * Draws [progress] on one line of standard error on a terminal, or a line a file elsewhere: once for each
+     * count of files done, however many downloads report it at once and whatever older count one still holds.
+     */
+    @OptIn(ExperimentalAtomicApi::class)
     private fun show(progress: DumpProgress) {
         if (interactive) {
             val total = progress.totalBytes
@@ -211,8 +217,7 @@ internal class DumpGet(environment: CliEnvironment) : RemoteDumpCommand("get", e
                 trailingNewline = false,
                 err = true,
             )
-        } else if (progress.filesDone != lastDone) {
-            lastDone = progress.filesDone
+        } else if (mostDone.fetchThenUpdate { maxOf(it, progress.filesDone) } < progress.filesDone) {
             echo("${progress.filesDone}/${progress.files} files, ${sizeOf(progress.bytes)}", err = true)
         }
     }

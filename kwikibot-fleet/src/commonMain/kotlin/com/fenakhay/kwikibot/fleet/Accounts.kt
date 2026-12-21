@@ -31,7 +31,7 @@ import kotlinx.coroutines.sync.withLock
 @OptIn(ExperimentalAtomicApi::class)
 public class Accounts(
     private val config: WikiConfig,
-    private val credentials: (String?) -> Credentials = ::fromEnvironment,
+    private val credentials: (String?) -> Credentials = credentialsIn(::environmentVariable),
     private val clients: (WikiConfig, Credentials) -> WikiClient = ::realClient,
 ) : AutoCloseable {
 
@@ -111,9 +111,14 @@ public class Accounts(
             return credentials
         }
 
-        private fun fromEnvironment(account: String?): Credentials =
-            if (account == null) Credentials.fromEnvironment("KWIKIBOT", ::environmentVariable)
-            else namedCredentials(account)
+        /**
+         * The credentials of an account by name from [environment]: the default account's under `KWIKIBOT_`,
+         * and a named one's as [namedCredentials] reads them.
+         */
+        internal fun credentialsIn(environment: (String) -> String?): (String?) -> Credentials = { account ->
+            if (account == null) Credentials.fromEnvironment("KWIKIBOT", environment)
+            else namedCredentials(account, environment)
+        }
     }
 }
 

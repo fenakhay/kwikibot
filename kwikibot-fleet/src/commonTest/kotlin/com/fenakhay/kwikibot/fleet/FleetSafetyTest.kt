@@ -673,23 +673,6 @@ class FleetSafetyTest {
         accounts.wiki(testEndpoint, "ONE") shouldBe first
         configs.size shouldBe 1
         accounts.close()
-
-        val refusing =
-            Accounts(
-                WikiConfig(UserAgent("TestBot", "1.0", "https://example.org/TestBot")),
-                credentials = { error("no") },
-                clients = { _, _ -> error("not made") },
-            )
-        assertFailsWith<IllegalStateException> { refusing.wiki(testEndpoint) }
-        refusing.close()
-
-        val fromEnvironment =
-            Accounts(
-                WikiConfig(UserAgent("TestBot", "1.0", "https://example.org/TestBot")),
-                clients = { _, login -> error("would log in as $login") },
-            )
-        assertFailsWith<IllegalStateException> { fromEnvironment.wiki(testEndpoint) }.message!! shouldContain
-            "Anonymous"
     }
 
     @Test

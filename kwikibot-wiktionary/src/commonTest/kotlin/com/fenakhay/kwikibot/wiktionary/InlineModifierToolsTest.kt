@@ -4,7 +4,6 @@ import com.fenakhay.kwikibot.wikitext.Wikitext
 import com.fenakhay.kwikibot.wikitext.node.Template
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
-import kotlin.test.assertFailsWith
 
 /** Language prefixes, checks against a spec, and template items with their numbered parameters. */
 class InlineModifierToolsTest {
@@ -56,9 +55,16 @@ class InlineModifierToolsTest {
     }
 
     @Test
-    fun `an item parameter written 02 is counted as item 2 but not found under that name`() {
-        assertFailsWith<IllegalArgumentException> { template("{{syn|en|02=a}}").items(2, setOf("t")) }
-            .message shouldBe "Required value was null."
+    fun `a parameter named 02 or +2 is no item as MediaWiki reads it`() {
+        template("{{syn|en|02=a|+2=b}}").items(2, setOf("t")) shouldBe emptyList()
+        template("{{syn|en|02=a|c|+3=b}}").items(2, setOf("t")).map {
+            it.key to it.value.serialize()
+        } shouldBe listOf("2" to "c")
+    }
+
+    @Test
+    fun `an item given twice is read from the last as the wiki reads it`() {
+        template("{{syn|en|a|2=b}}").items(2, setOf("t")).single().value.serialize() shouldBe "b"
     }
 
     @Test

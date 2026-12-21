@@ -2,6 +2,7 @@ package com.fenakhay.kwikibot.cli
 
 import com.fenakhay.kwikibot.client.model.dump.DumpCache
 import com.github.ajalt.clikt.command.test
+import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
@@ -355,12 +356,14 @@ class DumpsTest {
     }
 
     @Test
-    fun `away from a terminal each file finished is one line however often the download reports`() = runTest {
-        val result = get("two", "--connections", "1")
+    fun `away from a terminal each file finished is one line however often the downloads report`() = runTest {
+        val result = get("two", "--connections", "2")
 
         result.statusCode shouldBe 0
-        result.stderr.lines().filter { "/2 files" in it }.map { it.substringBefore(" files") } shouldBe
-            listOf("0/2", "1/2", "2/2")
+        result.stderr
+            .lines()
+            .filter { "/2 files" in it }
+            .map { it.substringBefore(" files") } shouldContainExactlyInAnyOrder listOf("0/2", "1/2", "2/2")
     }
 
     @Test

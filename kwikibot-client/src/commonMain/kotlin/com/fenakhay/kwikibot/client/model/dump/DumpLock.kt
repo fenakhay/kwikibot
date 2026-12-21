@@ -12,9 +12,7 @@ import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 
 /**
@@ -109,8 +107,7 @@ private constructor(
         private fun fieldOf(path: Path, key: String): String? =
             readSmall(path)
                 ?.let { runCatching { Json.parseToJsonElement(it).jsonObject }.getOrNull() }
-                ?.get(key)
-                ?.let { it.jsonPrimitive.contentOrNull }
+                ?.textAt(key)
 
         private fun contents(token: String, now: Instant): String = buildJsonObject {
             put(TOKEN, token)

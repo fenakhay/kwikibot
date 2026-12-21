@@ -37,5 +37,9 @@ public data class ActionReport(
     override fun toString(): String =
         "processed=$processed done=$done pending=$pending skipped=$skipped failed=$failed" +
             (if (resumed > 0) " resumed=$resumed" else "") +
-            if (stopped) " (stopped early: ${stopReason?.label}, $notAttempted not attempted)" else ""
+            if (stopped) {
+                " (stopped early${stopReason?.let { ": ${it.label}" }.orEmpty()}, $notAttempted not attempted)"
+            } else {
+                ""
+            }
 }

@@ -69,13 +69,22 @@ class DumpPageFieldsTest {
     }
 
     @Test
-    fun `an attribute with nothing after its equals sign has no value`() {
+    fun `a flag with nothing after its equals sign is not set`() {
         pageOf("<revision><comment deleted=>c</comment></revision>").isCommentDeleted shouldBe false
-        pageOf("<redirect title=/><title>A</title>").let {
-            it.isRedirect shouldBe true
-            it.redirectTarget shouldBe ""
+    }
+
+    @Test
+    fun `a value in single quotes is read like one in double quotes`() {
+        pageOf("<redirect title='Lava &amp; co'/>").redirectTarget shouldBe "Lava & co"
+        pageOf("<redirect title=\"It's\"/>").redirectTarget shouldBe "It's"
+    }
+
+    @Test
+    fun `an attribute whose value is not in quotes is refused`() {
+        for (attributes in listOf("title=Lava", "title=", "a'b title=\"x'")) {
+            refused("<redirect $attributes/><title>A</title>") shouldBe DumpFormatException.Code.BAD_DATA
         }
-        pageOf("<redirect title=>").redirectTarget.shouldBeNull()
+        refused("<redirect title=>") shouldBe DumpFormatException.Code.BAD_DATA
     }
 
     @Test

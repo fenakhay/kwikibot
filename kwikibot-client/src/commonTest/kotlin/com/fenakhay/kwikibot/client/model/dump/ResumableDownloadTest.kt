@@ -184,6 +184,7 @@ class ResumableDownloadTest {
                     "not json",
                     """{"url": "x", "checksum": "sha256:${"0".repeat(64)}"}""",
                     """{"url": "x", "checksum": "sha256:${SHA256().digest(content).toHexString()}"}""",
+                    """{"url": "x", "checksum": {"sha256": "${SHA256().digest(content).toHexString()}"}}""",
                 )
             for ([index, note] in notes.withIndex()) {
                 val directory = temporaryDirectory("download")
@@ -298,7 +299,10 @@ class ResumableDownloadTest {
         val directory = temporaryDirectory("download")
         val sum = SHA256().digest(content).toHexString()
         SystemFileSystem.sink(Path(directory, ".$name.part")).buffered().use { it.write(content, 0, 4_000) }
-        writeWhole(Path(directory, ".$name.part.json"), """{"url": "x", "checksum": "sha256:$sum"}""")
+        writeWhole(
+            Path(directory, ".$name.part.json"),
+            """{"url": "x", "checksum": "sha256:$sum", "etag": {"weak": "v1"}}""",
+        )
 
         val path =
             download(directory, file = DumpFile(name, null, sha256 = sum), timeout = true) { serve(it) }.run()

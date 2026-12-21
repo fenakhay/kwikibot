@@ -34,4 +34,27 @@ class ManifestTest {
         entry.fetchedAt shouldBe ""
         entry.verifiedAt shouldBe emptyMap()
     }
+
+    @Test
+    fun `a field that holds an object or a list is read as missing`() {
+        val directory = temporaryDirectory("manifest")
+        val sum = "a".repeat(64)
+        SystemFileSystem.sink(Manifest.pathIn(directory)).buffered().use {
+            it.writeString(
+                """{"sets": {"current": {"files": {
+                   "w-p1p1.xml": {"checksum": {"sha256": "$sum"}},
+                   "w-p2p2.xml": {"checksum": ["sha256:$sum"]},
+                   "w-p3p3.xml": {"checksum": "sha256:$sum", "size": {"bytes": 1}, "verifiedAt": [1]}},
+                   "source": {"url": "x"}, "fetchedAt": []}}}"""
+            )
+        }
+
+        val entry = Manifest.read(directory).sets.getValue("current")
+
+        entry.files.map { it.name } shouldBe listOf("w-p3p3.xml")
+        entry.files.single().size shouldBe null
+        entry.source shouldBe ""
+        entry.fetchedAt shouldBe ""
+        entry.verifiedAt shouldBe emptyMap()
+    }
 }
