@@ -66,7 +66,7 @@ class BeforeWriteTest {
         }
 
     @Test
-    fun `a check sees the write and its wiki, and the wiki is told nothing of one it refuses`() = runTest {
+    fun `a check sees the write and its wiki and the wiki is told nothing of a refused one`() = runTest {
         var sent = 0
         val transport = transport {
             sent++
@@ -92,7 +92,7 @@ class BeforeWriteTest {
     }
 
     @Test
-    fun `a check put beside another adds to it, and a write goes only when every one lets it`() = runTest {
+    fun `a check put beside another adds to it and a write goes only when every one lets it`() = runTest {
         var sent = 0
         val transport = transport {
             sent++
