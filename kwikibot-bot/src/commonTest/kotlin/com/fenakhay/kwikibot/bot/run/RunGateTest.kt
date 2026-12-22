@@ -1,12 +1,13 @@
 package com.fenakhay.kwikibot.bot.run
 
+import com.fenakhay.kwikibot.net.transport.ApiEndpoint
 import com.fenakhay.kwikibot.net.transport.ApiRequest
 import com.fenakhay.kwikibot.net.transport.BeforeWrite
 import com.fenakhay.kwikibot.net.transport.WriteWithheld
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
-import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 
 /** The gate a run's writes pass through, asked once a write may start and again right before it is sent. */
 class RunGateTest {
@@ -15,8 +16,8 @@ class RunGateTest {
 
     /** A write as a transport makes it: asks the gate in its context, and is held back when told no. */
     private suspend fun send(): String {
-        val allowed = checkNotNull(currentCoroutineContext()[BeforeWrite]).allows()
-        if (!allowed) throw WriteWithheld(edit)
+        val refusal = BeforeWrite.refusalInContext(edit, ApiEndpoint("test.example.org"))
+        if (refusal != null) throw WriteWithheld(edit, refusal)
         return "sent"
     }
 
@@ -37,10 +38,22 @@ class RunGateTest {
         runTest {
             val gate = RunGate(StopPolicy.NONE, null, 1)
 
-            gate.writing({ "not attempted" }) { throw WriteWithheld(edit) } shouldBe "not attempted"
+            gate.writing({ "not attempted" }) { throw WriteWithheld(edit, "a host held it back") } shouldBe
+                "not attempted"
 
             gate.reason shouldBe StopReason.POLICY
         }
+
+    @Test
+    fun `a check around the run is still asked about the run's writes`() = runTest {
+        val gate = RunGate(StopPolicy.NONE, null, 1)
+
+        withContext(BeforeWrite { _, _ -> "read only here" }) {
+            gate.writing({ "not attempted" }) { send() } shouldBe "not attempted"
+        }
+
+        gate.reason shouldBe StopReason.POLICY
+    }
 
     @Test
     fun `a write the policy lets through both times is sent`() = runTest {

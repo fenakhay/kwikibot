@@ -400,13 +400,19 @@ public final class com/fenakhay/kwikibot/net/transport/ApiRequest$Companion {
 	public static synthetic fun of$default (Lcom/fenakhay/kwikibot/net/transport/ApiRequest$Companion;Ljava/lang/String;[Lkotlin/Pair;Lcom/fenakhay/kwikibot/net/RequestKind;ILjava/lang/Object;)Lcom/fenakhay/kwikibot/net/transport/ApiRequest;
 }
 
-public final class com/fenakhay/kwikibot/net/transport/BeforeWrite : kotlin/coroutines/AbstractCoroutineContextElement {
-	public static final field Key Lcom/fenakhay/kwikibot/net/transport/BeforeWrite$Key;
-	public fun <init> (Lkotlin/jvm/functions/Function1;)V
-	public final fun getAllows ()Lkotlin/jvm/functions/Function1;
+public final class com/fenakhay/kwikibot/net/transport/BeforeWrite : kotlin/coroutines/CoroutineContext$Element {
+	public static final field Companion Lcom/fenakhay/kwikibot/net/transport/BeforeWrite$Companion;
+	public fun <init> (Lkotlin/jvm/functions/Function3;)V
+	public fun fold (Ljava/lang/Object;Lkotlin/jvm/functions/Function2;)Ljava/lang/Object;
+	public fun get (Lkotlin/coroutines/CoroutineContext$Key;)Lkotlin/coroutines/CoroutineContext$Element;
+	public fun getKey ()Lkotlin/coroutines/CoroutineContext$Key;
+	public fun minusKey (Lkotlin/coroutines/CoroutineContext$Key;)Lkotlin/coroutines/CoroutineContext;
+	public fun plus (Lkotlin/coroutines/CoroutineContext;)Lkotlin/coroutines/CoroutineContext;
+	public final fun refusal (Lcom/fenakhay/kwikibot/net/transport/ApiRequest;Lcom/fenakhay/kwikibot/net/transport/ApiEndpoint;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
-public final class com/fenakhay/kwikibot/net/transport/BeforeWrite$Key : kotlin/coroutines/CoroutineContext$Key {
+public final class com/fenakhay/kwikibot/net/transport/BeforeWrite$Companion {
+	public final fun refusalInContext (Lcom/fenakhay/kwikibot/net/transport/ApiRequest;Lcom/fenakhay/kwikibot/net/transport/ApiEndpoint;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class com/fenakhay/kwikibot/net/transport/FailuresKt {
@@ -472,16 +478,6 @@ public abstract interface class com/fenakhay/kwikibot/net/transport/MediaWikiTra
 	public abstract fun getEndpoint ()Lcom/fenakhay/kwikibot/net/transport/ApiEndpoint;
 }
 
-public final class com/fenakhay/kwikibot/net/transport/ReadOnlyWikis : kotlin/coroutines/AbstractCoroutineContextElement {
-	public static final field Key Lcom/fenakhay/kwikibot/net/transport/ReadOnlyWikis$Key;
-	public fun <init> ()V
-	public final fun add (Lcom/fenakhay/kwikibot/net/transport/ApiEndpoint;)V
-	public final fun contains (Lcom/fenakhay/kwikibot/net/transport/ApiEndpoint;)Z
-}
-
-public final class com/fenakhay/kwikibot/net/transport/ReadOnlyWikis$Key : kotlin/coroutines/CoroutineContext$Key {
-}
-
 public abstract interface class com/fenakhay/kwikibot/net/transport/TransportListener {
 	public static final field Companion Lcom/fenakhay/kwikibot/net/transport/TransportListener$Companion;
 	public fun onCacheHit (Lcom/fenakhay/kwikibot/net/transport/ApiRequest;)V
@@ -524,7 +520,8 @@ public final class com/fenakhay/kwikibot/net/transport/WikiHttpClientKt {
 }
 
 public final class com/fenakhay/kwikibot/net/transport/WriteWithheld : java/lang/IllegalStateException {
-	public fun <init> (Lcom/fenakhay/kwikibot/net/transport/ApiRequest;)V
+	public fun <init> (Lcom/fenakhay/kwikibot/net/transport/ApiRequest;Ljava/lang/String;)V
+	public final fun getReason ()Ljava/lang/String;
 	public final fun getRequest ()Lcom/fenakhay/kwikibot/net/transport/ApiRequest;
 }
 

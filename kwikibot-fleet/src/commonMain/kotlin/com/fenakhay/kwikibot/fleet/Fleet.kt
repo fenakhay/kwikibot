@@ -9,7 +9,7 @@ import com.fenakhay.kwikibot.client.Family
 import com.fenakhay.kwikibot.client.Wiki
 import com.fenakhay.kwikibot.model.LangCode
 import com.fenakhay.kwikibot.net.transport.ApiEndpoint
-import com.fenakhay.kwikibot.net.transport.ReadOnlyWikis
+import com.fenakhay.kwikibot.net.transport.BeforeWrite
 import kotlin.concurrent.atomics.AtomicLong
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.coroutines.cancellation.CancellationException
@@ -231,10 +231,13 @@ public class Fleet(
     private suspend fun execute(bot: Bot, run: QueuedRun) {
         finish(run.id, bot.id, RunStatus.RUNNING)
         try {
-            val wiki = accounts.wiki(endpoint, bot.account).also { requireMaySave(it, run.options) }
-            // The wikis the run opens where its account may not save, which it reads and does not write.
-            val reading = ReadOnlyWikis()
-            withContext(reading) { bot.run(HostedContext(bot, run, wiki, reading)) }
+            val wiki = accounts.wiki(endpoint, bot.account)
+            whyNotSave(wiki, run.options)?.let { error(it) }
+            // The other wikis the run opened where its account may not save, and why: it only reads those.
+            val readOnly = MutableStateFlow(emptyMap<ApiEndpoint, String>())
+            withContext(BeforeWrite { _, to -> readOnly.value[to] }) {
+                bot.run(HostedContext(bot, run, wiki, readOnly))
+            }
             finish(run.id, bot.id, RunStatus.DONE)
         } catch (e: CancellationException) {
             finish(run.id, bot.id, RunStatus.CANCELLED)
@@ -250,21 +253,17 @@ public class Fleet(
     }
 
     /**
-     * Refuses an account a run told to save may not save as, as `botMain` does for the account it logs in
-     * with, since each bot here may have its own.
+     * Why a run with [options] may not save on [wiki] as the account it is open as, or `null` if it may, as
+     * `botMain` asks of the account it logs in with, since each bot here may have its own.
      */
-    private fun requireMaySave(wiki: Wiki, options: CommonOptions) {
-        whyNotSave(wiki, options)?.let { error(it) }
-    }
-
-    /** Why a run with [options] may not save on [wiki] as the account it is open as, or `null` if it may. */
     private fun whyNotSave(wiki: Wiki, options: CommonOptions): String? {
         val identity = wiki.identity
+        val server = wiki.transport.endpoint.server
         return when {
             !options.save -> null
-            identity.isAnonymous -> "not logged in: the wiki sees an anonymous user"
+            identity.isAnonymous -> "not logged in on $server: the wiki sees an anonymous user"
             !identity.isBot && !options.trial ->
-                "${identity.name} is not in the bot group; not saving without --trial"
+                "${identity.name} is not in the bot group on $server; not saving without --trial"
             else -> null
         }
     }
@@ -304,7 +303,7 @@ public class Fleet(
         private val bot: Bot,
         private val run: QueuedRun,
         override val wiki: Wiki,
-        private val reading: ReadOnlyWikis,
+        private val readOnly: MutableStateFlow<Map<ApiEndpoint, String>>,
         private val steps: List<String> = emptyList(),
     ) : RunContext {
         private val started = TimeSource.Monotonic.markNow()
@@ -335,7 +334,8 @@ public class Fleet(
         // wiki and not on Commons, and writes nothing there.
         override suspend fun open(language: LangCode, family: Family): Wiki =
             accounts.wiki(family.endpoint(language), bot.account).also { opened ->
-                if (whyNotSave(opened, run.options) != null) reading.add(opened.transport.endpoint)
+                val why = whyNotSave(opened, run.options) ?: return@also
+                readOnly.update { it + (opened.transport.endpoint to why) }
             }
 
         override fun say(message: String, level: RunContext.Level) {
@@ -352,7 +352,7 @@ public class Fleet(
         }
 
         override suspend fun <T> step(name: String, work: suspend (RunContext) -> T): T =
-            work(HostedContext(bot, run, wiki, reading, steps + name))
+            work(HostedContext(bot, run, wiki, readOnly, steps + name))
 
         override suspend fun ask(question: Question): Boolean {
             finish(run.id, bot.id, RunStatus.WAITING)

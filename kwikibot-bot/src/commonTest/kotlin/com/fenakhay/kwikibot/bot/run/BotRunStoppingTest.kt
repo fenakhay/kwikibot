@@ -8,6 +8,7 @@ import com.fenakhay.kwikibot.model.edit.EditOutcome
 import com.fenakhay.kwikibot.model.page.PageContent
 import com.fenakhay.kwikibot.model.page.PageRef
 import com.fenakhay.kwikibot.net.RequestKind
+import com.fenakhay.kwikibot.net.transport.ApiEndpoint
 import com.fenakhay.kwikibot.net.transport.ApiRequest
 import com.fenakhay.kwikibot.net.transport.BeforeWrite
 import com.fenakhay.kwikibot.net.transport.WriteWithheld
@@ -22,7 +23,6 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.flow.flowOf
@@ -260,7 +260,9 @@ class BotRunStoppingTest {
     private inner class AskingBeforeSend : PageService by pages {
         override suspend fun edit(ref: PageRef, block: EditBuilder.() -> Unit): EditOutcome {
             val write = ApiRequest.of("edit", "title" to ref.title.text, kind = RequestKind.WRITE)
-            currentCoroutineContext()[BeforeWrite]?.let { if (!it.allows()) throw WriteWithheld(write) }
+            BeforeWrite.refusalInContext(write, ApiEndpoint("test.example.org"))?.let {
+                throw WriteWithheld(write, it)
+            }
             return pages.edit(ref, block)
         }
     }

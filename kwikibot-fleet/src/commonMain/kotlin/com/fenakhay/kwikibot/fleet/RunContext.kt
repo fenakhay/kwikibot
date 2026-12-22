@@ -35,8 +35,8 @@ public interface RunContext {
 
     /**
      * Another wiki, as the same account. In a run told to save, a wiki where that account may not save, as
-     * one outside the bot group there, is open for reading only: a write to it is refused before it is sent,
-     * with [com.fenakhay.kwikibot.net.transport.WriteWithheld].
+     * one outside the bot group there, is open for reading only: a check the run's writes pass refuses a
+     * write to it before it is sent, with [com.fenakhay.kwikibot.net.transport.WriteWithheld].
      */
     public suspend fun open(language: LangCode, family: Family): Wiki
 

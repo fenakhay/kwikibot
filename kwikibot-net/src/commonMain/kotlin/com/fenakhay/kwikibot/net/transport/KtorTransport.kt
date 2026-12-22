@@ -26,7 +26,6 @@ import kotlin.concurrent.Volatile
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.serialization.json.Json
@@ -166,18 +165,11 @@ public class KtorTransport(
         }
     }
 
-    /**
-     * Throws [WriteWithheld] when [request] is a write to a wiki the [ReadOnlyWikis] in the context may only
-     * read, or one the [BeforeWrite] in it no longer allows.
-     */
+    /** Throws [WriteWithheld] when [request] is a write a [BeforeWrite] check in the context refuses. */
     private suspend fun holdBackIfWithheld(request: ApiRequest) {
         if (!request.isWrite) return
-        val context = currentCoroutineContext()
-        if (context[ReadOnlyWikis]?.contains(endpoint) == true) {
-            throw WriteWithheld(request, "was not sent: ${endpoint.server} is open here for reading only")
-        }
-        val before = context[BeforeWrite] ?: return
-        if (!before.allows()) throw WriteWithheld(request)
+        val refusal = BeforeWrite.refusalInContext(request, endpoint) ?: return
+        throw WriteWithheld(request, refusal)
     }
 
     /** Whether sending [request] again could make the wiki act on it twice. */

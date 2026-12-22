@@ -76,10 +76,7 @@ internal class RunGate(private val policy: StopPolicy, private val cap: Int?, co
             return@withPermit notAttempted()
         }
         var withheld: StopReason? = null
-        val stillAllowed = BeforeWrite {
-            withheld = stopCheck(policy)
-            withheld == null
-        }
+        val stillAllowed = BeforeWrite { _, _ -> stopCheck(policy)?.also { withheld = it }?.description }
         try {
             withContext(stillAllowed) { write() }
         } catch (_: WriteWithheld) {
