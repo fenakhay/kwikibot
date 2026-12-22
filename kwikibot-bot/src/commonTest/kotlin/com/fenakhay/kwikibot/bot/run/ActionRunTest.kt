@@ -199,23 +199,27 @@ class ActionRunTest {
         runTest {
             val directory = temporaryDirectory("kwikibot-actions")
             val first =
-                actionRun(StopPolicy.NONE) {
-                    source(all.asFlow())
-                    act { page -> PlannedAction("x") { check(page.title.text != "c") { "busy" } } }
-                    state = RunState(directory)
-                    stateVersion = "1"
-                    dryRun = false
+                RunState(directory).use { old ->
+                    actionRun(StopPolicy.NONE) {
+                        source(all.asFlow())
+                        act { page -> PlannedAction("x") { check(page.title.text != "c") { "busy" } } }
+                        state = old
+                        stateVersion = "1"
+                        dryRun = false
+                    }
                 }
             first.failed shouldBe 1
 
             val seen = mutableListOf<String>()
             val retried =
-                actionRun(StopPolicy.NONE) {
-                    act { page -> PlannedAction("x") { seen += page.title.text } }
-                    state = RunState(directory)
-                    stateVersion = "2"
-                    retryFailures = true
-                    dryRun = false
+                RunState(directory).use { new ->
+                    actionRun(StopPolicy.NONE) {
+                        act { page -> PlannedAction("x") { seen += page.title.text } }
+                        state = new
+                        stateVersion = "2"
+                        retryFailures = true
+                        dryRun = false
+                    }
                 }
 
             retried.processed shouldBe 0

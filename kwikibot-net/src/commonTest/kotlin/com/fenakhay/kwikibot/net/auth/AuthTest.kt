@@ -24,8 +24,10 @@ import io.ktor.http.headersOf
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 import kotlin.time.Duration
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
@@ -65,15 +67,19 @@ class AuthTest {
     @Test
     fun `concurrent callers share one token request`() = runTest {
         var tokenRequests = 0
+        val allAsked = CompletableDeferred<Unit>()
         val store =
             TokenStore(
                 transport {
                     tokenRequests++
+                    allAsked.await()
                     respondJson("""{"query":{"tokens":{"csrftoken":"abc123"}}}""")
                 }
             )
 
-        List(8) { async { store.token() } }.awaitAll()
+        val tokens = List(8) { async { store.token() } }
+        launch { allAsked.complete(Unit) }
+        tokens.awaitAll()
 
         tokenRequests shouldBe 1
     }

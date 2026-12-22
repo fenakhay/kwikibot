@@ -63,7 +63,7 @@ class DumpCacheLayoutTest {
             )
 
         plain.directory shouldBe multistream.directory
-        plain.directory.toString() shouldEndWith Path("w", "20261101").toString()
+        plain.directory.toString().replace('\\', '/') shouldEndWith "/w/20261101"
         plain.index.shouldBeNull()
         multistream.index.shouldNotBeNull().name shouldBe indexName
         multistream.files.map { it.name } shouldBe listOf(streamName)

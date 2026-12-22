@@ -19,8 +19,10 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlin.test.Test
 import kotlin.time.Duration
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 
@@ -169,12 +171,16 @@ class ParamInfoTest {
     @Test
     fun `concurrent callers produce one request not one each`() = runTest {
         var requests = 0
+        val allAsked = CompletableDeferred<Unit>()
         val info = paramInfo {
             requests++
+            allAsked.await()
             respondJson(categoryMembers)
         }
 
-        List(5) { async { info.module("query+categorymembers") } }.awaitAll()
+        val answers = List(5) { async { info.module("query+categorymembers") } }
+        launch { allAsked.complete(Unit) }
+        answers.awaitAll()
 
         requests shouldBe 1
     }

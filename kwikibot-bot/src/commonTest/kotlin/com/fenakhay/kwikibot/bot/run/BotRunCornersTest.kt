@@ -79,6 +79,44 @@ class BotRunCornersTest {
     }
 
     @Test
+    fun `a page still being read when the run was stopped is not attempted`() = runTest {
+        val bReading = CompletableDeferred<Unit>()
+        val aStopped = CompletableDeferred<Unit>()
+        val slow =
+            object : PageService by pages {
+                override suspend fun freshContents(refs: Collection<PageRef>): Map<PageRef, PageContent> {
+                    if (pages.ref("b") in refs) {
+                        bReading.complete(Unit)
+                        aStopped.await()
+                    }
+                    return pages.freshContents(refs)
+                }
+            }
+
+        val transformed = mutableListOf<PageRef>()
+        val report =
+            botRun(slow, StopPolicy.NONE, null) {
+                source(flowOf(pages.ref("a"), pages.ref("b")))
+                transform { page ->
+                    transformed += page.ref
+                    Edit(page.text + " more", "adding")
+                }
+                review = { _, _ ->
+                    bReading.await()
+                    EditDecision.Stop
+                }
+                onOutcome = { aStopped.complete(Unit) }
+                readConcurrency = 2
+                dryRun = false
+            }
+
+        transformed shouldBe listOf(pages.ref("a"))
+        report.saved shouldBe 0
+        report.notAttempted shouldBe 2
+        report.stopReason shouldBe StopReason.POLICY
+    }
+
+    @Test
     fun `a page deleted after an edit conflict keeps the conflict`() = runTest {
         var reads = 0
         val deleting =
