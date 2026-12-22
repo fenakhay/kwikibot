@@ -7,7 +7,6 @@ import com.fenakhay.kwikibot.net.Throttle
 import com.fenakhay.kwikibot.net.auth.Credentials
 import com.fenakhay.kwikibot.net.environmentVariable
 import com.fenakhay.kwikibot.net.transport.ApiEndpoint
-import kotlin.concurrent.Volatile
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlinx.coroutines.sync.Mutex
@@ -23,47 +22,103 @@ import kotlinx.coroutines.sync.withLock
  * Opening is also where a wrong password shows up, so a bad account fails the bot pointed at it, not the
  * fleet, and a slow login holds back only the bots on that account.
  *
+ * [credentials] is asked for each wiki an account opens, so an account may log in differently on different
+ * wikis, or be refused on a wiki that is not its own. A client carries one login and sends it only to the
+ * wikis it was given for: wikis an account opens with the same credentials share one client, and wikis it
+ * opens with different ones never do, so one wiki's password or token never reaches another. An account whose
+ * credentials change is told to [forget] what it has open.
+ *
  * @param config the transport settings every account shares.
- * @param credentials the credentials of an account by name; `null` is the default account. Reads the
- *   environment by default, under `KWIKIBOT_` and, through [namedCredentials], `KWIKIBOT_<NAME>_`.
+ * @param credentials the login of an account by name on the wiki at an endpoint; `null` is the default
+ *   account. It answers `null` to refuse that account on that wiki, and then nothing is sent there and the
+ *   bot asking fails; [Credentials.Anonymous] opens the wiki without logging in.
  * @param clients how to make a client, which a test replaces.
  */
 @OptIn(ExperimentalAtomicApi::class)
 public class Accounts(
     private val config: WikiConfig,
-    private val credentials: (String?) -> Credentials = credentialsIn(::environmentVariable),
+    private val credentials: (account: String?, endpoint: ApiEndpoint) -> Credentials?,
     private val clients: (WikiConfig, Credentials) -> WikiClient = ::realClient,
 ) : AutoCloseable {
 
-    /** What is open for one account. [wikis] and the making of [client] are under [lock]. */
+    /**
+     * Accounts whose login is the same on every wiki.
+     *
+     * @param config the transport settings every account shares.
+     * @param credentials the credentials of an account by name; `null` is the default account. Reads the
+     *   environment by default, under `KWIKIBOT_` and, through [namedCredentials], `KWIKIBOT_<NAME>_`.
+     * @param clients how to make a client, which a test replaces.
+     */
+    public constructor(
+        config: WikiConfig,
+        credentials: (String?) -> Credentials = credentialsIn(::environmentVariable),
+        clients: (WikiConfig, Credentials) -> WikiClient = ::realClient,
+    ) : this(config, { account, _ -> credentials(account) }, clients)
+
+    /**
+     * What is open for one account: its wikis, and a client for each login it has used. All of it is under
+     * [lock].
+     */
     private class Session {
         val lock = Mutex()
         val wikis = mutableMapOf<ApiEndpoint, Wiki>()
-
-        @Volatile var client: WikiClient? = null
+        val clients = mutableMapOf<Credentials, WikiClient>()
     }
 
     private val sessions = AtomicReference<Map<String?, Session>>(emptyMap())
+
+    /** Every client made, forgotten or not, for [close]. */
+    private val made = AtomicReference<List<WikiClient>>(emptyList())
 
     /**
      * The wiki at [endpoint], as [account], logging in if this is the first time it is wanted.
      *
      * @param endpoint which wiki.
      * @param account which account, or `null` for the default one.
+     * @throws IllegalStateException if [credentials] refuses [account] on [endpoint].
      */
     public suspend fun wiki(endpoint: ApiEndpoint, account: String? = null): Wiki {
         val session = sessionOf(account)
         return session.lock.withLock {
-            session.wikis[endpoint]
-                ?: (session.client ?: newClient(account).also { session.client = it }).wiki(endpoint).also {
-                    session.wikis[endpoint] = it
-                }
+            session.wikis[endpoint] ?: open(session, endpoint, account).also { session.wikis[endpoint] = it }
         }
     }
 
-    private fun newClient(account: String?): WikiClient {
+    /** Opens [endpoint] on the client of the login [credentials] gives [account] there, made if it is new. */
+    private suspend fun open(session: Session, endpoint: ApiEndpoint, account: String?): Wiki {
+        val login =
+            checkNotNull(credentials(account, endpoint)) {
+                val who = if (account == null) "the default account" else "the account '$account'"
+                "$who may not be used on ${endpoint.server}"
+            }
+        return session.clients.getOrPut(login) { newClient(login) }.wiki(endpoint)
+    }
+
+    private fun newClient(login: Credentials): WikiClient {
         val paced = Throttle(config.throttle.read, config.throttle.write)
-        return clients(config.copy(throttle = paced), credentials(account))
+        val client = clients(config.copy(throttle = paced), login)
+        val _ = made.updateThenFetch { it + client }
+        return client
+    }
+
+    /**
+     * Drops what is open for [account], so the next wiki it is asked for logs in afresh with whatever
+     * [credentials] gives then, as after its password changed.
+     *
+     * A run already going keeps the wiki it has, on the old login, until it ends; the clients behind it are
+     * closed with these accounts.
+     *
+     * @param account which account, or `null` for the default one.
+     * @return whether anything was open for it.
+     */
+    public suspend fun forget(account: String?): Boolean {
+        val session = sessionOf(account)
+        return session.lock.withLock {
+            val open = session.clients.isNotEmpty()
+            session.wikis.clear()
+            session.clients.clear()
+            open
+        }
     }
 
     /**
@@ -77,9 +132,10 @@ public class Accounts(
             .getValue(key)
     }
 
-    /** Closes every client. */
+    /** Closes every client, those an account was made to [forget] too. */
     override fun close() {
-        sessions.exchange(emptyMap()).values.forEach { it.client?.close() }
+        val _ = sessions.exchange(emptyMap())
+        made.exchange(emptyList()).forEach { it.close() }
     }
 
     /** Where credentials are read from. */

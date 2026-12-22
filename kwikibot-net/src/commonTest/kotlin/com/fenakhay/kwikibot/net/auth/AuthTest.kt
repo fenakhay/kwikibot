@@ -148,6 +148,13 @@ class AuthTest {
     }
 
     @Test
+    fun `an account is a bot by the local group or by the right a global flag grants`() {
+        Identity("Local", 1, groups = setOf("bot", "user")).isBot shouldBe true
+        Identity("Global", 2, groups = setOf("user"), rights = setOf("bot", "edit")).isBot shouldBe true
+        Identity("Person", 3, groups = setOf("user"), rights = setOf("edit")).isBot shouldBe false
+    }
+
+    @Test
     fun `a bot password login fetches a token then posts the credentials`() = runTest {
         val actions = mutableListOf<String>()
         val transport = transport { request ->

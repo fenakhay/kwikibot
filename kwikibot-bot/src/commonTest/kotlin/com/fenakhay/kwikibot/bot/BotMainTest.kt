@@ -5,6 +5,7 @@ import com.fenakhay.kwikibot.model.WikiError
 import com.fenakhay.kwikibot.net.auth.Credentials
 import com.fenakhay.kwikibot.net.auth.Identity
 import com.fenakhay.kwikibot.net.environmentVariable
+import com.fenakhay.kwikibot.net.transport.ApiEndpoint
 import com.fenakhay.kwikibot.testkit.FakePageService
 import com.fenakhay.kwikibot.testkit.FakeWiki
 import io.github.oshai.kotlinlogging.KotlinLoggingConfiguration
@@ -97,6 +98,37 @@ class BotMainTest {
         opened?.first?.maxlag shouldBe 9
         opened?.first?.http?.maxConcurrentRequests shouldBe 2
     }
+
+    @Test
+    fun `a login given in code is used in place of the file's login or the environment's`() = runTest {
+        val asked = mutableListOf<ApiEndpoint>()
+        val given = Credentials.OAuth2("from the host")
+        val login = { endpoint: ApiEndpoint -> given.also { asked += endpoint } }
+
+        startBot(listOf("--save"), false, environment(password = null), login = login) { 0 } shouldBe 0
+
+        asked shouldBe listOf(ApiEndpoint("en.wiktionary.org"))
+        opened?.second shouldBe given
+    }
+
+    @Test
+    fun `a login given in code that refuses the wiki or gives none to a saving bot stops the start`() =
+        runTest {
+            val refused = startBot(emptyList(), true, environment(), login = { null }) { 0 }
+            val none =
+                startBot(listOf("--save"), true, environment(), login = { Credentials.Anonymous }) { 0 }
+
+            refused shouldBe 1
+            none shouldBe 1
+            errors.text().lines().take(2) shouldBe
+                listOf(
+                    "no login may be used on en.wiktionary.org",
+                    "no login was given, and this bot runs logged in",
+                )
+            opened shouldBe null
+            startBot(emptyList(), true, environment(), login = { Credentials.Anonymous }) { 0 } shouldBe 0
+            opened?.second shouldBe Credentials.Anonymous
+        }
 
     @Test
     fun `a bad flag is a usage error and nothing is opened`() = runTest {

@@ -5,6 +5,7 @@ import com.fenakhay.kwikibot.client.service.PageService
 import com.fenakhay.kwikibot.model.RevisionId
 import com.fenakhay.kwikibot.model.edit.EditOutcome
 import com.fenakhay.kwikibot.model.page.PageRef
+import com.fenakhay.kwikibot.model.page.WikiId
 import com.fenakhay.kwikibot.testkit.FakePageService
 import com.fenakhay.kwikibot.testkit.FakeWiki
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
@@ -64,6 +65,18 @@ class RunUndoTest {
         pages.text("a") shouldBe "one"
         pages.text("b") shouldBe "two"
         assertFailsWith<IllegalArgumentException> { wiki.undoRun(temporaryDirectory("kwikibot-empty")) }
+    }
+
+    @Test
+    fun `a run is undone only on the wiki its state belongs to`() = runTest {
+        runOnce()
+        val other = FakeWiki(pages, id = WikiId("frwiktionary"))
+
+        assertFailsWith<IllegalArgumentException> { other.undoRun(directory, save = true) }
+            .message!! shouldContain "belongs to testwiki, not to frwiktionary"
+        pages.text("a") shouldBe "one more"
+        SystemFileSystem.delete(Path(directory, "state.json"))
+        other.undoRun(directory).pending.map { it.title.text }.shouldContainExactlyInAnyOrder("a", "b")
     }
 
     @Test

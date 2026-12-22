@@ -11,9 +11,12 @@ public data class Identity(
     /** What the account may do. The direct answer to whether an action will be allowed. */
     val rights: Set<String> = emptySet(),
 ) {
-    /** Whether the wiki has flagged this account as a bot. */
+    /**
+     * Whether the wiki has flagged this account as a bot: it is in the wiki's own `bot` group, or holds the
+     * `bot` right some other way, such as a global bot flag, which grants the right without the local group.
+     */
     val isBot: Boolean
-        get() = "bot" in groups
+        get() = BOT in groups || BOT in rights
 
     /** Whether the account is anonymous, in which case [name] is an IP address. */
     val isAnonymous: Boolean
@@ -29,6 +32,8 @@ public data class Identity(
     /** Whether the account holds [right]. */
     public operator fun contains(right: String): Boolean = right in rights
 }
+
+private const val BOT = "bot"
 
 private const val HIGH_LIMITS = "apihighlimits"
 

@@ -2,7 +2,10 @@ public final class com/fenakhay/kwikibot/fleet/Accounts : java/lang/AutoCloseabl
 	public static final field Companion Lcom/fenakhay/kwikibot/fleet/Accounts$Companion;
 	public fun <init> (Lcom/fenakhay/kwikibot/client/WikiConfig;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;)V
 	public synthetic fun <init> (Lcom/fenakhay/kwikibot/client/WikiConfig;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lcom/fenakhay/kwikibot/client/WikiConfig;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;)V
+	public synthetic fun <init> (Lcom/fenakhay/kwikibot/client/WikiConfig;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun close ()V
+	public final fun forget (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun wiki (Lcom/fenakhay/kwikibot/net/transport/ApiEndpoint;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun wiki$default (Lcom/fenakhay/kwikibot/fleet/Accounts;Lcom/fenakhay/kwikibot/net/transport/ApiEndpoint;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 }
@@ -92,7 +95,9 @@ public final class com/fenakhay/kwikibot/fleet/FleetEvent$Said : com/fenakhay/kw
 
 public final class com/fenakhay/kwikibot/fleet/FleetMainKt {
 	public static final fun fleetMain ([Ljava/lang/String;Ljava/util/List;Lcom/fenakhay/kwikibot/bot/Prompt;)V
+	public static final fun fleetMain ([Ljava/lang/String;Ljava/util/List;Lkotlin/jvm/functions/Function2;Lcom/fenakhay/kwikibot/bot/Prompt;)V
 	public static synthetic fun fleetMain$default ([Ljava/lang/String;Ljava/util/List;Lcom/fenakhay/kwikibot/bot/Prompt;ILjava/lang/Object;)V
+	public static synthetic fun fleetMain$default ([Ljava/lang/String;Ljava/util/List;Lkotlin/jvm/functions/Function2;Lcom/fenakhay/kwikibot/bot/Prompt;ILjava/lang/Object;)V
 }
 
 public final class com/fenakhay/kwikibot/fleet/FleetMetricsKt {

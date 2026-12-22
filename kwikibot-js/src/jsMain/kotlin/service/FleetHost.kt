@@ -15,6 +15,7 @@ internal fun questionOf(question: ClientQuestion): Question {
     plain.title = question.title
     plain.summary = question.summary
     plain.diff = question.diff
+    plain.runId = question.runId?.toDouble()
     return plain.unsafeCast<Question>()
 }
 

@@ -9,4 +9,7 @@ public external interface Question {
 
     /** What is about to change, as a unified diff, when there is one to show. */
     public val diff: String?
+
+    /** Which run asks, filled in by the fleet for whoever answers; a bot leaves it out. */
+    public val runId: Double?
 }

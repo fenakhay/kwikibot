@@ -367,6 +367,7 @@ async function aHostedFleet(): Promise<void> {
     assert.equal(shown.title, "Go?");
     assert.equal(shown.summary, "yes");
     assert.equal(shown.diff, "+x");
+    assert.equal(typeof shown.runId, "number");
     const plainly = questions[1];
     assert.ok(plainly != null);
     assert.equal(plainly.title, "And on?");

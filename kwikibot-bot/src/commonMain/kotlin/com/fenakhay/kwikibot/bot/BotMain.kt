@@ -5,6 +5,7 @@ import com.fenakhay.kwikibot.client.WikiConfig
 import com.fenakhay.kwikibot.model.WikiError
 import com.fenakhay.kwikibot.net.auth.Credentials
 import com.fenakhay.kwikibot.net.displayable
+import com.fenakhay.kwikibot.net.transport.ApiEndpoint
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.io.IOException
 import kotlinx.io.Sink
@@ -88,20 +89,22 @@ internal class BotEnvironment(
 
 /**
  * What [botMain] does before it exits, returning the exit status. A bot that saves always runs logged in,
- * whatever [anonymous] says.
+ * whatever [anonymous] says. The login is what [login] gives for the wiki, when it is given, and otherwise
+ * what `kwikibot.toml` and the environment say.
  */
 internal suspend fun startBot(
     args: List<String>,
     anonymous: Boolean,
     environment: BotEnvironment,
     wikiConfig: (WikiConfig) -> WikiConfig = { it },
+    login: ((ApiEndpoint) -> Credentials?)? = null,
     block: suspend BotStart.() -> Int,
 ): Int =
     try {
         val [options, arguments] = commonOptions(args)
         val mayBeAnonymous = anonymous && !options.save
         val config = configuration(environment)
-        val credentials = credentials(config, environment, mayBeAnonymous)
+        val credentials = credentials(config, environment, mayBeAnonymous, login)
         open(environment, config, wikiConfig(options.applyTo(config.toWikiConfig())), credentials) { wiki ->
             checkAccount(wiki, options, mayBeAnonymous, environment.errors)
             BotStart(wiki, options, arguments, config).block()
@@ -122,9 +125,10 @@ internal suspend fun exitStatus(
     anonymous: Boolean,
     environment: BotEnvironment,
     wikiConfig: (WikiConfig) -> WikiConfig = { it },
+    login: ((ApiEndpoint) -> Credentials?)? = null,
     block: suspend BotStart.() -> Int,
 ): Int = runCatching {
-    startBot(args, anonymous, environment, wikiConfig, block)
+    startBot(args, anonymous, environment, wikiConfig, login, block)
 }
     .getOrElse { failure ->
         if (failure is CancellationException) throw failure
@@ -164,15 +168,22 @@ private fun credentials(
     config: BotConfig,
     environment: BotEnvironment,
     mayBeAnonymous: Boolean,
+    login: ((ApiEndpoint) -> Credentials?)?,
 ): Credentials {
     val credentials =
         try {
-            config.credentials(environment.variables)
+            if (login == null) {
+                config.credentials(environment.variables)
+            } else {
+                val endpoint = config.endpoint()
+                checkNotNull(login(endpoint)) { "no login may be used on ${endpoint.server}" }
+            }
         } catch (e: IllegalStateException) {
             throw StartFailed(e.message!!, cause = e)
         }
     if (credentials == Credentials.Anonymous && !mayBeAnonymous) {
-        throw StartFailed("${BotConfig.FILE_NAME} names no login, and this bot runs logged in")
+        val none = if (login == null) "${BotConfig.FILE_NAME} names no login" else "no login was given"
+        throw StartFailed("$none, and this bot runs logged in")
     }
     return credentials
 }

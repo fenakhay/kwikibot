@@ -63,7 +63,7 @@ class FleetHostTest {
 
         val events = mutableListOf<FleetEvent>()
         val walking = collectEvents(fleet, events)
-        fleet.startWith("full", createCommonOptions(optionsOf("limit" to 3)), arrayOf("x"))
+        val runId = fleet.startWith("full", createCommonOptions(optionsOf("limit" to 3)), arrayOf("x"))
         fleet.idle().await()
         walking.stop()
 
@@ -74,8 +74,8 @@ class FleetHostTest {
         seenOptions?.limit shouldBe 3
         directory shouldBe if (hasFileSystem()) Path("runs", "full", "1").toString() else null
         lines shouldBe listOf("[full] saved one")
-        listOf(questions.single().title, questions.single().summary, questions.single().diff) shouldBe
-            listOf("Go?", "yes", "+x")
+        val asked = questions.single()
+        listOf(asked.title, asked.summary, asked.diff, asked.runId) shouldBe listOf("Go?", "yes", "+x", runId)
 
         val said = events.first { it.kind.toString() == "said" }
         said.level shouldBe "saved"

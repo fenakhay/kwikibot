@@ -465,7 +465,8 @@ kwikibot undo-run --state DIR --save
 
 It is a dry run without `--save`. A page somebody edited since is left alone unless `--merge` says to try,
 and a page the run created is listed for deleting by hand. In Kotlin, `wiki.undoRun(state, save = true)`
-does the same and returns an `UndoReport`.
+does the same and returns an `UndoReport`. Either refuses a directory whose `state.json` says it belongs to
+another wiki.
 
 !!! note "Kotlin only"
     The npm package has no `undoRun`; it is available from Kotlin and through `kwikibot undo-run`.

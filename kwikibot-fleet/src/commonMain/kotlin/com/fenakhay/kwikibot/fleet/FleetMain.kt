@@ -7,6 +7,7 @@ import com.fenakhay.kwikibot.bot.TerminalPrompt
 import com.fenakhay.kwikibot.bot.botMain
 import com.fenakhay.kwikibot.net.auth.Credentials
 import com.fenakhay.kwikibot.net.environmentVariable
+import com.fenakhay.kwikibot.net.transport.ApiEndpoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
@@ -27,7 +28,8 @@ private const val FAILED = 1
  * Reads the common flags and `kwikibot.toml` as `botMain` does. A bot naming an account of its own logs in
  * with the credentials under `KWIKIBOT_<ACCOUNT>_`, as [Accounts.namedCredentials] reads them, and its run
  * fails if they are not there. A run told to save needs an account in the bot group, or `--trial`. The stop
- * page is `--stop-page`, or else `User:<account>/Stop`.
+ * page is `--stop-page`, or else `User:<account>/Stop`. A host that keeps the credentials itself gives them
+ * through the overload that takes `credentials`.
  *
  * ```
  * fun main(args: Array<String>) = fleetMain(args, listOf(OldTemplateBot(), NewsletterBot()))
@@ -59,6 +61,46 @@ private const val FAILED = 1
 public fun fleetMain(args: Array<String>, bots: List<Bot>, prompt: Prompt = TerminalPrompt()) {
     botMain(args, anonymous = true) { runCommand(bots, prompt, ::println) }
 }
+
+/**
+ * [fleetMain], logging every account in with what [credentials] gives, never with `kwikibot.toml`'s login or
+ * the environment: for a host that keeps its bots' passwords and tokens itself.
+ *
+ * [credentials] is asked for the default account, `null`, and for each bot's own, on each wiki it opens, as
+ * [Accounts] asks it. It answers [Credentials.Anonymous] for no login and `null` to refuse that account on
+ * that wiki, which fails what asked before anything is sent there. The default account reads the stop page,
+ * `User:<account>/Stop` unless `--stop-page` names another, and a run told to save needs it logged in, as for
+ * [botMain]; a refused default account starts nothing. `kwikibot.toml` still names the wiki and the client's
+ * settings.
+ *
+ * ```
+ * fun main(args: Array<String>) =
+ *     fleetMain(args, listOf(OldTemplateBot(), NewsletterBot()), credentials = { account, endpoint ->
+ *         vault.login(account, endpoint.server)
+ *     })
+ * ```
+ *
+ * @param args the command line.
+ * @param bots the bots.
+ * @param credentials the login of an account by name on the wiki at an endpoint; `null` is the default
+ *   account. `null` refuses it.
+ * @param prompt who answers a run's question, which is the terminal by default.
+ */
+@NotCoverable("the entry point of a program, which ends the process")
+public fun fleetMain(
+    args: Array<String>,
+    bots: List<Bot>,
+    credentials: (account: String?, endpoint: ApiEndpoint) -> Credentials?,
+    prompt: Prompt = TerminalPrompt(),
+) {
+    botMain(args, credentials = { credentials(null, it) }, anonymous = true) {
+        runCommand(bots, prompt, ::println, accountsWith(credentials))
+    }
+}
+
+/** Accounts logging in with [credentials], on the client settings `kwikibot.toml` and the flags make. */
+internal fun BotStart.accountsWith(credentials: (String?, ApiEndpoint) -> Credentials?): Accounts =
+    Accounts(config.toWikiConfig().let(options::applyTo), credentials)
 
 @Suppress("CyclomaticComplexMethod", "LongMethod", "ReturnCount")
 internal suspend fun BotStart.runCommand(

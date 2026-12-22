@@ -10950,6 +10950,10 @@ export declare interface Question {
      * What is about to change, as a unified diff, when there is one to show.
      */
     readonly diff?: Nullable<string>;
+    /**
+     * Which run asks, filled in by the fleet for whoever answers; a bot leaves it out.
+     */
+    readonly runId?: Nullable<number>;
 }
 /**
  * One entry from recent changes or a watchlist: an edit, a page creation or a log action.

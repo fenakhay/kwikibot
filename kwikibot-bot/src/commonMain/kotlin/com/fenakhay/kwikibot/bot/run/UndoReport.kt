@@ -54,7 +54,9 @@ public data class UndoReport(
  * @param merge whether to try undoing pages edited since.
  * @param summary the edit summary of each undo.
  * @param stopPolicy checked before each undo is sent.
- * @throws IllegalArgumentException when [state] holds no record of saved edits.
+ * @throws IllegalArgumentException when [state] holds no record of saved edits, or its `state.json` says it
+ *   belongs to another wiki than this one, since its pages are known only by title. A directory written
+ *   before `state.json` existed says nothing, and is undone on whichever wiki is given.
  */
 public suspend fun Wiki.undoRun(
     state: Path,
@@ -65,6 +67,10 @@ public suspend fun Wiki.undoRun(
 ): UndoReport {
     val file = Path(state, SAVES_FILE)
     require(SystemFileSystem.exists(file)) { "$state holds no saves.jsonl: no run recorded saving into it" }
+    val bound = StateHeader.read(state)?.wiki
+    require(bound == null || bound == id.dbName) {
+        "the run state in $state belongs to $bound, not to ${id.dbName}; undo it on $bound"
+    }
     val byPage = readSaves(file).groupBy { it.title }
     val report = UndoTally()
     for ([key, saves] in byPage) {

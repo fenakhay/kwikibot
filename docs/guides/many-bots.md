@@ -94,6 +94,14 @@ four `OAUTH_CONSUMER_KEY`, `OAUTH_CONSUMER_SECRET`, `OAUTH_ACCESS_TOKEN` and `OA
 `ACCOUNT`, `BOT_NAME` and `PASSWORD`. Its run fails if they are not there, or if it is told to save as an
 account outside the bot group without `--trial`.
 
+A host that keeps its bots' credentials itself, rather than in `kwikibot.toml` and the environment, gives
+them in code: `fleetMain(args, bots, credentials = { account, endpoint -> … })`, or `Accounts(config) {
+account, endpoint -> … }` for a `Fleet` of its own. It is asked for each account on each wiki, `null` being
+the default account, and answers `null` to refuse that account on that wiki, so nothing is sent there. Wikis
+an account opens with the same login share one session, and a login is never sent to a wiki it was not
+given for. When an account's credentials change, `accounts.forget(account)` makes its next run log in again;
+a run already going keeps the session it has.
+
 All the bots answer to one stop page, read once a minute however many there are. A run can `ask` a person a
 question while the other lanes go on, with one question on screen at a time. In JavaScript, which has one
 thread, the lanes take turns at each `await`.
