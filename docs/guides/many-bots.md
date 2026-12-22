@@ -100,7 +100,9 @@ account, endpoint -> … }` for a `Fleet` of its own. It is asked for each accou
 the default account, and answers `null` to refuse that account on that wiki, so nothing is sent there. Wikis
 an account opens with the same login share one session, and a login is never sent to a wiki it was not
 given for. When an account's credentials change, `accounts.forget(account)` makes its next run log in again;
-a run already going keeps the session it has.
+a run already going keeps the session it has. In TypeScript, `createAccounts(contact, options, (account,
+endpoint) => login, (account, endpoint) => allowed)` gives the login for each wiki, and any answer but `true`
+from the last refuses the account there; `accounts.forget(account)` resolves once it is done.
 
 All the bots answer to one stop page, read once a minute however many there are. A run can `ask` a person a
 question while the other lanes go on, with one question on screen at a time. In JavaScript, which has one

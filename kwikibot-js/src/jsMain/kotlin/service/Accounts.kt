@@ -23,6 +23,15 @@ public class Accounts internal constructor(internal val accounts: ClientAccounts
         Wiki(accounts.wiki(endpoint.endpoint, account), CoroutineScope(SupervisorJob())) {}
     }
 
+    /**
+     * Drops what is open for [account], or the default one, so the next wiki it is asked for logs in afresh
+     * with whatever `credentials` gives then, as after its password changed. A run already going keeps its
+     * session until the accounts close. Resolves to whether anything was open.
+     */
+    public fun forget(account: String? = null): Promise<Boolean> = GlobalScope.promise {
+        accounts.forget(account)
+    }
+
     /** Closes every session. */
     public fun close() {
         accounts.close()

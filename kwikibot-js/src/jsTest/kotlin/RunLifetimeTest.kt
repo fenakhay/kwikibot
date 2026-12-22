@@ -339,7 +339,8 @@ class RunLifetimeTest {
             createAccounts(
                 "https://example.org/me",
                 null,
-                { _: String? -> BotPassword("TestBot", "task", "secret") },
+                { _: String?, _: Endpoint -> BotPassword("TestBot", "task", "secret") },
+                null,
                 mock.engine,
             )
         val endpoint = mock.open().endpoint

@@ -1981,14 +1981,20 @@ export declare function messagesFromJson(bundles: Record<string, string>): Messa
 /**
  * Makes the wikis a fleet edits through.
  * 
+ * A login goes only to the wikis it was given for: wikis an account opens with different logins never share a
+ * session.
+ * 
  * @param contact - a URL or email address the wiki's operators can reach you at.
  * @param options - the transport settings every account shares. Its `login` is the default account, and its
  * `scriptPath` and `secure` are ignored, since each wiki comes with an `Endpoint`.
- * @param credentials - gives an account's login by name, or `null` for the default account, and `null` for an
- * anonymous session. Unless given, in Node, an account not otherwise known is read from the environment,
- * under `KWIKIBOT_` and `KWIKIBOT_<NAME>_`.
+ * @param credentials - gives an account's login by name, or `null` for the default account, on the wiki at an
+ * `Endpoint`, and `null` for an anonymous session. Unless given, in Node, an account not otherwise known is
+ * read from the environment, under `KWIKIBOT_` and `KWIKIBOT_<NAME>_`.
+ * @param allowed - whether an account, or `null` for the default one, may open the wiki at an `Endpoint`. Any
+ * answer but `true` refuses it: nothing is sent there, and the wiki it was asked for is rejected. Every
+ * account may open every wiki unless given.
  */
-export declare function createAccounts(contact: string, options?: Nullable<ConnectOptions>, credentials?: Nullable<(account: Nullable<string>) => Nullable<BotPassword>>): Accounts;
+export declare function createAccounts(contact: string, options?: Nullable<ConnectOptions>, credentials?: Nullable<(account: Nullable<string>, endpoint: Endpoint) => Nullable<BotPassword>>, allowed?: Nullable<(account: Nullable<string>, endpoint: Endpoint) => boolean>): Accounts;
 /**
  * Opens a fleet of [bots], with everything a fleet can be told. Unlike `createFleet`, it shares [options]'s
  * `accounts` with whatever else uses them.
@@ -5304,6 +5310,12 @@ export declare class Accounts {
      * wanted. Closing the accounts closes it.
      */
     wiki(endpoint: Endpoint, account?: Nullable<string>): Promise<Wiki>;
+    /**
+     * Drops what is open for [account], or the default one, so the next wiki it is asked for logs in afresh
+     * with whatever `credentials` gives then, as after its password changed. A run already going keeps its
+     * session until the accounts close. Resolves to whether anything was open.
+     */
+    forget(account?: Nullable<string>): Promise<boolean>;
     /**
      * Closes every session.
      */

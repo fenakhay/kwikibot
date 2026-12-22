@@ -420,6 +420,9 @@ async function aHostedFleet(): Promise<void> {
     assert.equal(typeof anonymous.user.isAnonymous, "boolean");
     assert.equal(site.requests.filter((request) => request.action === "login").length, logins);
     assert.deepEqual(named.slice(-1), ["nobody"]);
+    assert.equal(await accounts.forget("nobody"), true);
+    assert.equal(await accounts.forget("nobody"), false);
+    assert.equal(await accounts.forget(), true);
   } finally {
     fleet.close();
     accounts.close();

@@ -15,7 +15,8 @@ class FleetHostTest {
     private fun bot(id: String, run: (RunContext) -> Any?): BotSpec =
         optionsOf("id" to id, "description" to "$id does things", "run" to run)
 
-    private fun accounts(): Accounts = createAccounts("c", optionsOf("login" to login), null, mock.engine)
+    private fun accounts(): Accounts =
+        createAccounts("c", optionsOf("login" to login), null, null, mock.engine)
 
     private fun hosted(
         accounts: Accounts,
@@ -227,10 +228,11 @@ class FleetHostTest {
             createAccounts(
                 "c",
                 null,
-                { account ->
+                { account, _ ->
                     asked += account
                     if (account == "named") login else null
                 },
+                null,
                 mock.engine,
             )
         val endpoint = endpointOf("test.example.org")
@@ -242,6 +244,56 @@ class FleetHostTest {
         accounts.close()
 
         createAccounts("c").close()
+    }
+
+    @Test
+    fun `accounts are given the wiki each login is for and refused where they are not allowed`() = runTest {
+        val asked = mutableListOf<String>()
+        val accounts =
+            createAccounts(
+                "c",
+                null,
+                { account, endpoint ->
+                    asked += "$account@${endpoint.server}"
+                    login
+                },
+                { account, endpoint -> account == "named" && endpoint.server == "test.example.org" },
+                mock.engine,
+            )
+
+        accounts.wiki(endpointOf("test.example.org"), "named").await().user.name shouldBe "TestBot"
+        shouldThrow<Throwable> { accounts.wiki(endpointOf("other.example.org"), "named").await() }
+            .message!!
+            .contains("may not be used on other.example.org") shouldBe true
+        shouldThrow<Throwable> { accounts.wiki(endpointOf("test.example.org")).await() }
+
+        asked shouldBe listOf("named@test.example.org")
+        accounts.close()
+    }
+
+    @Test
+    fun `a forgotten account logs in again with what it is given then`() = runTest {
+        var asked = 0
+        val accounts =
+            createAccounts(
+                "c",
+                null,
+                { _, _ ->
+                    asked += 1
+                    login
+                },
+                null,
+                mock.engine,
+            )
+        val endpoint = endpointOf("test.example.org")
+
+        accounts.wiki(endpoint, "named").await()
+        accounts.forget("named").await() shouldBe true
+        accounts.wiki(endpoint, "named").await()
+        accounts.forget().await() shouldBe false
+
+        asked shouldBe 2
+        accounts.close()
     }
 
     @Test
@@ -259,7 +311,8 @@ class FleetHostTest {
             createAccounts(
                 "c",
                 optionsOf("login" to signed),
-                { account -> if (account == "other") signed else null },
+                { account, _ -> if (account == "other") signed else null },
+                null,
                 engine,
             )
         val endpoint = endpointOf("test.example.org")
