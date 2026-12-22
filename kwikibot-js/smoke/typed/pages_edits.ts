@@ -38,6 +38,7 @@ import {
   ParamInfo,
   type ProtectionRequest,
   type ProtectOptions,
+  type PurgeResult,
   RelatedPages,
   RenderService,
   ResponseDecoder,
@@ -919,6 +920,12 @@ async function everythingAnEditCanSay(): Promise<void> {
       assert.equal(sentAction(site, "purge").forcelinkupdate, "1");
       await pages.purge(["Volcano"]);
       assert.equal(sentAction(site, "purge").forcelinkupdate, undefined);
+      site.answers.purge = { purge: [{ ns: 0, title: "Volcano", purged: true }, { ns: 0, title: "Ash", missing: true }] };
+      const purged: PurgeResult[] = assertArray(await pages.purgeResults(["Volcano", "Ash"], true));
+      assert.deepEqual(purged.map((result) => [result.title, result.status]), [["Volcano", "purged"], ["Ash", "missing"]]);
+      assert.equal(sentAction(site, "purge").forcelinkupdate, "1");
+      assert.equal((await pages.purgeResults(["Volcano"])).length, 1);
+      await wiki.pace("delete", 0);
 
       site.answers.watch = { watch: [] };
       await finishes(pages.watch(["Volcano"], false, "1 month"));

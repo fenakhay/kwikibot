@@ -271,17 +271,20 @@ async function anEditOfNoTextAndASectionAreToldApart(): Promise<void> {
   await withWiki(
     site,
     async (wiki) => {
+      const lava: PageEdit = { text: "more", summary: "heading", section: "new", sectionTitle: "Lava", bot: false, guards: "none" };
       const { outcomes } = await run(wiki, {
         source: titles("Volcano", "Etna"),
         dryRun: false,
-        transform: (page) =>
-          page.title === "Volcano" ? { text: page.text, summary: "nothing" } : { text: "more", summary: "heading", section: "new" },
+        transform: (page) => (page.title === "Volcano" ? { text: page.text, summary: "nothing" } : lava),
       });
       assert.equal(outcomeOf(outcomes, "Volcano").kind, "unchanged");
       const etna = outcomeOf(outcomes, "Etna");
       assert.equal(etna.kind, "saved");
       assert.equal(etna.edit?.section, "new");
-      assert.equal(only(edits()).section, "new");
+      const sent = only(edits());
+      assert.equal(sent.section, "new");
+      assert.equal(sent.sectiontitle, "Lava");
+      assert.equal(sent.bot, undefined);
     },
     LOGIN,
   );
