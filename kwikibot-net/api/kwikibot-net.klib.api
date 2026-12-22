@@ -458,6 +458,15 @@ final class com.fenakhay.kwikibot.net.transport/KtorTransport : com.fenakhay.kwi
     }
 }
 
+final class com.fenakhay.kwikibot.net.transport/ReadOnlyWikis : kotlin.coroutines/AbstractCoroutineContextElement { // com.fenakhay.kwikibot.net.transport/ReadOnlyWikis|null[0]
+    constructor <init>() // com.fenakhay.kwikibot.net.transport/ReadOnlyWikis.<init>|<init>(){}[0]
+
+    final fun add(com.fenakhay.kwikibot.net.transport/ApiEndpoint) // com.fenakhay.kwikibot.net.transport/ReadOnlyWikis.add|add(com.fenakhay.kwikibot.net.transport.ApiEndpoint){}[0]
+    final fun contains(com.fenakhay.kwikibot.net.transport/ApiEndpoint): kotlin/Boolean // com.fenakhay.kwikibot.net.transport/ReadOnlyWikis.contains|contains(com.fenakhay.kwikibot.net.transport.ApiEndpoint){}[0]
+
+    final object Key : kotlin.coroutines/CoroutineContext.Key<com.fenakhay.kwikibot.net.transport/ReadOnlyWikis> // com.fenakhay.kwikibot.net.transport/ReadOnlyWikis.Key|null[0]
+}
+
 final class com.fenakhay.kwikibot.net.transport/WriteWithheld : kotlin/IllegalStateException { // com.fenakhay.kwikibot.net.transport/WriteWithheld|null[0]
     constructor <init>(com.fenakhay.kwikibot.net.transport/ApiRequest) // com.fenakhay.kwikibot.net.transport/WriteWithheld.<init>|<init>(com.fenakhay.kwikibot.net.transport.ApiRequest){}[0]
 

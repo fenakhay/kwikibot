@@ -66,10 +66,14 @@ import kotlinx.coroutines.yield
 
 internal val testEndpoint = ApiEndpoint("en.wiktionary.org")
 
-/** Accounts on a mock wiki that sees the account as being in [groups], after [opening] lets it answer. */
+/**
+ * Accounts on a mock wiki that sees the account as being in [groups], and in [elsewhere] on any wiki but
+ * [testEndpoint], after [opening] lets it answer.
+ */
 internal fun accountsOnMockWiki(
     groups: String = """"*","bot"""",
     id: Int = 5,
+    elsewhere: String = groups,
     configs: MutableList<WikiConfig> = mutableListOf(),
     opening: suspend (Credentials) -> Unit = {},
 ): Accounts =
@@ -94,7 +98,8 @@ internal fun accountsOnMockWiki(
                             request.body.toByteArray().decodeToString() + "&" + request.url.encodedQuery
                         val answer =
                             if ("userinfo" in body) {
-                                """{"query":{"userinfo":{"id":$id,"name":"FleetBot","groups":[$groups],""" +
+                                val held = if (request.url.host == testEndpoint.server) groups else elsewhere
+                                """{"query":{"userinfo":{"id":$id,"name":"FleetBot","groups":[$held],""" +
                                     """"rights":[]}}}"""
                             } else {
                                 SITE_INFO

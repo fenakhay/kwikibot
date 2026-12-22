@@ -166,10 +166,17 @@ public class KtorTransport(
         }
     }
 
-    /** Throws [WriteWithheld] when [request] is a write the [BeforeWrite] in the context no longer allows. */
+    /**
+     * Throws [WriteWithheld] when [request] is a write to a wiki the [ReadOnlyWikis] in the context may only
+     * read, or one the [BeforeWrite] in it no longer allows.
+     */
     private suspend fun holdBackIfWithheld(request: ApiRequest) {
         if (!request.isWrite) return
-        val before = currentCoroutineContext()[BeforeWrite] ?: return
+        val context = currentCoroutineContext()
+        if (context[ReadOnlyWikis]?.contains(endpoint) == true) {
+            throw WriteWithheld(request, "was not sent: ${endpoint.server} is open here for reading only")
+        }
+        val before = context[BeforeWrite] ?: return
         if (!before.allows()) throw WriteWithheld(request)
     }
 

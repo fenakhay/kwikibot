@@ -9,6 +9,7 @@ import com.fenakhay.kwikibot.client.Family
 import com.fenakhay.kwikibot.client.Wiki
 import com.fenakhay.kwikibot.model.LangCode
 import com.fenakhay.kwikibot.net.transport.ApiEndpoint
+import com.fenakhay.kwikibot.net.transport.ReadOnlyWikis
 import kotlin.concurrent.atomics.AtomicLong
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.coroutines.cancellation.CancellationException
@@ -30,6 +31,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.io.files.Path
 
 /**
@@ -230,8 +232,9 @@ public class Fleet(
         finish(run.id, bot.id, RunStatus.RUNNING)
         try {
             val wiki = accounts.wiki(endpoint, bot.account).also { requireMaySave(it, run.options) }
-            val context = HostedContext(bot, run, wiki)
-            bot.run(context)
+            // The wikis the run opens where its account may not save, which it reads and does not write.
+            val reading = ReadOnlyWikis()
+            withContext(reading) { bot.run(HostedContext(bot, run, wiki, reading)) }
             finish(run.id, bot.id, RunStatus.DONE)
         } catch (e: CancellationException) {
             finish(run.id, bot.id, RunStatus.CANCELLED)
@@ -251,11 +254,18 @@ public class Fleet(
      * with, since each bot here may have its own.
      */
     private fun requireMaySave(wiki: Wiki, options: CommonOptions) {
-        if (!options.save) return
+        whyNotSave(wiki, options)?.let { error(it) }
+    }
+
+    /** Why a run with [options] may not save on [wiki] as the account it is open as, or `null` if it may. */
+    private fun whyNotSave(wiki: Wiki, options: CommonOptions): String? {
         val identity = wiki.identity
-        check(!identity.isAnonymous) { "not logged in: the wiki sees an anonymous user" }
-        check(identity.isBot || options.trial) {
-            "${identity.name} is not in the bot group; not saving without --trial"
+        return when {
+            !options.save -> null
+            identity.isAnonymous -> "not logged in: the wiki sees an anonymous user"
+            !identity.isBot && !options.trial ->
+                "${identity.name} is not in the bot group; not saving without --trial"
+            else -> null
         }
     }
 
@@ -294,6 +304,7 @@ public class Fleet(
         private val bot: Bot,
         private val run: QueuedRun,
         override val wiki: Wiki,
+        private val reading: ReadOnlyWikis,
         private val steps: List<String> = emptyList(),
     ) : RunContext {
         private val started = TimeSource.Monotonic.markNow()
@@ -320,8 +331,12 @@ public class Fleet(
         override val directory: Path?
             get() = this@Fleet.directory?.let { Path(it, bot.id, run.id.toString()) }
 
+        // A saving run reads a wiki where its account may not save, as when it is in the bot group on its own
+        // wiki and not on Commons, and writes nothing there.
         override suspend fun open(language: LangCode, family: Family): Wiki =
-            accounts.wiki(family.endpoint(language), bot.account).also { requireMaySave(it, run.options) }
+            accounts.wiki(family.endpoint(language), bot.account).also { opened ->
+                if (whyNotSave(opened, run.options) != null) reading.add(opened.transport.endpoint)
+            }
 
         override fun say(message: String, level: RunContext.Level) {
             line(bot.id, steps, message)
@@ -337,7 +352,7 @@ public class Fleet(
         }
 
         override suspend fun <T> step(name: String, work: suspend (RunContext) -> T): T =
-            work(HostedContext(bot, run, wiki, steps + name))
+            work(HostedContext(bot, run, wiki, reading, steps + name))
 
         override suspend fun ask(question: Question): Boolean {
             finish(run.id, bot.id, RunStatus.WAITING)

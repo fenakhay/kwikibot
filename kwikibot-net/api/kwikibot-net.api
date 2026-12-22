@@ -472,6 +472,16 @@ public abstract interface class com/fenakhay/kwikibot/net/transport/MediaWikiTra
 	public abstract fun getEndpoint ()Lcom/fenakhay/kwikibot/net/transport/ApiEndpoint;
 }
 
+public final class com/fenakhay/kwikibot/net/transport/ReadOnlyWikis : kotlin/coroutines/AbstractCoroutineContextElement {
+	public static final field Key Lcom/fenakhay/kwikibot/net/transport/ReadOnlyWikis$Key;
+	public fun <init> ()V
+	public final fun add (Lcom/fenakhay/kwikibot/net/transport/ApiEndpoint;)V
+	public final fun contains (Lcom/fenakhay/kwikibot/net/transport/ApiEndpoint;)Z
+}
+
+public final class com/fenakhay/kwikibot/net/transport/ReadOnlyWikis$Key : kotlin/coroutines/CoroutineContext$Key {
+}
+
 public abstract interface class com/fenakhay/kwikibot/net/transport/TransportListener {
 	public static final field Companion Lcom/fenakhay/kwikibot/net/transport/TransportListener$Companion;
 	public fun onCacheHit (Lcom/fenakhay/kwikibot/net/transport/ApiRequest;)V
