@@ -7,6 +7,203 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The public A
 published module is recorded in `*/api/*.api` and checked on every build, so a breaking change
 cannot reach a release without showing up as a diff first.
 
+## [1.6.0] — 2026-12-22
+
+Bots can be scripts run without a Gradle project, `kwikibot shell` works a wiki a line at a time, and any
+bot can ask before each edit.
+
+### Added
+
+- Documentation at [docs.fenakhay.com/kwikibot](https://docs.fenakhay.com/kwikibot/): guides and every
+  module's API reference, for the latest release and for `main`.
+- `kwikibot run bot.bot.kts` and `kwikibot init-script`, to run a bot script without a Gradle project.
+- `kwikibot-scripting`, the `.bot.kts` definition, with `bot { }`, `@file:DependsOn` and
+  `@file:Repository`. JVM only, not in the umbrella.
+- Bundled scripts that `kwikibot run` finds by name and `kwikibot scripts` lists, such as `replace`,
+  `category`, `movepages`, `delete`, `protect`, `upload` and `wiktionary-layout`.
+  `init-script --from <name>` copies one.
+- `ScriptArguments`, for a script's own options and page sources, `sweep`, a `botRun` with the common
+  flags, and `act`, for scripts that move, delete, protect or upload rather than edit.
+- `[fixes.<name>]` and `[scripts.<name>]` in `kwikibot.toml`: fix sets for `replace --fix`, and default
+  arguments for each script. `BotConfig.fix` and `scriptArguments`.
+- Compiled scripts are cached in `~/.cache/kwikibot/scripts`, or in `KWIKIBOT_SCRIPT_CACHE`.
+- `kwikibot shell`, Kotlin a line at a time against the wiki: read-only unless `--save`, which asks
+  before each change.
+- `TransportListener.onSend`, which can refuse a request, and a `botMain` hook for the client's settings.
+- Edit guards, off by default (`--guard all`, `guards = EditGuards.ALL`): `shrink`, `blanking`,
+  `categories` and `balance` fail the page with `GuardTripped` before it is saved.
+- `kwikibot undo-run` and `Wiki.undoRun`, which revert the saves a run recorded in its `--state`
+  directory, and refuse it on another wiki than the one it belongs to.
+- `kwikibot compare-render`, `RenderComparison` and `renderReport`, which compare pages rendered with
+  sandboxed templates and modules against the live ones, and `EditBuilder.contentModel`.
+- `kwikibot-wiktionary`, not in the umbrella: `Entry` reads and edits English Wiktionary entries as
+  WT:ELE lays them out, with `EntryNormalizer`, `InlineModifiers`, `TermPage`, `cln`, `topic` and
+  `categorize`. `kwikibot wikt lang`, `entry` and `page`.
+- `--ask`, which shows each edit's diff and asks before saving it, `e` changing it in `$EDITOR` first,
+  and `BotRunBuilder.review`, `AskEachEdit`, `EditDecision` and `TextEditor`. On npm:
+  `createCommonOptions({ ask: true })`.
+- `DumpRevisions` (`LATEST`, `FIRST`, `ALL`) on `XmlDump.pages`, `scan` and `flow`. On npm: `revisions`.
+- `DumpPage.model`, `format`, `isMinor`, `parentId`, `sha1`, `contributorId`, `isTextDeleted`,
+  `isCommentDeleted` and `isContributorDeleted`. On npm too.
+- `XmlDump.siteInfo`. On npm: `dumpSiteInfo` and `dumpSiteInfoOf`.
+- Multistream lookup by title or page id: `XmlDump.pages(dump, index, titles, pageIds)` and
+  `XmlDump.flow`. On npm: `dumpPagesByTitle` and `dumpPagesById`.
+- `dump:` page sources, `dump:enwiktionary.xml.bz2@0`, and `PageSource.dump` and `ContentPageSource`: a
+  dry run over a dump takes the text from the dump, not the wiki, and a saving run reads live only the
+  pages the dump says it would change. `BotRunBuilder.sourceWithText`, and `recheckEveryPage` to read
+  every one.
+- Dumps of any size in a browser: `XmlDump.flow` on a `Blob`, decoded on Web Workers given
+  `createWorker`. On npm: `dumpPagesOfBlob`, `dumpSiteInfoOfBlob`, `dumpPagesOfBlobByTitle` and
+  `kwikibot/worker.mjs`.
+- Progress shown by default in `botMain`, `sweep` and scripts, hidden with `--no-progress`, with its
+  total from `expectedPages`, a `CountedPageSource`, or any other source listed ahead of the run:
+  `421/900+`.
+- `ProgressDisplay`, `ProgressSnapshot`, `Progress(total, display)`, and `terminalProgress()`, a coloured
+  display for scripts. On npm: `maxEdits` on `createProgress`.
+- `Parameter.positional` and `Parameter.named`, to build a template's parameters.
+- `isIpAddress` and `isIpRange`, and `Wiki.urlOf`, a page's address.
+- `BeforeWrite` and `WriteWithheld` in `kwikibot-net`, to hold back a write at the moment it would be
+  sent, for a reason a check gives from the request and its wiki. Checks in one context add up.
+- `removeLabels`, `removeDescriptions`, `removeSiteLinks`, `removeStatements`, `removeLemmas`, `addAliases`
+  and `removeAliases` on `EntityEdit`, to take out or add one part of an entity in the same edit, without
+  `clear`.
+- `EditGroup`, which ends Wikidata edit summaries with the link EditGroups tracks a run's edits by.
+- `SiteLinkConflict` and `LabelConflict`, both `EntityConflict`, for a Wikibase write that would clash with
+  another entity, which `other` names. On npm: `conflictsWith`.
+- `--stop-on-message`, `StopPolicy.newMessages` and `Wiki.stopOnMessages`, which stop a run when the bot's
+  talk page has a new message, and `UserService.hasNewMessages`. `FakeUserService` in `kwikibot-testkit`.
+  On npm: `stopOnMessage`.
+- `--skip-edited-within` and `--skip-last-editor`, and `BotRunBuilder.skipEditedWithin` and
+  `skipLastEditedBy`, which leave a page alone for its last edit, and `PageContent.user`. On npm:
+  `skipEditedWithin`, `skipLastEditors` and `Page.user`.
+- `WikimediaDumps`, which finds Wikimedia's content exports (`DumpSet.Export`) and its legacy articles and
+  multistream dumps (`DumpSet.Legacy`), and `DumpCache`, which downloads a release with resume and checksum
+  checks, at most three files at a time, and lists, verifies and prunes what it keeps. `CachedDump` reads a
+  release in page order, and `DumpCache.open` one in a mirror's directory. On Toolforge, `/public/dumps` is
+  read in place.
+- `kwikibot dump get`, `dates`, `list`, `verify`, `prune` and `rm`, and `toolforge init --mount`.
+- `wikidump:` page sources, `wikidump:@0` or `wikidump:enwiktionary/articles@0`, and
+  `PageSource.dump(CachedDump)`, which read a release from the cache and download nothing. `dump:` takes a
+  release's directory too.
+  `ContentPageSource.version` names the release, so a run's `--state` starts afresh on the next one.
+- On npm, Node only: `fetchDump`, `dumpDates`, `latestDump`, `findDump`, `cachedDumps`, `pruneDumps` and
+  `CachedDump`.
+- `Throttle.limit`, which keeps one action on one wiki, such as page moves, at least so far apart, and
+  `Throttle.acquire(kind, endpoint, action)`, which keeps to it.
+- `redirects --broken` fixes broken redirects: one whose target was moved is pointed where it went, and the
+  rest are tagged with `--tag-broken` or deleted with `--delete`, unless they hold more than a redirect or
+  point at a user page. `--tag-avoided` names the redirect a fix went past, as `{{R avoided double
+  redirect}}` does. `RedirectFixer` and `RedirectFix`, which decide it.
+- `actionRun`, which works through pages doing what is not an edit, such as deleting, moving or purging,
+  with `botRun`'s stop checks, `limit`, `maxActions`, `--state`, `--ask` and progress: `ActionRunBuilder`,
+  `PlannedAction`, `ActionOutcome`, `ActionReport`, `ActionDecision`, `AskEachAction`,
+  `CommonOptions.applyTo(ActionRunBuilder, Wiki)` and `RunContext.actionOutcomes`. Scripts' `act` is built
+  on it.
+- `WikiError.stopReason()`, which says whether an error ends a run, and `StopReason.label` and
+  `description`.
+- `Edit.sectionTitle`, `bot` and `guards`: a new section under a heading of its own, an edit left without
+  the bot flag, and guards for one edit in place of the run's. On npm: `sectionTitle`, `bot` and `guards`
+  on `PageEdit`.
+- `CommonOptionsDraft`, `CommonOption` and `OptionProblem`, which say what is wrong with a set of common
+  options without throwing and in words that name no flag.
+- `PageService.purgeResults` and `PurgeStatus`, which say what a purge did to each page. On npm:
+  `purgeResults`.
+- `Wiki.pace`, which keeps one action's requests to a wiki so far apart. On npm too.
+- `SharedStop.state` and `StopState`: what the shared stop page last said, when, and why a read failed.
+- `Question.runId`, which tells whoever answers which run asks, and `Fleet.start(…, runId)`, which starts
+  a run under an id its host chose. On npm: `onAsk` is given the run's id, and `onQuestion` the question's
+  `runId`.
+- `special:Wantedcategories@5000`, a special page source capped at so many pages.
+- `fleetMain(args, bots, credentials)` and `botMain(args, credentials)`, which log in with credentials a host
+  gives in code rather than those in `kwikibot.toml` or the environment, saving and reading the stop page too.
+- `Accounts(config) { account, endpoint -> … }`, a login for each account on each wiki, `null` refusing the
+  account there, so a login goes only to the wikis it was given for. On npm: `createAccounts`'s `credentials`
+  is given the wiki's `Endpoint`, and its `allowed` refuses an account on a wiki.
+- `Accounts.forget`, which drops an account's sessions so that its next run logs in with changed credentials.
+  On npm too.
+- `EntryNormalizer.NUMBERED_HEADINGS`, `headingOrder` and `headingNames`, and `LanguageSection.withSection`'s
+  `numbered`, for entries that number headings other than Etymology. `InlineModifier.nested`, a value read as
+  a term with modifiers of its own, as `<audio:FILE<a:LABEL>>`.
+- In `kwikibot-testkit`: `FakeListService`, listings seeded from maps; `FakePageService.purges` and
+  `FakePurge`; and `MockTransport.wiki()`, a wiki whose real services answer through a mock transport,
+  on `Wiki(transport, info, identity)`.
+
+### Changed
+
+- `XmlDump.pages`, `scan` and `flow` on `kotlinx.io`, and `dumpPages`, `dumpPagesOf` and `scanDump` on
+  npm, read a page's latest revision, where 1.5.0 read the first; pass `DumpRevisions.FIRST` for that.
+- `DumpPage` equality, hash and `toString` include the new fields, which the deprecated `java.nio` reader
+  leaves unset.
+- `PageContent` equality, hash and `toString` include `user`.
+- `WikiError.Api` is open, so an extension's errors can say more while keeping their code.
+- `XmlDump.scan` and `flow` on one worker are as fast as `pages`.
+- `saves.jsonl` records each page's namespace and title.
+- In a browser, `availableDumpWorkers` gives the number of cores.
+- The progress line shows the share done to a tenth of a percent, a slow rate per minute or hour, and a
+  steadier time left that follows the pace of throttled edits and stops at `maxEdits`; logs print above
+  it.
+- Requests slow down, up to eight times, after a `429`, a rate limit or replication lag, and speed up
+  again as answers go through.
+- A limit the wiki sets on the account, such as on edits, moves or uploads a minute, is asked for once
+  the wiki first refuses a request for it, and from then on that action alone is spaced to stay under it.
+- `redirects` points a double redirect at the end of its chain, never at a missing page or at a section
+  the page lacks, and leaves a redirect alone rather than undo its last edit.
+- `StopPolicy.allOf` reads a stop page named twice once, as when a bot and `--stop-page` name the same
+  page.
+- In a run told to save, `RunContext.open` opens a wiki where the account is outside the bot group for
+  reading, where 1.5.0 failed the run; a write there throws `WriteWithheld`.
+- `botMain` turns off kotlin-logging's startup line, unless `KOTLIN_LOGGING_STARTUP_MESSAGE` is set.
+- Pages with many extension tags parse faster.
+- Reading a dump allocates much less: decoded blocks reuse their buffers and pages are handed on as they
+  are cut.
+- Plain and gzip dumps read 3.5 to 10 times as fast natively, and on several workers 7 times as fast on
+  npm and 1.6 times on the JVM.
+- Gzip dumps decode faster on npm.
+- `distinctPages`, `intersect`, `excluding` and `PageSource.repeating` tell pages apart by wiki and title, so
+  a page listed with its id and one named by its title are one page.
+- A cassette records an anonymous session's address as `192.0.2.1`, in every answer, and tells the client
+  the same.
+- Platform artifacts such as `kwikibot-wikitext-jvm` no longer repeat the API reference in their javadoc
+  jar, which points at the multiplatform artifact's and at the documentation site.
+- Built on Kotlin 2.5.0, where 1.5.0 was built on 2.5.0-RC2, and on kotlinx.serialization 1.13.0,
+  kotlinx-datetime 0.9.0 and kotlinx-io 0.9.3.
+
+### Fixed
+
+- The progress line erases what a shorter redraw leaves behind, fits the terminal's real width, never
+  cuts a figure short, and is not drawn into a file or a pipe.
+- On JavaScript, `Wiki.signatures()` reads times in the wiki's own zone, not UTC.
+- A run checks its stop page again right before each edit is sent, so an edit waiting on the throttle or
+  a retry no longer goes out after the bot was stopped.
+- `EventStreams` keeps a quiet stream through network resets instead of giving up.
+- `FakePageService` gives a redirect's `redirectTarget`, as a wiki does.
+- `LanguageSection.withSection` puts a pronunciation shared by numbered etymologies above `Etymology 1`.
+- `Identity.isBot` is true for an account holding the `bot` right outside the local bot group, as a global
+  bot flag gives it, so `botMain` and `Fleet` let it save.
+- Several texts expanded in one request are joined the same way every time, so a cassette replays them.
+- PetScan is reached at `petscan.toolforge.org`, which a POST no longer has to be redirected to.
+- An XML dump with an attribute value not in quotes, such as `<redirect title=Lava>`, is refused with
+  `DumpFormatException` instead of read with its first letter cut off.
+- `BotReport.toString()` of a run stopped for no given reason says `stopped early`, not
+  `stopped early: null`.
+- A PetScan source, `EventStreams` or `FileService.download` given a 3xx it does not follow raises
+  `WikiError.Transport.Refused` instead of an `IllegalStateException`.
+- Table edits and `TableBuilder` refuse cells and attributes that leave a comment open, or a `{{`, `}}`,
+  `[[`, `]]` or extension tag unpaired, which took in the rest of the table once saved.
+- A cell's content that opens a table after a form feed, as `:\f{|`, is refused when it leaves it open
+  and accepted when it closes it.
+- Table edits are refused when the page they write would read the table differently parsed again: a `|`
+  inside a tag or heading in new text, a `</nowiki>`, even in a comment, closing one already in the page,
+  or a `[[` taken out that kept a template around the table from closing. A new row needs a cell.
+- `&#x٣;` and other numeric references written with digits outside ASCII are text, as MediaWiki reads
+  them.
+- A line holding only a `<link>` MediaWiki keeps stays out of paragraphs, as a style sheet does, and a
+  style sheet with text beside it no longer does.
+- `ParseOptions` finds extension tags whose name begins outside ASCII, and takes an empty name.
+- A closing tag ended by a null character, `</center\0>`, is written back as it was.
+- An unclosed `<!--` on a heading's line is parsed as a comment, as MediaWiki reads it, not as text in the
+  heading: `==<!--=` is a level-one heading followed by the comment.
+
 ## [1.5.0] — 2026-11-28
 
 Many bots can run in one process with `kwikibot-fleet`, XML dumps read on every platform and core, and
@@ -486,7 +683,8 @@ First release.
 - `kwikibot`, a command-line tool that tells whether a problem is the bot or the wiki, in Scoop, Homebrew,
   Debian and RPM packages and archives.
 
-[1.6.0]: https://github.com/fenakhay/kwikibot/compare/v1.5.0...HEAD
+[1.7.0]: https://github.com/fenakhay/kwikibot/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/fenakhay/kwikibot/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/fenakhay/kwikibot/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/fenakhay/kwikibot/releases/tag/v1.4.0
 [1.3.0]: https://github.com/fenakhay/kwikibot/releases/tag/v1.3.0
