@@ -26,18 +26,30 @@ pluginManager.withPlugin("org.jetbrains.kotlin.multiplatform") {
     }
 }
 
+/**
+ * The publications whose javadoc jar holds the module's Dokka documentation: the root of a multiplatform
+ * module and the one publication of a JVM module. A multiplatform module's platform publications would
+ * otherwise each repeat it, and Maven Central counts every copy against the monthly publishing size.
+ */
+val documentedPublications = setOf("kotlinMultiplatform", "maven")
+
 publishing {
     publications.withType<MavenPublication>().configureEach {
         val publication = name
         val javadocJar =
             tasks.register<Jar>("${publication}JavadocJar") {
                 group = "documentation"
-                description = "Documentation jar for the $publication publication, built from the KDoc."
                 archiveClassifier.set("javadoc")
                 archiveAppendix.set(publication)
                 destinationDirectory.set(layout.buildDirectory.dir("javadoc/$publication"))
-                from(tasks.named("dokkaGeneratePublicationHtml"))
-                exclude("dokka-configuration.json")
+                if (publication in documentedPublications) {
+                    description = "Documentation jar for the $publication publication, built from the KDoc."
+                    from(tasks.named("dokkaGeneratePublicationHtml"))
+                    exclude("dokka-configuration.json")
+                } else {
+                    description = "Placeholder documentation jar for the $publication publication."
+                    from(rootProject.layout.projectDirectory.file("dokka/placeholder/README.md"))
+                }
             }
         artifact(javadocJar)
 
