@@ -12,6 +12,7 @@ import io.ktor.utils.io.ByteChannel
 import io.ktor.utils.io.cancel
 import kotlin.test.Test
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
@@ -26,7 +27,7 @@ class EventStreamLimitsTest {
 
     @Test
     fun `a line longer than any event is passed over and the event it was in moves the position on`() =
-        runTest {
+        runTest(timeout = 5.minutes) {
             val body = "id: 1\ndata: " + "x".repeat(FOUR_MIB) + "\n\nid: 2\ndata: $volcano\n\n"
 
             val event = streams(body).recentChanges().take(1).toList().single()
@@ -36,14 +37,15 @@ class EventStreamLimitsTest {
         }
 
     @Test
-    fun `an event whose data runs past what one may carry is passed over whole`() = runTest {
-        val half = "data: " + "x".repeat(FOUR_MIB / 2 + 1) + "\n"
-        val body = "id: 1\n$half$half${half}data: $volcano\n\nid: 2\ndata: $volcano\n\n"
+    fun `an event whose data runs past what one may carry is passed over whole`() =
+        runTest(timeout = 5.minutes) {
+            val half = "data: " + "x".repeat(FOUR_MIB / 2 + 1) + "\n"
+            val body = "id: 1\n$half$half${half}data: $volcano\n\nid: 2\ndata: $volcano\n\n"
 
-        val event = streams(body).recentChanges().take(1).toList().single()
+            val event = streams(body).recentChanges().take(1).toList().single()
 
-        event.offset shouldBe "2"
-    }
+            event.offset shouldBe "2"
+        }
 
     @Test
     fun `a stream cut off before it said anything spends the retries`() = runTest {

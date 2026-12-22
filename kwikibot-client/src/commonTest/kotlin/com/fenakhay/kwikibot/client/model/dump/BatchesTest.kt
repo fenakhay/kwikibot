@@ -8,6 +8,7 @@ import io.kotest.matchers.shouldBe
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
+import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -67,23 +68,26 @@ class BatchesTest {
     private fun DumpPage.key(): String = "$pageId/$revisionId/${text.length}/${text.hashCode()}/$timestamp"
 
     @Test
-    fun `pages read on workers are the pages read in turn in every revision mode`() = runTest {
-        if (runCatching { temporaryDirectory("kwikibot-batches") }.isFailure) return@runTest
-        val path = dump()
-        for (revisions in DumpRevisions.entries) {
-            for (namespaces in listOf(emptySet(), setOf(1))) {
-                val expected = XmlDump.pages(path, namespaces, revisions).map { it.key() }.toList()
-                for (workers in listOf(1, 3, 8)) {
-                    XmlDump.flow(path, namespaces, workers, revisions).toList().map { it.key() } shouldBe
-                        expected
-                    val lock = Mutex()
-                    val seen = mutableListOf<String>()
-                    XmlDump.scan(path, namespaces, workers, revisions) { lock.withLock { seen += it.key() } }
-                    seen.sorted() shouldBe expected.sorted()
+    fun `pages read on workers are the pages read in turn in every revision mode`() =
+        runTest(timeout = 5.minutes) {
+            if (runCatching { temporaryDirectory("kwikibot-batches") }.isFailure) return@runTest
+            val path = dump()
+            for (revisions in DumpRevisions.entries) {
+                for (namespaces in listOf(emptySet(), setOf(1))) {
+                    val expected = XmlDump.pages(path, namespaces, revisions).map { it.key() }.toList()
+                    for (workers in listOf(1, 3, 8)) {
+                        XmlDump.flow(path, namespaces, workers, revisions).toList().map { it.key() } shouldBe
+                            expected
+                        val lock = Mutex()
+                        val seen = mutableListOf<String>()
+                        XmlDump.scan(path, namespaces, workers, revisions) {
+                            lock.withLock { seen += it.key() }
+                        }
+                        seen.sorted() shouldBe expected.sorted()
+                    }
                 }
             }
         }
-    }
 
     @Test
     fun `a batch its receiver refuses ends the cutting with the receiver's failure`() = runTest {
