@@ -13,6 +13,9 @@ class ScriptCacheTest {
     private val directory: File = Files.createTempDirectory("kwikibot-cache").toFile()
     private val cache = File(directory, "cache")
 
+    /** Whether files here have POSIX permissions, which those on Windows do not. */
+    private val posix = "posix" in directory.toPath().fileSystem.supportedFileAttributeViews()
+
     private fun script(text: String): File = File(directory, "cached.bot.kts").apply { writeText(text) }
 
     private fun jars(): List<String> = cache.list().orEmpty().filter { it.endsWith(".jar") }.sorted()
@@ -33,11 +36,13 @@ class ScriptCacheTest {
         first.size shouldBe 1
         jars().size shouldBe 2
         reported shouldBe emptyList()
+        if (!posix) return
         PosixFilePermissions.toString(Files.getPosixFilePermissions(cache.toPath())) shouldBe "rwx------"
     }
 
     @Test
     fun `a cache other users can write to is not used`() {
+        if (!posix) return
         Files.createDirectory(cache.toPath())
         Files.setPosixFilePermissions(cache.toPath(), PosixFilePermissions.fromString("rwxrwxrwx"))
         val reported = mutableListOf<String>()
