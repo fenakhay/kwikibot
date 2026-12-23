@@ -1,12 +1,12 @@
 {
-    "version": "1.5.0",
+    "version": "1.6.0",
     "description": "Command-line tool for talking to a MediaWiki wiki",
     "homepage": "https://github.com/fenakhay/kwikibot",
     "license": "MPL-2.0",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/fenakhay/kwikibot/releases/download/v1.5.0/kwikibot-1.5.0-windows-x64.zip",
-            "hash": "3eb271bfa230443e5db7b77e3847b06054a6925eb10d109adfef982e6f8d53fd"
+            "url": "https://github.com/fenakhay/kwikibot/releases/download/v1.6.0/kwikibot-1.6.0-windows-x64.zip",
+            "hash": "5da5588ab8f5c588ebd37a735441162f2b3e9e425b167548a47d5b5cef5e0807"
         }
     },
     "bin": "kwikibot.exe",

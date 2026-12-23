@@ -11,10 +11,10 @@ JavaScript as the npm package `kwikibot`, and the `kwikibot` command-line tool.
     kotlin {
         sourceSets {
             commonMain.dependencies {
-                implementation("com.fenakhay.kwikibot:kwikibot:1.4.0")
+                implementation("com.fenakhay.kwikibot:kwikibot:1.6.0")
             }
             commonTest.dependencies {
-                implementation("com.fenakhay.kwikibot:kwikibot-testkit:1.4.0")
+                implementation("com.fenakhay.kwikibot:kwikibot-testkit:1.6.0")
             }
         }
     }
@@ -90,8 +90,8 @@ A Kotlin/JVM project uses the same coordinates:
 
 ```kotlin
 dependencies {
-    implementation("com.fenakhay.kwikibot:kwikibot:1.4.0")
-    testImplementation("com.fenakhay.kwikibot:kwikibot-testkit:1.4.0")
+    implementation("com.fenakhay.kwikibot:kwikibot:1.6.0")
+    testImplementation("com.fenakhay.kwikibot:kwikibot-testkit:1.6.0")
 }
 ```
 
@@ -101,7 +101,7 @@ On the JVM, add an SLF4J binding as well (see [Requirements](#requirements)).
 
 ```toml
 [versions]
-kwikibot = "1.4.0"
+kwikibot = "1.6.0"
 
 [libraries]
 kwikibot = { module = "com.fenakhay.kwikibot:kwikibot", version.ref = "kwikibot" }
@@ -121,7 +121,7 @@ Maven does not read Gradle's metadata, so a Maven project names the JVM artifact
 <dependency>
   <groupId>com.fenakhay.kwikibot</groupId>
   <artifactId>kwikibot-jvm</artifactId>
-  <version>1.4.0</version>
+  <version>1.6.0</version>
 </dependency>
 ```
 

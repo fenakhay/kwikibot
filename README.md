@@ -80,10 +80,10 @@ coordinates, so a multiplatform project depends on it once, in `commonMain`:
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation("com.fenakhay.kwikibot:kwikibot:1.5.0")
+            implementation("com.fenakhay.kwikibot:kwikibot:1.6.0")
         }
         commonTest.dependencies {
-            implementation("com.fenakhay.kwikibot:kwikibot-testkit:1.5.0")
+            implementation("com.fenakhay.kwikibot:kwikibot-testkit:1.6.0")
         }
     }
 }
