@@ -37,7 +37,7 @@ jobs:
 
   maven-central:
     needs: [version, package]
-    runs-on: ubuntu-latest
+    runs-on: macos-26
     environment: maven-central
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
